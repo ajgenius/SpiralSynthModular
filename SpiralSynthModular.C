@@ -120,7 +120,17 @@ void SynthModular::ClearUp()
 
 void SynthModular::Update()
 {	
-	// run the plugins
+	// for all the plugins
+	for(map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin();
+		i!=m_DeviceWinMap.end(); i++)
+	{
+		// updates the data from the gui thread, if it's not blocking
+ 		i->second->m_Device->UpdateChannelHandler();
+	    // run any commands we've received from the GUI's
+		i->second->m_Device->ExecuteCommands();
+	}
+	
+	// run the plugins (only ones connected to anything)
 	list<int> ExecutionOrder = m_Canvas->GetGraph()->GetSortedList();
 	for (list<int>::reverse_iterator i=ExecutionOrder.rbegin(); 
 		 i!=ExecutionOrder.rend(); i++)
@@ -128,10 +138,7 @@ void SynthModular::Update()
 		// use the graphsort order to remove internal latency
 		map<int,DeviceWin*>::iterator di=m_DeviceWinMap.find(*i);
 		if (di!=m_DeviceWinMap.end() && di->second->m_Device) 
-		{
-			// updates the data from the gui thread, if it's not blocking
- 			di->second->m_Device->UpdateChannelHandler();
-		
+		{		
 			#ifdef DEBUG_PLUGINS
 			cerr<<"Executing plugin "<<di->second->m_PluginID<<endl;
 			#endif
@@ -153,6 +160,11 @@ void SynthModular::UpdatePluginGUIs()
 	for (map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin(); 
 		 i!=m_DeviceWinMap.end(); i++)
 	{	
+		if (i->second->m_DeviceGUI->GetPluginWindow())
+		{
+			i->second->m_DeviceGUI->GetPluginWindow()->redraw();
+		}
+		
 		if (i->second->m_DeviceGUI->Killed())
 		{
 			if (i->second->m_DeviceGUI->GetPluginWindow())
