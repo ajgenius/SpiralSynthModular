@@ -29,6 +29,7 @@
 
 #include "SpiralSynthModular.h"
 #include "SpiralSound/PluginManager.h"
+#include "SpiralSound/Plugins/SpiralPluginGUI.h"
 
 #include "GUI/SSM.xpm"
 #include "GUI/load.xpm"
@@ -500,6 +501,7 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y)
 
 	if (temp) 
 	{	
+		temp->hide();
 		temp->position(200,50);
 		m_AppGroup->add(temp);		
 		m_MainWindow->redraw();
@@ -669,8 +671,15 @@ istream &operator>>(istream &s, SynthModular &o)
 				temp->m_Device->SetUpdateInfoCallback(ID,o.cb_UpdatePluginInfo);					
 				o.m_DeviceWinMap[ID]=temp;
 				o.m_DeviceWinMap[ID]->m_Device->StreamIn(s); // load the plugin
+ 				
 				if (ver>1 && o.m_DeviceWinMap[ID]->m_DeviceGUI->GetPluginWindow()) 
 				{
+					// set the GUI up with the loaded values
+					// looks messy, but if we do it here, the plugin and it's gui can remain
+					// totally seperated.
+					((SpiralPluginGUI*)(o.m_DeviceWinMap[ID]->m_DeviceGUI->GetPluginWindow()))->
+						UpdateValues(o.m_DeviceWinMap[ID]->m_Device);
+
 					// position the plugin window in the main window
 					o.m_DeviceWinMap[ID]->m_DeviceGUI->GetPluginWindow()->position(px,py);
 						
