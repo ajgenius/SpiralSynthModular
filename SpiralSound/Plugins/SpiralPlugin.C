@@ -157,6 +157,8 @@ void SpiralPlugin::SetOutPortType(PluginInfo &pinfo, int port, Sample::SampleTyp
 ChannelHandler::ChannelHandler()
 {
 	m_Mutex = new pthread_mutex_t;
+	m_Command[0]=0;
+	m_Command[1]=0;
 	pthread_mutex_init(m_Mutex,NULL);
 }
 
@@ -176,6 +178,10 @@ ChannelHandler::~ChannelHandler()
 void ChannelHandler::UpdateDataNow()
 {
 		//cerr<<"audio in mutex"<<endl;
+	
+	// make sure the command is cleared even if 
+	// we can't get a lock on the data
+	m_Command[0]=0;
 
     if (pthread_mutex_trylock(m_Mutex))
     {
@@ -193,6 +199,11 @@ void ChannelHandler::UpdateDataNow()
                 memcpy(i->second->data_buf,i->second->data,i->second->size);
             }
         }
+		
+		m_Command[0]=m_Command[1];
+		// make sure the command only lasts one update
+		m_Command[1]=0;
+		
         pthread_mutex_unlock(m_Mutex);
 			//cerr<<"audio out mutex"<<endl;
 	
@@ -279,4 +290,24 @@ void ChannelHandler::SetData(const string &ID, void *s)
         cerr<<"ChannelHandler: Tried to Set() data registered as output"<<endl;
     }//cerr<<"unlock 2"<<endl;
     pthread_mutex_unlock(m_Mutex);
+}
+
+void ChannelHandler::SetCommand(char command)
+{
+	pthread_mutex_lock(m_Mutex);
+	m_Command[1]=command;
+	pthread_mutex_unlock(m_Mutex);	
+}
+
+void ChannelHandler::FlushChannels()
+{
+	pthread_mutex_lock(m_Mutex);
+	
+	for(map<string, Channel*>::iterator i=m_ChannelMap.begin();
+       i!=m_ChannelMap.end(); i++)
+    {
+		memcpy(i->second->data_buf,i->second->data,i->second->size);
+    }
+	
+	pthread_mutex_unlock(m_Mutex);	
 }

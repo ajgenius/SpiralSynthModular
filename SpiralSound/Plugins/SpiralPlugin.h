@@ -190,11 +190,21 @@ public:
     void     UpdateDataNow();
 
     void     RegisterData(const string &ID, Type t, void *pData, int size);
-    void     Register(const string &ID, bool* pData,  Type t)    { RegisterData(ID, t,(bool*)pData,sizeof(bool)); }
-    void     Register(const string &ID, char* pData,  Type t)    { RegisterData(ID, t,(char*)pData,sizeof(char)); }
-    void     Register(const string &ID, int* pData,   Type t)    { RegisterData(ID, t,(int*)pData,sizeof(int)); }
-    void     Register(const string &ID, short* pData, Type t)    { RegisterData(ID, t,(short*)pData,sizeof(short)); }
-    void     Register(const string &ID, float* pData, Type t)    { RegisterData(ID, t,(float*)pData,sizeof(float)); }
+    void     Register(const string &ID, bool* pData,  Type t=ChannelHandler::INPUT)    
+		{ RegisterData(ID, t,(bool*)pData,sizeof(bool)); }
+    void     Register(const string &ID, char* pData,  Type t=ChannelHandler::INPUT)    
+		{ RegisterData(ID, t,(char*)pData,sizeof(char)); }
+    void     Register(const string &ID, int* pData,   Type t=ChannelHandler::INPUT)    
+		{ RegisterData(ID, t,(int*)pData,sizeof(int)); }
+    void     Register(const string &ID, short* pData, Type t=ChannelHandler::INPUT)    
+		{ RegisterData(ID, t,(short*)pData,sizeof(short)); }
+    void     Register(const string &ID, float* pData, Type t=ChannelHandler::INPUT)    
+		{ RegisterData(ID, t,(float*)pData,sizeof(float)); }
+    void     Register(const string &ID, double* pData, Type t=ChannelHandler::INPUT)    
+		{ RegisterData(ID, t,(double*)pData,sizeof(double)); }
+
+	bool     IsCommandWaiting() { return m_Command[0]; }
+	char     GetCommand() { return m_Command[0]; }
 
     // only call these from the gui thread
     // the ID comes from the order the channel is registered in
@@ -214,6 +224,11 @@ public:
     void          Set(const string &ID, const float& s)    { SetData(ID,(void*)&s); }
     void          Set(const string &ID, const double& s)   { SetData(ID,(void*)&s); }
 
+	void          SetCommand(char command);
+
+	// initialises the data from the audio side to the internal buffers
+	void          FlushChannels();
+	
 private:
 
     class Channel
@@ -228,7 +243,8 @@ private:
     };
 
     map<string,Channel*> m_ChannelMap;
-
+	char m_Command[2];
+	
     pthread_mutex_t* m_Mutex;	
 };
 
