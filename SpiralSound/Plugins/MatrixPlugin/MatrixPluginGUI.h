@@ -33,25 +33,19 @@
 #ifndef MatrixGUI
 #define MatrixGUI
 
-
 class MatrixPluginGUI : public SpiralPluginGUI
 {
 public:
-	MatrixPluginGUI(int w, int h, MatrixPlugin *o,const HostInfo *Info);
-	
+	MatrixPluginGUI(int w, int h, MatrixPlugin *o,ChannelHandler *ch,const HostInfo *Info);
+	virtual void draw();
 	virtual void UpdateValues(SpiralPlugin *o);
 	
-	enum GUICommands{NONE,MAT_LENGTH,MAT_SPEED,MAT_ACTIVATE,MAT_DEACTIVATE};
-	struct GUICommandArgs
-	{
-		int Length;
-		int Speed;
-		int X,Y;
-	};
-		
 private:
 	
+	void UpdateMatrix();
+	
 	int Numbers[MATX*MATY];
+	Pattern m_GUIMatrix[NUM_PATTERNS];
 	
 	Fl_Button*  m_NoteCut;
 	Fl_Counter* m_Pattern;

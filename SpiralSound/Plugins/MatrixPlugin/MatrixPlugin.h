@@ -43,6 +43,7 @@ public:
 	virtual PluginInfo &Initialise(const HostInfo *Host);
 	virtual SpiralGUIType *CreateGUI();
 	virtual void Execute();
+	virtual void ExecuteCommands();
 	virtual void StreamOut(ostream &s);
 	virtual void StreamIn(istream &s);
 		
@@ -51,9 +52,21 @@ public:
 	float GetStepTime()              { return m_StepTime; }
 	Pattern* GetPattern() 			 { return &m_Matrix[m_Current]; }
 		
-	enum Command {NONE,COPY,PASTE,CLEAR,TRANSUP,TRANSDOWN};
+	enum GUICommands{NONE,MAT_LENGTH,MAT_SPEED,MAT_ACTIVATE,MAT_DEACTIVATE,
+						MAT_OCTAVE,COPY,PASTE,CLEAR,TUP,TDOWN};
+	
+	struct GUIArgs
+	{
+		int Num;
+		int Length;
+		float Speed;
+		int X,Y;
+		int Octave;
+	};
 	
 private:
+
+	GUIArgs m_GUIArgs;
 
 	void CopyPattern() { m_CopyPattern = m_Current; }
     void PastePattern();
@@ -69,7 +82,6 @@ private:
 	int   m_Step;
 	bool  m_Loop;
 	bool  m_NoteCut;
-	Command m_Command;
 	
 	int   m_Current;
 	Pattern m_Matrix[NUM_PATTERNS];
