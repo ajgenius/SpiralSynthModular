@@ -90,13 +90,7 @@ PluginInfo &WaveTablePlugin::Initialise(const HostInfo *Host)
 
 SpiralGUIType *WaveTablePlugin::CreateGUI()
 {
-	m_GUI = new WaveTablePluginGUI(m_PluginInfo.Width,
-										  m_PluginInfo.Height,
-										  this,
-										  m_AudioCH,m_HostInfo);	
-										  
-  	m_GUI->hide();
-	return m_GUI;
+	return new WaveTablePluginGUI(m_PluginInfo.Width,m_PluginInfo.Height,this,m_AudioCH,m_HostInfo);	
 }
 
 void WaveTablePlugin::WriteWaves()
@@ -210,8 +204,6 @@ void WaveTablePlugin::StreamIn(istream &s)
 istream &operator>>(istream &s, WaveTablePlugin &o)
 {
 	s>>(int&)o.m_Type>>o.m_Octave>>o.m_FineFreq>>o.m_ModAmount;
-	// Ok to access the GUI here, as the audio thread is not running
-	((WaveTablePluginGUI*)o.m_GUI)->UpdateValues(o.m_Type,o.m_Octave,o.m_FineFreq,o.m_ModAmount);
 	return s;
 }
 

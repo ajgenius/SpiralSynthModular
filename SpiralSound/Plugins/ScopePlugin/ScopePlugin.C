@@ -65,13 +65,11 @@ PluginInfo &ScopePlugin::Initialise(const HostInfo *Host)
 
 SpiralGUIType *ScopePlugin::CreateGUI()
 {
-	SpiralGUIType *GUI = new ScopePluginGUI(m_PluginInfo.Width,
+	return new ScopePluginGUI(m_PluginInfo.Width,
 	 						   m_PluginInfo.Height,
 							   this,
 							   m_AudioCH,
 							   m_HostInfo);
-	GUI->hide();
-	return GUI;
 }
 
 void ScopePlugin::Execute()

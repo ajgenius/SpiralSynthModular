@@ -80,7 +80,7 @@ public:
 	// stuff here gets saved in filename_files directory
 	// you must return true if this feature is used.
 	virtual bool	    SaveExternalFiles(const string &Dir) { return false; }
-	virtual void	    LoadExternalFiles(const string &Dir) {}
+	virtual void	    LoadExternalFiles(const string &Dir) {}	
 
 	const HostInfo*     GetHostInfo() { return m_HostInfo; }
 	bool                GetOutput(unsigned int n, Sample **s);
@@ -100,7 +100,7 @@ public:
     ChannelHandler *GetChannelHandler() { return m_AudioCH; }
 	
 protected:
-
+	
     ChannelHandler *m_AudioCH;
 
 	void  SetOutput(int n,int p, float s) 
@@ -137,9 +137,7 @@ protected:
 	const HostInfo *m_HostInfo;
 	PluginInfo      m_PluginInfo;
 	int             m_Version;
-	
-	SpiralGUIType *m_GUI;		
-	
+		
 	// needed for jack
 	void (*cb_Update)(void*o ,bool m);	
 	void  *m_Parent;

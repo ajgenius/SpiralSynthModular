@@ -45,6 +45,11 @@ public:
 	void WriteWaves();
 	void NoteTrigger(int V,int s,int v);
 	
+	Type GetType()      { return m_Type; }
+	int  GetOctave()    { return m_Octave; }
+	float GetFinefreq() { return m_FineFreq; } 
+	float GetModAmount(){ return m_ModAmount; }
+	
 private:
 
 	// Voice specific parameter

@@ -34,7 +34,7 @@ class WaveTablePluginGUI : public SpiralPluginGUI
 public:
 	WaveTablePluginGUI(int w, int h, SpiralPlugin *o, ChannelHandler *ch, const HostInfo *Info);
 	
-	void UpdateValues(WaveTablePlugin::Type type, int octave, float finefreq, float modamount);
+	virtual void UpdateValues(SpiralPlugin* o);
 			
 private:
 

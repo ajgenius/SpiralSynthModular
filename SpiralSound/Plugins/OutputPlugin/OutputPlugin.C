@@ -98,7 +98,7 @@ OutputPlugin::OutputPlugin()
 	m_PluginInfo.PortTips.push_back("Left In");
 	m_PluginInfo.PortTips.push_back("Right In");
 	
-	
+	m_AudioCH->Register("Mode",(char*)&m_Mode,ChannelHandler::INPUT);
 	
 	m_Mode=OUTPUT;
 }
@@ -122,13 +122,11 @@ PluginInfo &OutputPlugin::Initialise(const HostInfo *Host)
 
 SpiralGUIType *OutputPlugin::CreateGUI()
 {
-	SpiralGUIType *GUI = new OutputPluginGUI(m_PluginInfo.Width,
+	return new OutputPluginGUI(m_PluginInfo.Width,
 										  m_PluginInfo.Height,
 										  this,
 										  m_AudioCH,
 										  m_HostInfo);
-	GUI->hide();
-	return GUI;
 }
 
 void OutputPlugin::Execute()

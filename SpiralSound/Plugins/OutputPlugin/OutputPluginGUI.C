@@ -63,7 +63,7 @@ SpiralPluginGUI(w,h,o,ch)
 	end();
 }
 
-void OutputPluginGUI::UpdateValues()
+void OutputPluginGUI::UpdateValues(SpiralPlugin *o)
 {
 	Volume->value(OSSOutput::Get()->GetVolume());
 }
@@ -106,7 +106,7 @@ inline void OutputPluginGUI::cb_OpenRead_i(Fl_Button* o, void* v)
 		OpenWrite->value(0);
 		OSSOutput::Get()->Close();
 		OSSOutput::Get()->OpenRead();
-		m_Plugin->SetMode(OutputPlugin::INPUT);
+		m_GUICH->Set("Mode",(char)OutputPlugin::INPUT);
 	}
 	else
 	{
@@ -124,7 +124,7 @@ inline void OutputPluginGUI::cb_OpenDuplex_i(Fl_Button* o, void* v)
 		OpenRead->value(0);
 		OSSOutput::Get()->Close();
 		OSSOutput::Get()->OpenReadWrite();
-		m_Plugin->SetMode(OutputPlugin::DUPLEX);
+		m_GUICH->Set("Mode",(char)OutputPlugin::DUPLEX);
 	}
 	else
 	{
@@ -142,7 +142,7 @@ inline void OutputPluginGUI::cb_OpenWrite_i(Fl_Button* o, void* v)
 		OpenRead->value(0);
 		OSSOutput::Get()->Close();
 		OSSOutput::Get()->OpenWrite();
-		m_Plugin->SetMode(OutputPlugin::OUTPUT);
+		m_GUICH->Set("Mode",(char)OutputPlugin::OUTPUT);
 	}
 	else
 	{

@@ -354,8 +354,10 @@ pixmap_InvSine(image_InvSine)
 
 extern "C" int sprintf(char *,const char *,...);	
 
-void WaveTablePluginGUI::UpdateValues(WaveTablePlugin::Type type, int octave, float finefreq, float modamount)
+void WaveTablePluginGUI::UpdateValues(SpiralPlugin *o)
 {
+	WaveTablePlugin *Plugin = (WaveTablePlugin*)o;
+	
 	ShapeSquare->value(0);
 	ShapeRevSaw->value(0);
 	ShapeSaw->value(0);
@@ -365,7 +367,7 @@ void WaveTablePluginGUI::UpdateValues(WaveTablePlugin::Type type, int octave, fl
 	Pulse2->value(0);
 	ShapeInvSine->value(0);
 
-	switch (type)
+	switch (Plugin->GetType())
 	{
 		case WaveTablePlugin::SQUARE   : ShapeSquare->value(1); break;
 		case WaveTablePlugin::SINE     : ShapeSine->value(1); break;
@@ -377,18 +379,18 @@ void WaveTablePluginGUI::UpdateValues(WaveTablePlugin::Type type, int octave, fl
 		case WaveTablePlugin::INVSINE  : ShapeInvSine->value(1); break;
 	}
 
-	Freq->value(octave);
-	ModAmount->value(modamount);
-	FineTune->value(sqrt(finefreq));
+	Freq->value(Plugin->GetOctave());
+	ModAmount->value(Plugin->GetModAmount());
+	FineTune->value(sqrt(Plugin->GetFinefreq()));
 	
 	char str[10];
-	float fr = 110.0f * finefreq;
-	int oc = octave;
+	float fr = 110.0f * Plugin->GetFinefreq();
+	int oc = Plugin->GetOctave();
 	if (oc > 0) fr *= 1 << oc;
 	if (oc < 0) fr /= 1 << (-oc);
   	sprintf(str,"%4.1f Hz", fr);
   	m_out_freq->value(str);
-	sprintf(str,"%4.0f %%", 100*modamount);
+	sprintf(str,"%4.0f %%", 100*Plugin->GetModAmount());
 	m_out_mod->value(str);
 }
 	

@@ -91,7 +91,7 @@ void ScopePluginGUI::draw()
 	Display(data);
 }
 
-void ScopePluginGUI::UpdateValues()
+void ScopePluginGUI::UpdateValues(SpiralPlugin* o)
 {
 }
 	

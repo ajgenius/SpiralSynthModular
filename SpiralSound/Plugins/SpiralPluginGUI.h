@@ -35,6 +35,10 @@ class SpiralPluginGUI : public SpiralGUIType
 public:
 	SpiralPluginGUI(int w, int h, SpiralPlugin* o, ChannelHandler *ch);
 	~SpiralPluginGUI();
+	
+	// called while audio thread is suspended, so direct access to the
+	// spiralplugin is acceptable
+	virtual void UpdateValues(SpiralPlugin *o)=0;
 
 protected:
 
