@@ -41,7 +41,6 @@ private:
 
 	Fl_Group 		*GUIMixGroup;	
 	Fl_Knob 		*Volume;
-	Fl_Button		*Record;
 	
 	Fl_Button		*OpenRead;
 	Fl_Button		*OpenWrite;

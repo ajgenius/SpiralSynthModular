@@ -40,7 +40,7 @@ public:
 protected:
 	SpiralSynthModularInfo();
 	
-	virtual string GetResFileName() { return ".SpiralSynthModularMT"; }
+	virtual string GetResFileName() { return ".spiralmodular"; }
 	
 	static SpiralSynthModularInfo *m_SpiralSynthModularInfo;
 	
