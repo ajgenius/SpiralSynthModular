@@ -17,12 +17,14 @@
 */ 
 
 #include <vector>
+#include <map>
 #include <string>
 #include <iostream>
-#include "../Sample.h"
+#include <pthread.h>
 #include <math.h>
 #include <FL/Fl.h>
-#include <FL/Fl_Window.h>
+#include <FL/Fl_Group.h>
+#include "../Sample.h"
 
 #ifndef SPIRALPLUGIN
 #define SPIRALPLUGIN
@@ -30,6 +32,8 @@
 #define SpiralGUIType Fl_Group
 
 static const float MAX_FREQ = 13000;
+
+class ChannelHander;
 
 struct PluginInfo
 {
@@ -55,6 +59,10 @@ struct HostInfo
 	int    GUI_COLOUR;
 };
 
+/////////////////////////////////////////////////////////////////////
+
+class ChannelHandler;
+
 class SpiralPlugin
 {
 public:
@@ -79,18 +87,21 @@ public:
 	bool                SetInput(unsigned int n, const Sample *s);
 	const Sample*       GetInput(unsigned int n) { return m_Input[n]; }
 	string 				GetName() { return m_PluginInfo.Name; }
-	
-	bool ValueChanged();
-	void SetValueChanged(bool s) { m_ValuesChanged=s; }
 
 	void UpdatePluginInfoWithHost();
 	void SetUpdateInfoCallback(int ID, void(*s)(int, void *));
 	void SetUpdateCallback(void (*s)(void*,bool m)) { cb_Update=s; }
 	void SetParent(void *s) { m_Parent=s; }
 	void SetInPortType(PluginInfo &pinfo, int port, Sample::SampleType type);    
-    void SetOutPortType(PluginInfo &pinfo, int port, Sample::SampleType type);    
+    void SetOutPortType(PluginInfo &pinfo, int port, Sample::SampleType type);
+
+	void UpdateChannelHandler();
+	 
+    ChannelHandler *GetChannelHandler() { return m_AudioCH; }
 	
 protected:
+
+    ChannelHandler *m_AudioCH;
 
 	void  SetOutput(int n,int p, float s) 
 		{ if (m_Output[n]) m_Output[n]->Set(p,s); }
@@ -123,11 +134,11 @@ protected:
 	
 	Sample* GetOutputBuf(int n) { return m_Output[n]; }	
 	
-	SpiralGUIType  *m_GUI;
 	const HostInfo *m_HostInfo;
 	PluginInfo      m_PluginInfo;
-	bool 			m_ValuesChanged;
-	int             m_Version;		
+	int             m_Version;
+	
+	SpiralGUIType *m_GUI;		
 	
 	// needed for jack
 	void (*cb_Update)(void*o ,bool m);	
@@ -140,6 +151,87 @@ private:
 
 	void (*UpdateInfo)(int n,void *);	
 	int    m_HostID;	
+};
+
+/////////////////////////////////////////////////////////////////////
+// ChannelHander
+// Allows non blocking communication between a plugin's audio and gui
+// threads using double buffered data
+//
+// -- procedure from plugin's perspective --
+// audio side:
+// A. registers pointers to all it's state data - using templates
+// B. before each update, gets the channel manager to update all it's state data
+//    (done in the base spiralplugin class)
+//
+// GUI side:
+// On each get/set of data, calls the threadchannels class with the corresponding
+// channel ID (was going to use strings, but too many strcmps will be slow).
+//
+// -- internal mutex handling --
+// each data item has a pointer to the actual data - this can ONLY be used in the
+// update data function (called from the audio thread when it's ready) for reading
+// OR writing.
+// the gui thread side uses a copy of this data which is updated from the update function
+// from the pointer to the actual audio thread data.
+// if during the update function the data is mutex locked from the gui side (uses
+// mutex_try_lock), it is left (will have to check how much this happens and for how long).
+// The audio thread also has to designate each channel as input or output, so the update
+// func knows whether to copy the audio data to the gui or vice versa.
+// The get/set functions should be called from the gui side, and use blocking mutex_locks.
+
+class ChannelHandler
+{
+public:
+    enum Type{INPUT,OUTPUT};
+
+    ChannelHandler();
+    ~ChannelHandler();
+
+    // only call these from the audio thread
+    void     UpdateDataNow();
+
+    void     RegisterData(const string &ID, Type t, void *pData, int size);
+    void     Register(const string &ID, bool* pData,  Type t)    { RegisterData(ID, t,(bool*)pData,sizeof(bool)); }
+    void     Register(const string &ID, char* pData,  Type t)    { RegisterData(ID, t,(char*)pData,sizeof(char)); }
+    void     Register(const string &ID, int* pData,   Type t)    { RegisterData(ID, t,(int*)pData,sizeof(int)); }
+    void     Register(const string &ID, short* pData, Type t)    { RegisterData(ID, t,(short*)pData,sizeof(short)); }
+    void     Register(const string &ID, float* pData, Type t)    { RegisterData(ID, t,(float*)pData,sizeof(float)); }
+
+    // only call these from the gui thread
+    // the ID comes from the order the channel is registered in
+    void          GetData(const string &ID, void *data);
+    const bool    GetBool(const string &ID)              { bool t; GetData(ID,&t); return t; }
+    const char    GetChar(const string &ID)              { char t; GetData(ID,&t); return t; }
+    const int     GetInt(const string &ID)               { int t; GetData(ID,&t); return t; }
+    const short   GetShort(const string &ID)             { short t; GetData(ID,&t); return t; }
+    const float   GetFloat(const string &ID)             { float t; GetData(ID,&t); return t; }
+    const double  GetDouble(const string &ID)            { double t; GetData(ID,&t); return t; }
+
+    void          SetData(const string &ID, void *s);
+    void          Set(const string &ID, const bool& s)     { SetData(ID,(void*)&s); }
+    void          Set(const string &ID, const char& s)     { SetData(ID,(void*)&s); }
+    void          Set(const string &ID, const int& s)      { SetData(ID,(void*)&s); }
+    void          Set(const string &ID, const short& s)    { SetData(ID,(void*)&s); }
+    void          Set(const string &ID, const float& s)    { SetData(ID,(void*)&s); }
+    void          Set(const string &ID, const double& s)   { SetData(ID,(void*)&s); }
+
+private:
+
+    class Channel
+    {
+    public:
+        Channel(Type t) { type=t; }
+
+        Type type;
+        void *data_buf;
+        int   size;
+        void *data;
+    };
+
+    map<string,Channel*> m_ChannelMap;
+
+    pthread_mutex_t* m_Mutex;	
 };
 
 #endif

@@ -18,11 +18,9 @@
 
 #include "SpiralPlugin.h"
 
-SpiralPlugin::SpiralPlugin():
-m_GUI(NULL)
+SpiralPlugin::SpiralPlugin()
 {
 	m_Version=1;
-	m_ValuesChanged=true;
 	m_PluginInfo.Name="BasePlugin";
 	m_PluginInfo.Width=100;
 	m_PluginInfo.Height=100;
@@ -32,6 +30,8 @@ m_GUI(NULL)
 	cb_Update=NULL;
 	m_Parent=NULL;
 	m_HostID=-1;
+	
+	m_AudioCH = new ChannelHandler;
 }
 
 SpiralPlugin::~SpiralPlugin()
@@ -41,11 +41,7 @@ SpiralPlugin::~SpiralPlugin()
 		delete m_Output[n];
 	}	
 	
-	//if (m_GUI) 
-	//{
-	//	m_GUI->hide();
-	//	delete m_GUI;
-	//}
+	delete m_AudioCH;
 }
 
 PluginInfo &SpiralPlugin::Initialise(const HostInfo *Host)
@@ -85,14 +81,9 @@ bool SpiralPlugin::SetInput(unsigned int n, const Sample *s)
 	return true;
 }
 	
-bool SpiralPlugin::ValueChanged()          
-{ 
-	if (m_ValuesChanged) 
-	{ 
-		m_ValuesChanged=false; 
-		return true; 
-	}	
-	return false;
+void SpiralPlugin::UpdateChannelHandler()
+{
+    m_AudioCH->UpdateDataNow();
 }
 
 void SpiralPlugin::AddOutput()
@@ -159,4 +150,133 @@ void SpiralPlugin::SetOutPortType(PluginInfo &pinfo, int port, Sample::SampleTyp
 {
     pinfo.PortTypes[port+m_PluginInfo.NumInputs] = type;
     GetOutputBuf(port)->setSampleType(type);
+}
+
+///////////////////////////////////////////////////////////////
+
+ChannelHandler::ChannelHandler()
+{
+	m_Mutex = new pthread_mutex_t;
+	pthread_mutex_init(m_Mutex,NULL);
+}
+
+ChannelHandler::~ChannelHandler()
+{
+    for(map<string,Channel*>::iterator i=m_ChannelMap.begin();
+        i!=m_ChannelMap.end(); i++)
+    {
+        delete i->second;
+    }
+
+    pthread_mutex_destroy(m_Mutex);
+}
+
+///////////////////////////////////////////////////////////////
+
+void ChannelHandler::UpdateDataNow()
+{
+		//cerr<<"audio in mutex"<<endl;
+
+    if (pthread_mutex_trylock(m_Mutex))
+    {
+        for(map<string, Channel*>::iterator i=m_ChannelMap.begin();
+            i!=m_ChannelMap.end(); i++)
+        {
+            if (i->second->type==INPUT)
+            {
+				//cerr<<"copying "<<(*i)->size<<" bytes to "<<hex<<(*i)->data<<endl;
+                memcpy(i->second->data,i->second->data_buf,i->second->size);
+            }
+            else
+            {
+				//cerr<<"copying "<<dec<<(*i)->size<<" bytes to "<<hex<<(*i)->data_buf<<endl;
+                memcpy(i->second->data_buf,i->second->data,i->second->size);
+            }
+        }
+        pthread_mutex_unlock(m_Mutex);
+			//cerr<<"audio out mutex"<<endl;
+	
+		//cerr<<"Update succeeded"<<endl;
+    }
+    else
+    {
+        //cerr<<"Couldn't get lock"<<endl;
+    }
+}
+
+void ChannelHandler::RegisterData(const string &ID, Type t,void* pData, int size)
+{
+    // probably don't need to lock here, as if get/set are called before
+    // the channels have been set up they won't work anyway, but...
+    //pthread_mutex_lock(m_Mutex);
+
+cerr<<"Registering ["<<ID<<"] "<<hex<<pData<<dec<<" as "<<size<<" bytes big"<<endl;
+
+    map<string,Channel*>::iterator i=m_ChannelMap.find(ID);
+    if (i!=m_ChannelMap.end())
+    {
+        cerr<<"Channel with ID ["<<ID<<"] already exists"<<endl;
+    }
+
+    Channel *NewCh=new Channel(t);
+    NewCh->data_buf  = malloc(size);
+    NewCh->size      = size;
+    NewCh->data      = pData;
+    memcpy(NewCh->data_buf,NewCh->data,size);
+    m_ChannelMap[ID]=NewCh;
+
+    //pthread_mutex_unlock(m_Mutex);
+}
+
+/////////////////////////////////////////////////////////////////////////
+
+void ChannelHandler::GetData(const string &ID, void *data)
+{
+    map<string,Channel*>::iterator i=m_ChannelMap.find(ID);
+    if (i==m_ChannelMap.end())
+    {
+        cerr<<"ChannelHandler: Channel ["<<ID<<"] does not exist"<<endl;
+        return;
+    }
+
+    if (!data)
+    {
+        cerr<<"ChannelHandler: Can't copy data to uninitialised mem"<<endl;
+        return;
+    }
+//cerr<<"lock 1"<<endl;
+    pthread_mutex_lock(m_Mutex);
+//cerr<<"lock ok"<<endl;
+    if (i->second->type==OUTPUT)
+    {
+        memcpy(data,i->second->data_buf,i->second->size);
+    }
+    else
+    {
+        cerr<<"ChannelHandler: Tried to Get() data registered as input"<<endl;
+    }//cerr<<"unlock 1"<<endl;
+    pthread_mutex_unlock(m_Mutex);
+}
+
+void ChannelHandler::SetData(const string &ID, void *s)
+{
+    map<string,Channel*>::iterator i=m_ChannelMap.find(ID);
+    if (i==m_ChannelMap.end())
+    {
+        cerr<<"ChannelHandler: Channel ["<<ID<<"] does not exist"<<endl;
+        return;
+    }
+
+//cerr<<"lock 2"<<endl;
+    pthread_mutex_lock(m_Mutex);
+//cerr<<"lock 2 ok"<<endl;
+    if (i->second->type==INPUT)
+    {
+        memcpy(i->second->data_buf,s,i->second->size);
+    }
+    else
+    {
+        cerr<<"ChannelHandler: Tried to Set() data registered as output"<<endl;
+    }//cerr<<"unlock 2"<<endl;
+    pthread_mutex_unlock(m_Mutex);
 }
