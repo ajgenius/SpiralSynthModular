@@ -45,14 +45,19 @@ public:
 protected:
 
 	ChannelHandler *m_GUICH;
-		
+	virtual const string GetHelpText();
+	
 private:
 	Fl_DragBar*      m_DragBar;
 	Fl_Button*		 m_Hide;
+	Fl_Button*		 m_Help;
+	Fl_Double_Window *m_HelpWin;
 	
 	//// Callbacks ////
 	inline void cb_Hide_i(Fl_Button* o, void* v);
     static void cb_Hide(Fl_Button*, void*);
+	inline void cb_Help_i(Fl_Button* o, void* v);
+    static void cb_Help(Fl_Button*, void*);
 };
 
 #endif
