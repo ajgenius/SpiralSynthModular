@@ -175,7 +175,7 @@ void WaveTablePlugin::Execute()
 		Freq*=m_FineFreq;
 		if (m_Octave>0) Freq*=1<<(m_Octave);
 		if (m_Octave<0) Freq/=1<<(-m_Octave);
-
+		
 		Incr = Freq*(m_TableLength/(float)m_HostInfo->SAMPLERATE);
 		m_CyclePos+=Incr;
 		

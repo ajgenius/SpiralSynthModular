@@ -323,11 +323,7 @@ pixmap_InvSine(image_InvSine)
     ModAmount->step(0.001);
     ModAmount->value(1.0);
     ModAmount->callback((Fl_Callback*)cb_ModAmount);
-
-	Fl_Box *oo = new Fl_Box(-5,h+2,w+10,h+25);
-	oo->box(FL_ENGRAVED_BOX);
-    oo->color(25);
-		
+	
 	m_pop = new Fl_Button(1,h-14, 13, 13, "@>");
     m_pop->type(1);
     m_pop->box(FL_FLAT_BOX);
@@ -342,13 +338,17 @@ pixmap_InvSine(image_InvSine)
     m_out_freq->color(16);
     m_out_freq->labelsize(10);
     m_out_freq->textsize(10);
+	m_out_freq->hide();
+	m_out_freq->set_output();
 	
 	m_out_mod = new Fl_Output(188,h+5, 48, 15, "Modulation");
     m_out_mod->box(FL_ENGRAVED_BOX);
     m_out_mod->color(16);
     m_out_mod->labelsize(10);
     m_out_mod->textsize(10);
-		  	   
+	m_out_mod->hide();
+	m_out_mod->set_output();
+	
 	end();
 }
 
@@ -400,7 +400,7 @@ void WaveTablePluginGUI::UpdateValues(SpiralPlugin *o)
 inline void WaveTablePluginGUI::cb_Freq_i(Fl_Knob* o, void* v) 
 {
 	char str[10]; 
- 	m_GUICH->Set("Octave",o->value()-3);
+ 	m_GUICH->Set("Octave",(int)o->value()-3);
 	//float fr = 110.0f * m_Plugin->GetFineFreq();
 	//int oc = m_Plugin->GetOctave();
 	//if (oc > 0) fr *= 1 << oc;
@@ -480,17 +480,20 @@ inline void WaveTablePluginGUI::cb_pop_i(Fl_Button *o, void*) {
   if (o->value())
   	{
   		o->label("@2>");
-		Fl_Window *win = o->window();
-		win->resize(win->x(),win->y(),win->w(),win->h() + 23);
+		m_out_freq->show();
+ 		m_out_mod->show();
+		redraw();
 	}
 	else 
 	{
 		o->label("@>");
-		Fl_Window *win = o->window();
-		win->resize(win->x(),win->y(),win->w(),win->h() - 23);
+		m_out_freq->hide();
+ 		m_out_mod->hide();
+		redraw();
+		parent()->redraw();
 	}
 }
 void WaveTablePluginGUI::cb_pop(Fl_Button* o, void* v) {
-  ((WaveTablePluginGUI*)(o->parent()->user_data()))->cb_pop_i(o,v);
+  ((WaveTablePluginGUI*)o->parent())->cb_pop_i(o,v);
 }
 
