@@ -35,10 +35,7 @@ public:
 	virtual void Execute();
 	virtual void StreamOut(ostream &s);
 	virtual void StreamIn(istream &s);
-	
-	// has to be defined in the plugin	
-	virtual void UpdateGUI() { Fl::check(); }
-	
+		
 	void SetChannel(int n, float s) { m_ChannelVal[n]=s; }
 	void SetNum(int n);
 	
