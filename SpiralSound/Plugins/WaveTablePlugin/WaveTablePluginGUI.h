@@ -32,13 +32,10 @@
 class WaveTablePluginGUI : public SpiralPluginGUI
 {
 public:
-	WaveTablePluginGUI(int w, int h, WaveTablePlugin *o,const HostInfo *Info);
+	WaveTablePluginGUI(int w, int h, SpiralPlugin *o, ChannelHandler *ch, const HostInfo *Info);
 	
-	virtual void UpdateValues();
-	virtual SpiralPlugin* GetPlugin() { return m_Plugin; }
-	
-	WaveTablePlugin *m_Plugin;
-		
+	void UpdateValues(WaveTablePlugin::Type type, int octave, float finefreq, float modamount);
+			
 private:
 
 	Fl_Check_Button *ShapeSquare;

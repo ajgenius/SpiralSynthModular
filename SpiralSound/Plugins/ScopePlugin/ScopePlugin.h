@@ -29,7 +29,7 @@ public:
 	virtual ~ScopePlugin();
 	
 	virtual PluginInfo& Initialise(const HostInfo *Host);
-	virtual SpiralGUIType*  CreateGUI();
+	virtual SpiralGUIType* CreateGUI();
 	virtual void  		Execute();
 	virtual void	    StreamOut(ostream &s) {}
 	virtual void	    StreamIn(istream &s) {}
@@ -38,6 +38,8 @@ public:
 	virtual void UpdateGUI() { Fl::check(); }
 
 private:
+
+	float *m_Data;
 };
 
 #endif
