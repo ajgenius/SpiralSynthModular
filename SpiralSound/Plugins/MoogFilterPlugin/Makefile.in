@@ -166,7 +166,7 @@ MoogFilterPluginGUI.o: MoogFilterPluginGUI.C \
 		../SpiralPluginGUI.h \
 		../Widgets/Fl_DragBar.H \
 		../Widgets/Fl_Knob.H
-		
+
 ../../ChannelHandler.o: ../../ChannelHandler.C \
 		../../ChannelHandler.h
 
