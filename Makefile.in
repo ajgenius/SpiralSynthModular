@@ -41,7 +41,7 @@ libdir = @libdir@
 infodir = @infodir@
 mandir = @mandir@
 
-SpiralPlugins = @PLUGINDIR@
+SpiralPlugins = $(libdir)/SpiralPlugins
 
 ####### Files
 
@@ -59,7 +59,8 @@ HEADERS =	SpiralSynthModular.h \
 		SpiralSound/PluginManager.h \
 		SettingsWindow.h \
 		SpiralSynthPluginLocation.h
-SOURCES =	SpiralSynthModular.C \
+SOURCES =	main.cpp \
+		SpiralSynthModular.C \
 		SpiralSynthModularInfo.C \
 		GraphSort.C \
 		GUI/Widgets/Fl_DeviceGUI.C \
@@ -72,7 +73,8 @@ SOURCES =	SpiralSynthModular.C \
 		SpiralSound/Plugins/SpiralPluginGUI.C \
 		SpiralSound/PluginManager.C \
 		SettingsWindow.C
-OBJECTS =	SpiralSynthModular.o \
+OBJECTS =	main.o \
+		SpiralSynthModular.o \
 		SpiralSynthModularInfo.o \
 		GraphSort.o \
 		GUI/Widgets/Fl_DeviceGUI.o \
@@ -164,6 +166,9 @@ uninstall:
 
 
 ####### Compile
+
+main.o : 	main.cpp \
+		SpiralSynthModular.h
 
 SpiralSynthModular.o: SpiralSynthModular.C \
 		SpiralSynthModular.h \
