@@ -40,7 +40,7 @@
 
 //#define DEBUG_PLUGINS
 
-const static string LABEL = "SpiralSynthModular 0.1.1b1";
+const static string LABEL = "SpiralSynthModular 0.1.1 MultiThreaded";
 static string TITLEBAR;
 
 static const int FILE_VERSION = 3;
