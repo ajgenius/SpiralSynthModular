@@ -680,6 +680,10 @@ istream &operator>>(istream &s, SynthModular &o)
 					((SpiralPluginGUI*)(o.m_DeviceWinMap[ID]->m_DeviceGUI->GetPluginWindow()))->
 						UpdateValues(o.m_DeviceWinMap[ID]->m_Device);
 
+					// updates the data in the channel buffers, so the values don't
+					// get overwritten in the next tick. (should maybe be somewhere else)
+					o.m_DeviceWinMap[ID]->m_Device->GetChannelHandler()->FlushChannels();
+
 					// position the plugin window in the main window
 					o.m_DeviceWinMap[ID]->m_DeviceGUI->GetPluginWindow()->position(px,py);
 						
