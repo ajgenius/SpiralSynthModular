@@ -44,69 +44,36 @@ mandir = @mandir@
 HEADERS =	../SpiralPlugin.h \
 		../SpiralPluginGUI.h \
 		../../ChannelHandler.h \
-		../Widgets/Fl_Knob.H \
-		../Widgets/Fl_DragBar.H \
 		../../Sample.h \
 		../../RiffWav.h \
-		SpiralSound/Delay.h \
-		SpiralSound/Filter.h \
-		SpiralSound/Reverb.h \
-		SpiralSound/iir_filter.h \
-		GUI/DelayGUI.h \
-		GUI/FilterGUI.h \
-		GUI/GUIBase.h \
-		GUI/LoopGUI.h \
-		GUI/ReverbGUI.h \
-		GUI/Widgets/Fl_LED_Button.H \
-		GUI/Widgets/Fl_Loop.h \
-		GUI/Widgets/Fl_Trigger.h \
-		Loop.h \
+		Fl_Loop.h \
+		Fl_Trigger.h \
 		SpiralLoopPlugin.h \
-		SpiralLoopPluginGUI.h
+		SpiralLoopPluginGUI.h \
+		../Widgets/Fl_Knob.H \
+		../Widgets/Fl_LED_Button.H 
 SOURCES =	../SpiralPlugin.C \
 		../SpiralPluginGUI.C \
 		../../ChannelHandler.C \
-		../Widgets/Fl_Knob.cxx \
-		../Widgets/Fl_DragBar.cxx \
 		../../Sample.C \
 		../../RiffWav.C \
-		SpiralSound/Delay.C \
-		SpiralSound/Filter.C \
-		SpiralSound/Reverb.C \
-		SpiralSound/iir_filter.C \
-		GUI/DelayGUI.C \
-		GUI/FilterGUI.C \
-		GUI/GUIBase.C \
-		GUI/LoopGUI.C \
-		GUI/ReverbGUI.C \
-		GUI/Widgets/Fl_LED_Button.cxx \
-		GUI/Widgets/Fl_Loop.C \
-		GUI/Widgets/Fl_Trigger.C \
-		Loop.C \
+		Fl_Loop.C \
+		Fl_Trigger.C \
 		SpiralLoopPlugin.C \
-		SpiralLoopPluginGUI.C
+		SpiralLoopPluginGUI.C \
+		../Widgets/Fl_Knob.cxx \
+		../Widgets/Fl_LED_Button.cxx
 OBJECTS =	../SpiralPlugin.o \
 		../SpiralPluginGUI.o \
 		../../ChannelHandler.o \
-		../Widgets/Fl_Knob.o \
-		../Widgets/Fl_DragBar.o \
 		../../Sample.o \
 		../../RiffWav.o \
-		SpiralSound/Delay.o \
-		SpiralSound/Filter.o \
-		SpiralSound/Reverb.o \
-		SpiralSound/iir_filter.o \
-		GUI/DelayGUI.o \
-		GUI/FilterGUI.o \
-		GUI/GUIBase.o \
-		GUI/LoopGUI.o \
-		GUI/ReverbGUI.o \
-		GUI/Widgets/Fl_LED_Button.o \
-		GUI/Widgets/Fl_Loop.o \
-		GUI/Widgets/Fl_Trigger.o \
-		Loop.o \
+		Fl_Loop.o \
+		Fl_Trigger.o \
 		SpiralLoopPlugin.o \
-		SpiralLoopPluginGUI.o
+		SpiralLoopPluginGUI.o \
+		../Widgets/Fl_Knob.o \
+		../Widgets/Fl_LED_Button.o
 INTERFACES =	
 UICDECLS =	
 UICIMPLS =	
@@ -175,12 +142,6 @@ install:
 		../SpiralPlugin.h \
 		../../Sample.h
 
-../Widgets/Fl_Knob.o: ../Widgets/Fl_Knob.cxx \
-		../Widgets/Fl_Knob.H
-
-../Widgets/Fl_DragBar.o: ../Widgets/Fl_DragBar.cxx \
-		../Widgets/Fl_DragBar.H
-
 ../../Sample.o: ../../Sample.C \
 		../../Sample.h \
 		../../SpiralInfo.h
@@ -190,129 +151,13 @@ install:
 		../../Sample.h \
 		../../SpiralInfo.h
 
-SpiralSound/Delay.o: SpiralSound/Delay.C \
-		SpiralSound/Delay.h \
-		SpiralSound/../../../SpiralInfo.h \
-		../../Sample.h \
-		../../SpiralInfo.h \
-		SpiralSound/../../../Sample.h
-
-SpiralSound/Filter.o: SpiralSound/Filter.C \
-		SpiralSound/Filter.h \
-		SpiralSound/../../../NoteTable.h \
-		SpiralSound/../../../SpiralInfo.h \
-		../../Sample.h \
-		../../SpiralInfo.h \
-		SpiralSound/iir_filter.h \
-		SpiralSound/../../../Sample.h
-
-SpiralSound/Reverb.o: SpiralSound/Reverb.C \
-		SpiralSound/Reverb.h \
-		SpiralSound/../../../SpiralInfo.h \
-		../../Sample.h \
-		../../SpiralInfo.h \
-		SpiralSound/Delay.h
-
-SpiralSound/iir_filter.o: SpiralSound/iir_filter.C \
-		SpiralSound/iir_filter.h
-
-GUI/DelayGUI.o: GUI/DelayGUI.C \
-		GUI/DelayGUI.h \
-		GUI/../../Widgets/Fl_Knob.H \
-		GUI/GUIBase.h \
-		SpiralSound/../../../SpiralInfo.h \
-		../../Sample.h \
-		../../SpiralInfo.h \
-		GUI/../SpiralSound/Delay.h
-
-GUI/FilterGUI.o: GUI/FilterGUI.C \
-		GUI/FilterGUI.h \
-		GUI/Widgets/Fl_Knob.H \
-		GUI/GUIBase.h \
-		SpiralSound/../../../SpiralInfo.h \
-		../../Sample.h \
-		../../SpiralInfo.h \
-		GUI/../SpiralSound/Filter.h \
-		GUI/../../../NoteTable.h \
-		SpiralSound/iir_filter.h
-
-GUI/GUIBase.o: GUI/GUIBase.C \
-		GUI/GUIBase.h \
-		SpiralSound/../../../SpiralInfo.h \
-		../../Sample.h \
-		../../SpiralInfo.h
-
-GUI/LoopGUI.o: GUI/LoopGUI.C \
-		SpiralSound/../../../SpiralInfo.h \
-		../../Sample.h \
-		../../SpiralInfo.h \
-		GUI/Widgets/Fl_Loop.h \
-		GUI/LoopGUI.h \
-		GUI/Widgets/Fl_Knob.H \
-		GUI/Widgets/Fl_LED_Button.H \
-		GUI/Widgets/Fl_Trigger.h \
-		GUI/DelayGUI.h \
-		GUI/../../Widgets/Fl_Knob.H \
-		GUI/GUIBase.h \
-		GUI/../SpiralSound/Delay.h \
-		GUI/ReverbGUI.h \
-		GUI/../SpiralSound/Reverb.h \
-		SpiralSound/Delay.h \
-		GUI/../SpiralSound/Filter.h \
-		GUI/../../../NoteTable.h \
-		SpiralSound/iir_filter.h \
-		GUI/../Loop.h \
-		SpiralSound/Filter.h \
-		SpiralSound/Delay.h \
-		SpiralSound/Reverb.h \
-		GUI/LoopGUI.h \
-		../../Sample.h
-
-GUI/ReverbGUI.o: GUI/ReverbGUI.C \
-		GUI/ReverbGUI.h \
-		GUI/Widgets/Fl_Knob.H \
-		GUI/GUIBase.h \
-		SpiralSound/../../../SpiralInfo.h \
-		../../Sample.h \
-		../../SpiralInfo.h \
-		GUI/../SpiralSound/Reverb.h \
-		SpiralSound/Delay.h
-
-GUI/Widgets/Fl_LED_Button.o: GUI/Widgets/Fl_LED_Button.cxx \
-		GUI/Widgets/Fl_LED_Button.H
 
 GUI/Widgets/Fl_Loop.o: GUI/Widgets/Fl_Loop.C \
 		GUI/Widgets/Fl_Loop.h
 
-GUI/Widgets/Fl_Trigger.o: GUI/Widgets/Fl_Trigger.C \
-		GUI/Widgets/Fl_Trigger.h \
-		GUI/Widgets/Fl_Loop.h
-
-Loop.o: Loop.C \
-		Loop.h \
-		SpiralSound/Filter.h \
-		GUI/../../../NoteTable.h \
-		SpiralSound/../../../SpiralInfo.h \
-		../../Sample.h \
-		../../SpiralInfo.h \
-		SpiralSound/iir_filter.h \
-		SpiralSound/Delay.h \
-		SpiralSound/Reverb.h \
-		SpiralSound/Delay.h \
-		GUI/LoopGUI.h \
-		GUI/Widgets/Fl_Knob.H \
-		GUI/Widgets/Fl_Loop.h \
-		GUI/Widgets/Fl_LED_Button.H \
-		GUI/Widgets/Fl_Trigger.h \
-		GUI/DelayGUI.h \
-		GUI/../../Widgets/Fl_Knob.H \
-		GUI/GUIBase.h \
-		GUI/../SpiralSound/Delay.h \
-		GUI/ReverbGUI.h \
-		GUI/../SpiralSound/Reverb.h \
-		GUI/../SpiralSound/Filter.h \
-		../../Sample.h \
-		../../RiffWav.h
+Fl_Trigger.o:	Fl_Trigger.C \
+		Fl_Trigger.h \
+		Fl_Loop.h
 
 SpiralLoopPlugin.o: SpiralLoopPlugin.C \
 		SpiralLoopPlugin.h \
@@ -320,26 +165,9 @@ SpiralLoopPlugin.o: SpiralLoopPlugin.C \
 		../../Sample.h \
 		../../SpiralInfo.h \
 		../../Sample.h \
-		Loop.h \
-		SpiralSound/Filter.h \
-		GUI/../../../NoteTable.h \
-		SpiralSound/../../../SpiralInfo.h \
-		SpiralSound/iir_filter.h \
-		SpiralSound/Delay.h \
-		SpiralSound/Reverb.h \
-		SpiralSound/Delay.h \
-		GUI/LoopGUI.h \
-		GUI/Widgets/Fl_Knob.H \
-		GUI/Widgets/Fl_Loop.h \
-		GUI/Widgets/Fl_LED_Button.H \
-		GUI/Widgets/Fl_Trigger.h \
-		GUI/DelayGUI.h \
-		GUI/../../Widgets/Fl_Knob.H \
-		GUI/GUIBase.h \
-		GUI/../SpiralSound/Delay.h \
-		GUI/ReverbGUI.h \
-		GUI/../SpiralSound/Reverb.h \
-		GUI/../SpiralSound/Filter.h \
+		../../NoteTable.h \
+		Fl_Loop.h \
+		Fl_Trigger.h \
 		../../Sample.h \
 		SpiralLoopPluginGUI.h \
 		../SpiralPluginGUI.h \
@@ -356,30 +184,19 @@ SpiralLoopPluginGUI.o: SpiralLoopPluginGUI.C \
 		../../Sample.h \
 		../../SpiralInfo.h \
 		../../Sample.h \
-		Loop.h \
-		SpiralSound/Filter.h \
-		GUI/../../../NoteTable.h \
-		SpiralSound/../../../SpiralInfo.h \
-		SpiralSound/iir_filter.h \
-		SpiralSound/Delay.h \
-		SpiralSound/Reverb.h \
-		SpiralSound/Delay.h \
-		GUI/LoopGUI.h \
-		GUI/Widgets/Fl_Knob.H \
-		GUI/Widgets/Fl_Loop.h \
-		GUI/Widgets/Fl_LED_Button.H \
-		GUI/Widgets/Fl_Trigger.h \
-		GUI/DelayGUI.h \
-		GUI/../../Widgets/Fl_Knob.H \
-		GUI/GUIBase.h \
-		GUI/../SpiralSound/Delay.h \
-		GUI/ReverbGUI.h \
-		GUI/../SpiralSound/Reverb.h \
-		GUI/../SpiralSound/Filter.h \
+		../../NoteTable.h \
+		Fl_Loop.h \
+		Fl_Trigger.h \
 		../../Sample.h \
 		../SpiralPluginGUI.h \
 		../Widgets/Fl_DragBar.H \
 		../Widgets/Fl_Knob.H
+
+../Widgets/Fl_Knob.o:	../Widgets/Fl_Knob.cxx \
+		../Widgets/Fl_Knob.H
+
+../Widgets/Fl_LED_Button.o:	../Widgets/Fl_LED_Button.cxx \
+		../Widgets/Fl_LED_Button.H
 
 ../../ChannelHandler.o: ../../ChannelHandler.C \
 		../../ChannelHandler.h

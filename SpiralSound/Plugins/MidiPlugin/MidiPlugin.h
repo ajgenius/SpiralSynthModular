@@ -66,6 +66,7 @@ private:
 	bool  m_NoteCut;
 	bool  m_ContinuousNotes;
 	int	  m_CurrentNote;
+	
 	static int m_RefCount;
 	
 	vector<int> m_ControlList;
