@@ -231,7 +231,10 @@ void MidiPlugin::Execute()
 	// make sure the trigger is registered if it's 
 	// note is pressed before releasing the previous one.
 	if (Triggered && !m_ContinuousNotes) SetOutput(1,0,0);
-	
+}
+
+void  MidiPlugin::ExecuteCommands()
+{
 	// Process any commands from the GUI
 	if (m_AudioCH->IsCommandWaiting())
 	{
