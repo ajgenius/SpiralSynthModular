@@ -159,14 +159,14 @@ private:
 class ChannelHandler
 {
 public:
-    enum Type{INPUT,OUTPUT};
+    enum Type{INPUT,OUTPUT,OUTPUT_REQUEST};
 
     ChannelHandler();
     ~ChannelHandler();
 
     // only call these from the audio thread
-    void     UpdateDataNow();
 
+	// don't call Register*() when the audio thread is running
     void     RegisterData(const string &ID, Type t, void *pData, int size);
     void     Register(const string &ID, bool* pData,  Type t=ChannelHandler::INPUT)    
 		{ RegisterData(ID, t,(bool*)pData,sizeof(bool)); }
@@ -174,22 +174,30 @@ public:
 		{ RegisterData(ID, t,(char*)pData,sizeof(char)); }
     void     Register(const string &ID, int* pData,   Type t=ChannelHandler::INPUT)    
 		{ RegisterData(ID, t,(int*)pData,sizeof(int)); }
+    void     Register(const string &ID, long* pData,   Type t=ChannelHandler::INPUT)    
+		{ RegisterData(ID, t,(long*)pData,sizeof(long)); }
     void     Register(const string &ID, short* pData, Type t=ChannelHandler::INPUT)    
 		{ RegisterData(ID, t,(short*)pData,sizeof(short)); }
     void     Register(const string &ID, float* pData, Type t=ChannelHandler::INPUT)    
 		{ RegisterData(ID, t,(float*)pData,sizeof(float)); }
     void     Register(const string &ID, double* pData, Type t=ChannelHandler::INPUT)    
 		{ RegisterData(ID, t,(double*)pData,sizeof(double)); }
-
+    
+	void     UpdateDataNow();
+		
 	bool     IsCommandWaiting() { return m_Command[0]; }
 	char     GetCommand() { return m_Command[0]; }
-
+	
+	// use bulk transfers to copy variable and large sized data to the gui
+	void	 SetupBulkTransfer(void *source) { m_BulkSrc=source; }
+	
     // only call these from the gui thread
     // the ID comes from the order the channel is registered in
     void          GetData(const string &ID, void *data);
     const bool    GetBool(const string &ID)              { bool t; GetData(ID,&t); return t; }
     const char    GetChar(const string &ID)              { char t; GetData(ID,&t); return t; }
     const int     GetInt(const string &ID)               { int t; GetData(ID,&t); return t; }
+    const long    GetLong(const string &ID)              { long t; GetData(ID,&t); return t; }
     const short   GetShort(const string &ID)             { short t; GetData(ID,&t); return t; }
     const float   GetFloat(const string &ID)             { float t; GetData(ID,&t); return t; }
     const double  GetDouble(const string &ID)            { double t; GetData(ID,&t); return t; }
@@ -198,6 +206,7 @@ public:
     void          Set(const string &ID, const bool& s)     { SetData(ID,(void*)&s); }
     void          Set(const string &ID, const char& s)     { SetData(ID,(void*)&s); }
     void          Set(const string &ID, const int& s)      { SetData(ID,(void*)&s); }
+    void          Set(const string &ID, const long& s)     { SetData(ID,(void*)&s); }
     void          Set(const string &ID, const short& s)    { SetData(ID,(void*)&s); }
     void          Set(const string &ID, const float& s)    { SetData(ID,(void*)&s); }
     void          Set(const string &ID, const double& s)   { SetData(ID,(void*)&s); }
@@ -206,6 +215,26 @@ public:
 
 	// initialises the data from the audio side to the internal buffers
 	void          FlushChannels();
+	
+	////////////////////////////////////////////
+	// This is useful for getting data from the audio side immediately,
+	// as it will block until complete, and for larger amounts of data, as
+	// it won't be doing the copy every update.
+		
+	void 		  RequestChannelAndWait(const string &ID);
+			
+	///////////////////////////////////////////		
+	// Use for copying large variable sized data very infrequently.
+	// uses an OUTPUT_REQUEST channel as a transfer buffer.
+	// Send the size needed to the gui down another channel.
+	// This can be a slowww function, as it can take many audio updates
+	// to complete, depending on the size of the buffer channel and the 
+	// total size of the transfer.
+	
+	void 		  BulkTransfer(const string &ID, void *dest, int size);
+	
+	// delays for one or more updates. use for syncing commands
+	void          Wait();
 	
 private:
 
@@ -218,10 +247,20 @@ private:
         void *data_buf;
         int   size;
         void *data;
+		bool requested;
+		bool updated;
     };
 
     map<string,Channel*> m_ChannelMap;
 	char m_Command[2];
+	
+	bool m_UpdateIndicator;
+	
+	void *m_BulkSrc;
+	
+	int   m_BulkSize;
+	int   m_BulkPos;
+	string m_BulkID;
 	
     pthread_mutex_t* m_Mutex;	
 };
