@@ -79,23 +79,23 @@ void FilterPluginGUI::UpdateValues(SpiralPlugin *o)
 inline void FilterPluginGUI::cb_Cutoff_i(Fl_Slider* o, void* v) 
 { 
 	float value=100.0f-o->value();
-	m_GUICH->Set("Cutoff",(value*value)+10.0f); 
+	m_GUICH->Set("Cutoff",(float)(value*value)+10.0f); 
 }
 void FilterPluginGUI::cb_Cutoff(Fl_Slider* o, void* v) 
 { ((FilterPluginGUI*)(o->parent()))->cb_Cutoff_i(o,v); }
 
 inline void FilterPluginGUI::cb_Resonance_i(Fl_Knob* o, void* v) 
-{ m_GUICH->Set("Resonance",o->value()+1.0f); }
+{ m_GUICH->Set("Resonance",(float)o->value()+1.0f); }
 void FilterPluginGUI::cb_Resonance(Fl_Knob* o, void* v) 
 { ((FilterPluginGUI*)(o->parent()))->cb_Resonance_i(o,v); }
 
 inline void FilterPluginGUI::cb_RevCutoff_i(Fl_Button* o, void* v) 
-{ m_GUICH->Set("RevC",o->value()); }
+{ m_GUICH->Set("RevC",(bool)o->value()); }
 void FilterPluginGUI::cb_RevCutoff(Fl_Button* o, void* v) 
 { ((FilterPluginGUI*)(o->parent()))->cb_RevCutoff_i(o,v); }
 
 inline void FilterPluginGUI::cb_RevResonance_i(Fl_Button* o, void* v) 
-{ m_GUICH->Set("RevR",o->value()); }
+{ m_GUICH->Set("RevR",(bool)o->value()); }
 void FilterPluginGUI::cb_RevResonance(Fl_Button* o, void* v) 
 { ((FilterPluginGUI*)(o->parent()))->cb_RevResonance_i(o,v); }
 	

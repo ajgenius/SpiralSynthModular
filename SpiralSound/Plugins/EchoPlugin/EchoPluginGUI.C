@@ -105,7 +105,7 @@ void EchoPluginGUI::cb_Delay(Fl_Slider* o, void* v)
 inline void EchoPluginGUI::cb_Feedback_i(Fl_Slider* o, void* v) 
 {
 char str[10];  
-	m_GUICH->Set("Feedback",1.1f-o->value()); 
+	m_GUICH->Set("Feedback",(float)(1.1f-o->value())); 
 	sprintf(str,"%5.1f %%", 100*(1.1f-o->value()));
 	m_out_feedback->value(str);
 }
