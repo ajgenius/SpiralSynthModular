@@ -128,6 +128,9 @@ void SynthModular::Update()
 		map<int,DeviceWin*>::iterator di=m_DeviceWinMap.find(*i);
 		if (di!=m_DeviceWinMap.end() && di->second->m_Device) 
 		{
+			// updates the data from the gui thread, if it's not blocking
+ 			di->second->m_Device->UpdateChannelHandler();
+		
 			#ifdef DEBUG_PLUGINS
 			cerr<<"Executing plugin "<<di->second->m_PluginID<<endl;
 			#endif
@@ -1033,46 +1036,3 @@ void SynthModular::LoadPatch(const char *fn)
 }
 
 //////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////
-
-int main(int argc, char **argv)
-{	
-	srand(time(NULL));
-	SpiralSynthModularInfo::Get()->LoadPrefs();
-	
-	// get args
-    string cmd_filename="";
-    bool cmd_specd = false;
-    if (argc>1) 
-	{
-        cmd_filename = argv[1];
-        cmd_specd = true;
-    }	
-	
-	Fl::visual(FL_DOUBLE|FL_RGB);
-	
-	SynthModular *synth=new SynthModular;
-	
-	Fl_Window* win = synth->CreateWindow();
-	synth->LoadPlugins();
-	win->xclass("");
-	win->show(argc, argv); // prevents stuff happening before the plugins have loaded
-	
-	Fl_Tooltip::size(10);	
-	Fl::visible_focus(false);
-		
-	// do we need to load a patch on startup? 
-    if (cmd_specd) synth->LoadPatch(cmd_filename.c_str());        
-
-    for (;;) 
-	{
-    	if (!Fl::check()) break;
-		if (!synth->CallbackMode()) synth->Update();
-		synth->UpdatePluginGUIs(); // deletes any if necc
-		//else Fl::wait();
-  	}
-	
-	delete synth;	
-	return 1;
-}
-
