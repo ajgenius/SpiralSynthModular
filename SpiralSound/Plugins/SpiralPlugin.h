@@ -70,7 +70,12 @@ public:
 	virtual ~SpiralPlugin();
 		
 	virtual PluginInfo& Initialise(const HostInfo *Host);
+	
+	// execute the audio
 	virtual void        Execute()=0;
+	// run the commands from the GUI
+	virtual void        ExecuteCommands() {}
+	// create the GUI, do not store the pointer - it wont be threadsafe to use it
 	virtual SpiralGUIType*  CreateGUI()=0;
 	
 	// stream the plugins state
@@ -150,33 +155,6 @@ private:
 	void (*UpdateInfo)(int n,void *);	
 	int    m_HostID;	
 };
-
-/////////////////////////////////////////////////////////////////////
-// ChannelHander
-// Allows non blocking communication between a plugin's audio and gui
-// threads using double buffered data
-//
-// -- procedure from plugin's perspective --
-// audio side:
-// A. registers pointers to all it's state data - using templates
-// B. before each update, gets the channel manager to update all it's state data
-//    (done in the base spiralplugin class)
-//
-// GUI side:
-// On each get/set of data, calls the threadchannels class with the corresponding
-// channel ID (was going to use strings, but too many strcmps will be slow).
-//
-// -- internal mutex handling --
-// each data item has a pointer to the actual data - this can ONLY be used in the
-// update data function (called from the audio thread when it's ready) for reading
-// OR writing.
-// the gui thread side uses a copy of this data which is updated from the update function
-// from the pointer to the actual audio thread data.
-// if during the update function the data is mutex locked from the gui side (uses
-// mutex_try_lock), it is left (will have to check how much this happens and for how long).
-// The audio thread also has to designate each channel as input or output, so the update
-// func knows whether to copy the audio data to the gui or vice versa.
-// The get/set functions should be called from the gui side, and use blocking mutex_locks.
 
 class ChannelHandler
 {
