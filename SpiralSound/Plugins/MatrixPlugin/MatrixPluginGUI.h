@@ -39,12 +39,16 @@ class MatrixPluginGUI : public SpiralPluginGUI
 public:
 	MatrixPluginGUI(int w, int h, MatrixPlugin *o,const HostInfo *Info);
 	
-	virtual void UpdateValues();
-	virtual SpiralPlugin* GetPlugin() { return m_Plugin; }
+	virtual void UpdateValues(SpiralPlugin *o);
 	
-	void SetLED(int n);
-	
-	MatrixPlugin *m_Plugin;	
+	enum GUICommands{NONE,MAT_LENGTH,MAT_SPEED,MAT_ACTIVATE,MAT_DEACTIVATE};
+	struct GUICommandArgs
+	{
+		int Length;
+		int Speed;
+		int X,Y;
+	};
+		
 private:
 	
 	int Numbers[MATX*MATY];

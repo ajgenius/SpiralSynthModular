@@ -42,7 +42,7 @@ SpiralPluginGUI(w,h,o)
 	m_Pattern = new Fl_Counter(5, 20, 40, 20, "Pattern");
     m_Pattern->labelsize(10);
 	m_Pattern->type(FL_SIMPLE_COUNTER);
-	m_Pattern->step(1);
+	step(1);
 	m_Pattern->value(0);
 	m_Pattern->callback((Fl_Callback*)cb_Pattern);
 	add(m_Pattern);
@@ -142,25 +142,27 @@ SpiralPluginGUI(w,h,o)
 	end();
 }
 
-void MatrixPluginGUI::UpdateValues()
+void MatrixPluginGUI::UpdateValues(SpiralPlugin *o)
 {
-	m_Pattern->value(m_Plugin->GetCurrent());
-	m_Length->value(m_Plugin->GetPattern()->Length);
-	m_Speed->value(m_Plugin->GetPattern()->Speed);
+	MatrixPlugin *Plugin = (MatrixPlugin*)o;
+	
+	m_Pattern->value(Plugin->GetCurrent());
+	m_Length->value(Plugin->GetPattern()->Length);
+	m_Speed->value(Plugin->GetPattern()->Speed);
 	m_SpeedVal->value((int)m_Speed->value());
-	m_Octave->value(m_Plugin->GetPattern()->Octave);
+	m_Octave->value(Plugin->GetPattern()->Octave);
 	
 	for(int x=0; x<MATX; x++)
 	for(int y=0; y<MATY; y++)
 	{
-		m_Matrix[x][y]->value(m_Plugin->GetPattern()->Matrix[x][y]);
+		m_Matrix[x][y]->value(Plugin->GetPattern()->Matrix[x][y]);
 	}        
 	
-	if (m_Plugin->CanTransposeUp()) m_TransUpBtn->activate(); else m_TransUpBtn->deactivate();
-    if (m_Plugin->CanTransposeDown()) m_TransDnBtn->activate(); else m_TransDnBtn->deactivate();
+	if (Plugin->CanTransposeUp()) m_TransUpBtn->activate(); else m_TransUpBtn->deactivate();
+    if (Plugin->CanTransposeDown()) m_TransDnBtn->activate(); else m_TransDnBtn->deactivate();
 }
 	
-void MatrixPluginGUI::SetLED(int n) 
+/*void MatrixPluginGUI::SetLED(int n) 
 { 
 	for (int i=0; i<MATX; i++) 
 	{
@@ -168,20 +170,26 @@ void MatrixPluginGUI::SetLED(int n)
 	}
 	
 	m_Flash[n]->value(true); 
-}
+}*/
 	
 	
 inline void MatrixPluginGUI::cb_NoteCut_i(Fl_Button* o, void* v)
 { 
-	m_Plugin->SetNoteCut(o->value());
+	m_GUICH->Set("NoteCut",o->value());
 }
 void MatrixPluginGUI::cb_NoteCut(Fl_Button* o, void* v)
 { ((MatrixPluginGUI*)(o->parent()))->cb_NoteCut_i(o,v);}
 
 inline void  MatrixPluginGUI::cb_Matrix_i(Fl_Button* o, void* v)
 { 
-	m_Plugin->GetPattern()->Matrix[*(int*)v/MATY][*(int*)v%MATY]=o->value();
-	UpdateValues();
+	m_GUICH->Set("X",*(int*)v/MATY);
+	m_GUICH->Set("Y",*(int*)v%MATY);
+
+	if (o->value())	m_GUICH->SetCommand(MatrixPlugin::MAT_ACTIVATE);
+	else m_GUICH->SetCommand(MatrixPlugin::MAT_DEACTIVATE);
+	
+	//m_Plugin->GetPattern()->Matrix[*(int*)v/MATY][*(int*)v%MATY]=o->value();
+	//UpdateValues();
 }
 void  MatrixPluginGUI::cb_Matrix(Fl_Button* o, void* v)
 { ((MatrixPluginGUI*)(o->parent()))->cb_Matrix_i(o,v);}
@@ -190,8 +198,8 @@ inline void MatrixPluginGUI::cb_Pattern_i(Fl_Counter* o, void* v)
 { 	
 	if (o->value()<0) o->value(0);
 	if (o->value()>NUM_PATTERNS-1) o->value(NUM_PATTERNS-1);
-	m_Plugin->SetCurrent((int)o->value());
-	UpdateValues();
+	m_GUICH->Set("Current",(int)o->value());
+	//UpdateValues();
 }
 void MatrixPluginGUI::cb_Pattern(Fl_Counter* o, void* v)
 { ((MatrixPluginGUI*)(o->parent()))->cb_Pattern_i(o,v);}
@@ -200,7 +208,7 @@ inline void MatrixPluginGUI::cb_Length_i(Fl_Counter* o, void* v)
 {
 	if (o->value()<1) o->value(1);
 	if (o->value()>64) o->value(64);
- 	m_Plugin->GetPattern()->Length=(int)o->value();
+ 	//m_GUICH->GetPattern()->Length=(int)o->value();
 }
 void MatrixPluginGUI::cb_Length(Fl_Counter* o, void* v)
 { ((MatrixPluginGUI*)(o->parent()))->cb_Length_i(o,v);}
@@ -209,7 +217,7 @@ inline void MatrixPluginGUI::cb_Speed_i(Fl_Knob* o, void* v)
 { 	
 	// Round off value, but it should be a float for tweaking
 	float value=o->value()+((int)o->value()-o->value());
-	m_Plugin->GetPattern()->Speed=o->value();
+	//m_Plugin->GetPattern()->Speed=o->value();
 	m_SpeedVal->value(value);
 }
 void MatrixPluginGUI::cb_Speed(Fl_Knob* o, void* v)

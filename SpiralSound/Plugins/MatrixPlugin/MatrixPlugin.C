@@ -101,6 +101,12 @@ m_CopyPattern(0)
 		
 		m_TriggerLevel[n]=0;
 	}
+	
+	m_AudioCH->Register("NoteCut",&m_NoteCut,ChannelHandler::INPUT);
+	m_AudioCH->Register("Current",&m_Current,ChannelHandler::INPUT);
+	m_AudioCH->Register("StepTime",&m_StepTime,ChannelHandler::INPUT);
+	m_AudioCH->Register("Command",(char*)&m_Command,ChannelHandler::INPUT);
+	
 }
 
 MatrixPlugin::~MatrixPlugin()
@@ -116,11 +122,9 @@ PluginInfo &MatrixPlugin::Initialise(const HostInfo *Host)
 
 SpiralGUIType *MatrixPlugin::CreateGUI()
 {
-	m_GUI = new MatrixPluginGUI(m_PluginInfo.Width,
+	return new MatrixPluginGUI(m_PluginInfo.Width,
 								  	    m_PluginInfo.Height,
 										this,m_HostInfo);
-	m_GUI->hide();
-	return m_GUI;
 }
 
 void MatrixPlugin::Execute()
@@ -157,7 +161,7 @@ void MatrixPlugin::Execute()
 				// make it so the next note to trigger
 				// will be the first one
 				
-				if (m_GUI) ((MatrixPluginGUI*)m_GUI)->UpdateValues();
+				//if (m_GUI) ((MatrixPluginGUI*)m_GUI)->UpdateValues();
 								
 				m_Time=m_StepTime*(1/m_Matrix[m_Current].Speed);
 				m_Step=-1;
@@ -206,7 +210,7 @@ void MatrixPlugin::Execute()
 			
 			if (m_Step >= m_Matrix[m_Current].Length) m_Step=0;
 			
-			if (m_GUI) ((MatrixPluginGUI*)m_GUI)->SetLED(m_Step);
+			//if (m_GUI) ((MatrixPluginGUI*)m_GUI)->SetLED(m_Step);
 			
 			// Reset the values
 			m_CurrentTriggerCV=0;

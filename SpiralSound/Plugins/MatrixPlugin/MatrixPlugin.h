@@ -45,18 +45,16 @@ public:
 	virtual void Execute();
 	virtual void StreamOut(ostream &s);
 	virtual void StreamIn(istream &s);
-	
-	// has to be defined in the plugin	
-	virtual void UpdateGUI() { Fl::check(); }
-	
-	void  SetNoteCut(bool s)         { m_NoteCut=s; }
+		
 	bool  GetNoteCut()               { return m_NoteCut; }
-	void  SetCurrent(int s)          { m_Current=s; }
 	int   GetCurrent()               { return m_Current; }
-	void  SetStepTime(float s)       { m_StepTime=s; }
 	float GetStepTime()              { return m_StepTime; }
 	Pattern* GetPattern() 			 { return &m_Matrix[m_Current]; }
+		
+	enum Command {NONE,COPY,PASTE,CLEAR,TRANSUP,TRANSDOWN};
 	
+private:
+
 	void CopyPattern() { m_CopyPattern = m_Current; }
     void PastePattern();
     void ClearPattern();
@@ -65,13 +63,13 @@ public:
     void TransposeDown();
     bool CanTransposeDown();
 	
-private:
 	float m_TickTime;
 	float m_StepTime;
 	float m_Time;
 	int   m_Step;
 	bool  m_Loop;
 	bool  m_NoteCut;
+	Command m_Command;
 	
 	int   m_Current;
 	Pattern m_Matrix[NUM_PATTERNS];
