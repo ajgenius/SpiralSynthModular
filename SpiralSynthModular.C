@@ -72,7 +72,8 @@ SynthModular::SynthModular():
 m_NextID(0),
 m_NextPluginButton(1),
 m_NextPluginButtonXPos(5),
-m_NextPluginButtonYPos(20)
+m_NextPluginButtonYPos(20),
+m_PauseAudio(false)
 { 	
 	m_Info.BUFSIZE    = SpiralInfo::BUFSIZE;
 	m_Info.FRAGSIZE   = SpiralInfo::FRAGSIZE;
@@ -84,6 +85,8 @@ m_NextPluginButtonYPos(20)
 	//m_Info.GUI_COLOUR = SpiralInfo::GUI_COLOUR;
 	
 	for (int n=0; n<512; n++) Numbers[n]=n;	
+	
+	m_CH.Register("PauseAudio",&m_PauseAudio);
 }
 
 //////////////////////////////////////////////////////////
@@ -98,6 +101,8 @@ SynthModular::~SynthModular()
 
 void SynthModular::ClearUp()
 {
+	PauseAudio();
+	
 	for(map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin();
 		i!=m_DeviceWinMap.end(); i++)
 	{
@@ -114,12 +119,22 @@ void SynthModular::ClearUp()
 	m_Canvas->Clear();
 	m_DeviceWinMap.clear();
 	m_NextID=0;
+	
+	ResumeAudio();
 }
 
 //////////////////////////////////////////////////////////
 
 void SynthModular::Update()
 {	
+	m_CH.UpdateDataNow();
+	
+	static bool laststate = false;
+	if (m_PauseAudio!=laststate) cerr<<"pause set to"<<m_PauseAudio<<endl;
+	laststate=m_PauseAudio;
+	
+	if (m_PauseAudio) return;
+		
 	// for all the plugins
 	for(map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin();
 		i!=m_DeviceWinMap.end(); i++)
@@ -176,7 +191,12 @@ void SynthModular::UpdatePluginGUIs()
 			m_Canvas->RemoveDevice(i->second->m_DeviceGUI);			
 			// deleted by Canvas::Remove()? seems to cause random crashes 
 			//delete i->second->m_DeviceGUI;			
-			if (i->second->m_Device) delete i->second->m_Device;
+			if (i->second->m_Device) 
+			{
+				PauseAudio();
+				delete i->second->m_Device;
+				ResumeAudio();
+			}
 			m_DeviceWinMap.erase(i);
 			break;
 		}
@@ -491,7 +511,7 @@ DeviceGUIInfo SynthModular::BuildDeviceGUIInfo(PluginInfo &PInfo)
 //////////////////////////////////////////////////////////
 
 DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y)
-{
+{cerr<<"hello"<<endl;
 	DeviceWin *nlw = new DeviceWin;
 	const HostsideInfo* Plugin=PluginManager::Get()->GetPlugin(n);
 		
@@ -595,7 +615,7 @@ void SynthModular::UpdateHostInfo()
 	str<<*this;
 	
 	ClearUp();
-	
+				
 	// update the settings
 	m_Info.BUFSIZE    = SpiralInfo::BUFSIZE;
 	m_Info.FRAGSIZE   = SpiralInfo::FRAGSIZE;
@@ -620,6 +640,8 @@ void SynthModular::cb_Update(void* o, bool mode)
 
 istream &operator>>(istream &s, SynthModular &o)
 {	
+	o.PauseAudio();
+
 	string dummy;
 	int ver;
 	s>>dummy>>dummy>>dummy>>ver;
@@ -720,6 +742,8 @@ istream &operator>>(istream &s, SynthModular &o)
 
 	s>>*o.m_Canvas;
 
+	o.ResumeAudio();
+
 	return s;
 }
 
@@ -727,6 +751,8 @@ istream &operator>>(istream &s, SynthModular &o)
 
 ostream &operator<<(ostream &s, SynthModular &o)
 {
+	o.PauseAudio();
+
 	s<<"SpiralSynthModular File Ver "<<FILE_VERSION<<endl;
 		
 	// make external files dir
@@ -800,6 +826,8 @@ ostream &operator<<(ostream &s, SynthModular &o)
 		system(command.c_str());
 	}
 	
+	o.ResumeAudio();
+
 	return s;
 }
 
@@ -838,7 +866,7 @@ inline void SynthModular::cb_Load_i(Fl_Button* o, void* v)
 			
 			ClearUp();
 			inf>>*this;
-			
+						
 			TITLEBAR=LABEL+" "+fn;
 			m_TopWindow->label(TITLEBAR.c_str());
 		}
@@ -870,9 +898,9 @@ inline void SynthModular::cb_Save_i(Fl_Button* o, void* v)
 		if (of)
 		{	
 			m_FilePath=fn;
-		
+			
 			of<<*this;
-						
+					
 			TITLEBAR=LABEL+" "+fn;
 			m_TopWindow->label(TITLEBAR.c_str());
 		}
@@ -1052,7 +1080,7 @@ void SynthModular::LoadPatch(const char *fn)
 	{	
 	    m_FilePath=fn;	
 
-	    ClearUp();
+		ClearUp();
 	    inf>>*this;
 
 	    TITLEBAR=LABEL+" "+fn;
