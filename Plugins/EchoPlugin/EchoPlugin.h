@@ -16,13 +16,13 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
 #ifndef ECHOPLUGIN
 #define ECHOPLUGIN
 
-class EchoPlugin : public SpiralPlugin
+class EchoPlugin : public Spiral::Core::Device
 {
     public:
  	EchoPlugin();
@@ -34,13 +34,25 @@ class EchoPlugin : public SpiralPlugin
 
 	virtual void StreamOut (std::ostream &s);
 	virtual void StreamIn (std::istream &s);
-	float GetDelay() { return m_Delay; }
-	float GetFeedback() { return m_Feedback; }
-        bool GetBounce () { return m_Bounce; }
+	float GetDelay()
+	{
+		return AsFloat(m_Delay);
+	}
+
+	float GetFeedback()
+	{
+		return AsFloat(m_Feedback);
+	}
+
+        bool GetBounce()
+		{
+			return AsBoolean(m_Bounce);
+		}
 	//void Randomise();
     private:
-	float m_Delay, m_Feedback;
-        bool m_Bounce;
+	Spiral::Core::FloatProperty m_Delay;
+	Spiral::Core::FloatProperty m_Feedback;
+        Spiral::Core::ToggleProperty m_Bounce;
 	int m_HeadPos, m_Buf0, m_Buf1;
 	Sample m_Buffer[2];
 	friend std::istream &operator>>(std::istream &s, EchoPlugin &o);
