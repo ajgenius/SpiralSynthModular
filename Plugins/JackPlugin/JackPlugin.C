@@ -25,6 +25,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 int JackClient::JackProcessInstanceID = -1;
 int JackPlugin::JackInstanceCount = 0;
@@ -426,7 +427,7 @@ m_Connected(false)
      	m_PluginInfo.PortTips.clear();
 
      	m_PluginInfo.NumInputs = m_JackClient->GetJackOutputCount();
-	m_GUIArgs.NumInputs = m_PluginInfo.NumInputs;
+	AsUnsigned(m_NumInputs) = m_PluginInfo.NumInputs;
 
      	for (int n=0; n<m_JackClient->GetJackInputCount(); n++)
      	{
@@ -436,7 +437,7 @@ m_Connected(false)
      	}
 	
      	m_PluginInfo.NumOutputs = m_JackClient->GetJackOutputCount();
-	m_GUIArgs.NumOutputs = m_PluginInfo.NumOutputs;
+	AsUnsigned(m_NumOutputs) = m_PluginInfo.NumOutputs;
 
 	for (int n=0; n<m_JackClient->GetJackOutputCount(); n++)
 	{
@@ -445,8 +446,16 @@ m_Connected(false)
 		m_PluginInfo.PortTips.push_back(Temp);
 	}
      	
-	m_AudioCH->Register("NumInputs",&m_GUIArgs.NumInputs);
-	m_AudioCH->Register("NumOutputs",&m_GUIArgs.NumOutputs);
+	SetString(DeviceName, "Jack");
+	SetUnsigned(DeviceVersion, 2);
+
+	int PortFlags = DefaultLinearFlags | Property::ForceUpdate;
+
+	m_NumInputs = UnsignedProperty(PortFlags, 4, MIN_PORTS, MAX_PORTS, 1, 1);
+	m_NumOutputs = UnsignedProperty(PortFlags, 4, MIN_PORTS, MAX_PORTS, 1, 1);
+
+	RegisterSharedProperty(m_NumInputs, "NumInputs", "Number of Input Channels");
+	RegisterSharedProperty(m_NumOutputs, "NumOutputs", "Number of Output Channels");
 	m_AudioCH->RegisterData("Port",ChannelHandler::INPUT,&m_GUIArgs.Port,sizeof(m_GUIArgs.Port));
 	m_AudioCH->Register("NumInputPortNames",&m_NumInputPortNames,ChannelHandler::OUTPUT);
 	m_AudioCH->Register("NumOutputPortNames",&m_NumOutputPortNames,ChannelHandler::OUTPUT);
@@ -496,7 +505,7 @@ void JackPlugin::ExecuteCommands()
 	{
 		switch (m_AudioCH->GetCommand()) {
 			case SET_PORT_COUNT :
-				SetNumberPorts (m_GUIArgs.NumInputs, m_GUIArgs.NumOutputs);				
+				SetNumberPorts (AsUnsigned(m_NumInputs), AsUnsigned(m_NumOutputs));				
 			break;	
 
 			case UPDATE_NAMES :
@@ -663,7 +672,7 @@ void  JackPlugin::CreatePorts (int nInputs, int nOutputs, bool AddPorts) {
 
 void JackPlugin::StreamOut (ostream &s) 
 {
-	s << m_Version << " " << m_GUIArgs.NumInputs << " " << m_GUIArgs.NumOutputs << " ";
+	s << m_Version << " " << AsUnsigned(m_NumInputs) << " " << AsUnsigned(m_NumOutputs) << " ";
 }
 
 void JackPlugin::StreamIn (istream &s) 
@@ -690,20 +699,20 @@ void JackPlugin::StreamIn (istream &s)
 		case 2:
 		{
 			s >> NumInputs >> NumOutputs;
-			m_GUIArgs.NumOutputs = min(max(NumOutputs, MIN_PORTS), MAX_PORTS);
-			m_GUIArgs.NumInputs = min(max(NumInputs, MIN_PORTS), MAX_PORTS);
+			AsUnsigned(m_NumOutputs) = min(max(NumOutputs, MIN_PORTS), MAX_PORTS);
+			AsUnsigned(m_NumInputs) = min(max(NumInputs, MIN_PORTS), MAX_PORTS);
 			
-			SetNumberPorts (m_GUIArgs.NumInputs, m_GUIArgs.NumOutputs);				
+			SetNumberPorts (AsUnsigned(m_NumInputs), AsUnsigned(m_NumOutputs));				
 		}
 		break;
 		
 		case 1:
 		{
 			//use original fixed defaults
-			m_GUIArgs.NumInputs = 16;
-			m_GUIArgs.NumOutputs = 16;
+			AsUnsigned(m_NumInputs) = 16;
+			AsUnsigned(m_NumOutputs) = 16;
 
-			SetNumberPorts (m_GUIArgs.NumInputs, m_GUIArgs.NumOutputs);				
+			SetNumberPorts (AsUnsigned(m_NumInputs), AsUnsigned(m_NumOutputs));				
 		}
 		break;
 	}	

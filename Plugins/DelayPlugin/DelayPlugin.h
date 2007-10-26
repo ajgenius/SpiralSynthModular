@@ -16,13 +16,13 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
 #ifndef DelayPLUGIN
 #define DelayPLUGIN
 
-class DelayPlugin : public SpiralPlugin
+class DelayPlugin : public Spiral::Core::Device
 {
 public:
  	DelayPlugin();
@@ -35,14 +35,20 @@ public:
 	virtual void StreamOut(std::ostream &s);
 	virtual void StreamIn(std::istream &s);
 	
-   	float GetDelay()    { return m_Delay;    }
-	float GetMix() { return m_Mix; }
+	float GetDelay()
+	{
+		return AsFloat(m_Delay);
+	}
+
+	float GetMix()
+	{
+		return AsFloat(m_Mix);
+	}
 	
 	void Randomise();
 	
 private:
-	float m_Delay;
-	float m_Mix;
+	Spiral::Core::FloatProperty m_Delay, m_Mix;
 
 	float m_ReadHeadPos;
 	float m_WriteHeadPos;

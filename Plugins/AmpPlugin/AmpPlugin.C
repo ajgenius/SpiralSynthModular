@@ -24,6 +24,7 @@
 #define PI 3.141592654
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -49,9 +50,7 @@ string SpiralPlugin_GetGroupName()
 
 ///////////////////////////////////////////////////////
 
-AmpPlugin::AmpPlugin() :
-m_Gain(1.0f),
-m_DC(0.0f)
+AmpPlugin::AmpPlugin()
 {
 	m_PluginInfo.Name="Amp";
 	m_PluginInfo.Width = 120;
@@ -62,8 +61,14 @@ m_DC(0.0f)
 	m_PluginInfo.PortTips.push_back("Gain CV");
 	m_PluginInfo.PortTips.push_back("DC Offset CV");
 	m_PluginInfo.PortTips.push_back("Output");
-	m_AudioCH->Register("Gain",&m_Gain);
-	m_AudioCH->Register("DC",&m_DC);
+	SetString(DeviceName, "Amp");
+	SetUnsigned(DeviceVersion, 1);
+
+	m_Gain = FloatProperty(DefaultLinearFlags, 1.0, -2.0, 2.0, 0.001, 0.1);
+	m_DC = FloatProperty(DefaultLinearFlags, 0.0, -2.0, 2.0, 0.001, 0.1);
+
+	RegisterSharedProperty(m_Gain, "Gain", "Gain");
+	RegisterSharedProperty(m_DC, "DC", "DC");
 }
 
 AmpPlugin::~AmpPlugin()
@@ -89,8 +94,8 @@ void AmpPlugin::Execute()
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
 		in = GetInput(0,n);
-		in *= m_Gain+GetInput(1,n);
-		in += (-m_DC)+GetInput(2,n);
+		in *= AsFloat(m_Gain)+GetInput(1,n);
+		in += (-AsFloat(m_DC))+GetInput(2,n);
 		SetOutput(0,n,in);
                 //cerr << m_Gain << " ";	 
 	}		
@@ -102,12 +107,12 @@ void AmpPlugin::Randomise()
 	
 void AmpPlugin::StreamOut(ostream &s)
 {
-	s<<m_Version<<" "<<m_Gain<<" "<<m_DC<<" ";
+	s<<m_Version<<" "<<AsFloat(m_Gain)<<" "<<AsFloat(m_DC)<<" ";
 }
 
 void AmpPlugin::StreamIn(istream &s)
 {	
 	int version;
 	s>>version;
-	s>>m_Gain>>m_DC;
+	s>>AsFloat(m_Gain)>>AsFloat(m_DC);
 }

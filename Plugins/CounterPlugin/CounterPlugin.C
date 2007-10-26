@@ -22,6 +22,7 @@
 #include "NoteTable.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -48,8 +49,6 @@ string SpiralPlugin_GetGroupName()
 ///////////////////////////////////////////////////////
 
 CounterPlugin::CounterPlugin() :
-m_Count(4),
-m_Current(0),
 m_Triggered(false),
 m_CurrentLevel(1.0f)
 {
@@ -61,7 +60,13 @@ m_CurrentLevel(1.0f)
 	m_PluginInfo.PortTips.push_back("Input");	
 	m_PluginInfo.PortTips.push_back("Output");
 
-	m_AudioCH->Register("Count",&m_Count);
+	SetString(DeviceName, "Counter");
+	SetUnsigned(DeviceVersion, 1);
+
+	m_Count = SignedProperty(DefaultLinearFlags, 4, 0, 10000, 1, 1);
+	RegisterSharedProperty(m_Count, "Count", "Count");
+	m_Current = SignedProperty(Property::Internal, 0, 0, 10000, 1, 1);
+	RegisterSharedProperty(m_Current, "Current", "Current count");
 }
 
 CounterPlugin::~CounterPlugin()
@@ -83,7 +88,7 @@ SpiralGUIType *CounterPlugin::CreateGUI()
 void CounterPlugin::Reset()
 {
 	ResetPorts();
-	m_Current = 0;
+	AsSigned(m_Current) = 0;
 	m_Triggered = false;
 	m_CurrentLevel = 1.0f;
 }
@@ -100,7 +105,7 @@ void CounterPlugin::Execute()
 			if(!m_Triggered)
 			{
 				m_Triggered=true;
-				m_Current++;
+				AsSigned(m_Current)++;
 			}
 		}
 		else
@@ -108,14 +113,14 @@ void CounterPlugin::Execute()
 			if (m_Triggered)
 			{
 				m_Triggered=false;
-				m_Current++;
+				AsSigned(m_Current)++;
 			}
 		}
 
-		if (m_Current>=m_Count)
+		if (AsSigned(m_Current)>=AsSigned(m_Count))
 		{
 			m_CurrentLevel=-m_CurrentLevel;
-			m_Current=0;
+			AsSigned(m_Current)=0;
 		}
 		
 		SetOutput(0,n,m_CurrentLevel);
@@ -129,12 +134,12 @@ void CounterPlugin::ExecuteCommands()
 void CounterPlugin::StreamOut(ostream &s) 
 {
 	s<<m_Version<<endl;
-	s<<m_Count<<" "<<m_Current<<" ";
+	s<<AsSigned(m_Count)<<" "<<AsSigned(m_Current)<<" ";
 }
 
 void CounterPlugin::StreamIn(istream &s) 
 {
 	int version;
 	s>>version;
-	s>>m_Count>>m_Current;
+	s>>AsSigned(m_Count)>>AsSigned(m_Current);
 }

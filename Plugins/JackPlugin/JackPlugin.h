@@ -149,8 +149,6 @@ public:
 	enum GUICommands{NONE,UPDATE_NAMES,SET_PORT_COUNT,CHECK_PORT_CHANGES};
 	struct GUIArgs
 	{
-		int NumInputs;
-		int NumOutputs;
 		char Port[256];
 	};
 
@@ -162,6 +160,11 @@ public:
 	virtual void	StreamIn(std::istream &s);			
 private:
 	GUIArgs m_GUIArgs;	
+
+	/* Saved settings, so properties rather than fields of the panel command
+	 * struct. 2007 gave the port counts ForceUpdate: changing a count has to
+	 * reach the device, it is not just a value read at process time. */
+	Spiral::Core::UnsignedProperty m_NumInputs, m_NumOutputs;
 	
 	int m_Version;
 	

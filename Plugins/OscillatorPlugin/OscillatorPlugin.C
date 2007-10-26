@@ -22,6 +22,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 static const int IN_FREQ  = 0;
 static const int IN_PW    = 1;
@@ -54,17 +55,36 @@ string SpiralPlugin_GetGroupName()
 ///////////////////////////////////////////////////////
 
 OscillatorPlugin::OscillatorPlugin() :
-m_Type(SQUARE),
-m_Octave(0),
-m_FineFreq(1.0f),
-m_PulseWidth(0.5f),
-m_SHLen (0.1f),
-m_ModAmount(1.0f),
 m_Noisev(0),
 m_FreqModBuf(NULL),
 m_PulseWidthModBuf(NULL),
 m_SHModBuf(NULL)
 {
+	const NamedPropertyValue WaveTypes[] =
+	{
+		{"None", DefaultUnsigned(NONE)},
+		{"Square", DefaultUnsigned(SQUARE)},
+		{"Saw", DefaultUnsigned(SAW)},
+		{"Noise", DefaultUnsigned(NOISE)}
+	};
+
+	m_Type = SetProperty(Property::WriteOnly, SQUARE,
+		NamedPropertySet(WaveTypes, sizeof(WaveTypes) / sizeof(WaveTypes[0])));
+	m_Octave = SignedProperty(DefaultLinearFlags,0,-3,3,1,1);
+	m_FineFreq = FloatProperty(DefaultLinearFlags,1, 0, 2, 0.000001, 0.0001);
+	m_PulseWidth = FloatProperty(DefaultLinearFlags, 0.5f, 0, 1, 0.01, 0.1);
+	m_ModAmount = FloatProperty(DefaultLinearFlags, 1.0f, 0, 2.0f, 0.001, 0.01);
+	m_SHLen = FloatProperty(DefaultLinearFlags, 0.1f, 0, 0.2f, 0.001, 0.01);
+
+	RegisterSharedProperty(m_Type, "Wave Type", "Wave Type");
+	RegisterSharedProperty(m_Octave, "Octave", "Octave");
+	RegisterSharedProperty(m_FineFreq, "Fine Tune", "Fine Tune Frequency");
+	RegisterSharedProperty(m_PulseWidth, "Pulse Width", "Pulse Width");
+	RegisterSharedProperty(m_ModAmount, "ModAmount", "ModAmount");
+	RegisterSharedProperty(m_SHLen, "Sample & Hold Length", "Sample & Hold Length");
+
+	SetString(DeviceName, "Oscillator");
+	SetUnsigned(DeviceVersion, 1);
 
 	m_CyclePos=0;
 	m_Note=0;
@@ -80,12 +100,6 @@ m_SHModBuf(NULL)
 	m_PluginInfo.PortTips.push_back("Sample & Hold length CV");
 	m_PluginInfo.PortTips.push_back("Output");
 
-	m_AudioCH->Register("Octave",&m_Octave);
-	m_AudioCH->Register("FineFreq",&m_FineFreq);
-	m_AudioCH->Register("PulseWidth",&m_PulseWidth);
-	m_AudioCH->Register("Type",(char*)&m_Type);
-	m_AudioCH->Register("SHLen",&m_SHLen);
-	m_AudioCH->Register("ModAmount",&m_ModAmount);	
 }
 
 OscillatorPlugin::~OscillatorPlugin()
@@ -120,18 +134,20 @@ void OscillatorPlugin::Execute()
 	float CycleLen=0;
 	int samplelen, PW;
 
-	switch (m_Type)
+	switch (AsUnsigned(m_Type))
 	{
 	case SQUARE:
 		for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 		{
 			if (InputExists(0)) Freq=GetInputPitch(0,n);
 			else Freq=110;
-			Freq*=m_FineFreq;
-			if (m_Octave>0) Freq*=1<<(m_Octave);
-			if (m_Octave<0) Freq/=1<<(-m_Octave);
+			Freq*=AsFloat(m_FineFreq);
+			if (AsSigned(m_Octave) > 0)
+				Freq *= 1 << (AsSigned(m_Octave));
+			if (AsSigned(m_Octave) < 0)
+				Freq /= 1 << (-AsSigned(m_Octave));
 			CycleLen = m_HostInfo->SAMPLERATE/Freq;
-			PW = (int)((m_PulseWidth+GetInput(IN_PW,n)*m_ModAmount) * CycleLen);
+			PW = (int)((AsFloat(m_PulseWidth)+GetInput(IN_PW,n)*AsFloat(m_ModAmount)) * CycleLen);
 
 			// calculate square wave pattern
 			m_CyclePos++;
@@ -147,11 +163,13 @@ void OscillatorPlugin::Execute()
 		{
 			if (InputExists(0)) Freq=GetInputPitch(0,n);
 			else Freq=110;
-			Freq*=m_FineFreq;
-			if (m_Octave>0) Freq*=1<<(m_Octave);
-			if (m_Octave<0) Freq/=1<<(-m_Octave);
+			Freq*=AsFloat(m_FineFreq);
+			if (AsSigned(m_Octave) > 0)
+				Freq *= 1 << (AsSigned(m_Octave));
+			if (AsSigned(m_Octave) < 0)
+				Freq /= 1 << (-AsSigned(m_Octave));
 			CycleLen = m_HostInfo->SAMPLERATE/Freq;
-			PW = (int)((m_PulseWidth+GetInput(IN_PW,n)*m_ModAmount) * CycleLen);
+			PW = (int)((AsFloat(m_PulseWidth)+GetInput(IN_PW,n)*AsFloat(m_ModAmount)) * CycleLen);
 
 			// get normailise position between cycle
 			m_CyclePos++;
@@ -176,7 +194,7 @@ void OscillatorPlugin::Execute()
 			m_CyclePos++;
 
 			//modulate the sample & hold length
-			samplelen = (int)((m_SHLen+GetInput(IN_SHLEN,n)*m_ModAmount)*m_HostInfo->SAMPLERATE);
+			samplelen = (int)((AsFloat(m_SHLen)+GetInput(IN_SHLEN,n)*AsFloat(m_ModAmount))*m_HostInfo->SAMPLERATE);
 
 			// do sample & hold on the noise
 			if (m_CyclePos>samplelen)
@@ -206,15 +224,15 @@ void OscillatorPlugin::StreamIn(istream &s)
 istream &operator>>(istream &s, OscillatorPlugin &o)
 {
 	float dummy=0;
-	s>>(int&)o.m_Type>>o.m_Octave>>o.m_FineFreq>>o.m_PulseWidth>>dummy>>
-	o.m_SHLen>>o.m_ModAmount;
+	s>>(int&)AsUnsigned(o.m_Type)>>AsSigned(o.m_Octave)>>AsFloat(o.m_FineFreq)>>AsFloat(o.m_PulseWidth)>>dummy>>
+	AsFloat(o.m_SHLen)>>AsFloat(o.m_ModAmount);
 	return s;
 }
 
 ostream &operator<<(ostream &s, OscillatorPlugin &o)
 {
 	float dummy=0;
-	s<<(int)o.m_Type<<" "<<o.m_Octave<<" "<<o.m_FineFreq<<" "<<o.m_PulseWidth<<" "<<
-	dummy<<" "<<o.m_SHLen<<" "<<o.m_ModAmount<<" ";
+	s<<(int)AsUnsigned(o.m_Type)<<" "<<AsSigned(o.m_Octave)<<" "<<AsFloat(o.m_FineFreq)<<" "<<AsFloat(o.m_PulseWidth)<<" "<<
+	dummy<<" "<<AsFloat(o.m_SHLen)<<" "<<AsFloat(o.m_ModAmount)<<" ";
 	return s;
 }
