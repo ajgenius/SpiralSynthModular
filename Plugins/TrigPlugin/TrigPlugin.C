@@ -22,6 +22,7 @@
 #include "NoteTable.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 static const float PI=3.141592654;
 static const float RAD=(PI/180)*360;
@@ -50,8 +51,7 @@ string SpiralPlugin_GetGroupName()
 
 ///////////////////////////////////////////////////////
 
-TrigPlugin::TrigPlugin() :
-m_Operator(SIN)
+TrigPlugin::TrigPlugin()
 {
 	m_Version=1;
 
@@ -63,7 +63,12 @@ m_Operator(SIN)
 	m_PluginInfo.PortTips.push_back("Input");	
 	m_PluginInfo.PortTips.push_back("Output");
 		
-	m_AudioCH->Register("Operator",(int*)&m_Operator);
+	SetString(DeviceName, "Trig");
+	SetUnsigned(DeviceVersion, 1);
+
+	m_Operator = SignedProperty(DefaultLinearFlags,1,0,3, 1, 1);
+
+	RegisterSharedProperty(m_Operator, "Operator", "Operator");
 }
 
 TrigPlugin::~TrigPlugin()
@@ -86,7 +91,7 @@ void TrigPlugin::Execute()
 {	
 	float Freq=0, OldFreq=0;
 	
-	switch (m_Operator) 
+	switch (AsSigned(m_Operator))
 	{
 		case SIN : 
 			for (int n=0; n<m_HostInfo->BUFSIZE; n++)
@@ -118,7 +123,7 @@ void TrigPlugin::ExecuteCommands()
 void TrigPlugin::StreamOut(ostream &s)
 {
 	s<<m_Version<<endl;
-	s<<(int)m_Operator<<" ";
+	s<<(int)AsSigned(m_Operator)<<" ";
 }
 
 void TrigPlugin::StreamIn(istream &s)
@@ -127,5 +132,5 @@ void TrigPlugin::StreamIn(istream &s)
 	s>>version;
 	int t;
 	s>>t;
-	m_Operator=(OperatorType)t;
+	AsSigned(m_Operator)=(OperatorType)t;
 }

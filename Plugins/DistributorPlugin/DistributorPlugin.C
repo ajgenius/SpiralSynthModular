@@ -26,6 +26,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 
@@ -54,16 +55,20 @@ m_Triggered (false),
 m_ChannelSelect (0),
 m_TrigDelay (0)
 {
+	SetString(DeviceName, "Distributor");
+	SetUnsigned(DeviceVersion, 2);
+
+	m_ChannelCount = SignedProperty(Property::ForceUpdate|DefaultLinearFlags, 2, 1, 256, 1, 1);
+	RegisterSharedProperty(m_ChannelCount, "Channels", "Channels");
 
 	m_PluginInfo.Name = "Distributor";
 	m_PluginInfo.Width=80;
 	m_PluginInfo.Height=40;
 
 	m_Version = 2;
-	m_GUIArgs.ChannelCount = 2;
+	AsSigned(m_ChannelCount) = 2;
 	CreatePorts ();
 
-	m_AudioCH->Register("ChannelCount", &m_GUIArgs.ChannelCount);
 }
 
 DistributorPlugin::~DistributorPlugin() 
@@ -82,10 +87,10 @@ void DistributorPlugin::CreatePorts (int n, bool AddPorts)
 
 	m_PluginInfo.NumOutputs = n*2;
 	for (c=1; c<=n; c++) {
-		sprintf (t, "Stream %d", c);
+		snprintf(t, sizeof(t), "Stream %d", c);
 		m_PluginInfo.PortTips.push_back (t);
 
-		sprintf (t, "Switcher %d", c);
+		snprintf(t, sizeof(t), "Switcher %d", c);
 		m_PluginInfo.PortTips.push_back (t);
 	}
 
@@ -97,7 +102,7 @@ void DistributorPlugin::CreatePorts (int n, bool AddPorts)
 
 void DistributorPlugin::SetChannelCount (int count) 
 {
-	m_GUIArgs.ChannelCount = count;
+	AsSigned(m_ChannelCount) = count;
 
 	UpdatePluginInfoWithHost();
 

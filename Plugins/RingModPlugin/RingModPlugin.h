@@ -16,13 +16,13 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
 #ifndef RINGMODPLUGIN
 #define RINGMODPLUGIN
 
-class RingModPlugin : public SpiralPlugin
+class RingModPlugin : public Spiral::Core::Device
 {
 public:
  	RingModPlugin();
@@ -34,12 +34,15 @@ public:
 	virtual void StreamOut(std::ostream &s);
 	virtual void StreamIn(std::istream &s);
 			
-	float GetAmount()       { return m_Amount; }
+	float GetAmount()
+	{
+		return AsFloat(m_Amount);
+	}
 	
 	void Randomise();
 
 private:
-	float m_Amount;
+	Spiral::Core::FloatProperty m_Amount;
 	
 	friend std::istream &operator>>(std::istream &s, RingModPlugin &o);
 	friend std::ostream &operator<<(std::ostream &s, RingModPlugin &o);

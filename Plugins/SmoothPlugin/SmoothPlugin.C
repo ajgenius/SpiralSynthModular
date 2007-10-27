@@ -21,6 +21,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -47,8 +48,6 @@ string SpiralPlugin_GetGroupName()
 ///////////////////////////////////////////////////////
 
 SmoothPlugin::SmoothPlugin() :
-m_Up(0.5),
-m_Down(0.5),
 m_Value(0)
 {
 	m_PluginInfo.Name="Smooth";
@@ -59,8 +58,16 @@ m_Value(0)
 	m_PluginInfo.PortTips.push_back("Input");	
 	m_PluginInfo.PortTips.push_back("Output");
 	
-	m_AudioCH->Register("Up",&m_Up);
-	m_AudioCH->Register("Down",&m_Down);
+	SetString(DeviceName, "Smooth");
+	SetUnsigned(DeviceVersion, 1);
+
+	m_Up = FloatProperty(DefaultLinearFlags, 0.5, 0, 1, 0.001, 0.01);
+	m_Down = FloatProperty(DefaultLinearFlags, 0.5, 0, 1, 0.001, 0.01);
+
+	RegisterSharedProperty(m_Up, "Up", "Up");
+	RegisterSharedProperty(m_Down, "Down", "Down");
+
+
 }
 
 SmoothPlugin::~SmoothPlugin()
@@ -92,8 +99,10 @@ void SmoothPlugin::Execute()
 	{
 		Value = GetInput(0,n);
 		
-		if (Value>m_Value) m_Value+=m_Up*0.0001f;
-		else m_Value-=m_Down*0.0001f;
+		if (Value > m_Value)
+			m_Value += AsFloat(m_Up) * 0.0001f;
+		else
+			m_Value -= AsFloat(m_Down) * 0.0001f;
 		
 		SetOutput(0,n,m_Value);
 	}
@@ -102,13 +111,13 @@ void SmoothPlugin::Execute()
 void SmoothPlugin::StreamOut(ostream &s) 
 {
 	s<<m_Version<<" ";
-	s<<m_Up<<" "<<m_Down;
+	s<<AsFloat(m_Up)<<" "<<AsFloat(m_Down);
 }
 
 void SmoothPlugin::StreamIn(istream &s)
 {
 	s>>m_Version;
-	s>>m_Up>>m_Down;
+	s>>AsFloat(m_Up)>>AsFloat(m_Down);
 }
 
  

@@ -22,6 +22,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 
@@ -38,9 +39,23 @@ string SpiralPlugin_GetGroupName() { return "Oscillators"; }
 ///////////////////////////////////////////////////////
 
 LFOPlugin::LFOPlugin() :
-m_Type (SINE),
-m_Freq (0.1),
 m_TableLength (DEFAULT_TABLE_LEN) {
+	const NamedPropertyValue WaveTypes[] =
+	{
+		{"Sine", DefaultUnsigned(SINE)},
+		{"Triangle", DefaultUnsigned(TRIANGLE)},
+		{"Square", DefaultUnsigned(SQUARE)},
+		{"Saw", DefaultUnsigned(SAW)}
+	};
+
+	m_Type = SetProperty(Property::WriteOnly, 0, NamedPropertySet(WaveTypes, sizeof(WaveTypes)/sizeof(WaveTypes[0])));
+	m_Freq = FloatProperty(DefaultLinearFlags, 0.1, 0.0, 10.0, 0.001, 0.1);
+
+	RegisterSharedProperty(m_Type, "Wave Type", "Wave Type");
+	RegisterSharedProperty(m_Freq, "Frequency", "Frequency");
+
+	SetString(DeviceName, "LFO");
+	SetUnsigned(DeviceVersion, 1);
 	m_CyclePos = 0;
 	m_Note = 0;
 	m_PluginInfo.Name = "LFO";
@@ -51,8 +66,6 @@ m_TableLength (DEFAULT_TABLE_LEN) {
 	m_PluginInfo.PortTips.push_back ("Output");
 	m_PluginInfo.PortTips.push_back ("'Cosine' Output");
 	m_PluginInfo.PortTips.push_back ("Inverted Output");
-	m_AudioCH->Register("Freq", &m_Freq);
-	m_AudioCH->Register("Type", (char*)&m_Type);
 }
 
 LFOPlugin::~LFOPlugin() {
@@ -115,26 +128,26 @@ void LFOPlugin::Reset()
 void LFOPlugin::Execute() {
      float Incr, Pos;
      for (int n=0; n<m_HostInfo->BUFSIZE; n++) {
-         Incr = m_Freq * (m_TableLength / (float)m_HostInfo->SAMPLERATE);
+         Incr = AsFloat(m_Freq) * (m_TableLength / (float)m_HostInfo->SAMPLERATE);
          // Raw Output
          m_CyclePos = AdjustPos (m_CyclePos + Incr);
-         SetOutput (0, n, m_Table[m_Type][m_CyclePos]);
+         SetOutput (0, n, m_Table[AsUnsigned(m_Type)][m_CyclePos]);
          // 'Cosine' Output
          Pos = AdjustPos (m_CyclePos + (m_TableLength * 0.25));
-         SetOutput (1, n, m_Table[m_Type][Pos]);
+         SetOutput (1, n, m_Table[AsUnsigned(m_Type)][Pos]);
          // Inverted Output
          Pos = AdjustPos (m_TableLength - m_CyclePos);
-         SetOutput (2, n, m_Table[m_Type][Pos]);
+         SetOutput (2, n, m_Table[AsUnsigned(m_Type)][Pos]);
      }
 }
 
 void LFOPlugin::StreamOut(ostream &s) {
-     s << m_Version << " " << (int)m_Type << " " << m_Freq << " ";
+     s << m_Version << " " << (int)AsUnsigned(m_Type) << " " << AsFloat(m_Freq) << " ";
 }
 
 void LFOPlugin::StreamIn(istream &s) {
      int version;
      s >> version;
-     s >> (int&)m_Type >> m_Freq;
+     s >> AsUnsigned(m_Type) >> AsFloat(m_Freq);
 }
 

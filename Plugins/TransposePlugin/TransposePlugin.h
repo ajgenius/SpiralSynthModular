@@ -16,13 +16,13 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
 #ifndef TransposePLUGIN
 #define TransposePLUGIN
 
-class TransposePlugin : public SpiralPlugin {
+class TransposePlugin : public Spiral::Core::Device {
 public:
 	TransposePlugin();
 	virtual ~TransposePlugin ();
@@ -32,9 +32,13 @@ public:
 	//virtual void ExecuteCommands ();
 	virtual void StreamOut (std::ostream &s);
 	virtual void StreamIn (std::istream &s);
-	int GetAmount () { return m_Amount; }
+	int GetAmount()
+	{
+		return AsSigned(m_Amount);
+	}
+
 private:
-	int m_Amount;
+	Spiral::Core::SignedProperty m_Amount;
 	float m_Out;
 
       	float m_Buffer[2][2];

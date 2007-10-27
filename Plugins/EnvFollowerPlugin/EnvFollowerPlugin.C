@@ -21,6 +21,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -47,8 +48,6 @@ string SpiralPlugin_GetGroupName()
 ///////////////////////////////////////////////////////
 
 EnvFollowerPlugin::EnvFollowerPlugin() :
-m_Attack(0.5),
-m_Decay(0.5),
 m_Value(0)
 {
 	m_PluginInfo.Name="EnvFollower";
@@ -59,8 +58,16 @@ m_Value(0)
 	m_PluginInfo.PortTips.push_back("Input");
 	m_PluginInfo.PortTips.push_back("Output");
 
-	m_AudioCH->Register("Attack",&m_Attack);
-	m_AudioCH->Register("Decay",&m_Decay);
+	SetString(DeviceName, "EnvFollower");
+	SetUnsigned(DeviceVersion, 1);
+
+	m_Decay = FloatProperty(DefaultLinearFlags, 0.5, 0, 1, 0.001, 0.01);
+	m_Attack = FloatProperty(DefaultLinearFlags, 0.5, 0, 1, 0.001, 0.01);
+
+	RegisterSharedProperty(m_Decay, "Decay", "Decay");
+	RegisterSharedProperty(m_Attack, "Attack", "Attack");
+
+
 }
 
 EnvFollowerPlugin::~EnvFollowerPlugin()
@@ -92,8 +99,10 @@ void EnvFollowerPlugin::Execute()
 	{
 		Value = fabs(GetInput(0,n));
 		
-		if (Value>m_Value) m_Value+=(m_Attack*100);
-		else m_Value-=(m_Decay*100);
+		if (Value > m_Value)
+			m_Value += (AsFloat(m_Attack) * 100);
+		else
+			m_Value -= (AsFloat(m_Decay) * 100);
 		
 		SetOutput(0,n,m_Value);
 	}
@@ -102,11 +111,11 @@ void EnvFollowerPlugin::Execute()
 void EnvFollowerPlugin::StreamOut(ostream &s) 
 {
 	s<<m_Version<<" ";
-	s<<m_Attack<<" "<<m_Decay;
+	s<<AsFloat(m_Attack)<<" "<<AsFloat(m_Decay);
 }
 
 void EnvFollowerPlugin::StreamIn(istream &s)
 {
 	s>>m_Version;
-	s>>m_Attack>>m_Decay;
+	s>>AsFloat(m_Attack)>>AsFloat(m_Decay);
 }

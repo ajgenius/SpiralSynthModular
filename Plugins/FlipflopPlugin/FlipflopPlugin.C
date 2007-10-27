@@ -22,6 +22,7 @@
 #include "NoteTable.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -48,8 +49,6 @@ string SpiralPlugin_GetGroupName()
 ///////////////////////////////////////////////////////
 
 FlipflopPlugin::FlipflopPlugin() :
-m_TriggerTime(0.01f),
-m_Monostable(false),
 m_Current(0),
 m_Triggered(false),
 m_CurrentLevel(1.0f),
@@ -64,8 +63,15 @@ m_TriggerSamples(0)
 	m_PluginInfo.PortTips.push_back("Input");	
 	m_PluginInfo.PortTips.push_back("Output");
 
-	m_AudioCH->Register("TriggerTime",&m_TriggerTime);
-	m_AudioCH->Register("Monostable",&m_Monostable);
+	SetString(DeviceName, "Flipflop");
+	SetUnsigned(DeviceVersion, 1);
+
+	m_TriggerTime = FloatProperty(DefaultLinearFlags, 0.01, 0, 1, 0.0001f, 0.001f);
+	RegisterSharedProperty(m_TriggerTime, "TriggerTime", "TriggerTime");
+	m_Monostable = ToggleProperty(Property::WriteOnly,false);
+	RegisterSharedProperty(m_Monostable, "Monostable", "Monostable");
+
+
 }
 
 FlipflopPlugin::~FlipflopPlugin()
@@ -97,7 +103,7 @@ void FlipflopPlugin::Execute()
 {	
 	bool Triggered;
 	
-	if (m_Monostable)
+	if (AsBoolean(m_Monostable))
 	{
 		for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 		{
@@ -107,7 +113,7 @@ void FlipflopPlugin::Execute()
 				{
 					m_Triggered=true;
 					m_CurrentLevel=1.0f;
-					m_TriggerSamples=(int)(m_TriggerTime*m_HostInfo->SAMPLERATE)+1;
+					m_TriggerSamples=(int)(AsFloat(m_TriggerTime)*m_HostInfo->SAMPLERATE)+1;
 				}
 			}
 			else
@@ -157,7 +163,7 @@ void FlipflopPlugin::ExecuteCommands()
 void FlipflopPlugin::StreamOut(ostream &s) 
 {
 	s<<m_Version<<" ";
-	s<<m_TriggerTime<<" "<<m_Monostable<<" "<<endl;
+	s<<AsFloat(m_TriggerTime)<<" "<<AsBoolean(m_Monostable)<<" "<<endl;
 }
 
 void FlipflopPlugin::StreamIn(istream &s) 
@@ -166,6 +172,6 @@ void FlipflopPlugin::StreamIn(istream &s)
 	s>>version;
 	if (version>1)
 	{
-		s>>m_TriggerTime>>m_Monostable;
+		s>>AsFloat(m_TriggerTime)>>AsBoolean(m_Monostable);
 	}
 }

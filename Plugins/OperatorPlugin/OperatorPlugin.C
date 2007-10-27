@@ -22,6 +22,7 @@
 #include "NoteTable.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -47,9 +48,7 @@ string SpiralPlugin_GetGroupName()
 
 ///////////////////////////////////////////////////////
 
-OperatorPlugin::OperatorPlugin() :
-m_Operator(ADD),
-m_Constant(0)
+OperatorPlugin::OperatorPlugin()
 {
 	m_Version=2;
 
@@ -62,8 +61,15 @@ m_Constant(0)
 	m_PluginInfo.PortTips.push_back("Input 2");	
 	m_PluginInfo.PortTips.push_back("Output");
 		
-	m_AudioCH->Register("Operator",(int*)&m_Operator);
-	m_AudioCH->Register("Constant",&m_Constant);
+	SetString(DeviceName, "Operator");
+	SetUnsigned(DeviceVersion, 1);
+
+	m_Operator = SignedProperty(DefaultLinearFlags,ADD,NONE,MUL,1,1);
+	RegisterSharedProperty(m_Operator, "Operator", "Operator");
+	m_Constant = FloatProperty(DefaultLinearFlags,0,-1000000,1000000,0.01,0.1);
+	RegisterSharedProperty(m_Constant, "Constant", "Constant");
+
+
 }
 
 OperatorPlugin::~OperatorPlugin()
@@ -85,7 +91,7 @@ SpiralGUIType *OperatorPlugin::CreateGUI()
 void OperatorPlugin::Execute()
 {	
 	float Freq=0, OldFreq=0;
-	switch (m_Operator) 
+	switch (AsSigned(m_Operator))
 	{
 		case ADD : 
 			if (InputExists(1))
@@ -99,8 +105,8 @@ void OperatorPlugin::Execute()
 			{
 				for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 				{
-					SetOutput(0,n,GetInput(0,n)+m_Constant);
-				} 
+					SetOutput(0,n,GetInput(0,n)+AsFloat(m_Constant));
+				}
 			}
 			break;
 		case SUB : 
@@ -115,8 +121,8 @@ void OperatorPlugin::Execute()
 			{
 				for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 				{
-					SetOutput(0,n,GetInput(0,n)-m_Constant);
-				} 
+					SetOutput(0,n,GetInput(0,n)-AsFloat(m_Constant));
+				}
 			}
 			break;
 		case DIV : 
@@ -132,9 +138,11 @@ void OperatorPlugin::Execute()
 			{
 				for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 				{
-					if (m_Constant==0) SetOutput(0,n,0);
-					else SetOutput(0,n,GetInput(0,n)/m_Constant);
-				} 
+					if (AsFloat(m_Constant) == 0)
+						SetOutput(0, n, 0);
+					else
+						SetOutput(0, n, GetInput(0, n) / AsFloat(m_Constant));
+				}
 			}
 			break;
 		case MUL :
@@ -149,7 +157,7 @@ void OperatorPlugin::Execute()
 			{
 				for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 				{
-					SetOutput(0,n,GetInput(0,n)*m_Constant);
+					SetOutput(0,n,GetInput(0,n)*AsFloat(m_Constant));
 				}
 			}
 			break;
@@ -165,19 +173,19 @@ void OperatorPlugin::ExecuteCommands()
 void OperatorPlugin::StreamOut(ostream &s)
 {
 	s<<m_Version<<endl;
-	s<<m_Constant<<" ";
-	s<<(int)m_Operator<<" ";
+	s<<AsFloat(m_Constant)<<" ";
+	s<<(int)AsSigned(m_Operator)<<" ";
 }
 
 void OperatorPlugin::StreamIn(istream &s) 
 {
 	int version;
 	s>>version;
-	s>>m_Constant;
+	s>>AsFloat(m_Constant);
 	if (version>1)
 	{
 		int t;
 		s>>t;
-		m_Operator=(OperatorType)t;
+		AsSigned(m_Operator)=(OperatorType)t;
 	}
 }

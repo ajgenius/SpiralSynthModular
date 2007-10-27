@@ -21,6 +21,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 static const float MAX_RES = 10;
 static const float MIN_RES = 1;
@@ -54,8 +55,6 @@ string SpiralPlugin_GetGroupName()
 
 FilterPlugin::FilterPlugin() :
 fs(0),     			// Sampling frequency
-fc(100),             // Filter cutoff
-Q(1),               // Resonance
 m_LastFC(0),
 m_LastQ(1),
 k(1.0),              // Set overall filter gain
@@ -72,8 +71,16 @@ m_RevResonanceMod(false)
 	m_PluginInfo.PortTips.push_back("Emphasis CV");	
 	m_PluginInfo.PortTips.push_back("Output");
 	
-	m_AudioCH->Register("Cutoff",&fc);
-	m_AudioCH->Register("Resonance",&Q);
+	SetString(DeviceName, "Filter");
+	SetUnsigned(DeviceVersion, 1);
+
+	fc = FloatProperty(DefaultLinearFlags, 100, 10, 10010, 0.01,  1);
+	Q = FloatProperty(DefaultLinearFlags, 1, 1, 11, 0.01, 0.1);
+
+	RegisterSharedProperty(fc, "Cutoff", "Cutoff");
+	RegisterSharedProperty(Q, "Resonance", "Resonance");
+
+
 	m_AudioCH->Register("RevC",&m_RevCutoffMod);
 	m_AudioCH->Register("RevR",&m_RevResonanceMod);
 	
@@ -115,6 +122,7 @@ void FilterPlugin::Reset()
 	ResetPorts();
 
 	fs=m_HostInfo->SAMPLERATE;
+
 	SetupCoeffs();
 }
 
@@ -124,7 +132,8 @@ void FilterPlugin::Execute()
 	float Resonance;
 	float out, in;
 
-	if (fc<0) return;
+	if (AsFloat(fc) < 0)
+		return;
    
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
@@ -148,8 +157,8 @@ void FilterPlugin::Execute()
 			coef = iir.coef + 1;     /* Skip k, or gain */ 
 			k=0.25;
 	
-			Cutoff = fc + (GetInput(1,n) * 1000);
-			Resonance = Q + GetInput(2,n);  
+			Cutoff = AsFloat(fc) + (GetInput(1,n) * 1000);
+			Resonance = AsFloat(Q) + GetInput(2,n);
 	 	
 			Cutoff/=2;
 	 
@@ -175,8 +184,8 @@ void FilterPlugin::Execute()
 
 					iir.coef[0] = k; 
 				
-					m_LastQ=Q;
-					m_LastFC=fc;			
+					m_LastQ=AsFloat(Q);
+					m_LastFC=AsFloat(fc);
 				}
 			}		  
 		 		 
@@ -189,14 +198,14 @@ void FilterPlugin::Execute()
 	
 void FilterPlugin::StreamOut(ostream &s)
 {
-	s<<m_Version<<" "<<fc<<" "<<Q<<" "<<m_RevCutoffMod<<" "<<m_RevResonanceMod<<" ";
+	s<<m_Version<<" "<<AsFloat(fc)<<" "<<AsFloat(Q)<<" "<<m_RevCutoffMod<<" "<<m_RevResonanceMod<<" ";
 }
 
 void FilterPlugin::StreamIn(istream &s)
 {	
 	int version;
 	s>>version;
-	s>>fc>>Q>>m_RevCutoffMod>>m_RevResonanceMod;
+	s>>AsFloat(fc)>>AsFloat(Q)>>m_RevCutoffMod>>m_RevResonanceMod;
 }
 
 void FilterPlugin::SetupCoeffs()

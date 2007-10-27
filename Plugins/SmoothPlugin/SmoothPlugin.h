@@ -16,13 +16,13 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
 #ifndef SmoothPLUGIN
 #define SmoothPLUGIN
 
-class SmoothPlugin : public SpiralPlugin
+class SmoothPlugin : public Spiral::Core::Device
 {
 public:
  	SmoothPlugin();
@@ -35,13 +35,20 @@ public:
 	virtual void	    StreamOut(std::ostream &s);
 	virtual void	    StreamIn(std::istream &s);
 	
-	float GetUp()        { return m_Up; }
-	float GetDown()      { return m_Down; }
+	float GetUp()
+	{
+		return AsFloat(m_Up);
+	}
+
+	float GetDown()
+	{
+		return AsFloat(m_Down);
+	}
 
 private:
 
-	float m_Up;
-	float m_Down;
+	Spiral::Core::FloatProperty m_Up;
+	Spiral::Core::FloatProperty m_Down;
 	float m_Value;
 };
 

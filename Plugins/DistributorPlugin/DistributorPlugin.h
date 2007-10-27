@@ -19,10 +19,10 @@
 #ifndef DistributorPLUGIN
 #define DistributorPLUGIN
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
-class DistributorPlugin : public SpiralPlugin {
+class DistributorPlugin : public Spiral::Core::Device {
 public:
 	DistributorPlugin();
 	virtual ~DistributorPlugin();
@@ -37,15 +37,19 @@ public:
 	virtual void	    StreamOut(std::ostream &s);
 	virtual void	    StreamIn(std::istream &s);
 	
-	int GetChannelCount (void) { return m_GUIArgs.ChannelCount; }
+	int GetChannelCount(void)
+	{
+		return AsSigned(m_ChannelCount);
+	}
+
 	void SetChannelCount (int count);
 
 	enum GUICommands { NONE, SETCHANNELCOUNT };
 	struct GUIArgs {
-		int ChannelCount;
 	};
 private:
 	GUIArgs m_GUIArgs;
+	Spiral::Core::SignedProperty m_ChannelCount;
 
 	int m_Version;
 

@@ -16,13 +16,13 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
 #ifndef XFadePLUGIN
 #define XFadePLUGIN
 
-class XFadePlugin : public SpiralPlugin
+class XFadePlugin : public Spiral::Core::Device
 {
 public:
  	XFadePlugin();
@@ -34,12 +34,15 @@ public:
 	virtual void StreamOut(std::ostream &s);
 	virtual void StreamIn(std::istream &s);
 			
-	float GetMix()        { return m_Mix; }
+	float GetMix()
+	{
+		return AsFloat(m_Mix);
+	}
 	
 	void Randomise();
 
 private:	
-	float m_Mix;
+	Spiral::Core::FloatProperty m_Mix;
 	
 	friend std::istream &operator>>(std::istream &s, XFadePlugin &o);
 	friend std::ostream &operator<<(std::ostream &s, XFadePlugin &o);

@@ -22,6 +22,7 @@
 #include "NoteTable.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -47,8 +48,7 @@ string SpiralPlugin_GetGroupName()
 
 ///////////////////////////////////////////////////////
 
-SwitchPlugin::SwitchPlugin() :
-m_Mix(false)
+SwitchPlugin::SwitchPlugin()
 {
 	m_PluginInfo.Name="Switch";
 	m_PluginInfo.Width=80;
@@ -60,7 +60,13 @@ m_Mix(false)
 	m_PluginInfo.PortTips.push_back("CV");
 	m_PluginInfo.PortTips.push_back("Output");
 
-	m_AudioCH->Register("Mix",&m_Mix);
+	SetString(DeviceName, "Switch");
+	SetUnsigned(DeviceVersion, 1);
+
+	m_Mix = ToggleProperty(Property::WriteOnly,false);
+
+	RegisterSharedProperty(m_Mix, "Mix", "Mix");
+
 }
 
 SwitchPlugin::~SwitchPlugin()
@@ -83,7 +89,7 @@ void SwitchPlugin::Execute()
 {	
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
-		if (!m_Mix)
+		if (!AsBoolean(m_Mix))
 		{
 			if (GetInput(2,n)<=0)
 			{
@@ -108,12 +114,12 @@ void SwitchPlugin::ExecuteCommands()
 void SwitchPlugin::StreamOut(ostream &s) 
 {
 	s<<m_Version<<endl;
-	s<<m_Mix<<" ";
+	s<<AsBoolean(m_Mix)<<" ";
 }
 
 void SwitchPlugin::StreamIn(istream &s) 
 {
 	int version;
 	s>>version;
-	s>>m_Mix;
+	s>>AsBoolean(m_Mix);
 }

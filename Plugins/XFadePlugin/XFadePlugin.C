@@ -22,6 +22,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -47,8 +48,7 @@ string SpiralPlugin_GetGroupName()
 
 ///////////////////////////////////////////////////////
 
-XFadePlugin::XFadePlugin() :
-m_Mix(0.5f)
+XFadePlugin::XFadePlugin()
 {
 	m_PluginInfo.Name="XFade";
 	m_PluginInfo.Width=210;
@@ -63,7 +63,13 @@ m_Mix(0.5f)
 	m_PluginInfo.PortTips.push_back("Left");
 	m_PluginInfo.PortTips.push_back("Right");
 
-	m_AudioCH->Register("Mix",&m_Mix);
+	SetString(DeviceName, "XFade");
+	SetUnsigned(DeviceVersion, 1);
+
+	m_Mix = FloatProperty(DefaultLinearFlags, 0.5, 0, 1, 0.0001, 0.001);
+
+	RegisterSharedProperty(m_Mix, "Mix", "Mix");
+
 }
 
 XFadePlugin::~XFadePlugin()
@@ -89,9 +95,10 @@ void XFadePlugin::Execute()
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
 		if (InputExists(0)) x=(1+GetInput(0,n))/2.0f;		
-		else x=m_Mix;
+		else
+			x = AsFloat(m_Mix);
 		
-		SetOutput(0,n,GetInput(1,n)*x + GetInput(3,n)*(1-x));	
+		SetOutput(0,n,GetInput(1,n)*x + GetInput(3,n)*(1-x));
 		SetOutput(1,n,GetInput(2,n)*x + GetInput(4,n)*(1-x));	 
 	}		
 }
@@ -102,12 +109,12 @@ void XFadePlugin::Randomise()
 	
 void XFadePlugin::StreamOut(ostream &s)
 {
-	s<<m_Version<<" "<<m_Mix<<" "<<endl;
+	s<<m_Version<<" "<<AsFloat(m_Mix)<<" "<<endl;
 }
 
 void XFadePlugin::StreamIn(istream &s)
 {	
 	int version;
 	s>>version;
-	s>>m_Mix;
+	s>>AsFloat(m_Mix);
 }

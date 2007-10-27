@@ -27,6 +27,7 @@
 #include "NoteTable.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 
@@ -51,10 +52,14 @@ string SpiralPlugin_GetGroupName() {
 ///////////////////////////////////////////////////////
 
 TransposePlugin::TransposePlugin () :
-m_Amount(0),
 m_Out(0.0),
 m_BufferInitialized(false)
 {
+	m_Amount = SignedProperty(DefaultLinearFlags, 0, -12, 12, 1, 1);
+	RegisterSharedProperty(m_Amount, "Amount", "Amount");
+
+	SetString(DeviceName, "Transpose");
+	SetUnsigned(DeviceVersion, 1);
     m_PluginInfo.Name = "Transpose";
     m_PluginInfo.Width = 80;
     m_PluginInfo.Height = 60;
@@ -63,7 +68,6 @@ m_BufferInitialized(false)
     m_PluginInfo.PortTips.push_back ("Input");
     m_PluginInfo.PortTips.push_back ("Transpose CV");
     m_PluginInfo.PortTips.push_back ("Output");
-    m_AudioCH->Register ("Amount", &m_Amount);
 }
 
 TransposePlugin::~TransposePlugin () {
@@ -80,7 +84,7 @@ SpiralGUIType *TransposePlugin::CreateGUI() {
 
 
 void TransposePlugin::Execute () {
-	float base=110, transpose=m_Amount;
+	float base=110, transpose=AsSigned(m_Amount);
 	float alpha = 17.312340490667;
 
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
@@ -111,11 +115,11 @@ void TransposePlugin::Execute () {
 
 void TransposePlugin::StreamOut (ostream &s) {
      s << m_Version << endl;
-     s << m_Amount;
+     s << AsSigned(m_Amount);
 }
 
 void TransposePlugin::StreamIn (istream &s) {
      int version;
      s >> version;
-     s >> m_Amount;
+     s >> AsSigned(m_Amount);
 }

@@ -24,6 +24,7 @@
 #define PI 3.141592654
 
 using namespace std;
+using namespace Spiral::Core;
 
 static const int GRANULARITY = 10;
 
@@ -52,8 +53,6 @@ string SpiralPlugin_GetGroupName()
 ///////////////////////////////////////////////////////
 
 MoogFilterPlugin::MoogFilterPlugin() :
-Cutoff(0.5f),
-Resonance(0.0f),
 fs(44100.0f),
 fc(1000.0f),
 f(0.0f),
@@ -79,8 +78,16 @@ t2(0.0f)
 	m_PluginInfo.PortTips.push_back("BandPass output");
 	m_PluginInfo.PortTips.push_back("HighPass output");
 	
-	m_AudioCH->Register("Cutoff",&Cutoff);
-	m_AudioCH->Register("Resonance",&Resonance);
+	SetString(DeviceName, "Moog Filter");
+	SetUnsigned(DeviceVersion, 1);
+
+	Cutoff = FloatProperty(DefaultLinearFlags,0.5f, 0, 1, 0.0001, 0.001);
+	Resonance = FloatProperty(DefaultLinearFlags,0.0f, 0, 1, 0.00001, 0.0001);
+
+	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
+	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
+
+
 }
 
 MoogFilterPlugin::~MoogFilterPlugin()
@@ -133,13 +140,13 @@ void MoogFilterPlugin::Execute()
 	{
 		if (n%GRANULARITY==0)
 		{
-			fc = (Cutoff+GetInput(1,n))*0.25;
+			fc = (AsFloat(Cutoff)+GetInput(1,n))*0.25;
 			if (fc<0) fc=0;
 			
 			q = 1.0f - fc;
 			p = fc + 0.8f * fc * q;
 			f = p + p - 1.0f;
-			Q = ((Resonance+GetInput(2,n))*6)-3.0f;
+			Q = ((AsFloat(Resonance)+GetInput(2,n))*6)-3.0f;
 			q = Q + (1.0f + 0.5f * q * (1.0f - q + 5.6f * q * q));
 		}
 
@@ -189,12 +196,12 @@ void MoogFilterPlugin::Randomise()
 	
 void MoogFilterPlugin::StreamOut(ostream &s)
 {
-	s<<m_Version<<" "<<Cutoff<<" "<<Resonance<<" ";
+	s<<m_Version<<" "<<AsFloat(Cutoff)<<" "<<AsFloat(Resonance)<<" ";
 }
 
 void MoogFilterPlugin::StreamIn(istream &s)
 {	
 	int version;
 	s>>version;
-	s>>Cutoff>>Resonance;
+	s>>AsFloat(Cutoff)>>AsFloat(Resonance);
 }

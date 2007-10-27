@@ -16,7 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
 #ifndef SVFILTERPLUGIN
@@ -25,7 +25,7 @@
 static const int NUM_CHANNELS = 4;
 
 // A State Variable Filter
-class SVFilterPlugin : public SpiralPlugin
+class SVFilterPlugin : public Spiral::Core::Device
 {
 public:
  	SVFilterPlugin();
@@ -39,14 +39,21 @@ public:
 	virtual void StreamOut(std::ostream &s);
 	virtual void StreamIn(std::istream &s);
 	
-	float GetCutoff()    { return Cutoff; }
-	float GetResonance() { return Resonance;  } 
+	float GetCutoff()
+	{
+		return AsFloat(Cutoff);
+	}
+
+	float GetResonance()
+	{
+		return AsFloat(Resonance);
+	}
 	
 	void Randomise();
 	void Clear();
 
 private:
-	float Cutoff, Resonance;
+	Spiral::Core::FloatProperty Cutoff, Resonance;
 	
 	double fs; // Sample Rate
 	double fc; // Cutoff

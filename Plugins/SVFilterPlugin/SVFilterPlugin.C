@@ -21,6 +21,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 static const double PI = 3.141592654;
 static const int GRANULARITY = 10;
@@ -50,8 +51,6 @@ string SpiralPlugin_GetGroupName()
 ///////////////////////////////////////////////////////
 
 SVFilterPlugin::SVFilterPlugin() :
-Cutoff(0.0f),
-Resonance(0.0f),
 fs(44100.0f),
 fc(1000.0f),
 q(1.0f),
@@ -78,8 +77,16 @@ m_n(0.0f)
 	m_PluginInfo.PortTips.push_back("HighPass output");
 	m_PluginInfo.PortTips.push_back("Notch output");
 	m_PluginInfo.PortTips.push_back("Peaking output");
-	m_AudioCH->Register("Cutoff",&Cutoff);
-	m_AudioCH->Register("Resonance",&Resonance);
+	SetString(DeviceName, "SVF");
+	SetUnsigned(DeviceVersion, 1);
+
+	Cutoff = FloatProperty(DefaultLinearFlags, 0.0f, 0, 1, 0.0001, 0.001);
+	Resonance = FloatProperty(DefaultLinearFlags, 0.0f, 0, 1, 0.00001, 0.0001);
+
+	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
+	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
+
+
 }
 
 SVFilterPlugin::~SVFilterPlugin()
@@ -115,8 +122,8 @@ void SVFilterPlugin::Execute()
 	{
 		if (n%GRANULARITY==0)
 		{
-			fc = 4000.0f*(Cutoff+GetInput(1,n));
-	 		q  = 1-Resonance+GetInput(2,n);
+			fc = 4000.0f*(AsFloat(Cutoff)+GetInput(1,n));
+			q  = 1-AsFloat(Resonance)+GetInput(2,n);
 			m_f = 2.0f*sin(PI*fc/fs);
 		}
 
@@ -149,7 +156,7 @@ void SVFilterPlugin::Randomise()
 }
 
 void SVFilterPlugin::StreamOut (ostream &s) {
-     s << m_Version << " " << Cutoff << " " << Resonance << " ";
+     s << m_Version << " " << AsFloat(Cutoff) << " " << AsFloat(Resonance) << " ";
 }
 
 void SVFilterPlugin::StreamIn (istream &s) {
@@ -160,7 +167,7 @@ void SVFilterPlugin::StreamIn (istream &s) {
        case 1: // s >> fc >> q;
                s >> dummy >> dummy;
                break;
-       case 2: s >> Cutoff >> Resonance;
+       case 2: s >> AsFloat(Cutoff) >> AsFloat(Resonance);
                break;
      }
 }

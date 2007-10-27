@@ -16,13 +16,13 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
 #ifndef SplitterPLUGIN
 #define SplitterPLUGIN
 
-class SplitterPlugin : public SpiralPlugin
+class SplitterPlugin : public Spiral::Core::Device
 {
 public:
  	SplitterPlugin();
@@ -37,15 +37,19 @@ public:
 	virtual void	    StreamOut(std::ostream &s);
 	virtual void	    StreamIn(std::istream &s);
 	
-	int GetChannelCount (void) { return m_GUIArgs.ChannelCount; }
+	int GetChannelCount(void)
+	{
+		return AsSigned(m_ChannelCount);
+	}
+
 	void SetChannelCount (int count);
 
 	enum GUICommands { NONE, SETCHANNELCOUNT };
 	struct GUIArgs {
-		int ChannelCount;
 	};
 private:
 	GUIArgs m_GUIArgs;
+	Spiral::Core::SignedProperty m_ChannelCount;
 
 	int m_Version;
 

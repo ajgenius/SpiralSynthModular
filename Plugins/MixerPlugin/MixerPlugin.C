@@ -23,6 +23,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
     SpiralPlugin* SpiralPlugin_CreateInstance() { return new MixerPlugin; }
@@ -33,26 +34,32 @@ extern "C" {
 
 ///////////////////////////////////////////////////////
 
-MixerPlugin::MixerPlugin() :
-m_NumChannels(4)
+MixerPlugin::MixerPlugin()
 {
         int c;
+	m_NumChannels = UnsignedProperty(DefaultLinearFlags | Property::ForceUpdate, 4, 2, 256, 1, 1);
+	RegisterSharedProperty(m_NumChannels, "Channels", "Channels");
+
+	m_Peak = ToggleProperty(Property::ReadOnly, false);
+	RegisterSharedProperty(m_Peak, "Peak", "Peak");
+
+	SetString(DeviceName, "Mixer");
+	SetUnsigned(DeviceVersion, 2);
+
         m_Version = 2;
         m_PluginInfo.Name = "Mixer";
 	m_PluginInfo.Width = 80;
 	m_PluginInfo.Height = 150;
         for (c=0; c<MAX_CHANNELS; c++) {
-            m_ChannelVal[c] = 1.0f;
             m_GUIArgs.inPeak[c] = false;
         }
-        m_GUIArgs.Peak = false;
-        m_PluginInfo.NumInputs = m_NumChannels;
+        EnsureChannelProperties();
+        m_PluginInfo.NumInputs = GetChannels();
         m_PluginInfo.NumOutputs = 1;
-        for (c=1; c<=m_NumChannels; c++) AddInputTip (c);
+        for (c=1; c<=GetChannels(); c++) AddInputTip (c);
         m_PluginInfo.PortTips.push_back ("Output");
 	m_AudioCH->Register ("Value", &m_GUIArgs.Value);
 	m_AudioCH->Register ("Num", &m_GUIArgs.Num);
-	m_AudioCH->Register ("Peak", &m_GUIArgs.Peak, ChannelHandler::OUTPUT);
 	m_AudioCH->RegisterData ("inPeak", ChannelHandler::OUTPUT, m_GUIArgs.inPeak, MAX_CHANNELS * sizeof (bool));
 }
 
@@ -77,13 +84,14 @@ void MixerPlugin::Execute () {
      // Mix the inputs
      for (int n=0; n<m_HostInfo->BUFSIZE; n++) {
          float in, out = 0.0;
-         for (int c=0; c<m_NumChannels; c++) {
-             in = GetInput (c, n) * m_ChannelVal[c];
+         for (int c=0; c<GetChannels(); c++) {
+             in = GetInput (c, n) * m_Volume[c]->Value.AsFloat;
              m_GUIArgs.inPeak[c] = (in > 1.0);
              out += in;
+             m_VolumePeak[c]->Value.AsBoolean = (in > 1.0);
          }
          SetOutput (0, n, out);
-         m_GUIArgs.Peak = (out > 1.0);
+         AsBoolean(m_Peak) = (out > 1.0);
      }
 }
 
@@ -91,7 +99,7 @@ void MixerPlugin::ExecuteCommands() {
      if (m_AudioCH->IsCommandWaiting()) {
         switch (m_AudioCH->GetCommand()) {
           case SETMIX:
-               m_ChannelVal[m_GUIArgs.Num] = m_GUIArgs.Value;
+               m_Volume[m_GUIArgs.Num]->Value.AsFloat = m_GUIArgs.Value;
                break;
           case ADDCHAN:
                AddChannel ();
@@ -103,14 +111,45 @@ void MixerPlugin::ExecuteCommands() {
       }
 }
 
+void MixerPlugin::EnsureChannelProperties()
+{
+	unsigned int num = AsUnsigned(m_NumChannels);
+	char name[256];
+
+	/* Remove Associated Value Properties */
+	while( m_Volume.size() > num) 
+	{
+		UnregisterSharedProperty(m_Volume.back()->GetLabel());
+		delete m_Volume.back();
+		m_Volume.pop_back();
+
+		UnregisterSharedProperty(m_VolumePeak.back()->GetLabel());
+		delete m_VolumePeak.back();
+		m_VolumePeak.pop_back();
+	}
+
+	/* Add Associated Value Properties */
+	while (m_Volume.size() < num) 
+	{
+		sprintf(name, "Volume%d", (int)m_Volume.size());
+		m_Volume.push_back(new FloatProperty(DefaultLinearFlags, 1.0, 0.0, 2.0, 0.001, 0.01));
+		RegisterSharedProperty(*m_Volume.back(), name, name);
+
+		sprintf(name, "Peak%d", (int)m_VolumePeak.size());
+		m_VolumePeak.push_back(new ToggleProperty(Property::ReadOnly, false));
+		RegisterSharedProperty(*m_VolumePeak.back(), name, name);
+	}
+}
+
 void MixerPlugin::SetChannels (int num) {
      // This is only used on loading, so we don't care that it clears all the inputs first
      UpdatePluginInfoWithHost(); // once to clear the connections with the current info
      RemoveAllInputs();
      m_PluginInfo.PortTips.clear ();
      m_PluginInfo.NumInputs = num;
-     m_NumChannels = num;
-     for (int c=1; c<=m_NumChannels; c++) {
+     AsUnsigned(m_NumChannels) = num;
+     EnsureChannelProperties();
+     for (int c=1; c<=GetChannels(); c++) {
          AddInput ();
          AddInputTip (c);
      }
@@ -121,11 +160,12 @@ void MixerPlugin::SetChannels (int num) {
 void MixerPlugin::AddChannel (void) {
      UpdatePluginInfoWithHost(); // once to clear the connections with the current info
      m_PluginInfo.NumInputs++;
-     m_NumChannels++;
+     AsUnsigned(m_NumChannels)++;
+     EnsureChannelProperties();
      AddInput ();
      vector<std::string>::iterator i = m_PluginInfo.PortTips.end();
      m_PluginInfo.PortTips.erase (--i);
-     AddInputTip (m_NumChannels);
+     AddInputTip (GetChannels());
      m_PluginInfo.PortTips.push_back ("Output");
      UpdatePluginInfoWithHost ();  // do the actual update
 }
@@ -133,7 +173,8 @@ void MixerPlugin::AddChannel (void) {
 void MixerPlugin::RemoveChannel (void) {
      UpdatePluginInfoWithHost(); // once to clear the connections with the current info
      m_PluginInfo.NumInputs--;
-     m_NumChannels--;
+     AsUnsigned(m_NumChannels)--;
+     EnsureChannelProperties();
      vector<std::string>::iterator i = m_PluginInfo.PortTips.end();
      m_PluginInfo.PortTips.erase (--i);
      m_PluginInfo.PortTips.erase (--i);
@@ -144,8 +185,8 @@ void MixerPlugin::RemoveChannel (void) {
 
 void MixerPlugin::StreamOut (ostream &s) {
      s << m_Version << " ";
-     s << m_NumChannels << " ";
-     for (int n=0; n<m_NumChannels; n++) s << m_ChannelVal[n] << " ";
+     s << AsUnsigned(m_NumChannels) << " ";
+     for (int n=0; n<GetChannels(); n++) s << m_Volume[n]->Value.AsFloat << " ";
 }
 
 void MixerPlugin::StreamIn (istream &s) {
@@ -158,5 +199,5 @@ void MixerPlugin::StreamIn (istream &s) {
                SetChannels (chans);
                break;
      }
-     for (int n=0; n<m_NumChannels; n++) s >> m_ChannelVal[n];
+     for (int n=0; n<GetChannels(); n++) s >> m_Volume[n]->Value.AsFloat;
 }

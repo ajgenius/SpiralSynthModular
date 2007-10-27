@@ -25,6 +25,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -52,15 +53,19 @@ string SpiralPlugin_GetGroupName()
 
 SplitterPlugin::SplitterPlugin()
 {
+	SetString(DeviceName, "Splitter");
+	SetUnsigned(DeviceVersion, 2);
+
+	m_ChannelCount = SignedProperty(Property::ForceUpdate|DefaultLinearFlags, 4, 1, 256, 1, 1);
+	RegisterSharedProperty(m_ChannelCount, "Channels", "Channels");
 	m_PluginInfo.Name="Splitter";
 	m_PluginInfo.Width=80;
 	m_PluginInfo.Height=40;
 
 	m_Version = 2;
-	m_GUIArgs.ChannelCount = 4;
+	AsSigned(m_ChannelCount) = 4;
 	CreatePorts ();
 
-	m_AudioCH->Register ("ChannelCount", &m_GUIArgs.ChannelCount);
 }
 
 SplitterPlugin::~SplitterPlugin()
@@ -77,7 +82,7 @@ void SplitterPlugin::CreatePorts (int n, bool AddPorts)
 
 	m_PluginInfo.NumOutputs = n;
 	for (c=1; c<=n; c++) {
-		sprintf (t, "Out %d", c);
+		snprintf(t, sizeof(t), "Out %d", c);
 		m_PluginInfo.PortTips.push_back (t);
 	}
 
@@ -89,7 +94,7 @@ void SplitterPlugin::CreatePorts (int n, bool AddPorts)
 
 void SplitterPlugin::SetChannelCount (int count) 
 {
-	m_GUIArgs.ChannelCount = count;
+	AsSigned(m_ChannelCount) = count;
 
 	UpdatePluginInfoWithHost();
 
@@ -145,7 +150,7 @@ void SplitterPlugin::ExecuteCommands ()
 				m_PluginInfo.NumOutputs = 0;
 				m_PluginInfo.PortTips.clear ();
 
-				CreatePorts (m_GUIArgs.ChannelCount, true);
+				CreatePorts (AsSigned(m_ChannelCount), true);
 				UpdatePluginInfoWithHost ();
 			}
 			break;

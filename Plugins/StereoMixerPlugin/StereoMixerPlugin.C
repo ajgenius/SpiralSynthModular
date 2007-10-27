@@ -21,6 +21,9 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
+
+#include <cstdio>
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -64,11 +67,13 @@ StereoMixerPlugin::StereoMixerPlugin()
 	m_PluginInfo.PortTips.push_back("Output left");
 	m_PluginInfo.PortTips.push_back("Output right");
 	
-	for (int n=0; n<NUM_CHANNELS; n++)
-	{
-		m_ChannelVal[n]=1.0f;
-		m_Pan[n]=0.5f;		
-	}
+	m_NumChannels = UnsignedProperty(DefaultLinearFlags | Property::ForceUpdate, NUM_CHANNELS, 2, 256, 1, 1);
+	RegisterSharedProperty(m_NumChannels, "Channels", "Channels");
+
+	SetString(DeviceName, "Stereo Mixer");
+	SetUnsigned(DeviceVersion, 2);
+
+	EnsureChannelProperties();
 	
 	m_AudioCH->Register("Num",&m_GUIArgs.Num);
 	m_AudioCH->Register("Value",&m_GUIArgs.Value);
@@ -90,6 +95,38 @@ SpiralGUIType *StereoMixerPlugin::CreateGUI()
 										this,m_AudioCH,m_HostInfo);
 }
 
+void StereoMixerPlugin::EnsureChannelProperties()
+{
+	unsigned int num = AsUnsigned(m_NumChannels);
+	char name[256];
+
+	/* Remove Associated Value Properties */
+	while (m_Volume.size() > num)
+	{
+		sprintf(name, "Volume%d", (int)m_Volume.size() - 1);
+		UnregisterSharedProperty(name);
+		delete m_Volume.back();
+		m_Volume.pop_back();
+
+		sprintf(name, "Pan%d", (int)m_Pan.size() - 1);
+		UnregisterSharedProperty(name);
+		delete m_Pan.back();
+		m_Pan.pop_back();
+	}
+
+	/* Add Associated Value Properties */
+	while (m_Volume.size() < num)
+	{
+		sprintf(name, "Volume%d", (int)m_Volume.size());
+		m_Volume.push_back(new FloatProperty(DefaultLinearFlags, 1.0, 0.0, 2.0, 0.001, 0.01));
+		RegisterSharedProperty(*m_Volume.back(), name, name);
+
+		sprintf(name, "Pan%d", (int)m_Pan.size());
+		m_Pan.push_back(new FloatProperty(DefaultLinearFlags, 0.5, 0.0, 1.0, 0.001, 0.01));
+		RegisterSharedProperty(*m_Pan.back(), name, name);
+	}
+}
+
 void StereoMixerPlugin::Execute()
 {
 	float Pan[4];
@@ -97,25 +134,25 @@ void StereoMixerPlugin::Execute()
 	// Mix the inputs
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
-		Pan[0]=m_Pan[0];
-		Pan[1]=m_Pan[1];
-		Pan[2]=m_Pan[2];
-		Pan[3]=m_Pan[3];
+		Pan[0]=m_Pan[0]->Value.AsFloat;
+		Pan[1]=m_Pan[1]->Value.AsFloat;
+		Pan[2]=m_Pan[2]->Value.AsFloat;
+		Pan[3]=m_Pan[3]->Value.AsFloat;
 
 		if (InputExists(0)) Pan[0]+=GetInput(4,n)*0.5;
 		if (InputExists(1)) Pan[1]+=GetInput(5,n)*0.5;
 		if (InputExists(2)) Pan[2]+=GetInput(6,n)*0.5;
 		if (InputExists(3)) Pan[3]+=GetInput(7,n)*0.5;
 	
-		SetOutput(0,n,(GetInput(0,n)*m_ChannelVal[0])*Pan[0]+
-					  (GetInput(1,n)*m_ChannelVal[1])*Pan[1]+
-					  (GetInput(2,n)*m_ChannelVal[2])*Pan[2]+
-					  (GetInput(3,n)*m_ChannelVal[3])*Pan[3]);
+		SetOutput(0,n,(GetInput(0,n)*m_Volume[0]->Value.AsFloat)*Pan[0]+
+					  (GetInput(1,n)*m_Volume[1]->Value.AsFloat)*Pan[1]+
+					  (GetInput(2,n)*m_Volume[2]->Value.AsFloat)*Pan[2]+
+					  (GetInput(3,n)*m_Volume[3]->Value.AsFloat)*Pan[3]);
 							 
-		SetOutput(1,n,(GetInput(0,n)*m_ChannelVal[0])*(1-Pan[0])+
-					  (GetInput(1,n)*m_ChannelVal[1])*(1-Pan[1])+
-					  (GetInput(2,n)*m_ChannelVal[2])*(1-Pan[2])+
-					  (GetInput(3,n)*m_ChannelVal[3])*(1-Pan[3]));
+		SetOutput(1,n,(GetInput(0,n)*m_Volume[0]->Value.AsFloat)*(1-Pan[0])+
+					  (GetInput(1,n)*m_Volume[1]->Value.AsFloat)*(1-Pan[1])+
+					  (GetInput(2,n)*m_Volume[2]->Value.AsFloat)*(1-Pan[2])+
+					  (GetInput(3,n)*m_Volume[3]->Value.AsFloat)*(1-Pan[3]));
 	}
 }
 
@@ -136,7 +173,7 @@ void StereoMixerPlugin::StreamOut(ostream &s)
 	s<<m_Version<<" ";
 	for (int n=0; n<NUM_CHANNELS; n++)
 	{
-		s<<m_ChannelVal[n]<<" "<<m_Pan[n]<<" ";
+		s<<m_Volume[n]->Value.AsFloat<<" "<<m_Pan[n]->Value.AsFloat<<" ";
 	}
 }
 
@@ -146,7 +183,7 @@ void StereoMixerPlugin::StreamIn(istream &s)
 	s>>version;
 	for (int n=0; n<NUM_CHANNELS; n++)
 	{
-		s>>m_ChannelVal[n]>>m_Pan[n];
+		s>>m_Volume[n]->Value.AsFloat>>m_Pan[n]->Value.AsFloat;
 	}
 }
 

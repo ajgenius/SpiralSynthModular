@@ -16,13 +16,13 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
 #ifndef EnvFollowerPLUGIN
 #define EnvFollowerPLUGIN
 
-class EnvFollowerPlugin : public SpiralPlugin
+class EnvFollowerPlugin : public Spiral::Core::Device
 {
 public:
  	EnvFollowerPlugin();
@@ -36,12 +36,19 @@ public:
 	virtual void	    StreamOut(std::ostream &s);
 	virtual void	    StreamIn(std::istream &s);
 	
-	float GetAttack()        { return m_Attack; }
-	float GetDecay()         { return m_Decay; }
+	float GetAttack()
+	{
+		return AsFloat(m_Attack);
+	}
+
+	float GetDecay()
+	{
+		return AsFloat(m_Decay);
+	}
 
 private:
-	float m_Attack;
-	float m_Decay;
+	Spiral::Core::FloatProperty m_Attack;
+	Spiral::Core::FloatProperty m_Decay;
 	float m_Value;
 };
 

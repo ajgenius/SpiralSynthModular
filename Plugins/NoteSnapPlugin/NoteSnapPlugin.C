@@ -22,6 +22,7 @@
 #include "NoteTable.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -47,6 +48,8 @@ string SpiralPlugin_GetGroupName()
 
 ///////////////////////////////////////////////////////
 
+static const string notes[12]={"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+
 NoteSnapPlugin::NoteSnapPlugin() :
 m_Out(0)
 {
@@ -61,8 +64,12 @@ m_Out(0)
 	
 	for (int n=0; n<12; n++)
 	{
-		m_Filter[n]=true;
+		m_Filter[n] = ToggleProperty(Property::WriteOnly, true);
+		RegisterSharedProperty(m_Filter[n], notes[n], notes[n]);
 	}
+
+	SetString(DeviceName, "Note Snap");
+	SetUnsigned(DeviceVersion, 1);
 	
 	m_AudioCH->Register("Note",&m_Note);
 }
@@ -102,7 +109,7 @@ void NoteSnapPlugin::Execute()
 		{
 			for (int i=0; i<131; i++) // for every note
 			{			
-				if (m_Filter[(i+1)%12] && Freq>=NoteTable[i] && Freq<NoteTable[i+1])
+				if (AsBoolean(m_Filter[(i+1)%12]) && Freq>=NoteTable[i] && Freq<NoteTable[i+1])
 				{		
 					m_Out=NoteTable[i];
 					if (i!=m_LastNote) 
@@ -125,8 +132,8 @@ void NoteSnapPlugin::ExecuteCommands()
 	{
 		switch (m_AudioCH->GetCommand())
 		{
-			case NOTE_ON  : m_Filter[m_Note]=true; break;
-			case NOTE_OFF : m_Filter[m_Note]=false; break;
+			case NOTE_ON  : AsBoolean(m_Filter[m_Note])=true; break;
+			case NOTE_OFF : AsBoolean(m_Filter[m_Note])=false; break;
 		}
 	}
 }
@@ -136,7 +143,7 @@ void NoteSnapPlugin::StreamOut(ostream &s)
 	s<<m_Version<<endl;
 	for (int n=0; n<12; n++)
 	{
-		s<<m_Filter[n]<<" ";
+		s<<AsBoolean(m_Filter[n])<<" ";
 	}
 
 }
@@ -148,14 +155,14 @@ void NoteSnapPlugin::StreamIn(istream &s)
 		for (int n=0; n<12; n++)
 		{
 		// Use default (no notes filtered)
-			m_Filter[n] = 1;
+			AsBoolean(m_Filter[n]) = 1;
 		}
 	} else {
 		int version;
 		s>>version;
 		for (int n=0; n<12; n++)
 		{
-			s>>m_Filter[n];
+			s>>AsBoolean(m_Filter[n]);
 		}
 	}
 }

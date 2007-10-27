@@ -22,6 +22,7 @@
 #include "NoteTable.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 
@@ -69,9 +70,13 @@ float TranslateVoltToNote::Translate (float i) {
 ///////////////////////////////////////////////////////
 
 TranslatePlugin::TranslatePlugin () :
-m_Method (tr_Pass),
 m_Translator (NULL)
 {
+	m_Method = UnsignedProperty(DefaultLinearFlags | Property::ForceUpdate, tr_Pass, tr_Pass, tr_VoltToNote, 1, 1);
+	RegisterSharedProperty(m_Method, "Method", "Method");
+
+	SetString(DeviceName, "Translate");
+	SetUnsigned(DeviceVersion, 1);
     m_PluginInfo.Name = "Translate";
     m_PluginInfo.Width = 150;
     m_PluginInfo.Height = 60;
@@ -79,7 +84,6 @@ m_Translator (NULL)
     m_PluginInfo.NumOutputs = 1;
     m_PluginInfo.PortTips.push_back ("Input");
     m_PluginInfo.PortTips.push_back ("Output");
-    m_AudioCH->Register ("Method", &m_Method);
     SetUpTranslatorClass ();
 }
 
@@ -100,7 +104,7 @@ void TranslatePlugin::SetUpTranslatorClass (void) {
         delete m_Translator;
         m_Translator = NULL;
      }
-     switch (m_Method) {
+     switch (AsUnsigned(m_Method)) {
        case tr_Pass:
             m_Translator = new TranslatePass;
             break;
@@ -137,12 +141,12 @@ void TranslatePlugin::Execute () {
 
 void TranslatePlugin::StreamOut (ostream &s) {
      s << m_Version << endl;
-     s << m_Method;
+     s << AsUnsigned(m_Method);
 }
 
 void TranslatePlugin::StreamIn (istream &s) {
      int version;
      s >> version;
-     s >> m_Method;
+     s >> AsUnsigned(m_Method);
      SetUpTranslatorClass ();
 }

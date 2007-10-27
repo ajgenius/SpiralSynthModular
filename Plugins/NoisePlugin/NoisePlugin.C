@@ -22,6 +22,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 extern "C" {
 SpiralPlugin* SpiralPlugin_CreateInstance()
@@ -47,9 +48,20 @@ string SpiralPlugin_GetGroupName()
 
 ///////////////////////////////////////////////////////
 
-NoisePlugin::NoisePlugin() :
-m_Type(WHITE)
+NoisePlugin::NoisePlugin()
 {
+	const NamedPropertyValue NoiseTypes[] =
+	{
+		{"White Noise", DefaultUnsigned(WHITE)},
+		{"Pink Noise", DefaultUnsigned(PINK)}
+	};
+
+	m_Type = SetProperty(Property::WriteOnly, 0,
+		NamedPropertySet(NoiseTypes, sizeof(NoiseTypes) / sizeof(NoiseTypes[0])));
+	RegisterSharedProperty(m_Type, "NoiseType", "NoiseType");
+
+	SetString(DeviceName, "Noise");
+	SetUnsigned(DeviceVersion, 1);
 	m_PluginInfo.Name="Noise";
 	m_PluginInfo.Width=80;
 	m_PluginInfo.Height=60;
@@ -59,7 +71,6 @@ m_Type(WHITE)
 	
 	b0=b1=b2=b3=b4=b5=b6=0;
 	
-	m_AudioCH->Register("Type",(char*)&m_Type);	
 }
 
 NoisePlugin::~NoisePlugin()
@@ -81,7 +92,7 @@ SpiralGUIType *NoisePlugin::CreateGUI()
 void NoisePlugin::Execute()
 {
 	float White,Pink;
-	if (m_Type==PINK)
+	if (AsUnsigned(m_Type)==PINK)
 	{
 		for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 		{
@@ -110,7 +121,7 @@ void NoisePlugin::Execute()
 
 void NoisePlugin::StreamOut(ostream &s)
 {
-	s<<m_Version<<" "<<(char)m_Type;
+	s<<m_Version<<" "<<(char)AsUnsigned(m_Type);
 }
 
 void NoisePlugin::StreamIn(istream &s)
@@ -118,5 +129,5 @@ void NoisePlugin::StreamIn(istream &s)
 	int version;
 	char t;
 	s>>version>>t;
-	m_Type=(Type)t;
+	AsUnsigned(m_Type)=(Type)t;
 }

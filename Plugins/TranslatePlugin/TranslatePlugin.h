@@ -16,7 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include <FL/Fl_Pixmap.H>
 
 #ifndef TranslatePLUGIN
@@ -56,7 +56,7 @@ class TranslateVoltToNote : public TranslateClass {
 
 ////////////////////////////////////////////////////////////////////////
 
-class TranslatePlugin : public SpiralPlugin {
+class TranslatePlugin : public Spiral::Core::Device {
    public:
       TranslatePlugin();
       virtual ~TranslatePlugin ();
@@ -68,9 +68,9 @@ class TranslatePlugin : public SpiralPlugin {
       virtual void StreamOut (std::ostream &s);
       virtual void StreamIn (std::istream &s);
       enum TranMethod { tr_Pass, tr_NoteToFreq, tr_FreqToNote, tr_NoteToVolt, tr_VoltToNote };
-      int GetMethod (void) { return m_Method; }
+      int GetMethod (void) { return AsUnsigned(m_Method); }
    private:
-      int m_Method;
+      Spiral::Core::UnsignedProperty m_Method;
       TranslateClass *m_Translator;
       void SetUpTranslatorClass (void);
 };
