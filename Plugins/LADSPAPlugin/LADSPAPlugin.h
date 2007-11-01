@@ -26,7 +26,7 @@
 #include <FL/Fl_Pixmap.H>
 #include <ladspa.h>
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include "LADSPAInfo.h"
 
 struct PortSetting
@@ -43,7 +43,7 @@ struct PortValue
 	bool  Connected;
 };
 
-class LADSPAPlugin : public SpiralPlugin
+class LADSPAPlugin : public Spiral::Core::Device
 {
 public:
 	LADSPAPlugin();
@@ -57,7 +57,7 @@ public:
 	virtual void StreamOut(std::ostream &s);
 	virtual void StreamIn(std::istream &s);
 
-	unsigned long  GetUniqueID() { return m_UniqueID; }
+	unsigned long  GetUniqueID() { return AsUnsigned(m_UniqueID); }
 	const char    *GetName() { return (const char *)m_Name; }
 	const char    *GetMaker() { return (const char *)m_Maker; }
 	int            GetPage() { return m_Page; }
@@ -108,10 +108,14 @@ private:
 	LADSPA_Handle                m_PlugInstHandle;
 	
 	std::vector<int>        m_PortID;
-	std::vector<float>      m_InputPortMin;
-	std::vector<float>      m_InputPortMax;
-	std::vector<bool>       m_InputPortClamp;
-	std::vector<float>      m_InputPortDefault;
+	std::vector<Spiral::Core::FloatProperty*>   m_InputPortMin;
+	std::vector<Spiral::Core::FloatProperty*>   m_InputPortMax;
+	std::vector<Spiral::Core::ToggleProperty*>  m_InputPortClamp;
+	std::vector<Spiral::Core::FloatProperty*>   m_InputPortDefault;
+	void AddPortSetting(std::vector<Spiral::Core::FloatProperty*> &list, const char *prefix, float value);
+	void AddPortSetting(std::vector<Spiral::Core::ToggleProperty*> &list, const char *prefix, bool value);
+	void ClearPortSettings(std::vector<Spiral::Core::FloatProperty*> &list, const char *prefix);
+	void ClearPortSettings(std::vector<Spiral::Core::ToggleProperty*> &list, const char *prefix);
 
 	int             m_Version;
 
@@ -119,7 +123,7 @@ private:
 	static int		InstanceCount;
 	
 	unsigned long   m_PluginIndex;
-	unsigned long   m_UniqueID;
+	Spiral::Core::UnsignedProperty m_UniqueID;
 	int             m_Page;
 	bool            m_UpdateInputs;
 
