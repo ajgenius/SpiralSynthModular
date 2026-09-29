@@ -18,3 +18,5 @@ libSpumoni_la_SOURCES = \
 	include/Tar.h src/Tar.cpp \
 	include/Zip.h src/Zip.cpp
 libSpumoni_la_LIBADD = $(top_builddir)/Foundation/libSlick++/libSlick++.la $(ZLIB_LIBS)
+
+EXTRA_DIST = README.md
