@@ -13,6 +13,7 @@ libSpumoni_a_SOURCES = \
 	include/Package.h src/Package.cpp src/PackageVersion.cpp \
 	include/Project.h src/Project.cpp \
 	include/SourcePart.h src/SourcePart.cpp \
+	include/Store.h include/StoreSHA256.h src/Store.cpp src/StoreSHA256.cpp \
 	include/Tar.h src/Tar.cpp \
 	include/Zip.h src/Zip.cpp
 
