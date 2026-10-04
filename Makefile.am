@@ -36,6 +36,8 @@ SpiralSynthModular_SOURCES = MacBundle.h \
 		libSSMCore/src/PatchProject.cpp \
 		SettingsWindow.h \
 		SettingsWindow.C \
+		UnavailablePlugin.h \
+		UnavailablePlugin.C \
 		main.cpp
 
 AM_CPPFLAGS += -DPLUGIN_PATH_LOCATION=\"$(ssm_plugindir)/\"
