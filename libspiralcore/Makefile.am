@@ -47,7 +47,7 @@ EXTRA_DIST += README.ssm AUDIO-TRANSPORT.md
 libspiralcore_la_SOURCES += include/AudioClient.h
 
 libspiralcore_la_SOURCES += include/PluginLoader.h src/PluginLoader.cpp
-libspiralcore_la_SOURCES += include/AudioBackend.h src/AudioBackend.cpp src/AudioBackends.cpp
+libspiralcore_la_SOURCES += include/AudioBackend.h src/AudioBackend.cpp src/AudioBackends.cpp include/DummyClient.h src/DummyClient.cpp
 
 libspiralcore_la_SOURCES += src/RingBuffer.cpp include/RingBuffer.h src/CommandRingBuffer.cpp include/CommandRingBuffer.h
 
