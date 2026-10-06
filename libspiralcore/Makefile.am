@@ -16,7 +16,7 @@ libspiralcore_la_SOURCES = \
     src/Sample.cpp \
     include/RiffWav.h \
     src/RiffWav.cpp
-libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 1:0:0
+libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 2:0:0
 libspiralcore_la_LIBADD = $(MIDI_LIBS) $(AMIDILIBS) $(SFLIBS) $(PORTAUDIO_LIBS) $(ALSA_LIBS) $(JACK_LIBS) $(CORE_AUDIO_LIBS) -lm
 
 EXTRA_DIST = \
@@ -75,3 +75,5 @@ libspiralcore_la_SOURCES += src/CoreAudioClient.cpp include/CoreAudioClient.h
 endif
 
 libspiralcore_la_SOURCES += include/AudioTiming.h src/AudioTiming.cpp include/TimedAudioBuffer.h src/TimedAudioBuffer.cpp
+
+libspiralcore_la_SOURCES += include/AudioStream.h src/AudioStream.cpp include/PresentationClock.h src/PresentationClock.cpp
