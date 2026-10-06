@@ -73,3 +73,5 @@ endif
 if HAVE_CORE_AUDIO_CLIENT
 libspiralcore_la_SOURCES += src/CoreAudioClient.cpp include/CoreAudioClient.h
 endif
+
+libspiralcore_la_SOURCES += include/AudioTiming.h src/AudioTiming.cpp include/TimedAudioBuffer.h src/TimedAudioBuffer.cpp
