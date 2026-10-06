@@ -1,18 +1,18 @@
 /*
  * Runtime audio backend facade for OutputPlugin.
  *
- * Device I/O lives in libspiralcore (blocking AudioClient: PortAudio,
- * ALSA, OSS).  This facade keeps Sample mix / volume / HostInfo and
+ * Device I/O and timestamped transport live in libspiralcore.  This facade keeps Sample mix / volume / HostInfo and
  * picks a compiled-in client from SpiralInfo / HostInfo.AUDIOCLIENT.
  */
 #ifndef __OUTPUT_AUDIO_CLIENT_H__
 #define __OUTPUT_AUDIO_CLIENT_H__
 
 #include <string>
+#include <pthread.h>
 #include "SpiralPlugin.h"
 #include "Sample.h"
 using spiralcore::Sample;
-#include "AudioClient.h"
+#include "AudioStream.h"
 
 class OutputAudioClient
 {
@@ -32,8 +32,17 @@ public:
 	void SetVolume(float s) { m_Volume = s; }
 	void SetNumChannels(int s) { m_Channels = s; }
 	float GetVolume() const { return m_Volume; }
-	bool Play();
-	bool Read();
+
+	void BeginPeriod(const spiralcore::AudioStamp &capture);
+	void CommitPeriod(const spiralcore::AudioStamp &playback);
+	spiralcore::AudioStream *Stream() { return &m_Stream; }
+	unsigned Underruns() const { return m_Stream.Errors(); }
+
+	bool GetTransport(unsigned long &frame, bool &rolling) const
+		{ return m_Client && m_Client->GetTransport(frame, rolling); }
+	bool StartTransport() { return m_Client && m_Client->StartTransport(); }
+	bool StopTransport() { return m_Client && m_Client->StopTransport(); }
+	bool LocateTransport(unsigned long frame) { return m_Client && m_Client->LocateTransport(frame); }
 	bool OpenReadWrite();
 	bool OpenWrite();
 	bool OpenRead();
@@ -68,11 +77,10 @@ private:
 	float m_Volume;
 	int m_Channels;
 	int m_Frames;
-	int m_WriteBuf;
-	int m_ReadBuf;
 	bool m_IsDead;
-	float *m_Out[2];
-	float *m_In[2];
+	std::vector<float> m_Out, m_In;
+	spiralcore::AudioStream m_Stream;
+
 };
 
 #define OUTPUTCLIENT OutputAudioClient
