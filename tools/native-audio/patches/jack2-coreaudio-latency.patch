@@ -1,0 +1,307 @@
+From 3d42162e8ad72d0d403a0e9b572ce37f7a2f9bda Mon Sep 17 00:00:00 2001
+From: Codex / ajgenius <113943+ajgenius@users.noreply.github.com>
+Date: Tue, 6 Oct 2026 17:11:49 -0400
+Subject: [PATCH] [Codex] Report CoreAudio stream latency for each mapped JACK
+ port
+
+---
+
+diff --git a/macosx/coreaudio/JackCoreAudioDriver.h b/macosx/coreaudio/JackCoreAudioDriver.h
+index a7dad2e..0999cbb 100644
+--- a/macosx/coreaudio/JackCoreAudioDriver.h
++++ b/macosx/coreaudio/JackCoreAudioDriver.h
+@@ -80,6 +80,8 @@ class JackCoreAudioDriver : public JackAudioDriver
+         float fComputationGrain;
+         bool fClockDriftCompensate;
+         bool fDigitalPlayback;
++        vector<int> fCaptureChannelMap;
++        vector<int> fPlaybackChannelMap;
+    
+         static OSStatus Render(void *inRefCon,
+                                AudioUnitRenderActionFlags *ioActionFlags,
+@@ -114,7 +116,6 @@ class JackCoreAudioDriver : public JackAudioDriver
+         OSStatus GetDefaultOutputDevice(AudioDeviceID* id);
+         OSStatus GetDeviceNameFromID(AudioDeviceID id, char* name);
+         OSStatus GetTotalChannels(AudioDeviceID device, int& channelCount, bool isInput);
+-        OSStatus GetStreamLatencies(AudioDeviceID device, bool isInput, vector<int>& latencies);
+ 
+         // Setup
+         OSStatus CreateAggregateDevice(AudioDeviceID captureDeviceID, AudioDeviceID playbackDeviceID, jack_nframes_t samplerate, AudioDeviceID* outAggregateDevice);
+diff --git a/macosx/coreaudio/JackCoreAudioDriver.mm b/macosx/coreaudio/JackCoreAudioDriver.mm
+index 5fbaab7..c0b93a3 100644
+--- a/macosx/coreaudio/JackCoreAudioDriver.mm
++++ b/macosx/coreaudio/JackCoreAudioDriver.mm
+@@ -18,6 +18,7 @@
+ */
+ 
+ #include "JackCoreAudioDriver.h"
++#include "JackCoreAudioLatency.h"
+ #include "JackEngineControl.h"
+ #include "JackMachThread.h"
+ #include "JackGraphManager.h"
+@@ -659,71 +660,7 @@ static void ParseChannelList(const string& list, vector<int>& result, int max_ch
+ 
+ OSStatus JackCoreAudioDriver::GetTotalChannels(AudioDeviceID device, int& channelCount, bool isInput)
+ {
+-    OSStatus err = noErr;
+-    UInt32 outSize;
+-    Boolean	outWritable;
+-
+-    channelCount = 0;
+-    err = AudioDeviceGetPropertyInfo(device, 0, isInput, kAudioDevicePropertyStreamConfiguration, &outSize, &outWritable);
+-    if (err == noErr) {
+-        int stream_count = outSize / sizeof(AudioBufferList);
+-        jack_log("JackCoreAudioDriver::GetTotalChannels stream_count = %d", stream_count);
+-        AudioBufferList bufferList[stream_count];
+-        err = AudioDeviceGetProperty(device, 0, isInput, kAudioDevicePropertyStreamConfiguration, &outSize, bufferList);
+-        if (err == noErr) {
+-            for (uint i = 0; i < bufferList->mNumberBuffers; i++) {
+-                channelCount += bufferList->mBuffers[i].mNumberChannels;
+-                jack_log("JackCoreAudioDriver::GetTotalChannels stream = %d channels = %d", i, bufferList->mBuffers[i].mNumberChannels);
+-            }
+-        }
+-    }
+-    return err;
+-}
+-
+-OSStatus JackCoreAudioDriver::GetStreamLatencies(AudioDeviceID device, bool isInput, vector<int>& latencies)
+-{
+-    OSStatus err = noErr;
+-    UInt32 outSize1, outSize2, outSize3;
+-    Boolean	outWritable;
+-
+-    err = AudioDeviceGetPropertyInfo(device, 0, isInput, kAudioDevicePropertyStreams, &outSize1, &outWritable);
+-    if (err == noErr) {
+-        int stream_count = outSize1 / sizeof(UInt32);
+-        AudioStreamID streamIDs[stream_count];
+-        AudioBufferList bufferList[stream_count];
+-        UInt32 streamLatency;
+-        outSize2 = sizeof(UInt32);
+-
+-        err = AudioDeviceGetProperty(device, 0, isInput, kAudioDevicePropertyStreams, &outSize1, streamIDs);
+-        if (err != noErr) {
+-            jack_error("GetStreamLatencies kAudioDevicePropertyStreams err = %d", err);
+-            return err;
+-        }
+-
+-        err = AudioDeviceGetPropertyInfo(device, 0, isInput, kAudioDevicePropertyStreamConfiguration, &outSize3, &outWritable);
+-        if (err != noErr) {
+-            jack_error("GetStreamLatencies kAudioDevicePropertyStreamConfiguration err = %d", err);
+-            return err;
+-        }
+-
+-        for (int i = 0; i < stream_count; i++) {
+-            err = AudioStreamGetProperty(streamIDs[i], 0, kAudioStreamPropertyLatency, &outSize2, &streamLatency);
+-            if (err != noErr) {
+-                jack_error("GetStreamLatencies kAudioStreamPropertyLatency err = %d", err);
+-                return err;
+-            }
+-            err = AudioDeviceGetProperty(device, 0, isInput, kAudioDevicePropertyStreamConfiguration, &outSize3, bufferList);
+-            if (err != noErr) {
+-                jack_error("GetStreamLatencies kAudioDevicePropertyStreamConfiguration err = %d", err);
+-                return err;
+-            }
+-            // Push 'channel' time the stream latency
+-            for (uint k = 0; k < bufferList->mBuffers[i].mNumberChannels; k++) {
+-                latencies.push_back(streamLatency);
+-            }
+-        }
+-    }
+-    return err;
++    return CoreAudioChannelCount(device, isInput, channelCount);
+ }
+ 
+ bool JackCoreAudioDriver::IsDigitalDevice(AudioDeviceID device)
+@@ -2088,12 +2025,14 @@ static void ParseChannelList(const string& list, vector<int>& result, int max_ch
+     }
+     
+     ParseChannelList(chan_in_list, parsed_chan_in_list, in_maxChannels);
++    fCaptureChannelMap = parsed_chan_in_list;
+     if (parsed_chan_in_list.size() > 0) {
+         jack_info("Explicit input channel list size = %d", parsed_chan_in_list.size());
+         inchannels = parsed_chan_in_list.size();
+     }
+ 
+     ParseChannelList(chan_out_list, parsed_chan_out_list, out_maxChannels);
++    fPlaybackChannelMap = parsed_chan_out_list;
+     if (parsed_chan_out_list.size() > 0) {
+         jack_info("Explicit output channel list size = %d", parsed_chan_out_list.size());
+         outchannels = parsed_chan_out_list.size();
+@@ -2207,15 +2146,16 @@ static void ParseChannelList(const string& list, vector<int>& result, int max_ch
+     input_range.min = input_range.max = fEngineControl->fBufferSize + value1 + value2 + fCaptureLatency;
+ 
+     // Get input stream latencies
+-    vector<int> input_latencies;
+-    err = GetStreamLatencies(fDeviceID, true, input_latencies);
++    vector<UInt32> input_latencies;
++    err = CoreAudioStreamLatencies(fDeviceID, true, input_latencies);
+ 
+     for (int i = 0; i < fCaptureChannels; i++) {
+-        if (err != noErr) {
+-            input_range.min += input_latencies[i];
+-            input_range.max += input_latencies[i];
++        jack_latency_range_t channel_range = input_range;
++        if (err == noErr) {
++            channel_range.min = channel_range.max = CoreAudioPortLatency(
++                input_range.max, input_latencies, fCaptureChannelMap, i);
+         }
+-        fGraphManager->GetPort(fCapturePortList[i])->SetLatencyRange(JackCaptureLatency, &input_range);
++        fGraphManager->GetPort(fCapturePortList[i])->SetLatencyRange(JackCaptureLatency, &channel_range);
+     }
+ 
+     // Get Output latency
+@@ -2232,19 +2172,26 @@ static void ParseChannelList(const string& list, vector<int>& result, int max_ch
+     }
+ 
+     // Get output stream latencies
+-    vector<int> output_latencies;
+-    err = GetStreamLatencies(fDeviceID, false, output_latencies);
++    vector<UInt32> output_latencies;
++    err = CoreAudioStreamLatencies(fDeviceID, false, output_latencies);
+ 
+     // Add more latency if "async" mode is used...
+     output_range.min = output_range.max = fEngineControl->fBufferSize + ((fEngineControl->fSyncMode)
+         ? 0 : fEngineControl->fBufferSize * fIOUsage) + value1 + value2 + fPlaybackLatency;
+ 
+     for (int i = 0; i < fPlaybackChannels; i++) {
+-        if (err != noErr) {
+-            output_range.min += output_latencies[i];
+-            output_range.max += output_latencies[i];
++        jack_latency_range_t channel_range = output_range;
++        if (err == noErr) {
++            channel_range.min = channel_range.max = CoreAudioPortLatency(
++                output_range.max, output_latencies, fPlaybackChannelMap, i);
++            // AC3's logical channels share the two encoded physical channels.
++            if (fAC3Encoder) {
++                channel_range.min = channel_range.max = std::max(
++                    CoreAudioPortLatency(output_range.max, output_latencies, fPlaybackChannelMap, 0),
++                    CoreAudioPortLatency(output_range.max, output_latencies, fPlaybackChannelMap, 1));
++            }
+         }
+-        fGraphManager->GetPort(fPlaybackPortList[i])->SetLatencyRange(JackPlaybackLatency, &output_range);
++        fGraphManager->GetPort(fPlaybackPortList[i])->SetLatencyRange(JackPlaybackLatency, &channel_range);
+ 
+         // Monitor port
+         if (fWithMonitorPorts) {
+diff --git a/macosx/coreaudio/JackCoreAudioLatency.h b/macosx/coreaudio/JackCoreAudioLatency.h
+new file mode 100644
+index 0000000..1fbd9a2
+--- /dev/null
++++ b/macosx/coreaudio/JackCoreAudioLatency.h
+@@ -0,0 +1,116 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++#ifndef JACK_CORE_AUDIO_LATENCY_H
++#define JACK_CORE_AUDIO_LATENCY_H
++
++#include <CoreAudio/CoreAudio.h>
++#include <cstddef>
++#include <climits>
++#include <vector>
++
++namespace Jack
++{
++inline OSStatus CoreAudioChannelCount(AudioDeviceID device, bool input, int &channels)
++{
++	channels = 0;
++	AudioObjectPropertyAddress address = {kAudioDevicePropertyStreamConfiguration,
++		input ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput, 0};
++	UInt32 size = 0;
++	OSStatus error = AudioObjectGetPropertyDataSize(device, &address, 0, NULL, &size);
++	if (error != noErr) return error;
++
++	if (size < offsetof(AudioBufferList, mBuffers)) return kAudioHardwareBadPropertySizeError;
++
++	std::vector<char> storage(size);
++	error = AudioObjectGetPropertyData(device, &address, 0, NULL, &size, &storage[0]);
++	if (error != noErr) return error;
++
++	const AudioBufferList *buffers = reinterpret_cast<const AudioBufferList *>(&storage[0]);
++	if (size < offsetof(AudioBufferList, mBuffers) ||
++		buffers->mNumberBuffers > (size - offsetof(AudioBufferList, mBuffers)) / sizeof(AudioBuffer))
++		return kAudioHardwareBadPropertySizeError;
++
++	for (UInt32 n = 0; n < buffers->mNumberBuffers; ++n)
++	{
++		if (buffers->mBuffers[n].mNumberChannels > unsigned(INT_MAX - channels))
++			return kAudioHardwareIllegalOperationError;
++
++		channels += buffers->mBuffers[n].mNumberChannels;
++	}
++
++	return noErr;
++}
++
++inline OSStatus CoreAudioStreamLatencies(AudioDeviceID device, bool input, std::vector<UInt32> &latencies)
++{
++	latencies.clear();
++	int channels = 0;
++	OSStatus error = CoreAudioChannelCount(device, input, channels);
++	if (error != noErr || !channels) return error;
++
++	AudioObjectPropertyAddress address = {kAudioDevicePropertyStreams,
++		input ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput, 0};
++	UInt32 size = 0;
++	error = AudioObjectGetPropertyDataSize(device, &address, 0, NULL, &size);
++	if (error != noErr) return error;
++
++	if (!size || size % sizeof(AudioStreamID)) return kAudioHardwareBadPropertySizeError;
++
++	std::vector<AudioStreamID> streams(size / sizeof(AudioStreamID));
++	error = AudioObjectGetPropertyData(device, &address, 0, NULL, &size, &streams[0]);
++	if (error != noErr) return error;
++
++	if (size % sizeof(AudioStreamID) || size / sizeof(AudioStreamID) > streams.size())
++		return kAudioHardwareBadPropertySizeError;
++
++	std::vector<UInt32> result(channels, 0);
++	std::vector<bool> assigned(channels, false);
++	for (unsigned n = 0; n < size / sizeof(AudioStreamID); ++n)
++	{
++		UInt32 first = 0, latency = 0, bytes = sizeof(first);
++		AudioStreamBasicDescription format;
++		address.mScope = kAudioObjectPropertyScopeGlobal;
++		address.mSelector = kAudioStreamPropertyStartingChannel;
++		error = AudioObjectGetPropertyData(streams[n], &address, 0, NULL, &bytes, &first);
++		if (error != noErr) return error;
++
++		address.mSelector = kAudioStreamPropertyVirtualFormat;
++		bytes = sizeof(format);
++		error = AudioObjectGetPropertyData(streams[n], &address, 0, NULL, &bytes, &format);
++		if (error != noErr) return error;
++
++		if (!first || first > unsigned(channels) || format.mChannelsPerFrame > unsigned(channels) - first + 1)
++			return kAudioHardwareIllegalOperationError;
++
++		address.mSelector = kAudioStreamPropertyLatency;
++		bytes = sizeof(latency);
++		error = AudioObjectGetPropertyData(streams[n], &address, 0, NULL, &bytes, &latency);
++		if (error != noErr) return error;
++
++		for (unsigned c = first - 1; c < first - 1 + format.mChannelsPerFrame; ++c)
++		{
++			if (assigned[c]) return kAudioHardwareIllegalOperationError;
++
++			result[c] = latency;
++			assigned[c] = true;
++		}
++
++	}
++
++	for (unsigned c = 0; c < assigned.size(); ++c)
++		if (!assigned[c]) return kAudioHardwareIllegalOperationError;
++
++	latencies.swap(result);
++	return noErr;
++}
++
++inline UInt32 CoreAudioPortLatency(UInt32 base, const std::vector<UInt32> &latencies,
++	const std::vector<int> &map, unsigned port)
++{
++	const int channel = map.empty() ? int(port) : (port < map.size() ? map[port] : -1);
++	if (channel < 0 || unsigned(channel) >= latencies.size()) return base;
++
++	const UInt32 extra = latencies[channel];
++	return extra > UINT_MAX - base ? UINT_MAX : base + extra;
++}
++}
++#endif
