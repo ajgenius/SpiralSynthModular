@@ -42,7 +42,7 @@ EXTRA_DIST = \
     src/Time.cpp \
     src/Tuna.cpp
 
-EXTRA_DIST += README.ssm
+EXTRA_DIST += README.ssm AUDIO-TRANSPORT.md
 
 libspiralcore_la_SOURCES += include/AudioClient.h
 
