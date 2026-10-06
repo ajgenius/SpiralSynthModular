@@ -1,5 +1,9 @@
 AUTOMAKE_OPTIONS = subdir-objects
-SUBDIRS =
+SUBDIRS = ESD
+DIST_SUBDIRS = ESD PipeWire PortAudio CoreAudio ALSA OSS
+if HAVE_OUTPUT_PIPEWIRE
+SUBDIRS += PipeWire
+endif
 if HAVE_OUTPUT_PORTAUDIO
 SUBDIRS += PortAudio
 endif
@@ -12,6 +16,5 @@ endif
 if HAVE_OUTPUT_OSS
 SUBDIRS += OSS
 endif
-DIST_SUBDIRS = PortAudio CoreAudio ALSA OSS
 
 AM_CPPFLAGS = -I$(top_srcdir)/libspiralcore/include
