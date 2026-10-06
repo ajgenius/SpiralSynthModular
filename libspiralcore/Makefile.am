@@ -71,3 +71,5 @@ endif
 libspiralcore_la_SOURCES += include/AudioTiming.h src/AudioTiming.cpp include/TimedAudioBuffer.h src/TimedAudioBuffer.cpp
 
 libspiralcore_la_SOURCES += include/AudioStream.h src/AudioStream.cpp include/PresentationClock.h src/PresentationClock.cpp
+
+libspiralcore_la_SOURCES += include/AudioTimeline.h src/AudioTimeline.cpp
