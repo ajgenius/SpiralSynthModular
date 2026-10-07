@@ -10,7 +10,6 @@ SpiralSynthModular_LDADD = 							\
 	$(FLTK_LIBS) $(MIDI_LIBS)					\
 	-lm				\
 	$(top_builddir)/GUI/Widgets/libSpiralWidgets.la \
-	$(top_builddir)/GUI/Widgets/libSpiralPlugin.la\
                 $(top_builddir)/libspiralcore/libspiralcore.la
 
 
