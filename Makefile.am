@@ -28,8 +28,6 @@ SpiralSynthModular_SOURCES = MacBundle.h \
 		SpiralSynthModular.C \
 		SettingsWindow.h \
 		SettingsWindow.C \
-		GraphSort.h \
-		GraphSort.C \
 		main.cpp
 
 AM_CPPFLAGS += -DPLUGIN_PATH_LOCATION=\"$(ssm_plugindir)/\"
