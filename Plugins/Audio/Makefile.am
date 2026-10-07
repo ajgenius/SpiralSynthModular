@@ -17,4 +17,4 @@ if HAVE_OUTPUT_OSS
 SUBDIRS += OSS
 endif
 
-AM_CPPFLAGS = -I$(top_srcdir)/libspiralcore/include
+AM_CPPFLAGS = $(SPIRALCORE_CFLAGS)
