@@ -20,10 +20,7 @@ libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 2:0:0
 libspiralcore_la_LIBADD = $(SFLIBS) $(JACK_LIBS) -lm
 
 EXTRA_DIST = \
-    CHANGES \
     COPYING \
-    README \
-    SConstruct \
     include/AsyncSampleLoader.h \
     include/Event.h \
     include/EventQueue.h \
@@ -39,8 +36,6 @@ EXTRA_DIST = \
     src/SearchPaths.cpp \
     src/Time.cpp \
     src/Tuna.cpp
-
-EXTRA_DIST += README.ssm
 
 libspiralcore_la_SOURCES += include/AudioClient.h
 
