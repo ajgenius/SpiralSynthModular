@@ -50,6 +50,21 @@ libspiralcore_la_SOURCES += src/RingBuffer.cpp include/RingBuffer.h src/CommandR
 # files have always been written in.
 libspiralcore_la_SOURCES += File/include/Description.h File/src/Description.cpp
 
+# The positional contract and its reader. The contract is data; the reader
+# needs the YAJL JSON parser from ../JSON to load it.
+EXTRA_DIST += \
+    File/schemas/SpiralPositionalText-0.2.x.json \
+    File/schemas/SpiralPositionalText-0.2.x.AUTHORS \
+    File/schemas/SpiralPositionalText.history.json
+if HAVE_YAJL
+AM_CPPFLAGS += -I$(top_srcdir)/JSON $(YAJL_CFLAGS) -DSPIRALCORE_SCHEMA_DIR='"$(abs_srcdir)/File/schemas"'
+libspiralcore_la_SOURCES += File/include/PositionalReader.h File/src/PositionalReader.cpp ../JSON/JSONParser.cpp
+libspiralcore_la_LIBADD += $(YAJL_LIBS)
+noinst_PROGRAMS = positional-tokens
+positional_tokens_SOURCES = File/tools/positional-tokens.cpp
+positional_tokens_LDADD = libspiralcore.la
+endif
+
 libspiralcore_la_SOURCES += Audio/include/AtomicClock.h
 if ATOMIC_CLOCK_MACH
 libspiralcore_la_SOURCES += Audio/src/MachAtomicClock.cpp
