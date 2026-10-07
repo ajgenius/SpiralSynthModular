@@ -17,7 +17,7 @@ libspiralcore_la_SOURCES = \
     include/RiffWav.h \
     src/RiffWav.cpp
 libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 2:0:0
-libspiralcore_la_LIBADD = $(MIDI_LIBS) $(AMIDILIBS) $(SFLIBS) $(JACK_LIBS) -lm
+libspiralcore_la_LIBADD = $(SFLIBS) $(JACK_LIBS) -lm
 
 EXTRA_DIST = \
     CHANGES \
