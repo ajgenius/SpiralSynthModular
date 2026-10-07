@@ -59,6 +59,7 @@ EXTRA_DIST += \
 if HAVE_YAJL
 AM_CPPFLAGS += -I$(top_srcdir)/JSON $(YAJL_CFLAGS) -DSPIRALCORE_SCHEMA_DIR='"$(abs_srcdir)/File/schemas"'
 libspiralcore_la_SOURCES += File/include/PositionalReader.h File/src/PositionalReader.cpp ../JSON/JSONParser.cpp
+libspiralcore_la_SOURCES += File/src/DescriptionJSON.cpp
 libspiralcore_la_LIBADD += $(YAJL_LIBS)
 noinst_PROGRAMS = positional-tokens
 positional_tokens_SOURCES = File/tools/positional-tokens.cpp
