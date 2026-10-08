@@ -1,0 +1,15 @@
+AM_CPPFLAGS = $(SPIRALCORE_CFLAGS) -I$(top_builddir) $(ALSA_MIDI_CFLAGS)
+
+plugindir = @PLUGINDIR@/midi/ALSA
+plugin_LTLIBRARIES = ALSA_Midi.la
+ALSA_Midi_la_SOURCES = AlsaMidiBackend.cpp
+ALSA_Midi_la_LDFLAGS = -module -avoid-version -shared -no-undefined
+ALSA_Midi_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $(ALSA_MIDI_LIBS) -lpthread
+
+# The libasound codec round trip; no sequencer device needed.
+
+install-data-hook:
+	-rm -f "$(DESTDIR)$(plugindir)/ALSA_Midi.la"
+
+uninstall-local:
+	rm -f "$(DESTDIR)$(plugindir)/ALSA_Midi.so"

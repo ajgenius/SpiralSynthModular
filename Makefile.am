@@ -1,17 +1,19 @@
 AUTOMAKE_OPTIONS = foreign
-SUBDIRS = JSON libspiralcore GUI Plugins
+SUBDIRS = libs/libSpumoni libs/libspiralcore GUI Plugins
 
 AM_CPPFLAGS =                                              \
                 $(FLTK_CXXFLAGS)                        \
-                -I$(top_srcdir)/GUI/Widgets           \
-                -I$(top_srcdir)/libspiralcore/include
+                $(SPIRALGUI_CFLAGS)           \
+                $(SPIRALCORE_CFLAGS)                    \
+                -I$(top_srcdir)/libs/libSpumoni/include
+# The file contract: the host hands each device its own state under it.
+AM_CPPFLAGS += -DSPIRALCORE_SCHEMA_DIR='"$(abs_top_srcdir)/libs/libspiralcore/File/schemas"'
 
 SpiralSynthModular_LDADD = 							\
 	$(FLTK_LIBS) $(MIDI_LIBS)					\
 	-lm				\
 	$(top_builddir)/GUI/Widgets/libSpiralWidgets.la \
-	$(top_builddir)/GUI/Widgets/libSpiralPlugin.la\
-                $(top_builddir)/libspiralcore/libspiralcore.la
+                $(top_builddir)/libs/libspiralcore/libspiralcore.la
 
 
 EXTRA_DIST = autogen.sh build-aux/macos-bundle.sh GUI/SpiralSynthModular.icns Examples
@@ -29,11 +31,12 @@ SpiralSynthModular_SOURCES = MacBundle.h \
 		SpiralSynthModular.C \
 		SettingsWindow.h \
 		SettingsWindow.C \
-		GraphSort.h \
-		GraphSort.C \
+		UnavailablePlugin.h \
+		UnavailablePlugin.C \
 		main.cpp
 
 AM_CPPFLAGS += -DPLUGIN_PATH_LOCATION=\"$(ssm_plugindir)/\"
+AM_CPPFLAGS += -DSSM_EXAMPLES_DIR=\"$(pkgdatadir)/Examples\"
 ssm_plugindir = @PLUGINDIR@
 
 # Widgets and loadable plugins resolve host symbols from the executable.
@@ -50,3 +53,11 @@ else
 bundle:
 	@echo "Bundle packaging requires macOS"; exit 1
 endif
+
+# Example patches, including the sampler's sibling folder of waves.
+install-data-local:
+	$(MKDIR_P) "$(DESTDIR)$(pkgdatadir)/Examples"
+	cp -R "$(srcdir)/Examples/." "$(DESTDIR)$(pkgdatadir)/Examples"
+
+uninstall-local:
+	rm -rf "$(DESTDIR)$(pkgdatadir)/Examples"
