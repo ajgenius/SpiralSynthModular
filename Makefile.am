@@ -7,12 +7,14 @@ AM_CPPFLAGS =                                              \
                 $(SPIRALCORE_CFLAGS)                    \
                 -I$(top_srcdir)/libs/libSpumoni/include
 # The file contract: the host hands each device its own state under it.
+AM_CPPFLAGS += -DSSM_INSTALLED_SCHEMA_DIR='"$(pkgdatadir)/schemas"'
 AM_CPPFLAGS += -DSPIRALCORE_SCHEMA_DIR='"$(abs_top_srcdir)/libs/libspiralcore/File/schemas"'
 
 SpiralSynthModular_LDADD = 							\
 	$(FLTK_LIBS) $(MIDI_LIBS)					\
 	-lm				\
 	$(top_builddir)/GUI/Widgets/libSpiralWidgets.la \
+	$(top_builddir)/GUI/Controls/libSpiralControls.la \
                 $(top_builddir)/libs/libspiralcore/libspiralcore.la
 
 
@@ -48,7 +50,7 @@ if MACOS_BUNDLE
 bundle: all
 	+$(SHELL) "$(srcdir)/build-aux/macos-bundle.sh" "$(MAKE)" \
 		"$(bindir)" "$(libdir)" "$(ssm_plugindir)" \
-		"$(srcdir)" "$(PACKAGE_VERSION)" "$(BUNDLE_DIR)"
+		"$(srcdir)" "$(PACKAGE_VERSION)" "$(BUNDLE_DIR)" "$(pkgdatadir)/schemas"
 else
 bundle:
 	@echo "Bundle packaging requires macOS"; exit 1
