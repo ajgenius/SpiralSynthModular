@@ -1,5 +1,5 @@
 AUTOMAKE_OPTIONS = foreign
-SUBDIRS = libs/libSpumoni libs/libspiralcore GUI Plugins
+SUBDIRS = libs/libSpumoni libs/libspiralcore GUI Plugins third-party/swh-plugins
 
 AM_CPPFLAGS =                                              \
                 $(FLTK_CXXFLAGS)                        \
@@ -64,3 +64,8 @@ install-data-local:
 
 uninstall-local:
 	rm -rf "$(DESTDIR)$(pkgdatadir)/Examples"
+
+if BUILD_LADSPA
+
+# The bundled reverb the LADSPA example asks for, played and listened to.
+endif
