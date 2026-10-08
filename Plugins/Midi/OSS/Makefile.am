@@ -4,7 +4,7 @@ plugindir = @PLUGINDIR@/midi/OSS
 plugin_LTLIBRARIES = OSS_Midi.la
 OSS_Midi_la_SOURCES = OssMidiBackend.cpp
 OSS_Midi_la_LDFLAGS = -module -avoid-version -shared -no-undefined
-OSS_Midi_la_LIBADD = $(top_builddir)/libspiralcore/libspiralcore.la -lpthread
+OSS_Midi_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la -lpthread
 
 # A pipe stands in for the device: bytes written to it come out as packets.
 
