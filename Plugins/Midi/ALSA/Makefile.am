@@ -4,7 +4,7 @@ plugindir = @PLUGINDIR@/midi/ALSA
 plugin_LTLIBRARIES = ALSA_Midi.la
 ALSA_Midi_la_SOURCES = AlsaMidiBackend.cpp
 ALSA_Midi_la_LDFLAGS = -module -avoid-version -shared -no-undefined
-ALSA_Midi_la_LIBADD = $(top_builddir)/libspiralcore/libspiralcore.la $(ALSA_MIDI_LIBS) -lpthread
+ALSA_Midi_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $(ALSA_MIDI_LIBS) -lpthread
 
 # The libasound codec round trip; no sequencer device needed.
 
