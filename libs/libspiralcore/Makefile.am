@@ -55,6 +55,7 @@ libspiralcore_la_SOURCES += src/RingBuffer.cpp include/RingBuffer.h src/CommandR
 # files have always been written in.
 libspiralcore_la_SOURCES += File/include/Description.h File/src/Description.cpp
 libspiralcore_la_SOURCES += File/include/PatchProject.h File/src/PatchProject.cpp
+libspiralcore_la_SOURCES += File/include/License.h File/src/License.cpp File/src/LicenseTexts.inc
 
 # The positional contract and its reader. The contract is data; Spumoni's
 # JSON reader loads it.
