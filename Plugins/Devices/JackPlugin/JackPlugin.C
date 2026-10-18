@@ -14,7 +14,7 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
-*/ 
+*/
 
 #include <stdio.h>
 #include <limits.h>
@@ -89,10 +89,10 @@ m_OutputCount(4)
 {
         m_JackClient=new JackClient;
 
-	//clunky way to ensure unique JackID - JackInstanceCount is never dec 
-	//so new JackInstances per session always get a higher number even on 
+	//clunky way to ensure unique JackID - JackInstanceCount is never dec
+	//so new JackInstances per session always get a higher number even on
 	//reload and new Patch
-	
+
 	m_JackInstanceID = JackInstanceCount;
 	JackInstanceCount++;
 
@@ -102,45 +102,45 @@ m_OutputCount(4)
         
 	// we are an output
 	m_IsTerminal = true;
-	
+
 	m_Version = 2;
-	
+
 	m_PluginInfo.Name="Jack";
 	m_PluginInfo.Width=225;
 	m_PluginInfo.Height=230;
 	m_PluginInfo.NumInputs=0;
 	m_PluginInfo.NumOutputs=0;
-	
-     	m_PluginInfo.PortTips.clear();
+
+	m_PluginInfo.PortTips.clear();
 
 	m_PluginInfo.NumInputs = m_OutputCount;
-	AsUnsigned(m_NumInputs) = m_PluginInfo.NumInputs;
+	AsSigned(m_NumInputs) = m_PluginInfo.NumInputs;
 
 	for (int n=0; n<m_InputCount; n++)
-     	{
+	{
 		char Temp[256];
-		sprintf(Temp,"SSM Input %d",n);
+		snprintf(Temp, sizeof(Temp), "SSM Input %d",n);
 		m_PluginInfo.PortTips.push_back(Temp);
-     	}
-	
+	}
+
 	m_PluginInfo.NumOutputs = m_InputCount;
-	AsUnsigned(m_NumOutputs) = m_PluginInfo.NumOutputs;
+	AsSigned(m_NumOutputs) = m_PluginInfo.NumOutputs;
 
 	for (int n=0; n<m_OutputCount; n++)
 	{
 		char Temp[256];
-		sprintf(Temp,"SSM Output %d",n);
+		snprintf(Temp, sizeof(Temp), "SSM Output %d",n);
 		m_PluginInfo.PortTips.push_back(Temp);
 	}
-     	
+
 	m_AudioCH->Register("PortIndex",&m_GUIArgs.PortIndex);
 	SetString(DeviceName, "Jack");
 	SetUnsigned(DeviceVersion, 2);
 
 	int PortFlags = DefaultLinearFlags | Property::ForceUpdate;
 
-	m_NumInputs = UnsignedProperty(PortFlags, 4, MIN_PORTS, MAX_PORTS, 1, 1);
-	m_NumOutputs = UnsignedProperty(PortFlags, 4, MIN_PORTS, MAX_PORTS, 1, 1);
+	m_NumInputs = SignedProperty(PortFlags, 4, MIN_PORTS, MAX_PORTS, 1, 1);
+	m_NumOutputs = SignedProperty(PortFlags, 4, MIN_PORTS, MAX_PORTS, 1, 1);
 
 	RegisterSharedProperty(m_NumInputs, "NumInputs", "Number of Input Channels");
 	RegisterSharedProperty(m_NumOutputs, "NumOutputs", "Number of Output Channels");
@@ -149,7 +149,7 @@ m_OutputCount(4)
 	m_AudioCH->Register("NumOutputPortNames",&m_NumOutputPortNames,ChannelHandler::OUTPUT);
 	m_AudioCH->RegisterData("InputPortNames",ChannelHandler::OUTPUT,&m_InputPortNames,sizeof(m_InputPortNames));
 	m_AudioCH->RegisterData("OutputPortNames",ChannelHandler::OUTPUT,&m_OutputPortNames,sizeof(m_OutputPortNames));
-	m_AudioCH->Register("UpdateNames",&m_UpdateNames,ChannelHandler::OUTPUT);	
+	m_AudioCH->Register("UpdateNames",&m_UpdateNames,ChannelHandler::OUTPUT);
 	m_AudioCH->Register("Connected",&m_Connected,ChannelHandler::OUTPUT);	
 }
 
@@ -166,7 +166,7 @@ JackPlugin::~JackPlugin()
 }
 
 PluginInfo &JackPlugin::Initialise(const HostInfo *Host)
-{	
+{
 	PluginInfo& Info= SpiralPlugin::Initialise(Host);
 
 	AudioTransportHub::Get()->SetHost(Host);
@@ -179,7 +179,7 @@ PluginInfo &JackPlugin::Initialise(const HostInfo *Host)
 void JackPlugin::Attach()
 {
 	char name[32];
-	sprintf(name, "SSM%d", m_JackInstanceID);
+	snprintf(name, sizeof(name), "SSM%d", m_JackInstanceID);
 	Spiral::Core::AudioClientOptions options;
 	options.InChannels = m_InputCount;
 	options.OutChannels = m_OutputCount;
@@ -240,7 +240,7 @@ void JackPlugin::Execute()
 void JackPlugin::ExecuteCommands()
 {
 	if (m_IsDead) return;
-	
+
 	if (m_AudioCH->IsCommandWaiting())
 	{
 		switch (m_AudioCH->GetCommand()) {
@@ -251,13 +251,13 @@ void JackPlugin::ExecuteCommands()
 			case DISCONNECT_INPUT: m_JackClient->DisconnectInput(m_GUIArgs.PortIndex); break;
 			case DISCONNECT_OUTPUT: m_JackClient->DisconnectOutput(m_GUIArgs.PortIndex); break;
 			case SET_PORT_COUNT :
-				SetNumberPorts (AsUnsigned(m_NumInputs), AsUnsigned(m_NumOutputs));				
-			break;	
+				SetNumberPorts (AsSigned(m_NumInputs), AsSigned(m_NumOutputs));
+			break;
 
 			case UPDATE_NAMES :
 			{
 				int c=0;
-	
+
 			    std::vector<string> InputNames,OutputNames;
 				GetPortNames(InputNames,OutputNames);
 				for (vector<string>::iterator i=InputNames.begin();
@@ -266,22 +266,22 @@ void JackPlugin::ExecuteCommands()
 					snprintf(m_InputPortNames[c], sizeof(m_InputPortNames[c]), "%s", i->c_str());
 					c++;
 				}
-		
+
 				c=0;
-		
+
 				for (std::vector<string>::iterator i=OutputNames.begin();
 					 i!=OutputNames.end() && c<MAX_PORTS; ++i)
 				{
 					snprintf(m_OutputPortNames[c], sizeof(m_OutputPortNames[c]), "%s", i->c_str());
 					c++;
 				}
-		
+
 				m_NumInputPortNames=std::min((int)InputNames.size(), MAX_PORTS);
 				m_NumOutputPortNames=std::min((int)OutputNames.size(), MAX_PORTS);
 			}
 
 			break;
-			
+
 			case CHECK_PORT_CHANGES :
 				break;
 
@@ -351,6 +351,7 @@ void  JackPlugin::SetNumberPorts (int nInputs, int nOutputs) {
      // Disconnect only removed ports before releasing their Sample objects.
      // Surviving inputs and output Sample addresses keep their graph wires.
      UpdatePluginInfoWithHost();
+
      for (int n = nInputs; n < oldInputs; ++n) RemoveInput();
      for (int n = nOutputs; n < oldOutputs; ++n) RemoveOutput();
      for (int n = oldInputs; n < nInputs; ++n) AddInput();
@@ -363,25 +364,25 @@ void  JackPlugin::SetNumberPorts (int nInputs, int nOutputs) {
 void  JackPlugin::CreatePorts (int nInputs, int nOutputs, bool AddPorts) {
         nInputs = std::max(MIN_PORTS, std::min(MAX_PORTS, nInputs));
         nOutputs = std::max(MIN_PORTS, std::min(MAX_PORTS, nOutputs));
-    	m_PluginInfo.PortTips.clear();
+	m_PluginInfo.PortTips.clear();
 
-    	m_PluginInfo.NumInputs = nInputs;
+	m_PluginInfo.NumInputs = nInputs;
 	m_OutputCount = nInputs;
 
-     	for (int n=0; n<nInputs; n++)
-     	{
+	for (int n=0; n<nInputs; n++)
+	{
 		char Temp[256];
-		sprintf(Temp,"SSM Input %d",n);
+		snprintf(Temp, sizeof(Temp), "SSM Input %d",n);
 		m_PluginInfo.PortTips.push_back(Temp);
-     	}
-	
-    	m_PluginInfo.NumOutputs = nOutputs;
+	}
+
+	m_PluginInfo.NumOutputs = nOutputs;
 	m_InputCount = nOutputs;
 
 	for (int n=0; n<nOutputs; n++)
 	{
 		char Temp[256];
-		sprintf(Temp,"SSM Output %d",n);
+		snprintf(Temp, sizeof(Temp), "SSM Output %d",n);
 		m_PluginInfo.PortTips.push_back(Temp);
 	}
 
@@ -392,12 +393,17 @@ void  JackPlugin::CreatePorts (int nInputs, int nOutputs, bool AddPorts) {
 
 }
 
-void JackPlugin::Describe(Spiral::Core::Description &d) 
+void JackPlugin::Describe(Spiral::Core::Description &d)
 {
-	d.Value(m_Version).Separator(" ").Value(AsUnsigned(m_NumInputs)).Separator(" ").Value(AsUnsigned(m_NumOutputs)).Separator(" ");
+	d.Value(m_Version)
+		.Separator(" ")
+		.Value(AsSigned(m_NumInputs))
+		.Separator(" ")
+		.Value(AsSigned(m_NumOutputs))
+		.Separator(" ");
 }
 
-void JackPlugin::Apply(Spiral::Core::Description::Reader &r) 
+void JackPlugin::Apply(Spiral::Core::Description::Reader &r)
 {
 	int Version, NumInputs, NumOutputs;
 
@@ -411,27 +417,27 @@ void JackPlugin::Apply(Spiral::Core::Description::Reader &r)
 		//No Version, so use Version 1
 		Version = 1;
 	}
-	
+
 	switch (Version)
 	{
 		case 2:
 		{
 			r.Value(NumInputs).Value(NumOutputs);
-			AsUnsigned(m_NumOutputs) = min(max(NumOutputs, MIN_PORTS), MAX_PORTS);
-			AsUnsigned(m_NumInputs) = min(max(NumInputs, MIN_PORTS), MAX_PORTS);
-			
-			SetNumberPorts (AsUnsigned(m_NumInputs), AsUnsigned(m_NumOutputs));				
+			AsSigned(m_NumOutputs) = min(max(NumOutputs, MIN_PORTS), MAX_PORTS);
+			AsSigned(m_NumInputs) = min(max(NumInputs, MIN_PORTS), MAX_PORTS);
+
+			SetNumberPorts (AsSigned(m_NumInputs), AsSigned(m_NumOutputs));
 		}
 		break;
-		
+
 		case 1:
 		{
 			//use original fixed defaults
-			AsUnsigned(m_NumInputs) = 16;
-			AsUnsigned(m_NumOutputs) = 16;
+			AsSigned(m_NumInputs) = 16;
+			AsSigned(m_NumOutputs) = 16;
 
-			SetNumberPorts (AsUnsigned(m_NumInputs), AsUnsigned(m_NumOutputs));				
+			SetNumberPorts (AsSigned(m_NumInputs), AsSigned(m_NumOutputs));
 		}
 		break;
-	}	
+	}
 }
