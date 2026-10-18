@@ -16,12 +16,8 @@
 
 #include "Sample.h"
 #include "Property.h"
-#include "Port.h"
-#include "Device.h"
-#include "Patch.h"
 
-using namespace std;
-using namespace Spiral;
+using namespace Spiral::Core;
 
 Property::Property(const Property &Copy)
 {
@@ -34,7 +30,7 @@ Property::Property(const Property &Copy)
 	m_ForceUpdate =Copy.m_ForceUpdate;
 }
 
-Property::Property(SignedType Flags) 
+Property::Property(SignedType Flags)
 {
 	#define FlagSet(Flag) ((Flags & Flag) != 0)
 
@@ -88,8 +84,8 @@ Property(Copy)
 	Value = Copy.Value;
 }
 
-void NumericProperty::CopyValue(const Property &CopyFrom) 
-{ 
+void NumericProperty::CopyValue(const Property &CopyFrom)
+{
 	if (!dynamic_cast<const NumericProperty*>(&CopyFrom))
 	{
 		InvalidPropertyCopy(CopyFrom);
@@ -97,7 +93,7 @@ void NumericProperty::CopyValue(const Property &CopyFrom)
 	}
 
 	/* FIXME - This replaces current Type, instead of setting the right value */
-	Value = ((NumericProperty&)CopyFrom).Value; 
+	Value = ((NumericProperty&)CopyFrom).Value;
 }
 
 LinearProperty::LinearProperty(const LinearProperty &Copy) :
@@ -109,15 +105,15 @@ NumericProperty(Copy)
 	Step = Copy.Step;
 }
 
-LinearProperty::LinearProperty(SignedType Flags): 
+LinearProperty::LinearProperty(SignedType Flags):
 NumericProperty(Flags)
 {
 	m_Logarithmic = FlagSet(Logarithmic);
 	m_ClampLower = FlagSet(ClampLower);
 	m_ClampUpper = FlagSet(ClampUpper);
 }
-SignedProperty::SignedProperty(SignedType Flags, SignedType InitialValue, 
-		SignedType MinimumValue, SignedType MaximumValue, 
+SignedProperty::SignedProperty(SignedType Flags, SignedType InitialValue,
+		SignedType MinimumValue, SignedType MaximumValue,
 		SignedType MinimumStep, SignedType DefaultStep):
 LinearProperty(Flags)
 {
@@ -135,8 +131,8 @@ void SignedProperty::Clamp()
 	Value.AsSigned = CLAMP(Value.AsSigned, Min.AsSigned,Max.AsSigned);
 }
 
-UnsignedProperty::UnsignedProperty(SignedType Flags, UnsignedType InitialValue, 
-		UnsignedType MinimumValue, UnsignedType MaximumValue, 
+UnsignedProperty::UnsignedProperty(SignedType Flags, UnsignedType InitialValue,
+		UnsignedType MinimumValue, UnsignedType MaximumValue,
 		UnsignedType MinimumStep, UnsignedType DefaultStep):
 LinearProperty(Flags)
 {
@@ -154,8 +150,8 @@ void UnsignedProperty::Clamp()
 	Value.AsUnsigned = CLAMP(Value.AsUnsigned, Min.AsUnsigned,Max.AsUnsigned);
 }
 
-FloatProperty::FloatProperty(SignedType Flags, FloatType InitialValue, 
-		FloatType MinimumValue, FloatType MaximumValue, 
+FloatProperty::FloatProperty(SignedType Flags, FloatType InitialValue,
+		FloatType MinimumValue, FloatType MaximumValue,
 		FloatType MinimumStep, FloatType DefaultStep):
 LinearProperty(Flags)
 {
@@ -200,13 +196,13 @@ void StringProperty::CopyValue(const Property &CopyFrom)
 		return;
 	}
 
-	Value = ((StringProperty&)CopyFrom).Value; 
+	Value = ((StringProperty&)CopyFrom).Value;
 }
 
 NoteProperty::NoteProperty(SignedType Flags, UnsignedType InitialNote, UnsignedType InitialOctave,
 			FloatType InitialVelocity):
-Property(Flags) 
-{ 
+Property(Flags)
+{
 	/* Notes start at 1 */
 	Note = InitialNote;
 
@@ -227,8 +223,8 @@ Property(Copy)
 	CopyValue(Copy);
 }
 
-void NoteProperty::CopyValue(const Property &CopyFrom) 
-{ 
+void NoteProperty::CopyValue(const Property &CopyFrom)
+{
 	if (!dynamic_cast<const NoteProperty*>(&CopyFrom))
 	{
 		InvalidPropertyCopy(CopyFrom);
@@ -250,7 +246,7 @@ Property(Copy)
 	CopyValue(Copy);
 }
 
-void SampleProperty::CopyValue(const Property &CopyFrom) 
+void SampleProperty::CopyValue(const Property &CopyFrom)
 {
 	if (!dynamic_cast<const SampleProperty*>(&CopyFrom))
 	{
@@ -258,11 +254,11 @@ void SampleProperty::CopyValue(const Property &CopyFrom)
 		return;
 	}
 
-	Value.Clear(); 
-	Value.Add(((SampleProperty&)CopyFrom).Value); 
+	Value.Clear();
+	Value.Add(((SampleProperty&)CopyFrom).Value);
 }
 
-VectorProperty::VectorProperty(SignedType Flags, vector<Property*> Values): 
+VectorProperty::VectorProperty(SignedType Flags, vector<Property*> Values):
 ComplexProperty(Flags)
 {
 	CopyContents(Values);
@@ -275,7 +271,7 @@ ComplexProperty(Copy)
 }
 
 void VectorProperty::CopyValue(const Property &CopyFrom)
-{ 
+{
 	if (!dynamic_cast<const VectorProperty*>(&CopyFrom))
 	{
 		InvalidPropertyCopy(CopyFrom);
