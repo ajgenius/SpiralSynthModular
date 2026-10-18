@@ -14,7 +14,7 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
-*/ 
+*/
 
 #include "MidiPlugin.h"
 #include "NoteTable.h"
@@ -24,6 +24,7 @@ using Spiral::Core::MidiEvent;
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 int MidiPlugin::m_RefCount = 0;
 
@@ -75,23 +76,20 @@ string SpiralPlugin_GetGroupName()
 ///////////////////////////////////////////////////////
 
 MidiPlugin::MidiPlugin() :
-m_DeviceNum(0),
 m_NoteLevel(0),
 m_TriggerLevel(0),
 m_PitchBendLevel(0),
 m_ChannelPressureLevel(0),
 m_AfterTouchLevel(0),
-m_NoteCut(false),
-m_ContinuousNotes(false),
 m_CurrentNote(0)
 {
 	m_Version=2;
-	
+
 	if (m_RefCount==0)
 	{
 		MidiDevice::Init("SpiralModular",MidiDevice::READ);
 	}
-	
+
 	m_RefCount++;
 
 	m_PluginInfo.Name="Midi";
@@ -107,11 +105,18 @@ m_CurrentNote(0)
 	m_PluginInfo.PortTips.push_back("ChannelPressure CV");
 	m_PluginInfo.PortTips.push_back("Aftertouch CV");
 	m_PluginInfo.PortTips.push_back("Clock CV");
-	
+
 	for (int n=0; n<128; n++) m_ControlLevel[n]=0;
-	
-	m_AudioCH->Register("DeviceNum",&m_DeviceNum);
-	m_AudioCH->Register("NoteCut",&m_NoteCut);
+
+	SetString(DeviceName, "Midi");
+
+	m_DeviceNum = SignedProperty(DefaultLinearFlags, 0, 0, 15, 1, 1);
+	m_NoteCut = ToggleProperty(Property::WriteOnly, false);
+	m_ContinuousNotes = ToggleProperty(Property::WriteOnly, false);
+
+	RegisterSharedProperty(m_DeviceNum, "DeviceNum", "MIDI device number");
+	RegisterSharedProperty(m_NoteCut, "NoteCut", "Clear pitch on note release");
+	RegisterSharedProperty(m_ContinuousNotes, "ContinuousNotes", "Keep the trigger up between notes");
 	m_AudioCH->Register("CC",&m_GUIArgs.s);
 	m_AudioCH->RegisterData("Name",ChannelHandler::INPUT,
 		&m_GUIArgs.Name,sizeof(m_GUIArgs.Name));
@@ -124,10 +129,10 @@ MidiPlugin::~MidiPlugin()
 }
 
 PluginInfo &MidiPlugin::Initialise(const HostInfo *Host)
-{	
-	PluginInfo& Info= SpiralPlugin::Initialise(Host);		
-	MidiDevice::SetDeviceName(Host->MIDIFILE);		
-		
+{
+	PluginInfo& Info= SpiralPlugin::Initialise(Host);
+	MidiDevice::SetDeviceName(Host->MIDIFILE);
+
 	return Info;
 }
 
@@ -136,7 +141,7 @@ PluginInfo &MidiPlugin::Initialise(const HostInfo *Host)
 void MidiPlugin::Execute()
 {
 
-	// Done to clear IsEmpty field... 
+	// Done to clear IsEmpty field...
 	GetOutputBuf(0)->Zero();
 	GetOutputBuf(1)->Zero();
 	GetOutputBuf(2)->Zero();
@@ -151,30 +156,30 @@ void MidiPlugin::Execute()
 
 	bool Triggered=false;
 
-	// midi output	
+	// midi output
 	if (InputExists(0) && InputExists(1))
 	{
 		static bool TriggeredOut=false;
 		if (GetInput(1,0)>0)
 		{
 			if (!TriggeredOut) // note on
-			{				
+			{
 				// get the midi note
 				float Freq=GetInputPitch(0,0);
 				int Note=0;
 				for (int n=0; n<132; n++)
-				{	
+				{
 					if (feq(Freq,NoteTable[n],0.01f))
 					{
 						Note=n;
 						break;
 					}
 				}
-				
+
 				MidiEvent NewEvent(MidiEvent::ON,Note,GetInput(1,0)*128.0f);
-				MidiDevice::Get()->SendEvent(m_DeviceNum,NewEvent);
+				MidiDevice::Get()->SendEvent(AsSigned(m_DeviceNum),NewEvent);
 				TriggeredOut=true;
-			}			
+			}
 		}
 		else
 		{
@@ -184,7 +189,7 @@ void MidiPlugin::Execute()
 				float Freq=GetInputPitch(0,0);
 				int Note=0;
 				for (int n=0; n<132; n++)
-				{	
+				{
 					if (feq(Freq,NoteTable[n],0.01f))
 					{
 						Note=n;
@@ -193,58 +198,59 @@ void MidiPlugin::Execute()
 				}
 
 				MidiEvent NewEvent(MidiEvent::OFF,Note,0.0f);
-				MidiDevice::Get()->SendEvent(m_DeviceNum,NewEvent);
+				MidiDevice::Get()->SendEvent(AsSigned(m_DeviceNum),NewEvent);
 				TriggeredOut=false;
-			}			
-		}		
+			}
+		}
 	}
-	
-	MidiEvent Event=MidiDevice::Get()->GetEvent(m_DeviceNum);
+
+	MidiEvent Event=MidiDevice::Get()->GetEvent(AsSigned(m_DeviceNum));
 	// get all the midi events since the last check
 	while(Event.GetType()!=MidiEvent::NONE)
 	{
 		if (Event.GetType()==MidiEvent::ON)
-		{	
+		{
 			Triggered=true;
-			m_CurrentNote=Event.GetNote();				
-			m_NoteLevel=NoteTable[m_CurrentNote];			
+			m_CurrentNote=Event.GetNote();
+			m_NoteLevel=NoteTable[m_CurrentNote];
 			m_TriggerLevel=Event.GetVolume()/127.0f;
 		}
-			
+
 		if (Event.GetType()==MidiEvent::OFF)
 		{
 			if (Event.GetNote()==m_CurrentNote)
 			{
 				m_TriggerLevel=0;
-				if (m_NoteCut) m_NoteLevel=0;
+				if (AsBoolean(m_NoteCut))
+					m_NoteLevel = 0;
 			}
 		}
-		
+
 		if (Event.GetType()==MidiEvent::PITCHBEND)
 		{
-			m_PitchBendLevel=Event.GetVolume()/127.0f*2.0f-1.0f;	
+			m_PitchBendLevel=Event.GetVolume()/127.0f*2.0f-1.0f;
 		}
-		
+
 		if (Event.GetType()==MidiEvent::CHANNELPRESSURE)
 		{
-			m_ChannelPressureLevel=Event.GetVolume()/127.0f;	
+			m_ChannelPressureLevel=Event.GetVolume()/127.0f;
 		}
 
 		if (Event.GetType()==MidiEvent::AFTERTOUCH)
 		{
 			m_AfterTouchLevel=Event.GetVolume()/127.0f;
 		}
-		
+
 		if (Event.GetType()==MidiEvent::PARAMETER)
-		{			
+		{
 			// just to make sure
 			if (Event.GetNote()>=0 && Event.GetNote()<128)
 			{
-				m_ControlLevel[Event.GetNote()]=Event.GetVolume()/127.0f;							
+				m_ControlLevel[Event.GetNote()]=Event.GetVolume()/127.0f;
 			}
 		}
-		
-		Event=MidiDevice::Get()->GetEvent(m_DeviceNum);
+
+		Event=MidiDevice::Get()->GetEvent(AsSigned(m_DeviceNum));
 	}
 
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
@@ -253,18 +259,19 @@ void MidiPlugin::Execute()
 		SetOutput(1,n,m_TriggerLevel);
 		SetOutput(2,n,m_PitchBendLevel);
 		SetOutput(3,n,m_ChannelPressureLevel);
-		SetOutput(4,n,m_AfterTouchLevel);						
-		SetOutput(5,n,MidiDevice::Get()->GetClock());						
+		SetOutput(4,n,m_AfterTouchLevel);
+		SetOutput(5,n,MidiDevice::Get()->GetClock());
 	}
-	
+
 	for (unsigned int c=0; c<m_ControlList.size(); c++)
 	{
 		GetOutputBuf(c+5)->Set(m_ControlLevel[m_ControlList[c]]);	
 	}
-	
+
 	// make sure the trigger is registered if it's 
 	// note is pressed before releasing the previous one.
-	if (Triggered && !m_ContinuousNotes) SetOutput(1,0,0);
+	if (Triggered && !AsBoolean(m_ContinuousNotes))
+		SetOutput(1, 0, 0);
 }
 
 void  MidiPlugin::ExecuteCommands()
@@ -292,7 +299,7 @@ void MidiPlugin::AddControl(int s, const string &Name)
 void MidiPlugin::DeleteControl()
 {
 	if (m_ControlList.size()==0) return;
-	
+
 	m_ControlList.pop_back();
 	RemoveOutput();
 	m_PluginInfo.NumOutputs--;
@@ -300,46 +307,53 @@ void MidiPlugin::DeleteControl()
 	UpdatePluginInfoWithHost();
 }
 
-void MidiPlugin::Describe(Spiral::Core::Description &d) 
+void MidiPlugin::Describe(Spiral::Core::Description &d)
 {
-	d.Value(m_Version).Separator(" ").Value(m_DeviceNum).Separator(" ").Value(m_NoteCut).Separator(" ");	
+	d.Value(m_Version)
+		.Separator(" ")
+		.Value(AsSigned(m_DeviceNum))
+		.Separator(" ")
+		.Value(AsBoolean(m_NoteCut))
+		.Separator(" ");
 	d.Value(m_ControlList.size()).Line();
 	for (unsigned int n=0; n<m_ControlList.size(); n++)
 	{
 		string PortTip=m_PluginInfo.PortTips[5+n];
 		d.Value(m_ControlList[n]).Separator(" ").Value(PortTip.size()).Separator(" ").Value(PortTip).Line();
 	}
-	
+
 }
 
-void MidiPlugin::Apply(Spiral::Core::Description::Reader &r) 
+void MidiPlugin::Apply(Spiral::Core::Description::Reader &r)
 {
 	int version;
 	r.Value(version);
-		
+
 	switch (version)
 	{
-		case 1:	r.Value(m_DeviceNum).Value(m_NoteCut); break;
-		
+		case 1:
+			r.Value(AsSigned(m_DeviceNum)).Value(AsBoolean(m_NoteCut));
+			break;
+
 		case 2:
 		{
-			r.Value(m_DeviceNum).Value(m_NoteCut); 
-			
+			r.Value(AsSigned(m_DeviceNum)).Value(AsBoolean(m_NoteCut));
+
 			int Num;
 			r.Value(Num);
-			
+
 			for (int n=0; n<Num; n++)
 			{
 				int Control;
 				r.Value(Control);
-				
+
 				std::string Name;
 				int size;		
 				r.Value(size);
-				r.Value(Name);   // the counted bytes, one value
-				
+				r.Value(Name);
+
 				AddControl(Control, Name);
-			}			
+			}
 		}
 	}
 }
