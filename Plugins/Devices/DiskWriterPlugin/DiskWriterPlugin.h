@@ -35,8 +35,15 @@ public:
 	virtual void	    Describe(Spiral::Core::Description &d);
 	virtual void	    Apply(Spiral::Core::Description::Reader &r);
 	
-	int GetBitsPerSample() { return AsSigned(m_BitsPerSample); }
-	bool GetStereo() { return AsBoolean(m_Stereo); }
+	int GetBitsPerSample()
+	{
+		return AsSigned(m_BitsPerSample);
+	}
+
+	bool GetStereo()
+	{
+		return AsBoolean(m_Stereo);
+	}
 
 	enum GUICommands {NONE,OPENWAV,CLOSEWAV,RECORD,STOP};
 	struct GUIArgs
