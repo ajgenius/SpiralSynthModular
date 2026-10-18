@@ -17,7 +17,6 @@
 */ 
 
 #include "Device.h"
-#include <vector>
 
 #ifndef StereoMixerPLUGIN
 #define StereoMixerPLUGIN
@@ -36,8 +35,15 @@ public:
 	virtual void Describe(Spiral::Core::Description &d);
 	virtual void Apply(Spiral::Core::Description::Reader &r);
 		
-	float GetChannel(int n) { return m_Volume[n]->Value.AsFloat; }
-	float GetPan(int n) { return m_Pan[n]->Value.AsFloat; }
+	float GetChannel(int n)
+	{
+		return ((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat;
+	}
+
+	float GetPan(int n)
+	{
+		return ((Spiral::Core::FloatProperty *)m_Pan[n])->Value.AsFloat;
+	}
 	
 	enum GUICommands {NONE,SETCH,SETPAN};
 	struct GUIArgs
@@ -49,13 +55,18 @@ public:
 private:
 	GUIArgs m_GUIArgs;
 
-	void  SetChannel(int n, float s) { m_Volume[n]->Value.AsFloat=s; }
-	void  SetPan(int n, float s) { m_Pan[n]->Value.AsFloat=s; }
-	void  EnsureChannelProperties();
+	void SetChannel(int n, float s)
+	{
+		((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat = s;
+	}
 
-	Spiral::Core::UnsignedProperty m_NumChannels;
-	std::vector<Spiral::Core::FloatProperty*> m_Volume;
-	std::vector<Spiral::Core::FloatProperty*> m_Pan;
+	void SetPan(int n, float s)
+	{
+		((Spiral::Core::FloatProperty *)m_Pan[n])->Value.AsFloat = s;
+	}
+
+	Spiral::Core::VectorProperty m_ChannelVal;
+	Spiral::Core::VectorProperty m_Pan;
 };
 
 #endif
