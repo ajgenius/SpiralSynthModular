@@ -82,10 +82,7 @@ public:
 private:
 	GUIArgs m_GUIArgs;	
 
-	/* Saved settings, so properties rather than fields of the panel command
-	 * struct. 2007 gave the port counts ForceUpdate: changing a count has to
-	 * reach the device, it is not just a value read at process time. */
-	Spiral::Core::UnsignedProperty m_NumInputs, m_NumOutputs;
+	Spiral::Core::SignedProperty m_NumInputs, m_NumOutputs;
 	
 	int m_Version;
 	
