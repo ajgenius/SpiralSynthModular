@@ -2,13 +2,12 @@
   "format": "SpiralSynthModular Schema File Ver 1",
   "Type": "Positional",
   "License": "GPL-2.0-or-later",
-  "Release": "0.2.x",
   "Syntax": "SpiralPositionalText",
-  "Scope": "The 0.2 line of the positional format. The baseline layouts here are the ones emitted by the unmodified 0.2.2 release; the layouts added by later CVS commits up to the abandoned CVS 0.2.3 tree are selected through SpiralPositionalText.history.json, which points back into this file for the unchanged plugins. Earlier layouts accepted by 0.2.2 StreamIn methods (pre-0.2.2 versions) are not yet catalogued.",
+  "Scope": "Positional patch headers 1 through 4, with independently versioned cable lists and device states. Device history and source provenance are embedded in History.",
   "Origin": {
     "Archive": "https://archive.debian.org/debian/pool/main/s/spiralsynthmodular/spiralsynthmodular_0.2.2.orig.tar.gz",
     "SHA256": "0a2523660f67b8b9f057692bee2aa87bdac006da75fc817611406e876e3d17b1",
-    "AuthorsFile": "SpiralPositionalText-0.2.x.AUTHORS",
+    "AuthorsFile": "SpiralPositionalText.AUTHORS",
     "AuthorsSHA256": "64290ea30d5b5e372f326b4417a7e3ea58fc6a20bc2a92175a304469dfded85c",
     "Attribution": "Derived from SpiralSynthModular by David Griffiths and contributors; see the preserved release AUTHORS and individual source notices.",
     "Sources": [
@@ -76,15 +75,18 @@
     {
       "Name": "FileVersion",
       "Type": "Integer",
-      "Equals": 4
+      "Minimum": 1,
+      "Maximum": 4
     },
     {
       "Name": "MainWindow",
-      "Type": "Window"
+      "Type": "Window",
+      "SinceFileVersion": 3
     },
     {
       "Name": "EditorWindow",
-      "Type": "Window"
+      "Type": "Window",
+      "SinceFileVersion": 3
     },
     {
       "Name": "SectionMarker",
@@ -187,19 +189,23 @@
         },
         {
           "Name": "Name",
-          "Type": "ByteString"
+          "Type": "ByteString",
+          "SinceFileVersion": 4
         },
         {
           "Name": "WindowVisible",
-          "Type": "Boolean"
+          "Type": "Boolean",
+          "SinceFileVersion": 2
         },
         {
           "Name": "WindowX",
-          "Type": "Integer"
+          "Type": "Integer",
+          "SinceFileVersion": 2
         },
         {
           "Name": "WindowY",
-          "Type": "Integer"
+          "Type": "Integer",
+          "SinceFileVersion": 2
         },
         {
           "Name": "State",
@@ -242,6 +248,123 @@
         {
           "Name": "InputTerminal",
           "Type": "Integer"
+        }
+      ]
+    },
+    "ClassicWire": {
+      "Type": "Object",
+      "Fields": [
+        {
+          "Name": "OutputID",
+          "Type": "Integer"
+        },
+        {
+          "Name": "OutputChild",
+          "Type": "Integer"
+        },
+        {
+          "Name": "OutputPort",
+          "Type": "Integer"
+        },
+        {
+          "Name": "InputID",
+          "Type": "Integer"
+        },
+        {
+          "Name": "InputChild",
+          "Type": "Integer"
+        },
+        {
+          "Name": "InputPort",
+          "Type": "Integer"
+        }
+      ]
+    },
+    "EventMap": {
+      "Type": "Object",
+      "Fields": [
+        {
+          "Name": "Marker",
+          "Type": "Token",
+          "Equals": "EventMap"
+        },
+        {
+          "Name": "Mode",
+          "Type": "Integer"
+        },
+        {
+          "Name": "Zoom",
+          "Type": "Number"
+        },
+        {
+          "Name": "GridSizeX",
+          "Type": "Integer"
+        },
+        {
+          "Name": "GridSizeY",
+          "Type": "Integer"
+        },
+        {
+          "Name": "PixelsPerSec",
+          "Type": "Integer"
+        },
+        {
+          "Name": "StartLoop",
+          "Type": "Number"
+        },
+        {
+          "Name": "EndLoop",
+          "Type": "Number"
+        },
+        {
+          "Name": "Position",
+          "Type": "Integer"
+        },
+        {
+          "Name": "LastPosition",
+          "Type": "Integer"
+        },
+        {
+          "Name": "BarLength",
+          "Type": "Number"
+        },
+        {
+          "Name": "BeatsPerBar",
+          "Type": "Integer"
+        },
+        {
+          "Name": "EventCount",
+          "Type": "Integer"
+        },
+        {
+          "Name": "Events",
+          "Type": "Array",
+          "Count": {
+            "Type": "PropertyValue",
+            "Value": null,
+            "PropertyName": "EventCount"
+          },
+          "Items": {
+            "Type": "Object",
+            "Fields": [
+              {
+                "Name": "Start",
+                "Type": "Number"
+              },
+              {
+                "Name": "Group",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Duration",
+                "Type": "Number"
+              },
+              {
+                "Name": "Type",
+                "Type": "Integer"
+              }
+            ]
+          }
         }
       ]
     }
@@ -2147,12 +2270,12 @@
   "Rules": [
     "Fields arrays define byte-stream order. Object member order is not significant. Names label decoded historical fields, not current plugin property names.",
     "Count uses FixedValue/Value or PropertyValue/PropertyName; exactly the selected value is non-null. PropertyValue resolves an earlier integer field in the containing object. Counts must be nonnegative and bounded by the decoder before allocation.",
-    "PluginState selects exactly one Plugins entry by PluginID in the containing Device. Its version field must match Equals. Empty Fields consumes no bytes, including no version token.",
+    "PluginState selects candidate layouts by PluginID and the first saved Version token. An empty Fields array consumes no bytes. For same-ID/revision candidates use typed fields, literal tags and the following record or complete cable footer.",
     "Until reads the first item field; when it equals the sentinel, consume only that field and finish the array without appending an item.",
     "ByteString consumes its decimal byte count, exactly one separator byte, then exactly that many bytes including whitespace. Zero length still consumes the separator. Encoding is not guaranteed UTF-8; a JSON conversion must preserve undecodable bytes explicitly.",
     "Retain source bytes and offsets for lossless decoding. Whitespace tokens alone cannot represent embedded spaces, newlines or the Noise NUL byte.",
     "Unknown plugin IDs, unexpected versions, truncated strings or arrays and non-whitespace trailing data produce diagnostics and an opaque remainder. Retain complete preceding records; do not guess another layout or discard the entire decoded tree.",
-    "The file header version 4 does not uniquely identify application release 0.2.2. Select this historical profile explicitly until release discrimination is established.",
+    "The file header selects window and name fields. After the last device, -1 introduces a versioned cable table. Otherwise the first integer is the classic six-field cable count, including in header-3 patches. Child indices identify legacy GUI children.",
     "No port names or topology schema were stored in this file. Wire port indices remain historical indices; mapping them to named modern ports is a separate migration step.",
     "Comments are serialized in the historical device sequence using plugin ID -1. Moving comments into Patch.GUI and devices into Patch.Devices belongs to translation above the syntax reader."
   ],
@@ -2171,5 +2294,4614 @@
     "WireReferences": "Retain wires with missing or ambiguous device IDs in the item tree and flag them as unusable. Patch construction must not dereference or connect them. Port compatibility requires separate validation.",
     "Limits": "Recovery retains the same resource limits as ordinary decoding. Hitting a limit yields diagnostics and retained data rather than unbounded parsing.",
     "NoPatch": "Empty or unrecognizable input has no loadable patch. Return an unreadable result and preserve source evidence; do not report a fabricated empty patch as a successful recovery."
+  },
+  "SourceProfiles": {
+    "0.0.9": {
+      "Evidence": "Contemporary Barry patch, file header 1, classic wires. No release source archive verified.",
+      "PatchSHA256": "3ad3b2ba75577a8d625bd16528a29c1e8697151dd8a8afc15ebfd2647009fbf9",
+      "Announcement": "https://lalists.stanford.edu/lad/2002/03/0383.html",
+      "Patch": "https://lalists.stanford.edu/lau/2002/04/att-0109/01-barry-barry.ssm"
+    },
+    "0.1.0": {
+      "Evidence": "Release documented by the Debian ITP, August 2002. No verified release source or example specific to this version.",
+      "Reference": "https://lists.debian.org/debian-wnpp/2002/08/msg00512.html"
+    },
+    "0.1.1b1": {
+      "Source": "76873523ce795435e17cdee51599dc610cc46b74",
+      "FileVersion": 3
+    },
+    "0.1.1": {
+      "ArchiveSHA256": "565bbe1eb916d73decf1d195e5407c8f25196077555ed0a3ab14a2b234726a96",
+      "FileVersion": 3,
+      "Note": "The release fixes Matrix trigger-level storage. Its saved layouts and all fifteen example patches match the CVS beta.",
+      "Archive": "https://ftp.gwdg.de/pub/linux/rocklinux/ROCK-2.1/S/SpiralSynthModular-0.1.1.tar.bz2"
+    },
+    "0.2.0": {
+      "ArchiveSHA256": "01fb7d3ac68f0df0d381c1e2555e2ee8fe9f18364196b4610bc1db6ab8c47208",
+      "FileVersion": 3,
+      "Archive": "https://downloads.sourceforge.net/project/spiralmodular/spiralmodular/0.2.0/spiralmodular-0.2.0.tar.gz"
+    },
+    "0.2.1": {
+      "ArchiveSHA256": "fc2fa4bb831ea6c5c9234667130e2167f291dcb7796b61ec5d00a4c868f8c08a",
+      "FileVersion": 4,
+      "Archive": "https://downloads.sourceforge.net/project/spiralmodular/spiralmodular/0.2.1/spiralmodular-0.2.1.tar.gz"
+    },
+    "0.2.2": {
+      "ArchiveSHA256": "0a2523660f67b8b9f057692bee2aa87bdac006da75fc817611406e876e3d17b1",
+      "FileVersion": 4
+    },
+    "0.2.2a": {
+      "ArchiveSHA256": "fa265badf75d761070a79ebe2087211ccb0ec5ae81cf34527ad5caefb93694cd",
+      "FileVersion": 4,
+      "Archive": "https://archive.debian.org/debian/pool/main/s/spiralsynthmodular/spiralsynthmodular_0.2.2a.orig.tar.gz",
+      "Note": "The release contains explicit state writers for JACK and DiskWriter. Their alternate layouts are recorded in History."
+    },
+    "0.2.3.cvs": {
+      "FileVersion": 4,
+      "Note": "SourceForge CVS trunk (ssm): header 4 and versioned wires. The 52 explicit plugin StreamOut implementations have the same bodies as 0.3.0 after removing comments and whitespace. See History for earlier device layouts.",
+      "Source": "5b5bc2ca492061a4ae3878ee247a209b66cd7de7",
+      "Archive": "https://sourceforge.net/code-snapshots/cvs/s/sp/spiralmodular.zip",
+      "ArchiveSHA256": "f41fce28a240df9e84dde4cf8780c5cee478a4c710661206c3fefd4f2ce791bd"
+    },
+    "0.3.0": {
+      "Source": "102b4b6ad1befaae78aeae6e993da6a5a3c4ab74",
+      "FileVersion": 4
+    },
+    "0.3.1.aj.darcs": {
+      "Source": "2b95a830810d9f5c375c2fbd78bf0c27872f53de",
+      "FileVersion": 4,
+      "Note": "Both 0.3 writers reserve four zeroes for the former editor window and use versioned eight-field wires."
+    },
+    "0.3.1": {
+      "Source": "5f0f647fae92119c3fa5036eab7cd271455f4521",
+      "FileVersion": 4,
+      "Note": "Public ABI split. LADSPA still writes state revision 9 with the same field order; the writer guards disconnected ports and normalizes nonfinite floats."
+    }
+  },
+  "History": {
+    "LegacyHistoryVersion": 1,
+    "License": "GPL-2.0-or-later",
+    "Repository": "https://github.com/ajgenius/SpiralSynthModular.git",
+    "Baseline": {
+      "Contract": "SpiralPositionalText.json",
+      "ObservedAt": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+      "Note": "All baseline Source files match this tree byte for byte. This is a source observation, not a claim that this commit introduced every layout or was the release date."
+    },
+    "Commits": {
+      "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+        "Author": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "AuthorDate": "2004-01-06T19:41:06+00:00",
+        "Committer": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "CommitDate": "2004-01-06T19:41:06+00:00",
+        "Parents": [
+          "b3574461da00fb876f04df09d5745901bb9554c4"
+        ],
+        "Subject": "Getting ready for release"
+      },
+      "b28fc01c02823add5089b120ef503d4211caa157": {
+        "Author": {
+          "Name": "nebogeo",
+          "Email": "nebogeo"
+        },
+        "AuthorDate": "2002-07-28T23:18:14+00:00",
+        "Committer": {
+          "Name": "nebogeo",
+          "Email": "nebogeo"
+        },
+        "CommitDate": "2002-07-28T23:18:14+00:00",
+        "Parents": [],
+        "Subject": "Initial revision"
+      },
+      "3136ef52eb2c2941981e325e252a7cc9a94ea3b4": {
+        "Author": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "AuthorDate": "2003-04-26T07:39:17+00:00",
+        "Committer": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "CommitDate": "2003-04-26T07:39:17+00:00",
+        "Parents": [
+          "f88d775dda740ca6c86cd07e64868564445f432f"
+        ],
+        "Subject": "Lot's of GUI updates - New Echo/Delay GUI - New Echo Functionality"
+      },
+      "1273045107df6155cde4ea988530e019c2d210c5": {
+        "Author": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "AuthorDate": "2003-02-04T22:18:12+00:00",
+        "Committer": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "CommitDate": "2003-02-04T22:18:12+00:00",
+        "Parents": [
+          "12c4d684cd5d58876fb1503ac6e394f6ed0650da"
+        ],
+        "Subject": "CV Plugin now works properly - settings restored correctly on load"
+      },
+      "92d9190a6265747a480718e1316766ce387b085a": {
+        "Author": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "AuthorDate": "2003-03-02T18:20:33+00:00",
+        "Committer": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "CommitDate": "2003-03-02T18:20:33+00:00",
+        "Parents": [
+          "84de86450fece334d40420a8dc26738600ed5982"
+        ],
+        "Subject": "Fixed braindead name-reading code (my fault :) - added length value for name"
+      },
+      "9eca0ac62e9699e4630750eb3cff2c8b1ebd7d79": {
+        "Author": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "AuthorDate": "2002-11-17T11:13:56+00:00",
+        "Committer": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "CommitDate": "2002-11-17T11:13:56+00:00",
+        "Parents": [
+          "5d50c28a592b7352830c81d70f439240cc49c579"
+        ],
+        "Subject": "Control knobs added + cleanup"
+      },
+      "63f7f0e8fc68a4f776a4d96337d1e1e6d08ab256": {
+        "Author": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "AuthorDate": "2003-06-28T19:22:47+00:00",
+        "Committer": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "CommitDate": "2003-06-28T19:22:47+00:00",
+        "Parents": [
+          "91b299ccb451fff16710ca123f28c80cd84370ac"
+        ],
+        "Subject": "Log controls now support asymptote. Knobs and Sliders. Window size to fit. SHM now uses PID."
+      },
+      "86715e53155992c41d9dcd7d92ab7603452fe546": {
+        "Author": {
+          "Name": "aj_genius",
+          "Email": "113943+ajgenius@users.noreply.github.com"
+        },
+        "AuthorDate": "2004-01-31T13:02:53+00:00",
+        "Committer": {
+          "Name": "aj_genius",
+          "Email": "113943+ajgenius@users.noreply.github.com"
+        },
+        "CommitDate": "2004-01-31T13:02:53+00:00",
+        "Parents": [
+          "e4a15cbb2ee1a35b5660150c5de1d53badedc023"
+        ],
+        "Subject": "Added Streaming code too version and save state, and update GUI on load"
+      },
+      "e86637549cd5309743f479cb2bac0914fb8fe9d2": {
+        "Author": {
+          "Name": "aj_genius",
+          "Email": "113943+ajgenius@users.noreply.github.com"
+        },
+        "AuthorDate": "2003-12-05T06:12:44+00:00",
+        "Committer": {
+          "Name": "aj_genius",
+          "Email": "113943+ajgenius@users.noreply.github.com"
+        },
+        "CommitDate": "2003-12-05T06:12:44+00:00",
+        "Parents": [
+          "4665353bf12a70b3757a79f34b99805e836cccf9"
+        ],
+        "Subject": "fix streaming bug caused by uninitialized m_VUMode variable"
+      },
+      "85419fb35c6c3c7ad9b6f33902726daa40e87788": {
+        "Author": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "AuthorDate": "2004-09-06T18:52:39+00:00",
+        "Committer": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "CommitDate": "2004-09-06T18:52:39+00:00",
+        "Parents": [
+          "842134de5c2aee136419e67b308cccc24ff21f46"
+        ],
+        "Subject": "ReTrig button for PoshSampler"
+      },
+      "e9ef653a5b5048d068686b1edbb4bf5f4177c7c5": {
+        "Author": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "AuthorDate": "2004-09-07T18:48:39+00:00",
+        "Committer": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "CommitDate": "2004-09-07T18:48:39+00:00",
+        "Parents": [
+          "fb99cd78c38d8cc315ae3a61ad4a873eddefd791"
+        ],
+        "Subject": "PoshSampler Fixes, (Wave) File Chooser improvements"
+      },
+      "edd622f19b271bb5d2bdbc79286d521837ed8f02": {
+        "Author": {
+          "Name": "aj_genius",
+          "Email": "113943+ajgenius@users.noreply.github.com"
+        },
+        "AuthorDate": "2004-01-31T13:04:03+00:00",
+        "Committer": {
+          "Name": "aj_genius",
+          "Email": "113943+ajgenius@users.noreply.github.com"
+        },
+        "CommitDate": "2004-01-31T13:04:03+00:00",
+        "Parents": [
+          "86715e53155992c41d9dcd7d92ab7603452fe546"
+        ],
+        "Subject": "Added Streaming code to properly save # of ports, and version for future changes"
+      },
+      "f48de78eccdab799cb224f8533bf6101f5239538": {
+        "Author": {
+          "Name": "aj_genius",
+          "Email": "113943+ajgenius@users.noreply.github.com"
+        },
+        "AuthorDate": "2004-03-07T22:53:46+00:00",
+        "Committer": {
+          "Name": "aj_genius",
+          "Email": "113943+ajgenius@users.noreply.github.com"
+        },
+        "CommitDate": "2004-03-07T22:53:46+00:00",
+        "Parents": [
+          "bdbc7d553c055c22b4bfab1b1d4da56aa03fd4ca"
+        ],
+        "Subject": "Add Distributer GUI with the ability to change number of channels, fix Distributer save/version information Add Reset CV to Distributer to reset to first channel to eg. keep in sync with a matrix"
+      },
+      "caf00146b135475bd510bc66d64a347ce577522a": {
+        "Author": {
+          "Name": "aj_genius",
+          "Email": "113943+ajgenius@users.noreply.github.com"
+        },
+        "AuthorDate": "2004-03-07T22:55:11+00:00",
+        "Committer": {
+          "Name": "aj_genius",
+          "Email": "113943+ajgenius@users.noreply.github.com"
+        },
+        "CommitDate": "2004-03-07T22:55:11+00:00",
+        "Parents": [
+          "f48de78eccdab799cb224f8533bf6101f5239538"
+        ],
+        "Subject": "Add Splitter GUI with the ability to change number of outs Fix Save/Version information"
+      },
+      "37829d464f9b1bb75bfcdb2e87848a26a0cfb276": {
+        "Author": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "AuthorDate": "2004-03-14T08:20:05+00:00",
+        "Committer": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "CommitDate": "2004-03-14T08:20:05+00:00",
+        "Parents": [
+          "9bc9a288f5a434d6ff33e0802bbe8762b647e059"
+        ],
+        "Subject": "MousePlugin Updates"
+      },
+      "a470e1403c2f09d304a0600d6b6aaa1b6b910bf0": {
+        "Author": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "AuthorDate": "2004-04-05T17:51:16+00:00",
+        "Committer": {
+          "Name": "edgeeffect",
+          "Email": "edgeeffect"
+        },
+        "CommitDate": "2004-04-05T17:51:16+00:00",
+        "Parents": [
+          "05fc7959b67dfc85fc0a04b7a904b35d3dbe919f"
+        ],
+        "Subject": "Translate Plugin, Misc Fixes"
+      },
+      "76873523ce795435e17cdee51599dc610cc46b74": {
+        "Author": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "AuthorDate": "2002-07-28T23:18:14+00:00",
+        "Committer": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "CommitDate": "2002-07-28T23:18:14+00:00",
+        "Parents": [],
+        "Subject": "Initial revision"
+      },
+      "889203dcd7d8e9819381b589df8beaaf2183da3f": {
+        "Author": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "AuthorDate": "2003-01-19T01:25:51+00:00",
+        "Committer": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "CommitDate": "2003-01-19T01:25:51+00:00",
+        "Parents": [
+          "5e35ee37399e0ec9688e27e20ad65287df03218e"
+        ],
+        "Subject": "Plugin groups, and loads of new plugins"
+      },
+      "c586de47fdf2646dd3dd462e418128488d2a9a25": {
+        "Author": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "AuthorDate": "2002-09-18T20:03:17+00:00",
+        "Committer": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "CommitDate": "2002-09-18T20:03:17+00:00",
+        "Parents": [
+          "5cc07ceef9ce55a5b5b5ba2b626d89ac7d6a8e3f"
+        ],
+        "Subject": "merged branches"
+      },
+      "52ff3a663999fdcc164215f85f01b68453c70292": {
+        "Author": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "AuthorDate": "2002-11-14T01:12:08+00:00",
+        "Committer": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "CommitDate": "2002-11-14T01:12:08+00:00",
+        "Parents": [
+          "2b6491d41e908f087cc37018aaeb0ca56b16b936"
+        ],
+        "Subject": "More fixes, including Controller stream fixes Matrix and PoshSampler GUI fixes"
+      },
+      "4a2cfc680aa0dcf7591be427bad31b1710b60b92": {
+        "Author": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "AuthorDate": "2002-10-30T22:38:35+00:00",
+        "Committer": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "CommitDate": "2002-10-30T22:38:35+00:00",
+        "Parents": [
+          "2f63f2d1f5116a0b77577bfe8fd371e8320fa3c4"
+        ],
+        "Subject": "* New volume controls for individual matrix notes (rmb over note) * ChannelHandler bulk transfer bug fix * PoshSampler fixes \tSample display fixes \tZoom back in (on buttons) * Delay mix bugfix * Pwm on oscillator fix * autogen.sh added * Added initial files for the (incomplete) sequencer"
+      },
+      "f0082913090261f16771cc18af02cf2418619e4d": {
+        "Author": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "AuthorDate": "2003-02-04T19:57:15+00:00",
+        "Committer": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "CommitDate": "2003-02-04T19:57:15+00:00",
+        "Parents": [
+          "3c205dad24c8a1ae01069fd2a34d407bba56b91c"
+        ],
+        "Subject": "SpiralLoopPlugin, TrigPlugin, Fixes, Midiclock"
+      },
+      "fc06d00f24279d01b356b0dd12df52bf38d133b9": {
+        "Author": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "AuthorDate": "2003-01-02T01:49:26+00:00",
+        "Committer": {
+          "Name": "Dave Griffiths",
+          "Email": "5367+nebogeo@users.noreply.github.com"
+        },
+        "CommitDate": "2003-01-02T01:49:26+00:00",
+        "Parents": [
+          "178682c6bed6a289d8a6ca3fe60a8a00dd74f20f"
+        ],
+        "Subject": "works now (kinda)"
+      },
+      "f838c6ce53bb2b8349d11848c56d89dc5eed2aa0": {
+        "Author": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "AuthorDate": "2002-11-10T02:09:08+00:00",
+        "Committer": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "CommitDate": "2002-11-10T02:09:08+00:00",
+        "Parents": [
+          "7c48615fdf89cd2b57f108264494fa3ae70c0ea3"
+        ],
+        "Subject": "Now uses Unique ID when saving/loading patches. Retains backward compatibility with filename - label patches"
+      },
+      "e416a808aba220e6ba81e0746f9e156f0357668a": {
+        "Author": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "AuthorDate": "2002-11-10T18:24:06+00:00",
+        "Committer": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "CommitDate": "2002-11-10T18:24:06+00:00",
+        "Parents": [
+          "e057c624253d7c38b760fd9b6323109ecbfb860c"
+        ],
+        "Subject": "Drop down list for selecting plugin. Text box added for default (non-connected) values"
+      },
+      "592a8dc58f36ed7455c7b295595fc979e7fb53d7": {
+        "Author": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "AuthorDate": "2002-11-11T18:08:07+00:00",
+        "Committer": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "CommitDate": "2002-11-11T18:08:07+00:00",
+        "Parents": [
+          "8948aa734a57a545c9caf23d4f03006c1ce74403"
+        ],
+        "Subject": "Fixed segfault on load. Defaults now working properly. Selecting (None) plugin works as expected"
+      },
+      "53cfbe9805de63802d9f7e80e34a9358bb8d9076": {
+        "Author": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "AuthorDate": "2002-11-12T13:15:42+00:00",
+        "Committer": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "CommitDate": "2002-11-12T13:15:42+00:00",
+        "Parents": [
+          "72a69ccd1b22950d4f494da3c6fa22823744ffc2"
+        ],
+        "Subject": "Setup tabs controls, and plugin now passes connection state to GUI"
+      },
+      "96a50c8fed450dd6a0c3bff0b0cb37d36cb26b0b": {
+        "Author": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "AuthorDate": "2002-11-17T11:13:56+00:00",
+        "Committer": {
+          "Name": "waxfrenzy",
+          "Email": "waxfrenzy"
+        },
+        "CommitDate": "2002-11-17T11:13:56+00:00",
+        "Parents": [
+          "52ff3a663999fdcc164215f85f01b68453c70292"
+        ],
+        "Subject": "Control knobs added + cleanup"
+      },
+      "551be75edc380366083b0629e5db53ca914dae26": {
+        "Author": {
+          "Name": "Andy Preston",
+          "Email": "58644922+andy-preston@users.noreply.github.com"
+        },
+        "AuthorDate": "2003-07-05T08:54:58+00:00",
+        "Committer": {
+          "Name": "Andy Preston",
+          "Email": "58644922+andy-preston@users.noreply.github.com"
+        },
+        "CommitDate": "2003-07-05T08:54:58+00:00",
+        "Parents": [
+          "7a12d2c7c5bd7298a456dd2520312ab85fd6e16d"
+        ],
+        "Subject": "New StreamerButton, MousePlugin (First Stage), Bits and Bobs"
+      },
+      "5c765de03373c406306b4b230f09e8940783d850": {
+        "Author": {
+          "Name": "Andy Preston",
+          "Email": "58644922+andy-preston@users.noreply.github.com"
+        },
+        "AuthorDate": "2004-03-14T08:20:05+00:00",
+        "Committer": {
+          "Name": "Andy Preston",
+          "Email": "58644922+andy-preston@users.noreply.github.com"
+        },
+        "CommitDate": "2004-03-14T08:20:05+00:00",
+        "Parents": [
+          "5ebe1f90ae575328165e291a0762b0156e31e02b"
+        ],
+        "Subject": "MousePlugin Updates"
+      }
+    },
+    "Plugins": {
+      "Amp": {
+        "PluginID": 9,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Amp"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/AmpPlugin/AmpPlugin.C",
+              "Blob": "488df3ef0a67e05635095e048995f26cd940cc74",
+              "SHA256": "8a12beabae748de8c04dbb44befc2de6587ed16808ca2c81e7dadf16c63dcf26",
+              "Symbol": "AmpPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "AnotherFilter": {
+        "PluginID": 43,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/AnotherFilter"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/AnotherFilterPlugin/AnotherFilterPlugin.C",
+              "Blob": "887265e446e317a8bec9c4348e461f2034b1793e",
+              "SHA256": "9d9c9a7c02e8a9dc22ed7cff32e510359641c14ba0527a73d4a7dd003d2beac2",
+              "Symbol": "AnotherFilterPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "BeatMatch": {
+        "PluginID": 48,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/BeatMatch"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/BeatMatchPlugin/BeatMatchPlugin.C",
+              "Blob": "081be394f4520798823f2aa0508c51a0958726a6",
+              "SHA256": "80b29f4d965807feb1a1ee34e37aca7fc7744e68ccb40dec153d58662998cae2",
+              "Symbol": "BeatMatchPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Controller": {
+        "PluginID": 3,
+        "BaselineRevision": "92d9190a6265747a480718e1316766ce387b085a",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": "92d9190a6265747a480718e1316766ce387b085a",
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Controller"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/ControllerPlugin/ControllerPlugin.C",
+              "Blob": "b924e681dfad6006f70ba0504bbc1ca1821073c2",
+              "SHA256": "44ab9a2ea3268ce0230274f08d943b2ac41d02588be3d4a6c821962486ece52a",
+              "Symbol": "ControllerPlugin::StreamOut"
+            }
+          },
+          "1273045107df6155cde4ea988530e019c2d210c5": {
+            "Kind": "Introduced",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 4
+              },
+              {
+                "Name": "ChannelCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Channels",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "ChannelCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Name",
+                      "Type": "Token"
+                    },
+                    {
+                      "Name": "Minimum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Maximum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Value",
+                      "Type": "Number"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "1273045107df6155cde4ea988530e019c2d210c5",
+              "Path": "SpiralSound/Plugins/ControllerPlugin/ControllerPlugin.C",
+              "Blob": "62b0680e530df6f8ace5cd38824a9279cbc96e34",
+              "SHA256": "f0fad7b97a6354027d4c3ec12d0c6b6c404fc326552030f759902a0f8ca08643",
+              "Symbol": "ControllerPlugin::StreamOut"
+            },
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Before": 3,
+                "After": 4
+              }
+            ],
+            "Notes": "Version 3 ancestry is not yet represented. Version 4 writes channel names without byte lengths: names with whitespace cannot be decoded unambiguously."
+          },
+          "92d9190a6265747a480718e1316766ce387b085a": {
+            "Kind": "Introduced",
+            "ParentRevision": "1273045107df6155cde4ea988530e019c2d210c5",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 5
+              },
+              {
+                "Name": "ChannelCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Channels",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "ChannelCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Name",
+                      "Type": "ByteString"
+                    },
+                    {
+                      "Name": "Minimum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Maximum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Value",
+                      "Type": "Number"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "92d9190a6265747a480718e1316766ce387b085a",
+              "Path": "SpiralSound/Plugins/ControllerPlugin/ControllerPlugin.C",
+              "Blob": "3feac72fe2766aed6a85ce670e216a66834ba987",
+              "SHA256": "97dd4b5a3d340a3e890c1c6ab2ec3d280fe16175d43e387b916d353f2a00da91",
+              "Symbol": "ControllerPlugin::StreamOut"
+            },
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Before": 4,
+                "After": 5
+              },
+              {
+                "Field": "Channels.Name",
+                "Change": "Encoding",
+                "Before": "Token",
+                "After": "ByteString"
+              }
+            ]
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Values",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 4,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/ControllerPlugin/ControllerPlugin.C",
+              "Blob": "61d7b8788bd0913c1b3db0164dbaf7e1c069c684",
+              "SHA256": "8cfe28cc211ace61f85b28dd558818ebe269e646ec43fae9e356608d94464f7d",
+              "Symbol": "ControllerPlugin::StreamOut"
+            },
+            "Notes": "Version 1 (pre-2002 releases, read by StreamIn case 1): four fixed channel values."
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v2": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "ChannelCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Values",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "ChannelCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "NameCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Channels",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "NameCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Name",
+                      "Type": "Token"
+                    },
+                    {
+                      "Name": "Minimum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Maximum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Value",
+                      "Type": "Number"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/ControllerPlugin/ControllerPlugin.C",
+              "Blob": "61d7b8788bd0913c1b3db0164dbaf7e1c069c684",
+              "SHA256": "8cfe28cc211ace61f85b28dd558818ebe269e646ec43fae9e356608d94464f7d",
+              "Symbol": "ControllerPlugin::StreamOut"
+            },
+            "Notes": "Version 2 (read by StreamIn case 2): channel names as bare tokens, so names with whitespace cannot be decoded."
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v3": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 3
+              },
+              {
+                "Name": "ChannelCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Values",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "ChannelCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "GuiVersion",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "NameCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Channels",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "NameCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Name",
+                      "Type": "ByteString"
+                    },
+                    {
+                      "Name": "Minimum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Maximum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Value",
+                      "Type": "Number"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/ControllerPlugin/ControllerPlugin.C",
+              "Blob": "61d7b8788bd0913c1b3db0164dbaf7e1c069c684",
+              "SHA256": "8cfe28cc211ace61f85b28dd558818ebe269e646ec43fae9e356608d94464f7d",
+              "Symbol": "ControllerPlugin::StreamOut"
+            },
+            "Notes": "First version 3: the editor's own stream (its version 1) follows the values. Same tokens as 52ff3a66."
+          },
+          "c586de47fdf2646dd3dd462e418128488d2a9a25@v3": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 3
+              },
+              {
+                "Name": "ChannelCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Values",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "ChannelCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "NameCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Channels",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "NameCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Name",
+                      "Type": "ByteString"
+                    },
+                    {
+                      "Name": "Minimum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Maximum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Value",
+                      "Type": "Number"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "c586de47fdf2646dd3dd462e418128488d2a9a25",
+              "Path": "SpiralSound/Plugins/ControllerPlugin/ControllerPlugin.C",
+              "Blob": "2ae41adebdbe60bd3804c904a45053ef492b84b3",
+              "SHA256": "c3a8b15e38a4f42a777ef6e8a21af2b55ce31795ce8830b76813830cd721c650",
+              "Symbol": "ControllerPlugin::StreamOut"
+            },
+            "Notes": "Version 3 as first written with names; the value block is repeated inside each channel."
+          },
+          "52ff3a663999fdcc164215f85f01b68453c70292@v3": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 3
+              },
+              {
+                "Name": "ChannelCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Values",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "ChannelCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Marker",
+                "Type": "Integer"
+              },
+              {
+                "Name": "NameCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Channels",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "NameCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Name",
+                      "Type": "ByteString"
+                    },
+                    {
+                      "Name": "Minimum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Maximum",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Value",
+                      "Type": "Number"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "52ff3a663999fdcc164215f85f01b68453c70292",
+              "Path": "SpiralSound/Plugins/ControllerPlugin/ControllerPlugin.C",
+              "Blob": "c19d98f14363b10e21403789e827c4ac372033e5",
+              "SHA256": "396eb20dbffd8b726f91e0a88654f45c88fa7f4daa2ec280fcaee524beffa19b",
+              "Symbol": "ControllerPlugin::StreamOut"
+            },
+            "Notes": "Same version 3, with an extra marker integer before the channel names: shares its version with the layout above and is told apart by trial decoding."
+          }
+        }
+      },
+      "Counter": {
+        "PluginID": 45,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Counter"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/CounterPlugin/CounterPlugin.C",
+              "Blob": "ad5e25a6132b1789bb504ace169fb816a43e2830",
+              "SHA256": "915c47d0aef04c2ef1a44fe632958f4a15552a474ea4486327aa0ef62c617221",
+              "Symbol": "CounterPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Delay": {
+        "PluginID": 15,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Delay"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/DelayPlugin/DelayPlugin.C",
+              "Blob": "54389d1123c6fbbb3073062197f719f7137ddfb0",
+              "SHA256": "e4c5027c1b63b2aa8f48278548f2bc799eb2b0bd64bd792cd27ab8d3ed984819",
+              "Symbol": "DelayPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "DiskWriter": {
+        "PluginID": 41,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/DiskWriter"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/DiskWriterPlugin/DiskWriterPlugin.h",
+              "Blob": "4b9a93b468256e68e1d6d66036ea9e9e907a39c3",
+              "SHA256": "fda2262180f1e67ab76e88d77701ec184826010a8ea9200dd655124ce6f9b8b6",
+              "Symbol": "DiskWriterPlugin::StreamOut"
+            }
+          },
+          "86715e53155992c41d9dcd7d92ab7603452fe546": {
+            "Kind": "Introduced",
+            "ParentRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "BitsPerSample",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Stereo",
+                "Type": "Boolean"
+              }
+            ],
+            "Source": {
+              "Commit": "86715e53155992c41d9dcd7d92ab7603452fe546",
+              "Path": "SpiralSound/Plugins/DiskWriterPlugin/DiskWriterPlugin.C",
+              "Blob": "d949c54fce2372984b5e184d3882e65bacd23319",
+              "SHA256": "bd5dcfce127c9e6ab68ca4470ffd8078c5090861d1e635f82db7db08fd0beaba",
+              "Symbol": "DiskWriterPlugin::StreamOut"
+            },
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Change": "Append",
+                "Value": 2
+              },
+              {
+                "Field": "BitsPerSample",
+                "Change": "Append",
+                "Type": "Integer"
+              },
+              {
+                "Field": "Stereo",
+                "Change": "Append",
+                "Type": "Boolean"
+              }
+            ],
+            "Notes": "Earlier output is empty, not a literal version-1 token. Explicit version 2 distinguishes this layout from a following Device marker or the -1 wire marker. Other numeric tokens are not an empty layout."
+          }
+        }
+      },
+      "Distributor": {
+        "PluginID": 86,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Distributor"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/DistributorPlugin/DistributorPlugin.h",
+              "Blob": "72167c42c69f33557ba54a62f5dda54c45ff7c49",
+              "SHA256": "edce6eaf6912b75e40c8d90b7b12a98717d7be400e276ba12306281086eec310",
+              "Symbol": "DistributorPlugin::StreamOut"
+            }
+          },
+          "f48de78eccdab799cb224f8533bf6101f5239538": {
+            "Kind": "Introduced",
+            "ParentRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "ChannelCount",
+                "Type": "Integer"
+              }
+            ],
+            "Source": {
+              "Commit": "f48de78eccdab799cb224f8533bf6101f5239538",
+              "Path": "SpiralSound/Plugins/DistributorPlugin/DistributorPlugin.C",
+              "Blob": "8bb35bd7b2eaeffc462a42ac782bdb7d8582ee50",
+              "SHA256": "cb07c70abe7cf40aee66dff96fac5ffda7d4153e1de469b692c4929d298f98a2",
+              "Symbol": "DistributorPlugin::StreamOut"
+            },
+            "Notes": "Previous state output was empty, without a literal version-1 token. Explicit version 2 introduces these stored port counts.",
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Change": "Append",
+                "Value": 2
+              },
+              {
+                "Field": "ChannelCount",
+                "Change": "Append",
+                "Type": "Integer"
+              }
+            ]
+          }
+        }
+      },
+      "Echo": {
+        "PluginID": 14,
+        "BaselineRevision": "3136ef52eb2c2941981e325e252a7cc9a94ea3b4",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": "3136ef52eb2c2941981e325e252a7cc9a94ea3b4",
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Echo"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/EchoPlugin/EchoPlugin.C",
+              "Blob": "99de91e44328802dc82a38109d11c0e242fd5426",
+              "SHA256": "5095588bfc0d896e0ed4603f93bedd25bf1e9413ea4fbd7f0d04b31b6f838cd8",
+              "Symbol": "EchoPlugin::StreamOut"
+            }
+          },
+          "b28fc01c02823add5089b120ef503d4211caa157": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Delay",
+                "Type": "Number"
+              },
+              {
+                "Name": "Feedback",
+                "Type": "Number"
+              }
+            ],
+            "Source": {
+              "Commit": "b28fc01c02823add5089b120ef503d4211caa157",
+              "Path": "SpiralSound/Plugins/EchoPlugin/EchoPlugin.C",
+              "Blob": "21738dd5ae1a04b9e581c1f3cb2fda2a842d3c61",
+              "SHA256": "ba0baa4567b5668dabcf5d96ad2e8a5ff5039a54266acab6b764a6df145daec5",
+              "Symbol": "EchoPlugin::StreamOut"
+            },
+            "Notes": "Earliest recovered tree already has this layout; original introduction is not established."
+          },
+          "3136ef52eb2c2941981e325e252a7cc9a94ea3b4": {
+            "Kind": "Introduced",
+            "ParentRevision": "b28fc01c02823add5089b120ef503d4211caa157",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "Delay",
+                "Type": "Number"
+              },
+              {
+                "Name": "Feedback",
+                "Type": "Number"
+              },
+              {
+                "Name": "Bounce",
+                "Type": "Boolean"
+              }
+            ],
+            "Source": {
+              "Commit": "3136ef52eb2c2941981e325e252a7cc9a94ea3b4",
+              "Path": "SpiralSound/Plugins/EchoPlugin/EchoPlugin.C",
+              "Blob": "d3c813b48431c8efef592a87c2b32ee1a5b951d2",
+              "SHA256": "f75c3c2486eece5ae5e6f95c4cf04f47ef9be1742720bd5c1efe8d30637e9dc3",
+              "Symbol": "EchoPlugin::StreamOut"
+            },
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Before": 1,
+                "After": 2
+              },
+              {
+                "Field": "Bounce",
+                "Change": "Append",
+                "Type": "Boolean"
+              }
+            ],
+            "Notes": "The same commit changes output topology from one mono output to left/mono and right outputs. Port migration must account for that change."
+          }
+        }
+      },
+      "EnvFollower": {
+        "PluginID": 19,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/EnvFollower"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/EnvFollowerPlugin/EnvFollowerPlugin.C",
+              "Blob": "2311cdc6135512414dddfc9e828528dd08575447",
+              "SHA256": "fddc89c4bf2110aa024f7d4b46a17e94b1d4292e37dd750d14ab368da4b1349f",
+              "Symbol": "EnvFollowerPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Envelope": {
+        "PluginID": 5,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Envelope"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/EnvelopePlugin/EnvelopePlugin.C",
+              "Blob": "9770b396c443aa5c4c290411cbaafc9587b76e76",
+              "SHA256": "795b8fe47810981398681700bad2e4dbc233998c5a049dc1e46113c3af8ddb46",
+              "Symbol": "EnvelopePlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Filter": {
+        "PluginID": 11,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Filter"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/FilterPlugin/FilterPlugin.C",
+              "Blob": "ad1835b1b3ad297f005d2dad13d77923f8d5c6dc",
+              "SHA256": "5ae621845a11a2b93459150e6ec30d7d56a337c2a60513d471b18622f0fe34c1",
+              "Symbol": "FilterPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Flipflop": {
+        "PluginID": 46,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Flipflop"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/FlipflopPlugin/FlipflopPlugin.C",
+              "Blob": "ceca9b1ac5cbc207f23c2df5e6f910987ccafaaa",
+              "SHA256": "064d25bbaf66b0db84961560006a229e367d21d6d1f978ffd607f2abd57364e9",
+              "Symbol": "FlipflopPlugin::StreamOut"
+            }
+          },
+          "889203dcd7d8e9819381b589df8beaaf2183da3f@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              }
+            ],
+            "Source": {
+              "Commit": "889203dcd7d8e9819381b589df8beaaf2183da3f",
+              "Path": "SpiralSound/Plugins/FlipflopPlugin/FlipflopPlugin.C",
+              "Blob": "86109ea4b4e5724062092457eebfb05d0a62bd9a",
+              "SHA256": "2b5e51591fae4daa4e176b46f5f678fa58a3122e6f52486dc0538e0961f5c7ac",
+              "Symbol": "FlipflopPlugin::StreamOut"
+            },
+            "Notes": "Before version 2 the state is only the version token."
+          }
+        }
+      },
+      "FormantFilter": {
+        "PluginID": 42,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/FormantFilter"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/FormantFilterPlugin/FormantFilterPlugin.C",
+              "Blob": "eee48d3009a720fdd05dea84526ae77905b5cb16",
+              "SHA256": "d85f2941d8e27f8601b6f654f886dcbebf9b77814c2c19da563192d0093800cb",
+              "Symbol": "FormantFilterPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Jack": {
+        "PluginID": 31,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Jack"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/JackPlugin/JackPlugin.h",
+              "Blob": "bf8b3944b2d66ceb5b4c91ebe6b258e13df4d574",
+              "SHA256": "7b069e59f59d8879f58989647ca0972383ae72f14284c76faab9051597cd3001",
+              "Symbol": "JackPlugin::StreamOut"
+            }
+          },
+          "edd622f19b271bb5d2bdbc79286d521837ed8f02": {
+            "Kind": "Introduced",
+            "ParentRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "InputCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "OutputCount",
+                "Type": "Integer"
+              }
+            ],
+            "Source": {
+              "Commit": "edd622f19b271bb5d2bdbc79286d521837ed8f02",
+              "Path": "SpiralSound/Plugins/JackPlugin/JackPlugin.C",
+              "Blob": "53d6dceccd950b0ff704a876ff833eb80e57255b",
+              "SHA256": "630f6577e11014a89ebdaaccb3328542bd436c5afff0aaee8d3fe6e80e7cc7bb",
+              "Symbol": "JackPlugin::StreamOut"
+            },
+            "Notes": "Previous state output was empty, without a literal version-1 token. Explicit version 2 introduces these stored port counts.",
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Change": "Append",
+                "Value": 2
+              },
+              {
+                "Field": "InputCount",
+                "Change": "Append",
+                "Type": "Integer"
+              },
+              {
+                "Field": "OutputCount",
+                "Change": "Append",
+                "Type": "Integer"
+              }
+            ]
+          }
+        }
+      },
+      "Keyboard": {
+        "PluginID": 40,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Keyboard"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/KeyboardPlugin/KeyboardPlugin.C",
+              "Blob": "be3454912496808e138ba9ee84841d5f11e49f69",
+              "SHA256": "008bc8dbd8a293687c563f513f95765d86219b12858e4583a43ef5568ecb9b91",
+              "Symbol": "KeyboardPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "LADSPA": {
+        "PluginID": 22,
+        "BaselineRevision": "63f7f0e8fc68a4f776a4d96337d1e1e6d08ab256",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": "63f7f0e8fc68a4f776a4d96337d1e1e6d08ab256",
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/LADSPA"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "28ac0acf9d255597b7241cc624c905d2a787b148",
+              "SHA256": "181ade4f70f8a00f1d960387070271f975bcd32497d303035c88cb7149e54098",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            }
+          },
+          "9eca0ac62e9699e4630750eb3cff2c8b1ebd7d79": {
+            "Kind": "Introduced",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 8
+              },
+              {
+                "Name": "Page",
+                "Type": "Integer"
+              },
+              {
+                "Name": "UpdateInputs",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "Identifier",
+                "Type": "Integer"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Clamp",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Boolean"
+                }
+              },
+              {
+                "Name": "Default",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "9eca0ac62e9699e4630750eb3cff2c8b1ebd7d79",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "174c930aeedda9b065ef65a4ecd6a6a2c8ad7ad2",
+              "SHA256": "87ad972dc4f3a917253afe3688a35768ea30abc3b7edc7d140feca54c8f9304d",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Before": 7,
+                "After": 8
+              }
+            ],
+            "Notes": "Version 7 ancestry is not yet represented. Page is the old TabIndex; the Setup page is 1 in this revision."
+          },
+          "63f7f0e8fc68a4f776a4d96337d1e1e6d08ab256": {
+            "Kind": "Introduced",
+            "ParentRevision": "9eca0ac62e9699e4630750eb3cff2c8b1ebd7d79",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 9
+              },
+              {
+                "Name": "Page",
+                "Type": "Integer"
+              },
+              {
+                "Name": "UpdateInputs",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "Identifier",
+                "Type": "Integer"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "UnconnectedInputCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Clamp",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Boolean"
+                }
+              },
+              {
+                "Name": "Default",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "63f7f0e8fc68a4f776a4d96337d1e1e6d08ab256",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "4bfcd0af49e1a1e9006e09980ef8db8480010ac4",
+              "SHA256": "2ba5d12822272e4a14dec42ddaa554fa04903838923745ee2af45b5db41e08af",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Before": 8,
+                "After": 9
+              },
+              {
+                "Field": "UnconnectedInputCount",
+                "Change": "InsertAfter",
+                "AfterField": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Field": "Page",
+                "Change": "Meaning",
+                "Before": "Setup=1",
+                "After": "Setup=2"
+              }
+            ]
+          },
+          "c586de47fdf2646dd3dd462e418128488d2a9a25@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Gain",
+                "Type": "Number"
+              },
+              {
+                "Name": "Filename",
+                "Type": "Token"
+              },
+              {
+                "Name": "Label",
+                "Type": "Token"
+              }
+            ],
+            "Source": {
+              "Commit": "c586de47fdf2646dd3dd462e418128488d2a9a25",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "07a46140ca8cce96962ab9761c19385db6b3375b",
+              "SHA256": "4381847b9661c9e599b908387825b81477599e611b71b1a8960281c3bda85a79",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "Notes": "Version 1 (read by StreamIn case 1)."
+          },
+          "c586de47fdf2646dd3dd462e418128488d2a9a25@v2": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "Gain",
+                "Type": "Number"
+              },
+              {
+                "Name": "Filename",
+                "Type": "Token"
+              },
+              {
+                "Name": "Label",
+                "Type": "Token"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "c586de47fdf2646dd3dd462e418128488d2a9a25",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "07a46140ca8cce96962ab9761c19385db6b3375b",
+              "SHA256": "4381847b9661c9e599b908387825b81477599e611b71b1a8960281c3bda85a79",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            }
+          },
+          "c586de47fdf2646dd3dd462e418128488d2a9a25@v3": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 3
+              },
+              {
+                "Name": "Gain",
+                "Type": "Number"
+              },
+              {
+                "Name": "Filename",
+                "Type": "Token"
+              },
+              {
+                "Name": "Label",
+                "Type": "Token"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Clamp",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Boolean"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "c586de47fdf2646dd3dd462e418128488d2a9a25",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "07a46140ca8cce96962ab9761c19385db6b3375b",
+              "SHA256": "4381847b9661c9e599b908387825b81477599e611b71b1a8960281c3bda85a79",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            }
+          },
+          "f838c6ce53bb2b8349d11848c56d89dc5eed2aa0@v4": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 4
+              },
+              {
+                "Name": "Gain",
+                "Type": "Number"
+              },
+              {
+                "Name": "UniqueID",
+                "Type": "Integer"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Clamp",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Boolean"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "f838c6ce53bb2b8349d11848c56d89dc5eed2aa0",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "cbc9e6d49bb3b4a68cb93c295e0b75dbbccc9f75",
+              "SHA256": "60a947047c9c68e324ebefd770a915df311d0317bcbea339af85170c6f66bcbf",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "Notes": "First version 4: no defaults."
+          },
+          "e416a808aba220e6ba81e0746f9e156f0357668a@v4": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 4
+              },
+              {
+                "Name": "Gain",
+                "Type": "Number"
+              },
+              {
+                "Name": "UniqueID",
+                "Type": "Integer"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Clamp",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Boolean"
+                }
+              },
+              {
+                "Name": "Default",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "e416a808aba220e6ba81e0746f9e156f0357668a",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "7f7da861df4541b26a108dc0fd08fa58817af39f",
+              "SHA256": "ee48fbee9628daad4df0002fbcfd705a9062794d5abce67d24ab806f231947a9",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "Notes": "Second version 4 adds defaults under the same number; told apart by trial decoding."
+          },
+          "592a8dc58f36ed7455c7b295595fc979e7fb53d7@v5": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 5
+              },
+              {
+                "Name": "Gain",
+                "Type": "Number"
+              },
+              {
+                "Name": "UniqueID",
+                "Type": "Integer"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Clamp",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Boolean"
+                }
+              },
+              {
+                "Name": "Default",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "592a8dc58f36ed7455c7b295595fc979e7fb53d7",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "50fb2b48c9aa0af30507ce50be1f3a8952d9d27d",
+              "SHA256": "36ebb101a304f54312971fde540a66c97f706c478792e58e5aea2a01ca0e0cd9",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            }
+          },
+          "53cfbe9805de63802d9f7e80e34a9358bb8d9076@v6": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 6
+              },
+              {
+                "Name": "UniqueID",
+                "Type": "Integer"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Clamp",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Boolean"
+                }
+              },
+              {
+                "Name": "Default",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "53cfbe9805de63802d9f7e80e34a9358bb8d9076",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "93ef58ae7f9d3638514ee8f8bd6d39a80907fb20",
+              "SHA256": "0d2bb8db0d0ef276386e74a53445ccf27e88426dfef53cd3a14d8633ffb157ee",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "Notes": "Gain removed."
+          },
+          "96a50c8fed450dd6a0c3bff0b0cb37d36cb26b0b@v7": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 7
+              },
+              {
+                "Name": "TabIndex",
+                "Type": "Integer"
+              },
+              {
+                "Name": "UniqueID",
+                "Type": "Integer"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Clamp",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Boolean"
+                }
+              },
+              {
+                "Name": "Default",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "96a50c8fed450dd6a0c3bff0b0cb37d36cb26b0b",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "174c930aeedda9b065ef65a4ecd6a6a2c8ad7ad2",
+              "SHA256": "87ad972dc4f3a917253afe3688a35768ea30abc3b7edc7d140feca54c8f9304d",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "Notes": "Version 7 as StreamIn reads it; no StreamOut in history writes it."
+          },
+          "96a50c8fed450dd6a0c3bff0b0cb37d36cb26b0b@v8": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 8
+              },
+              {
+                "Name": "TabIndex",
+                "Type": "Integer"
+              },
+              {
+                "Name": "UpdateInputs",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "UniqueID",
+                "Type": "Integer"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Clamp",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Boolean"
+                }
+              },
+              {
+                "Name": "Default",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "96a50c8fed450dd6a0c3bff0b0cb37d36cb26b0b",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "174c930aeedda9b065ef65a4ecd6a6a2c8ad7ad2",
+              "SHA256": "87ad972dc4f3a917253afe3688a35768ea30abc3b7edc7d140feca54c8f9304d",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "Notes": "49fd90f3 writes non-finite port values as 0; same tokens."
+          }
+        }
+      },
+      "LFO": {
+        "PluginID": 124,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/LFO"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/LFOPlugin/LFOPlugin.C",
+              "Blob": "a8579fd818d7add114f077e48529036b82fb4bff",
+              "SHA256": "6343eb16c95d75fe3f898c5809a5b28464b610d108581e270c4436562df9c2c2",
+              "Symbol": "LFOPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Logic": {
+        "PluginID": 52,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Logic"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/LogicPlugin/LogicPlugin.C",
+              "Blob": "229fb1badea21cf612eeb373af3f6fa8f5da39e4",
+              "SHA256": "baa68c2d348cc338b858d111959324adb2c940304000c09ee803e88ccc4d0bc6",
+              "Symbol": "LogicPlugin::StreamOut"
+            }
+          },
+          "889203dcd7d8e9819381b589df8beaaf2183da3f@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Constant",
+                "Type": "Number"
+              }
+            ],
+            "Source": {
+              "Commit": "889203dcd7d8e9819381b589df8beaaf2183da3f",
+              "Path": "SpiralSound/Plugins/LogicPlugin/LogicPlugin.C",
+              "Blob": "e67d2d9bdb576d7b3abb15c0afeaf4d149a1586a",
+              "SHA256": "257a91346c70ed00d9afcb05466bc9cdab5a621cd2a20d0b7869d2a117901629",
+              "Symbol": "LogicPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Masher": {
+        "PluginID": 54,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Masher"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/MasherPlugin/MasherPlugin.C",
+              "Blob": "77d5cb464fbf3cf0f951c0ad5af3feb0d843c71f",
+              "SHA256": "09df8a41a2466249018fdf6b6a7e7156e856dbf04de814f164143a9ad52b9193",
+              "Symbol": "MasherPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Matrix": {
+        "PluginID": 18,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Matrix"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/MatrixPlugin/MatrixPlugin.C",
+              "Blob": "ba07d7ad4d71298ce61dbc12511c82fa82653b15",
+              "SHA256": "00fee877f12854c1c213fc59cbdbf62356498101f7c0364fa45e7dbc330aca43",
+              "Symbol": "MatrixPlugin::StreamOut"
+            }
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v2": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "Current",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Time",
+                "Type": "Number"
+              },
+              {
+                "Name": "Step",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Loop",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "NoteCut",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "Patterns",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 16,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Length",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Speed",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Octave",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Notes",
+                      "Type": "Array",
+                      "Until": {
+                        "Field": "X",
+                        "Equals": -1,
+                        "Consume": true
+                      },
+                      "Items": {
+                        "Type": "Object",
+                        "Fields": [
+                          {
+                            "Name": "X",
+                            "Type": "Integer"
+                          },
+                          {
+                            "Name": "Y",
+                            "Type": "Integer"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/MatrixPlugin/MatrixPlugin.C",
+              "Blob": "194c40beb8e0bb3008556df194a0843901c93ef6",
+              "SHA256": "06442edfb32bb7e2cede7424839250022de0889b7c765b263e08446fed94f4a2",
+              "Symbol": "MatrixPlugin::StreamOut"
+            },
+            "Notes": "Notes carry no volume."
+          },
+          "4a2cfc680aa0dcf7591be427bad31b1710b60b92@v3": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 3
+              },
+              {
+                "Name": "Current",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Time",
+                "Type": "Number"
+              },
+              {
+                "Name": "Step",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Loop",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "NoteCut",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "Patterns",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 16,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Length",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Speed",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Octave",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Notes",
+                      "Type": "Array",
+                      "Until": {
+                        "Field": "X",
+                        "Equals": -1,
+                        "Consume": true
+                      },
+                      "Items": {
+                        "Type": "Object",
+                        "Fields": [
+                          {
+                            "Name": "X",
+                            "Type": "Integer"
+                          },
+                          {
+                            "Name": "Y",
+                            "Type": "Integer"
+                          },
+                          {
+                            "Name": "Volume",
+                            "Type": "Number"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "4a2cfc680aa0dcf7591be427bad31b1710b60b92",
+              "Path": "SpiralSound/Plugins/MatrixPlugin/MatrixPlugin.C",
+              "Blob": "d58ba5fee3f081e6a807d3df2c6ea0d4974ed474",
+              "SHA256": "b171cbddbebbc88a49b596f70e71d9399990cec1ccd5000ae3c5457dee52950e",
+              "Symbol": "MatrixPlugin::StreamOut"
+            },
+            "Notes": "Per-note volume, no pattern sequence."
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v1": {
+            "Kind": "Legacy",
+            "Notes": "Dense 64 by 32 cells, read row first by the CVS 0.1.1b1 MatrixPlugin::StreamIn.",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Current",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Time",
+                "Type": "Number"
+              },
+              {
+                "Name": "Step",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Loop",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "NoteCut",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "Patterns",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 16,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Length",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Speed",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Octave",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Cells",
+                      "Type": "Array",
+                      "Count": {
+                        "Type": "FixedValue",
+                        "Value": 2048,
+                        "PropertyName": null
+                      },
+                      "Items": {
+                        "Type": "Boolean"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "Meter": {
+        "PluginID": 123,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Meter"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/MeterPlugin/MeterPlugin.C",
+              "Blob": "501e3b7f9e1af7fdeb4e55b4c3d68efca8bba728",
+              "SHA256": "07b3937cf101bfbeec440c5ac8550d26ac8deda46d456ae76d50942f675cb568",
+              "Symbol": "MeterPlugin::StreamOut"
+            }
+          }
+        },
+        "KnownDefects": [
+          {
+            "Field": "VUMode",
+            "FixedBy": "e86637549cd5309743f479cb2bac0914fb8fe9d2",
+            "SourcePath": "SpiralSound/Plugins/MeterPlugin/MeterPlugin.C",
+            "Description": "Before this initialization fix, the bool could be uninitialized when saved. Corpus values such as 248 are consistent with the documented streaming bug, but do not identify the writer commit. Preserve the raw value for diagnostics; do not silently coerce it into a valid Boolean or claim strict validation passed."
+          }
+        ]
+      },
+      "Midi": {
+        "PluginID": 2,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Midi"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/MidiPlugin/MidiPlugin.C",
+              "Blob": "d87ad3695e695573aca9443a6888d188fb2da256",
+              "SHA256": "f4823078f0811968714bf11b1f14e1b57169dc0792cb299fd263215d06b3a91f",
+              "Symbol": "MidiPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "MixSwitch": {
+        "PluginID": 126,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/MixSwitch"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/MixSwitchPlugin/MixSwitchPlugin.C",
+              "Blob": "5f15bd70a84460f915323a5cdb9eeb4be23ff9b9",
+              "SHA256": "a0402490385b61f4975aa2dc2acb72b0d9da4b9e6c7213463c32cd9f079e156b",
+              "Symbol": "MixSwitchPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Mixer": {
+        "PluginID": 7,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Mixer"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/MixerPlugin/MixerPlugin.C",
+              "Blob": "03d0ddcd206ee8dea7acb88e2c9db1cf436cca80",
+              "SHA256": "1d66d58532f0262879f1bf23dacdae8eb9a42458f0ce7fbbe04189aec260f76d",
+              "Symbol": "MixerPlugin::StreamOut"
+            }
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Volumes",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 4,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/MixerPlugin/MixerPlugin.C",
+              "Blob": "79c4da87731fc903c8e019ec7cc21212096a29c6",
+              "SHA256": "0ea59757585eb2d5fed302d54854f692b7c07b15997cadad611b10092f5d5e3a",
+              "Symbol": "MixerPlugin::StreamOut"
+            },
+            "Notes": "NUM_CHANNELS was fixed at 4; no channel count was written."
+          }
+        }
+      },
+      "MoogFilter": {
+        "PluginID": 13,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/MoogFilter"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/MoogFilterPlugin/MoogFilterPlugin.C",
+              "Blob": "97e0e727716a7f3a35af06c538bcd4d9f8ff4b9d",
+              "SHA256": "1ee3091cedbd5b68657680283740c533ab4b0c802dbf1dc43d7b28026c2707e1",
+              "Symbol": "MoogFilterPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Noise": {
+        "PluginID": 49,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Noise"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/NoisePlugin/NoisePlugin.C",
+              "Blob": "ceeabc573b5dd23429559f8b0e04bcf7646cd15c",
+              "SHA256": "04a60ce7f51774903138d04b30096fc8b8b378a60314fe1a37b478b582aac118",
+              "Symbol": "NoisePlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "NoteSnap": {
+        "PluginID": 24,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/NoteSnap"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/NoteSnapPlugin/NoteSnapPlugin.C",
+              "Blob": "542030f416963a3acb320ea16463f06bb76329e6",
+              "SHA256": "5bb7ae3211ae1ebbeb1568513dcaf1f0a15aab5a29f8cff4455958e147214bf0",
+              "Symbol": "NoteSnapPlugin::StreamOut"
+            }
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@empty": {
+            "Kind": "Legacy",
+            "Fields": [],
+            "Notes": "No state before pitch filtering. The March 2003 reader (7e1052dd5) restores all twelve notes enabled."
+          }
+        }
+      },
+      "Operator": {
+        "PluginID": 44,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Operator"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/OperatorPlugin/OperatorPlugin.C",
+              "Blob": "0e3c7fbe2c51a029618f22eaadfa2ff0e3d182af",
+              "SHA256": "2dca58c65f6878f8a25ed279b00b842e2cedb89be46ea4a59b702e0bdc4d95d8",
+              "Symbol": "OperatorPlugin::StreamOut"
+            }
+          },
+          "889203dcd7d8e9819381b589df8beaaf2183da3f@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Constant",
+                "Type": "Number"
+              }
+            ],
+            "Source": {
+              "Commit": "889203dcd7d8e9819381b589df8beaaf2183da3f",
+              "Path": "SpiralSound/Plugins/OperatorPlugin/OperatorPlugin.C",
+              "Blob": "5b38f7b1031225d42fa64a41f8a57d6692176567",
+              "SHA256": "f66820bb64301211cd714950cf5f029d451b5b5e1369cf8928c878d4399089d8",
+              "Symbol": "OperatorPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Oscillator": {
+        "PluginID": 4,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Oscillator"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/OscillatorPlugin/OscillatorPlugin.C",
+              "Blob": "19d6738c7ebe47b2a04ba74617cbfbb513d1be33",
+              "SHA256": "ac2e587a6fbe53f731641780c7667eaf9e387c086f095dbfff5e23497d585aae",
+              "Symbol": "OscillatorPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Output": {
+        "PluginID": 0,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Output"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/OutputPlugin/OutputPlugin.h",
+              "Blob": "3725808e4bcb0cbca66a8f1a64b2af938afbfe23",
+              "SHA256": "769d25b06b6512ea6768bdc73aac601b53ad89568c07aae33eac719374532acb",
+              "Symbol": "OutputPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "PoshSampler": {
+        "PluginID": 32,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/PoshSampler"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/PoshSamplerPlugin/PoshSamplerPlugin.C",
+              "Blob": "32111e7520adabb8d7b421794faf74c6dd52533e",
+              "SHA256": "1c8aeae790b68fae9e38b18b8f6d00df6e6ea0041772e7d496e38f9141d697ae",
+              "Symbol": "PoshSamplerPlugin::StreamOut"
+            }
+          },
+          "85419fb35c6c3c7ad9b6f33902726daa40e87788": {
+            "Kind": "Introduced",
+            "ParentRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 4
+              },
+              {
+                "Name": "Samples",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 8,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Volume",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "PitchMod",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Loop",
+                      "Type": "Boolean"
+                    },
+                    {
+                      "Name": "PingPong",
+                      "Type": "Boolean"
+                    },
+                    {
+                      "Name": "Note",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Octave",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "SamplePosition",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "PlayStart",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "LoopStart",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "LoopEnd",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "NoteRepeated",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "ReTrig",
+                      "Type": "Boolean"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "85419fb35c6c3c7ad9b6f33902726daa40e87788",
+              "Path": "SpiralSound/Plugins/PoshSamplerPlugin/PoshSamplerPlugin.C",
+              "Blob": "4f12c5fb68406457eb910e101a990409fd0acefe",
+              "SHA256": "3d8b3af89b8464a486b022850c66e83013c376ba7d64acfde10b619b8dbcc1d2",
+              "Symbol": "PoshSamplerPlugin::StreamOut"
+            },
+            "Notes": "Eight sample records retain their duplicate Note slot and append ReTrig individually. The historical reader defaults ReTrig to true for versions below 4; this migration default is not an extra field in a version-3 stream.",
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Before": 3,
+                "After": 4
+              },
+              {
+                "Field": "Samples.ReTrig",
+                "Change": "Append",
+                "Type": "Boolean"
+              }
+            ]
+          },
+          "e9ef653a5b5048d068686b1edbb4bf5f4177c7c5": {
+            "Kind": "Observed",
+            "ParentRevision": "85419fb35c6c3c7ad9b6f33902726daa40e87788",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 4
+              },
+              {
+                "Name": "Samples",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 8,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Volume",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "PitchMod",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Loop",
+                      "Type": "Boolean"
+                    },
+                    {
+                      "Name": "PingPong",
+                      "Type": "Boolean"
+                    },
+                    {
+                      "Name": "Note",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Octave",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "SamplePosition",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "PlayStart",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "LoopStart",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "LoopEnd",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "NoteRepeated",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "ReTrig",
+                      "Type": "Boolean"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "e9ef653a5b5048d068686b1edbb4bf5f4177c7c5",
+              "Path": "SpiralSound/Plugins/PoshSamplerPlugin/PoshSamplerPlugin.C",
+              "Blob": "83df4a48407a521c86b05213be09e94deb819d20",
+              "SHA256": "cfce593a950b41ab02dd0af66b4d492f6b886ffe1dcb3a3094dd52f75c24aaa0",
+              "Symbol": "PoshSamplerPlugin::StreamOut"
+            },
+            "Notes": "September 7 fixes retain exactly the September 6 version-4 wire layout. Sample initialization and GUI updates change, but sidecar names remain PoshSampler<device ID>_<sample index>.wav. Asset existence is outside decoding."
+          }
+        }
+      },
+      "RingMod": {
+        "PluginID": 10,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/RingMod"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/RingModPlugin/RingModPlugin.C",
+              "Blob": "9376d9f9c9f30f5adea69fb913677f1977010dc8",
+              "SHA256": "95c02e682af6f43b969c87a12c787436535e175e118c2cb15f8ef2df84952008",
+              "Symbol": "RingModPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "SVFilter": {
+        "PluginID": 12,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/SVFilter"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/SVFilterPlugin/SVFilterPlugin.C",
+              "Blob": "c37d7584094c40fea920f95bc5a588545ee41cd4",
+              "SHA256": "fac9272bfb8646fc68dd70b790cb91014f22f4ef20709c1f79576f60bc3117b8",
+              "Symbol": "SVFilterPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "SampleHold": {
+        "PluginID": 51,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/SampleHold"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/SampleHoldPlugin/SampleHoldPlugin.h",
+              "Blob": "3229bd60c55445c547abd1c666cffd1fd89d93ca",
+              "SHA256": "b2b83f58fbfcefe58472a6813539852139dbdb12c324b6fdd53ef348ab8b7af3",
+              "Symbol": "SampleHoldPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Scope": {
+        "PluginID": 1,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Scope"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/ScopePlugin/ScopePlugin.h",
+              "Blob": "8da071d5eaad8dd2836d3e6251b6097aa8ab08c0",
+              "SHA256": "88bdf83d54fd4d5e9772bba57ff36da213031d720d42bab7687031b2cf6b1f43",
+              "Symbol": "ScopePlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "SeqSelector": {
+        "PluginID": 21,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/SeqSelector"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/SeqSelectorPlugin/SeqSelectorPlugin.C",
+              "Blob": "f9fd8b6ac9ec242b30387b3063258c05555ce4cd",
+              "SHA256": "8a415fbaae6d976e688e97c9806dbc1dfbdb69ac16547a8c498d3726d12a5550",
+              "Symbol": "SeqSelectorPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Smooth": {
+        "PluginID": 20,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Smooth"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/SmoothPlugin/SmoothPlugin.C",
+              "Blob": "23d0d94dc584c70d170308b401fea5ae33f00084",
+              "SHA256": "a7867753c45169abab498131dacecb73ba627139ec66a253ec6b8472fdac51a0",
+              "Symbol": "SmoothPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "SpiralLoop": {
+        "PluginID": 26,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/SpiralLoop"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/SpiralLoopPlugin/SpiralLoopPlugin.C",
+              "Blob": "4d870b486dafc000108d1c7d98f260a0901c936d",
+              "SHA256": "da54975a3f844c818f0827a3d618a6064eac3a4bbfc4340e8b78e9d8c183945f",
+              "Symbol": "SpiralLoopPlugin::StreamOut"
+            }
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Id",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Position",
+                "Type": "Number"
+              },
+              {
+                "Name": "IntPosition",
+                "Type": "Integer"
+              },
+              {
+                "Name": "PlayBufferPosition",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Playing",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "Master",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "LoopPoint",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Speed",
+                "Type": "Number"
+              },
+              {
+                "Name": "Volume",
+                "Type": "Number"
+              },
+              {
+                "Name": "Balance",
+                "Type": "Number"
+              },
+              {
+                "Name": "LeftVolume",
+                "Type": "Number"
+              },
+              {
+                "Name": "RightVolume",
+                "Type": "Number"
+              },
+              {
+                "Name": "Cutoff",
+                "Type": "Number"
+              },
+              {
+                "Name": "Resonance",
+                "Type": "Number"
+              },
+              {
+                "Name": "CutoffMod",
+                "Type": "Number"
+              },
+              {
+                "Name": "ResonanceMod",
+                "Type": "Number"
+              },
+              {
+                "Name": "EffectsOn",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "Sample",
+                "Type": "ByteString"
+              },
+              {
+                "Name": "GroupX",
+                "Type": "Integer"
+              },
+              {
+                "Name": "GroupY",
+                "Type": "Integer"
+              },
+              {
+                "Name": "GroupW",
+                "Type": "Integer"
+              },
+              {
+                "Name": "GroupH",
+                "Type": "Integer"
+              },
+              {
+                "Name": "TriggerCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Triggers",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "TriggerCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "CentreX",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "CentreY",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "CentreRadius",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Dragging",
+                      "Type": "Boolean"
+                    },
+                    {
+                      "Name": "ID",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Passes",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Count",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Angle",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "MaxLoops",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "MaxPasses",
+                      "Type": "Integer"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/SpiralLoopPlugin/SpiralLoopPlugin.C",
+              "Blob": "ebc6b0c309f54ce9ff477a76a47073b76c5cf1dc",
+              "SHA256": "105e971474ae6b926fb5c448e3ad79c2a5246f923876f5696954fdfa2c8f9acc",
+              "Symbol": "SpiralLoopPlugin::StreamOut"
+            },
+            "Notes": "Version 1: the loop with its sample path, then the editor's loop group and triggers. The sample was saved beside the patch on write."
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v2": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "Id",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Position",
+                "Type": "Number"
+              },
+              {
+                "Name": "IntPosition",
+                "Type": "Integer"
+              },
+              {
+                "Name": "PlayBufferPosition",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Playing",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "Master",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "LoopPoint",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Speed",
+                "Type": "Number"
+              },
+              {
+                "Name": "Volume",
+                "Type": "Number"
+              },
+              {
+                "Name": "Balance",
+                "Type": "Number"
+              },
+              {
+                "Name": "LeftVolume",
+                "Type": "Number"
+              },
+              {
+                "Name": "RightVolume",
+                "Type": "Number"
+              },
+              {
+                "Name": "Cutoff",
+                "Type": "Number"
+              },
+              {
+                "Name": "Resonance",
+                "Type": "Number"
+              },
+              {
+                "Name": "CutoffMod",
+                "Type": "Number"
+              },
+              {
+                "Name": "ResonanceMod",
+                "Type": "Number"
+              },
+              {
+                "Name": "EffectsOn",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "GroupX",
+                "Type": "Integer"
+              },
+              {
+                "Name": "GroupY",
+                "Type": "Integer"
+              },
+              {
+                "Name": "GroupW",
+                "Type": "Integer"
+              },
+              {
+                "Name": "GroupH",
+                "Type": "Integer"
+              },
+              {
+                "Name": "TriggerCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Triggers",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "TriggerCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "CentreX",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "CentreY",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "CentreRadius",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Dragging",
+                      "Type": "Boolean"
+                    },
+                    {
+                      "Name": "ID",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Passes",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Count",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Angle",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "MaxLoops",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "MaxPasses",
+                      "Type": "Integer"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/SpiralLoopPlugin/SpiralLoopPlugin.C",
+              "Blob": "ebc6b0c309f54ce9ff477a76a47073b76c5cf1dc",
+              "SHA256": "105e971474ae6b926fb5c448e3ad79c2a5246f923876f5696954fdfa2c8f9acc",
+              "Symbol": "SpiralLoopPlugin::StreamOut"
+            },
+            "Notes": "First version 2: as version 1 without the sample path. Shares version 2 with the later layout; told apart by trial decoding."
+          },
+          "f0082913090261f16771cc18af02cf2418619e4d@vempty": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [],
+            "Source": {
+              "Commit": "f0082913090261f16771cc18af02cf2418619e4d",
+              "Path": "SpiralSound/Plugins/SpiralLoopPlugin/SpiralLoopPlugin.C",
+              "Blob": "8a9834c5ea9f1ec372ac8a19972b3de805f5db44",
+              "SHA256": "62494303c58b564bef1e6fd8b6786fd998b4dd0c7d7cecee64c7c784a5b1e35c",
+              "Symbol": "SpiralLoopPlugin::StreamOut"
+            },
+            "Notes": "StreamOut wrote nothing in this window; the state is empty."
+          }
+        }
+      },
+      "SplitSwitch": {
+        "PluginID": 125,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/SplitSwitch"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/SplitSwitchPlugin/SplitSwitchPlugin.C",
+              "Blob": "5b113694d5d6e3792f706226a21b1d14d7ea8291",
+              "SHA256": "39dd37662fa629720d1319a1e23d763511f7c6aa1ebe7e37500507b5f4ab92a3",
+              "Symbol": "SplitSwitchPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Splitter": {
+        "PluginID": 6,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Splitter"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/SplitterPlugin/SplitterPlugin.h",
+              "Blob": "72444dd519299e8fb17e0d50ac101a4c7f3d1d7a",
+              "SHA256": "d4aa5a81eaaf3813d9d1d09e1e714909043fedfd5688ce306e41f174887ac129",
+              "Symbol": "SplitterPlugin::StreamOut"
+            }
+          },
+          "caf00146b135475bd510bc66d64a347ce577522a": {
+            "Kind": "Introduced",
+            "ParentRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "ChannelCount",
+                "Type": "Integer"
+              }
+            ],
+            "Source": {
+              "Commit": "caf00146b135475bd510bc66d64a347ce577522a",
+              "Path": "SpiralSound/Plugins/SplitterPlugin/SplitterPlugin.C",
+              "Blob": "c902d560dc6e286d47991b275ae3d54c9c729129",
+              "SHA256": "7532512afc0848a09d4657a93841b6a5c11dca4a5f85d07fa42478b11800119e",
+              "Symbol": "SplitterPlugin::StreamOut"
+            },
+            "Notes": "Previous state output was empty, without a literal version-1 token. Explicit version 2 introduces these stored port counts.",
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Change": "Append",
+                "Value": 2
+              },
+              {
+                "Field": "ChannelCount",
+                "Change": "Append",
+                "Type": "Integer"
+              }
+            ]
+          }
+        }
+      },
+      "StereoMixer": {
+        "PluginID": 8,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/StereoMixer"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/StereoMixerPlugin/StereoMixerPlugin.C",
+              "Blob": "c30ae8b01827c20a6fe53f8576b40ddf74003921",
+              "SHA256": "16d616c912c7b3711e26905650c5e75d7f06166d8ef386e1849337c9cfefde80",
+              "Symbol": "StereoMixerPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Stream": {
+        "PluginID": 281,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Stream"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/StreamPlugin/StreamPlugin.C",
+              "Blob": "b77d68e2f73cec66d8b15364ae9f60c691e60522",
+              "SHA256": "fefbe6720fbdf21552042b6a71215935cb2b6fca71eaef54691d035200bf0e25",
+              "Symbol": "StreamPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Switch": {
+        "PluginID": 47,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Switch"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/SwitchPlugin/SwitchPlugin.C",
+              "Blob": "4c237c7fa7097158d9acc177c24f1d91d6fda2f2",
+              "SHA256": "99d4a7a06a74852a0e2b2c8ebe68ee8a34bbec0132e38a82db267f0d9954713c",
+              "Symbol": "SwitchPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Transpose": {
+        "PluginID": 122,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Transpose"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/TransposePlugin/TransposePlugin.C",
+              "Blob": "990403802c25a7b5588473ceb3d9e720dd04314a",
+              "SHA256": "eba5df127ccb4bf5e458db697b72ff4c444e5d9e4edc3759b2db2c756715528b",
+              "Symbol": "TransposePlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Trig": {
+        "PluginID": 53,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Trig"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/TrigPlugin/TrigPlugin.C",
+              "Blob": "214b352b73783b7f86b90483e3a1c10a6c374fee",
+              "SHA256": "a4e42ce1ebc380205f6ffa2ac40a278a80dbca1d97720372ab6b481231c2510c",
+              "Symbol": "TrigPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "WaveShaper": {
+        "PluginID": 50,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/WaveShaper"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/WaveShaperPlugin/WaveShaperPlugin.C",
+              "Blob": "5167f3525986b42e8ff2cd5c3c281c92ec68d099",
+              "SHA256": "e1e73e1c2f2523b096754bcc6f6c5f6d285a46f6bc557be2bfc6354e4b51d473",
+              "Symbol": "WaveShaperPlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "WaveTable": {
+        "PluginID": 23,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/WaveTable"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/WaveTablePlugin/WaveTablePlugin.C",
+              "Blob": "d49778d3e68cadb4285d0af4d518fd68991e788d",
+              "SHA256": "fe2e474632d730cd6812b4cf5bf5e0131c33560887d38c3d6de772524551ae74",
+              "Symbol": "WaveTablePlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "XFade": {
+        "PluginID": 27,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/XFade"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/XFadePlugin/XFadePlugin.C",
+              "Blob": "cb59df3290cb2b805289a5bda89fb2aa2eb2b923",
+              "SHA256": "bb3fe0ee1762394fbe71c72a54b5348a1bdfae2d8affb5ebed2a40e8068d69ec",
+              "Symbol": "XFadePlugin::StreamOut"
+            }
+          }
+        }
+      },
+      "Comment": {
+        "PluginID": -1,
+        "BaselineRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Definition": {
+              "File": "SpiralPositionalText.json",
+              "Pointer": "/Plugins/Comment"
+            },
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "GUI/Widgets/Fl_CommentGUI.C",
+              "Blob": "99ec8411a54fb04b6a6582bd7613cbc2aea3fbfe",
+              "SHA256": "c461204eb08003982d31a3f665801098c4341d05ec4f1270d958a2e99458aac2",
+              "Symbol": "Fl_CommentGUI::StreamOut"
+            }
+          }
+        }
+      },
+      "Joystick": {
+        "PluginID": 112,
+        "BaselineRevision": null,
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Fields": [],
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/JoystickPlugin/JoystickPlugin.h",
+              "Blob": "605b28bac67f1b55c9729dc6e4a365dbcad11c16",
+              "SHA256": "c92cb32ae278b0c813a6dc13044ed27788ea7ff8466fb6c0c3de538a12f4aff9",
+              "Symbol": "JoystickPlugin::StreamOut"
+            },
+            "Notes": "Source-only observation outside the 0.2.2 archive profile. Both StreamOut and StreamIn are empty; this definition does not require a working joystick plugin."
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@vempty": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/JoystickPlugin/JoystickPlugin.C",
+              "Blob": "06988702a8616272d896aba4ec6d979a21798829",
+              "SHA256": "624e4a32d9504cfaf403ee529d15dd0c0ab83221e25f40b746730883cde690a3",
+              "Symbol": "JoystickPlugin::StreamOut"
+            },
+            "Notes": "Joystick never had a StreamOut: the state is empty."
+          }
+        }
+      },
+      "Mouse": {
+        "PluginID": 300,
+        "BaselineRevision": null,
+        "Revisions": {
+          "ed107de063d6d4fd66b3c00ea49d617c53843938": {
+            "Kind": "Observed",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              }
+            ],
+            "Source": {
+              "Commit": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+              "Path": "SpiralSound/Plugins/MousePlugin/MousePlugin.C",
+              "Blob": "35e7611737852759198b51778b9ce938d8db7038",
+              "SHA256": "0f1a8ca620ee234e212dd0fabfcb5da55d59f211bad48b624fa02384b745374c",
+              "Symbol": "MousePlugin::StreamOut"
+            },
+            "Notes": "Available in recovered source, outside the 0.2.2 archive profile. This writer emits only the version token."
+          },
+          "37829d464f9b1bb75bfcdb2e87848a26a0cfb276": {
+            "Kind": "Introduced",
+            "ParentRevision": "ed107de063d6d4fd66b3c00ea49d617c53843938",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "Port",
+                "Type": "Byte"
+              }
+            ],
+            "Source": {
+              "Commit": "37829d464f9b1bb75bfcdb2e87848a26a0cfb276",
+              "Path": "SpiralSound/Plugins/MousePlugin/MousePlugin.C",
+              "Blob": "e61f1b476355761a79aad02735dcf9e48c080d51",
+              "SHA256": "ae5a796daccfb0b86a4c8980b23bb91ea4b912a144b1353c40b161dd962608dc",
+              "Symbol": "MousePlugin::StreamOut"
+            },
+            "Notes": "Port is a char, initialized to ASCII '0'. Preserve its byte value (48 for '0'), not the numeric port 0; interpretation belongs to migration.",
+            "FieldChanges": [
+              {
+                "Field": "Version",
+                "Before": 1,
+                "After": 2
+              },
+              {
+                "Field": "Port",
+                "Change": "Append",
+                "Type": "Byte"
+              }
+            ]
+          },
+          "551be75edc380366083b0629e5db53ca914dae26@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              }
+            ],
+            "Source": {
+              "Commit": "551be75edc380366083b0629e5db53ca914dae26",
+              "Path": "SpiralSound/Plugins/MousePlugin/MousePlugin.C",
+              "Blob": "35e7611737852759198b51778b9ce938d8db7038",
+              "SHA256": "0f1a8ca620ee234e212dd0fabfcb5da55d59f211bad48b624fa02384b745374c",
+              "Symbol": "MousePlugin::StreamOut"
+            },
+            "Notes": "Version 1: the version alone."
+          },
+          "5c765de03373c406306b4b230f09e8940783d850@v2": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "Port",
+                "Type": "Integer"
+              }
+            ],
+            "Source": {
+              "Commit": "5c765de03373c406306b4b230f09e8940783d850",
+              "Path": "SpiralSound/Plugins/MousePlugin/MousePlugin.C",
+              "Blob": "e61f1b476355761a79aad02735dcf9e48c080d51",
+              "SHA256": "ae5a796daccfb0b86a4c8980b23bb91ea4b912a144b1353c40b161dd962608dc",
+              "Symbol": "MousePlugin::StreamOut"
+            },
+            "Notes": "Version 2 adds the input port."
+          }
+        }
+      },
+      "Translate": {
+        "PluginID": 121,
+        "BaselineRevision": null,
+        "Revisions": {
+          "a470e1403c2f09d304a0600d6b6aaa1b6b910bf0": {
+            "Kind": "Introduced",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Method",
+                "Type": "Integer"
+              }
+            ],
+            "Source": {
+              "Commit": "a470e1403c2f09d304a0600d6b6aaa1b6b910bf0",
+              "Path": "SpiralSound/Plugins/TranslatePlugin/TranslatePlugin.C",
+              "Blob": "b88b6dd97a09683b8b581cdaf15cd8754fd4ce96",
+              "SHA256": "6c9310d5238f97ed5cf780bc28b63e8d500d12e9dce802d6aad78ad010df77cb",
+              "Symbol": "TranslatePlugin::StreamOut"
+            },
+            "Notes": "New Translate plugin. Method enum is Pass=0, NoteToFreq=1, FreqToNote=2, NoteToVolt=3, VoltToNote=4. Version 1 is inherited from SpiralPlugin.",
+            "VersionSource": {
+              "Commit": "a470e1403c2f09d304a0600d6b6aaa1b6b910bf0",
+              "Path": "SpiralSound/Plugins/SpiralPlugin.C",
+              "Symbol": "SpiralPlugin::SpiralPlugin"
+            }
+          }
+        }
+      },
+      "ComplexEnvelope": {
+        "PluginID": 33,
+        "Revisions": {
+          "76873523ce795435e17cdee51599dc610cc46b74@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Position",
+                "Type": "Integer"
+              },
+              {
+                "Name": "SampleTime",
+                "Type": "Number"
+              },
+              {
+                "Name": "Bezier",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "PointCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Points",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PointCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "X",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Y",
+                      "Type": "Number"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/ComplexEnvelopePlugin/ComplexEnvelopePlugin.C",
+              "Blob": "caf25e9857151895d01222c3a3cec7b755ea903d",
+              "SHA256": "8d34e425fc493cdb7f4e9cdffca3d010f3233759646c79b681b652994c5fc9cc",
+              "Symbol": "ComplexEnvelopePlugin::StreamOut"
+            },
+            "Notes": "Unchanged 2002 to the 0.3.x Broken/ tree; m_Version is the SpiralPlugin default of 1."
+          }
+        }
+      },
+      "Sequencer": {
+        "PluginID": 17,
+        "Revisions": {
+          "4a2cfc680aa0dcf7591be427bad31b1710b60b92@v2": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "Time",
+                "Type": "Number"
+              },
+              {
+                "Name": "Length",
+                "Type": "Number"
+              },
+              {
+                "Name": "SpeedMod",
+                "Type": "Number"
+              },
+              {
+                "Name": "Loop",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "NoteCut",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "CurrentPattern",
+                "Type": "Integer"
+              }
+            ],
+            "Source": {
+              "Commit": "4a2cfc680aa0dcf7591be427bad31b1710b60b92",
+              "Path": "SpiralSound/Plugins/SequencerPlugin/SequencerPlugin.C",
+              "Blob": "92fedcd4e544873fd3ade51b2164c0530941f2e2",
+              "SHA256": "3c6ac0dbe6191b9bda7e262c31e3095b89da61e9b3f820ff2a00cc05e6655450",
+              "Symbol": "SequencerPlugin::StreamOut"
+            },
+            "Notes": "Pattern streaming was commented out: only the header is written. Shares plugin id 0x11 with Seq."
+          },
+          "fc06d00f24279d01b356b0dd12df52bf38d133b9@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Time",
+                "Type": "Number"
+              },
+              {
+                "Name": "Length",
+                "Type": "Number"
+              },
+              {
+                "Name": "BarLength",
+                "Type": "Number"
+              },
+              {
+                "Name": "BeatsPerBar",
+                "Type": "Integer"
+              },
+              {
+                "Name": "TrackVersion",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Tag",
+                "Type": "Token",
+                "Equals": "track"
+              },
+              {
+                "Name": "PatternCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Patterns",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PatternCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "PatternVersion",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Tag",
+                      "Type": "Token",
+                      "Equals": "pattern"
+                    },
+                    {
+                      "Name": "NoteCount",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Notes",
+                      "Type": "Array",
+                      "Count": {
+                        "Type": "PropertyValue",
+                        "Value": null,
+                        "PropertyName": "NoteCount"
+                      },
+                      "Items": {
+                        "Type": "Object",
+                        "Fields": [
+                          {
+                            "Name": "NoteVersion",
+                            "Type": "Integer"
+                          },
+                          {
+                            "Name": "Tag",
+                            "Type": "Token",
+                            "Equals": "note"
+                          },
+                          {
+                            "Name": "Time",
+                            "Type": "Number"
+                          },
+                          {
+                            "Name": "Length",
+                            "Type": "Number"
+                          },
+                          {
+                            "Name": "MidiNote",
+                            "Type": "Integer"
+                          },
+                          {
+                            "Name": "Volume",
+                            "Type": "Number"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "Name": "SequenceCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Sequences",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "SequenceCount"
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "SequenceVersion",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Tag",
+                      "Type": "Token",
+                      "Equals": "sequence"
+                    },
+                    {
+                      "Name": "StartTime",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Pattern",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Colour",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "YPosition",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Length",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Channel",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Name",
+                      "Type": "ByteString"
+                    }
+                  ]
+                }
+              },
+              {
+                "Name": "NextPatternID",
+                "Type": "Integer"
+              }
+            ],
+            "Source": {
+              "Commit": "fc06d00f24279d01b356b0dd12df52bf38d133b9",
+              "Path": "SpiralSound/Plugins/SequencerPlugin/SequencerPlugin.C",
+              "Blob": "3ae4dc4046b8e45976cee395b2109cc835b72f76",
+              "SHA256": "4357e09c311259234ea79f9f1a199c370ef78d4e538ea95502cfe7c37dfb50d9",
+              "Symbol": "SequencerPlugin::StreamOut"
+            },
+            "Notes": "Track, pattern, note and sequence records each carry their own version token and a tag word."
+          }
+        }
+      },
+      "Seq": {
+        "PluginID": 17,
+        "Revisions": {
+          "76873523ce795435e17cdee51599dc610cc46b74@v2": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "Time",
+                "Type": "Number"
+              },
+              {
+                "Name": "Length",
+                "Type": "Number"
+              },
+              {
+                "Name": "SpeedMod",
+                "Type": "Number"
+              },
+              {
+                "Name": "Loop",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "NoteCut",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "CurrentPattern",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Patterns",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 16,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "EventMap"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/SeqPlugin/SeqPlugin.C",
+              "Blob": "f458652a983bb427676f1a22f248108dd598a6a9",
+              "SHA256": "ffcab7c71498718ba3a6fb4256dab068ff41c078581d18100677d90da2d387b2",
+              "Symbol": "SeqPlugin::StreamOut"
+            },
+            "Notes": "Each pattern is an Fl_EventMap record that starts with the word EventMap."
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v1": {
+            "Kind": "Legacy",
+            "Notes": "SeqPlugin::StreamIn reads sixteen Fl_EventMap records; the later Track device shares its ID and version.",
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Patterns",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 16,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "EventMap"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/SeqPlugin/SeqPlugin.C",
+              "Blob": "f458652a983bb427676f1a22f248108dd598a6a9",
+              "SHA256": "ffcab7c71498718ba3a6fb4256dab068ff41c078581d18100677d90da2d387b2",
+              "Symbol": "SeqPlugin::StreamIn"
+            }
+          }
+        }
+      },
+      "Sampler": {
+        "PluginID": 16,
+        "LoadAs": 32,
+        "Revisions": {
+          "76873523ce795435e17cdee51599dc610cc46b74@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Samples",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 8,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Volume",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "PitchMod",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Path",
+                      "Type": "Token"
+                    },
+                    {
+                      "Name": "Note",
+                      "Type": "Integer"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/SamplerPlugin/SamplerPlugin.C",
+              "Blob": "1f47ad019575912421c56dd5ab29bef78fe49276",
+              "SHA256": "f3cd5fadcb2f5c6f1e06ae3105d21ebba288d23dfdc459cce96a4fe89520e069",
+              "Symbol": "SamplerPlugin::StreamOut"
+            },
+            "Notes": "Version 1 paths are bare tokens: a path with whitespace cannot be decoded."
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v2": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "Samples",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 8,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Volume",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "PitchMod",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Path",
+                      "Type": "ByteString"
+                    },
+                    {
+                      "Name": "Note",
+                      "Type": "Integer"
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/SamplerPlugin/SamplerPlugin.C",
+              "Blob": "1f47ad019575912421c56dd5ab29bef78fe49276",
+              "SHA256": "f3cd5fadcb2f5c6f1e06ae3105d21ebba288d23dfdc459cce96a4fe89520e069",
+              "Symbol": "SamplerPlugin::StreamOut"
+            }
+          }
+        }
+      }
+    },
+    "Rules": [
+      "This history is only for legacy interpretation. It does not version native plugin identities or the modern savepoint contract.",
+      "Revision keys are full Git commit IDs within each plugin. Serialized Version fields are historical data, not unique revision identifiers.",
+      "Observed records prove a layout existed at a commit. Introduced records identify a reviewed layout-changing commit. Neither an author date nor a commit date is implicitly a release date.",
+      "ParentRevision links known layout ancestry within one plugin. Null means ancestry is not yet catalogued, not that no older layout existed. Never order revisions by timestamp or combine divergent Git branches.",
+      "Definition references select complete layouts from the baseline. Inline Fields are complete alternate layouts using the baseline Types and Rules. Do not mix fields from different revisions.",
+      "FieldChanges describes the difference for review and provenance; it is not an executable patch. Stable fields have no independent version counter.",
+      "Historical port changes and defects are retained as notes. Decoding a layout does not imply runtime support for its plugin.",
+      "Unknown or ambiguous layout selection stops decoding that positional record, with diagnostics, preceding items and an opaque remainder retained. A bare file version or plugin version does not identify a Git commit.",
+      "This catalogue is incremental. Missing commits or revisions are not evidence of compatibility. The baseline archive remains the release authority; recovered Git metadata is preserved as recorded without author-alias substitution."
+    ]
   }
 }
