@@ -122,6 +122,7 @@ public:
 	void StreamSelectionWiresOut(ostream &s);
 
 	void StreamWiresIn(istream &s, bool merge, bool paste);
+	void ReadWires(istream &s, bool merge, bool paste);
 
 	static void AppendSelection(int DeviceId, Fl_Canvas *data)
 	{

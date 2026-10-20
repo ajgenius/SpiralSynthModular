@@ -48,7 +48,7 @@ static std::string Quote(const std::string &text)
 		else if (c < 0x20)
 		{
 			char hex[8];
-			std::sprintf(hex, "\\u%04x", c);
+			std::snprintf(hex, sizeof(hex), "\\u%04x", c);
 			out += hex;
 		}
 		else

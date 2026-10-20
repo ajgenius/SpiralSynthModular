@@ -993,8 +993,8 @@ static void GrowUnavailablePorts(iostream &s, bool paste, bool merge, map<int,De
 		return;
 	}
 
-	eight = paste || num == -1;
-	if (eight && !paste)
+	eight = num == -1;
+	if (eight)
 	{
 		int version = 0;
 		s >> version >> num;

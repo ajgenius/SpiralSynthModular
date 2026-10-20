@@ -57,6 +57,7 @@ namespace Core
 		};
 
 		// Both trees stay owned by the caller for the reader's lifetime.
+		explicit PositionalReader(const Spumoni::JSON &contract);
 		PositionalReader(const Spumoni::JSON &contract, const Spumoni::JSON *history);
 
 		// False only for an unusable contract; a damaged file still returns

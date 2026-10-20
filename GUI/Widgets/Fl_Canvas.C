@@ -22,6 +22,7 @@
 #include "Fl_DeviceGUI.h"
 #include <algorithm>
 #include <iostream>
+#include <sstream>
 #include "SpiralInfo.h"
 #include <math.h>
 
@@ -363,16 +364,123 @@ void Fl_Canvas::AddAboutPatch () {
 void Fl_Canvas::StreamSelectionWiresIn(istream &s, std::map<int,int> NewDeviceIds, bool merge, bool paste)
 {
 	MapNewDeviceIds = NewDeviceIds;
-	StreamWiresIn(s, merge, paste);
+	ReadWires(s, merge, paste);
 }
 
-void Fl_Canvas::StreamSelectionWiresOut(ostream &s)
+void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 {
-	int total_wires = 0, curpos=0;
+	int NumWires;
 
-	curpos = s.tellp();
+	s>>NumWires;
 
-	s<<-1<<endl;
+	// my bad, didn't version this stream - remove one day...
+	if (NumWires==-1)
+	{
+		int version;
+
+		s>>version;
+		s>>NumWires;
+
+		for(int n=0; n<NumWires; n++)
+		{
+			CanvasWire NewWire;
+			int dummy;
+
+			s>>NewWire.OutputID;
+			s>>dummy;
+			s>>NewWire.OutputPort;
+			s>>NewWire.OutputTerminal;
+			s>>NewWire.InputID;
+			s>>dummy;
+			s>>NewWire.InputPort;
+			s>>NewWire.InputTerminal;
+
+			if (paste || merge)
+			{
+				std::map<int, int>::iterator inputID = MapNewDeviceIds.find( NewWire.InputID);
+				std::map<int, int>::iterator outputID = MapNewDeviceIds.find(NewWire.OutputID);
+
+				if ((inputID != MapNewDeviceIds.end()) && (outputID != MapNewDeviceIds.end()))
+				{
+					NewWire.InputID = inputID->second;
+					NewWire.OutputID = outputID->second;
+				}
+			}
+			// A missing end, or a port the stand-in does not have, must not
+			// drop the rest of the wires.
+			Fl_DeviceGUI *source = FindDevice(NewWire.OutputID);
+			Fl_DeviceGUI *destination = FindDevice(NewWire.InputID);
+			if (!source || !destination
+				|| NewWire.OutputPort < 0 || NewWire.OutputPort >= source->GetInfo()->NumOutputs
+				|| NewWire.InputPort < 0 || NewWire.InputPort >= destination->GetInfo()->NumInputs)
+			{
+				std::cerr << "SSM: Skipping unavailable wire "
+					<< NewWire.OutputID << ":" << NewWire.OutputPort << " -> "
+					<< NewWire.InputID << ":" << NewWire.InputPort << ".\n";
+			}
+			else if (source->AddConnection(NewWire.OutputPort + source->GetInfo()->NumInputs) &&
+				destination->AddConnection(NewWire.InputPort))
+			{
+				m_WireVec.push_back(NewWire);
+					// Notify connection by callback
+				cb_Connection(this,(void*)&NewWire);
+				m_Graph.AddConnection(NewWire.OutputID,NewWire.OutputTerminal,NewWire.InputID,NewWire.InputTerminal);
+			}
+		}
+	}
+	else
+	{
+		for(int n=0; n<NumWires; n++)
+		{
+			CanvasWire NewWire;
+			int dummy;
+
+			s>>NewWire.OutputID;
+			s>>dummy;
+			s>>NewWire.OutputPort;
+			s>>NewWire.InputID;
+			s>>dummy;
+			s>>NewWire.InputPort;
+
+			if (paste || merge)
+			{
+				std::map<int, int>::iterator inputID = MapNewDeviceIds.find( NewWire.InputID);
+				std::map<int, int>::iterator outputID = MapNewDeviceIds.find(NewWire.OutputID);
+
+				if ((inputID != MapNewDeviceIds.end()) && (outputID != MapNewDeviceIds.end()))
+				{
+					NewWire.InputID = inputID->second;
+					NewWire.OutputID = outputID->second;
+				}
+			}
+
+			Fl_DeviceGUI *source = FindDevice(NewWire.OutputID);
+			Fl_DeviceGUI *destination = FindDevice(NewWire.InputID);
+			if (!source || !destination
+				|| NewWire.OutputPort < 0 || NewWire.OutputPort >= source->GetInfo()->NumOutputs
+				|| NewWire.InputPort < 0 || NewWire.InputPort >= destination->GetInfo()->NumInputs)
+			{
+				std::cerr << "SSM: Skipping unavailable wire "
+					<< NewWire.OutputID << ":" << NewWire.OutputPort << " -> "
+					<< NewWire.InputID << ":" << NewWire.InputPort << ".\n";
+			}
+			else if (source->AddConnection(NewWire.OutputPort + source->GetInfo()->NumInputs) &&
+				destination->AddConnection(NewWire.InputPort))
+			{
+				m_WireVec.push_back(NewWire);
+
+				// Notify connection by callback
+				cb_Connection(this,(void*)&NewWire);
+				m_Graph.AddConnection(NewWire.OutputID,false,NewWire.InputID,false);
+			}
+		}
+	}
+}
+
+void Fl_Canvas::StreamSelectionWiresOut(ostream &out)
+{
+	int total_wires = 0;
+	ostringstream s;
 
 	if (m_WireVec.size()>0)
 		for(vector<CanvasWire>::iterator i=m_WireVec.begin();
@@ -396,12 +504,8 @@ void Fl_Canvas::StreamSelectionWiresOut(ostream &s)
 			}
 		}
 
-	if (total_wires >= 1)
-	{
-		s.seekp(curpos, ios::beg);
-		s<<total_wires<<endl;
-		s.seekp(0, ios::end);
-	}
+	// What is copied ends as a patch does, so it is read back by the same contract.
+	out<<-1<<" "<<0<<" "<<total_wires<<endl<<s.str();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -1210,7 +1314,7 @@ inline void Fl_Canvas::cb_AddDeviceFromMenu_i (Fl_Widget* widget, void* data) {
 
 istream &operator>>(istream &s, Fl_Canvas &o)
 {
-	o.StreamWiresIn(s, false, false);
+	o.ReadWires(s, false, false);
 	return s;
 }
 
