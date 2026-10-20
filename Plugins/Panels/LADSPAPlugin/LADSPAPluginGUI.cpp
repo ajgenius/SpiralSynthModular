@@ -389,6 +389,9 @@ void LADSPAPluginGUI::ClearPlugin(void)
 	m_UnconnectedInputs = 0;
 	m_PortIndex = 0;
 
+	m_GUICH->Set("Page", 2);
+	m_GUICH->Set("UpdateInputs", true);
+	m_GUICH->Set("UnconnectedInputs", 0);
 	m_GUICH->SetCommand(LADSPAPlugin::CLEARPLUGIN);
 	m_GUICH->Wait();
 
@@ -1108,6 +1111,7 @@ inline void LADSPAPluginGUI::cb_BKnob_i(Fl_Button* o)
 {
 	SetPage(0);
 
+	m_GUICH->Set("Page", m_Page);
 	m_GUICH->SetData("SetPage", &m_Page);
 	m_GUICH->SetCommand(LADSPAPlugin::SETPAGE);
 }
@@ -1120,6 +1124,7 @@ inline void LADSPAPluginGUI::cb_BSlider_i(Fl_Button* o)
 {
 	SetPage(1);
 
+	m_GUICH->Set("Page", m_Page);
 	m_GUICH->SetData("SetPage", &m_Page);
 	m_GUICH->SetCommand(LADSPAPlugin::SETPAGE);
 }
@@ -1132,6 +1137,7 @@ inline void LADSPAPluginGUI::cb_BSetup_i(Fl_Button* o)
 {
 	SetPage(2);
 
+	m_GUICH->Set("Page", m_Page);
 	m_GUICH->SetData("SetPage", &m_Page);
 	m_GUICH->SetCommand(LADSPAPlugin::SETPAGE);
 }
@@ -1165,6 +1171,7 @@ inline void LADSPAPluginGUI::cb_UpdateInputs_i(Fl_LED_Button* o)
 {
 	m_UpdateInputState = (bool)(o->value());
 
+	m_GUICH->Set("UpdateInputs", m_UpdateInputState);
 	m_GUICH->SetData("SetUpdateInputs", &m_UpdateInputState);
 	m_GUICH->SetCommand(LADSPAPlugin::SETUPDATEINPUTS);
 }
