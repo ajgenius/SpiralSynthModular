@@ -181,3 +181,12 @@ void EchoPlugin::Apply(Spiral::Core::Description::Reader &r)
 			AsBoolean(m_Bounce) = false;
 }
 
+void EchoPlugin::Migrate(Spiral::Core::Description &d)
+{
+	if (d.Version() != 1)
+		return;
+
+	if (d.Values().size() == 3)
+		d.Value(false);
+	d.SetValue(0, 2);
+}
