@@ -482,11 +482,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				AddPortSetting(m_InputPortMax, "Max", Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				AddPortSetting(m_InputPortClamp, "Clamp", Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Default);
@@ -512,11 +514,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				AddPortSetting(m_InputPortMax, "Max", Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				AddPortSetting(m_InputPortClamp, "Clamp", Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Default);
@@ -541,11 +545,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				AddPortSetting(m_InputPortMax, "Max", Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				AddPortSetting(m_InputPortClamp, "Clamp", Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Default);
@@ -569,11 +575,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				AddPortSetting(m_InputPortMax, "Max", Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				AddPortSetting(m_InputPortClamp, "Clamp", Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Default);
@@ -598,11 +606,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				AddPortSetting(m_InputPortMax, "Max", Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				AddPortSetting(m_InputPortClamp, "Clamp", Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Default);
@@ -627,11 +637,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				AddPortSetting(m_InputPortMax, "Max", Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				AddPortSetting(m_InputPortClamp, "Clamp", Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				AddPortSetting(m_InputPortDefault, "Default", 0.0f);
@@ -659,6 +671,7 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				AddPortSetting(m_InputPortMax, "Max", Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
@@ -755,6 +768,12 @@ bool LADSPAPlugin::UpdatePlugin(unsigned long UniqueID)
 {
 	ClearPlugin();
 	if (SelectPlugin(UniqueID)) {
+		if (m_SSMPluginReset)
+		{
+			ClearPortSettings(m_InputPortMin, "Min");
+			ClearPortSettings(m_InputPortMax, "Max");
+			ClearPortSettings(m_InputPortClamp, "Clamp");
+		}
 		ResetPortSettings();
 		SetGUIExports();
 		return true;
@@ -850,6 +869,7 @@ bool LADSPAPlugin::SelectPlugin(unsigned long UniqueID)
 						? m_PlugDesc->PortNames[i] : "in";
 					desc = string(pname) +
 						(LADSPA_IS_PORT_CONTROL(m_PlugDesc->PortDescriptors[i]) ? " (CV)" : " (AU)");
+
 					m_PluginInfo.PortTips.push_back(desc.c_str());
 
 					c++;
@@ -893,6 +913,7 @@ bool LADSPAPlugin::SelectPlugin(unsigned long UniqueID)
 
 		return true;
 	}
+
 	return false;
 }
 
@@ -939,12 +960,12 @@ void LADSPAPlugin::ClearPlugin(void)
 	}
 
 	m_PortID.clear();
-	ClearPortSettings(m_InputPortMin, "Min");
-	ClearPortSettings(m_InputPortMax, "Max");
-	ClearPortSettings(m_InputPortClamp, "Clamp");
 
 	if (! m_SSMPluginReset)
 	{
+		ClearPortSettings(m_InputPortMin, "Min");
+		ClearPortSettings(m_InputPortMax, "Max");
+		ClearPortSettings(m_InputPortClamp, "Clamp");
 		ClearPortSettings(m_InputPortDefault, "Default");
 	}
 }
@@ -987,6 +1008,7 @@ void LADSPAPlugin::ResetPortSettings(void)
 			AddPortSetting(m_InputPortMin, "Min", Min);
 			AddPortSetting(m_InputPortMax, "Max", Max);
 			AddPortSetting(m_InputPortClamp, "Clamp", true);
+
 			if (!m_SSMPluginReset || (size_t)n >= m_InputPortDefault.size())
 				AddPortSetting(m_InputPortDefault, "Default", Default);
 			continue;
