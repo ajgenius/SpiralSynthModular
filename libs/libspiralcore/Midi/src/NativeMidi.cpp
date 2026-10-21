@@ -54,8 +54,10 @@ void NativeMidiBackend::Panic()
 				transport->Flush();
 				transport->Write(MidiPacket(0xb0 | c, 64, 0));
 			}
+
 			sustain[c] = false;
 		}
+
 		for (unsigned n = 0; n < 128; ++n)
 			if (notes[c][n])
 			{
@@ -65,14 +67,17 @@ void NativeMidiBackend::Panic()
 					std::memset(sustain, 0, sizeof(sustain));
 					return; // A stalled server must not hold up backend destruction.
 				}
+
 				if (!transport->Write(MidiPacket(0x80 | c, n, 0)))
 				{
 					transport->Flush();
 					transport->Write(MidiPacket(0x80 | c, n, 0));
 				}
+
 				notes[c][n] = false;
 			}
 	}
+
 	transport->Flush();
 }
 
@@ -85,9 +90,11 @@ void NativeMidiBackend::Run()
 			transport->Open();
 			unsigned active = ~0u, ticks = 250;
 			bool connected = false;
+
 			while (!stop.load() && transport->Alive())
 			{
 				unsigned desired;
+
 				std::string src, dst;
 				{
 					SSMCompat::Lock lock(mutex);
@@ -95,29 +102,43 @@ void NativeMidiBackend::Run()
 					dst = destination;
 					desired = epoch.load();
 				}
+
 				if (active != desired || ++ticks >= 250)
 				{
 					ticks = 0;
 					std::vector<std::string> ins = transport->Ports(false), outs = transport->Ports(true);
 					bool lost = !transport->Connected();
+
 					if (active != desired || !connected || lost)
 					{
 						ready.store(false);
+						if (active == desired)
+						{
+							SSMCompat::Lock lock(mutex);
+							if (epoch.load() == desired)
+								desired = epoch.fetch_add(1) + 1;
+						}
+
 						MidiPacket stale;
 						for (unsigned i = 0; i < 1024 && outgoing.Pop(stale); ++i)
 						{
 						}
+
 						Panic();
 						connected = transport->Connect(src, dst);
 						active = desired;
-						reset.store(true);
+
+						if (!incoming.PushReset(active))
+							reset.store(true);
 						ready.store(connected && !dst.empty());
 					}
+
 					SSMCompat::Lock lock(mutex);
 					inputs = ins;
 					outputs = outs;
 					status = transport->Status();
 				}
+
 				MidiPacket p;
 				if (overflow.exchange(false))
 				{
@@ -125,8 +146,10 @@ void NativeMidiBackend::Run()
 					for (unsigned i = 0; i < 1024 && outgoing.Pop(p); ++i)
 					{
 					}
+
 					Panic();
 				}
+
 				for (unsigned i = 0; i < 256 && outgoing.Pop(p); ++i)
 					if (p.Epoch == active && !dst.empty())
 					{
@@ -135,16 +158,19 @@ void NativeMidiBackend::Run()
 						else
 							overflow.store(true);
 					}
+
 				for (unsigned i = 0; i < 256 && transport->Read(p); ++i)
 				{
 					p.Epoch = active;
 					if (ValidMidi(p) && !incoming.Push(p))
 						reset.store(true);
 				}
+
 				if (transport->LostInput())
 					reset.store(true);
 				SSMCompat::SleepMilliseconds(2);
 			}
+
 			Panic();
 		}
 		catch (const std::exception &e)
@@ -152,18 +178,23 @@ void NativeMidiBackend::Run()
 			SSMCompat::Lock lock(mutex);
 			status = e.what();
 		}
+
 		ready.store(false);
 		transport->Close();
 		std::memset(notes, 0, sizeof(notes));
 		std::memset(sustain, 0, sizeof(sustain));
-		reset.store(true);
+
+		if (!incoming.PushReset(epoch.fetch_add(1) + 1))
+			reset.store(true);
 		{
 			SSMCompat::Lock lock(mutex);
 			inputs.clear();
 			outputs.clear();
+
 			if (!stop.load() && transport->Status().size())
 				status = transport->Status();
 		}
+
 		for (int n = 0; n < 50 && !stop.load(); ++n)
 			SSMCompat::SleepMilliseconds(20);
 	}
