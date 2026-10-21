@@ -298,7 +298,7 @@ void JackClient::OnJackShutdown(void *context)
 int JackClient::AddPort(PortMap &ports, int &nextID, bool input)
 {
 	char name[32];
-	sprintf(name, "%s%d", input ? "In" : "Out", nextID);
+	snprintf(name, sizeof(name), "%s%d", input ? "In" : "Out", nextID);
 	JackPort port;
 	port.Name = name;
 	bool active = m_Active;
