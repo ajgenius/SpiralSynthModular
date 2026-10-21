@@ -169,6 +169,7 @@ int main(int argc, char **argv)
 	
 	synth=new SynthModular;
 
+	synth->WantChrome(GUI);
 	// setup the synth
 	Fl_Window* win = synth->CreateWindow();
 	
