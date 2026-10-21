@@ -139,11 +139,12 @@ SpiralPluginGUI(w, h, o, ch)
     o->labelsize(10);
   }
 
+  static const char *Numbers[6] = {"1", "2", "3", "4", "5", "6"};
   for (int i=0; i<6; i++) {
-    knob[i] = new Fl_Knob (70+i*35, 220, 30, 30, "");
+    knob[i] = new Fl_Knob (70+i*35, 220, 30, 30, Numbers[i]);
     knob[i]->color (Info->GUI_COLOUR);
     knob[i]->type (Fl_Knob::DOTLIN);
-    knob[i]->labelsize (10);
+    knob[i]->labelsize (8);
     knob[i]->maximum (1);
     knob[i]->minimum (-1);
     knob[i]->step (0.01);
