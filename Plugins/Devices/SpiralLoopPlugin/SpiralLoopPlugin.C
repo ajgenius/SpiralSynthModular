@@ -242,7 +242,11 @@ void SpiralLoopPlugin::ExecuteCommands()
 				Copy(m_GUIArgs.Start, m_GUIArgs.End);
 			break;
 		case PASTE			: Paste(m_GUIArgs.Start); break;
-		case PASTEMIX		: PasteMix(m_GUIArgs.Start); break;
+		case PASTEMIX:
+			if (m_GUIArgs.Start >= 0 && m_GUIArgs.Start < m_StoreBuffer.GetLength() &&
+			    m_CopyBuffer.GetLength() <= m_StoreBuffer.GetLength() - m_GUIArgs.Start)
+				PasteMix(m_GUIArgs.Start);
+			break;
 		case ZERO_RANGE		: ZeroRange(m_GUIArgs.Start, m_GUIArgs.End); break;
 		case REVERSE_RANGE:
 			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
@@ -250,10 +254,16 @@ void SpiralLoopPlugin::ExecuteCommands()
 			break;
 		case SELECT_ALL		: SelectAll(); break;
 		case DOUBLE			: Double(); break;
-		case HALF			: Halve(); break;
+		case HALF:
+			if (m_StoreBuffer.GetLength() > 0 && m_DubBuffer.GetLength() > 0)
+				Halve();
+			break;
 		case MOVE			: Move(m_GUIArgs.Start); break;
 		case CROP			: Crop(); break;
-		case KEEPDUB		: MixDub(); break;
+		case KEEPDUB:
+			if (m_StoreBuffer.GetLength() > 0 && m_DubBuffer.GetLength() <= m_StoreBuffer.GetLength())
+				MixDub();
+			break;
 		case UNDODUB		: ClearDub(); break;
 		case CHANGE_LENGTH	: m_LoopPoint=(int)(m_StoreBuffer.GetLength()*m_GUIArgs.Length); break;
 		case NEW_TRIGGER	:
