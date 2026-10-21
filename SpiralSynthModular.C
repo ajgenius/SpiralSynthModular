@@ -1485,7 +1485,19 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		cerr<<"Loading Device "<<n<<endl;
 		#endif
 
+		const std::streampos here = s.tellg();
+
 		s>>dummy; // "Device"
+
+		if (dummy != "Device")
+		{
+			cerr << "SSM: The file counts " << Num << " devices and holds " << n << ".\n";
+			s.clear();
+			s.seekg(here);
+
+			break;
+		}
+
 		s>>ID;
 		s>>dummy2; // "Plugin"
 		s>>PluginID;
