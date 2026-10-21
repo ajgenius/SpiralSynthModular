@@ -560,13 +560,18 @@ void LADSPAPluginGUI::SetName(const char *s)
 
 void LADSPAPluginGUI::SetMaker(const char *s)
 {
+	char from[sizeof(m_Maker)];
+	strncpy(from, s, sizeof(from) - 1);
+	from[sizeof(from) - 1] = '\0';
+
 	size_t t = 0;
 	// Escape FLTK's @ symbol marker without splitting an escaped pair.
-	for (size_t f = 0; s[f]; ++f) {
-		const size_t count = s[f] == '@' ? 2 : 1;
+	for (size_t f = 0; from[f]; ++f)
+	{
+		const size_t count = from[f] == '@' ? 2 : 1;
 		if (t + count >= sizeof(m_Maker)) break;
 		if (count == 2) m_Maker[t++] = '@';
-		m_Maker[t++] = s[f];
+		m_Maker[t++] = from[f];
 	}
 	m_Maker[t] = '\0';
 	m_MakerLabel->label (m_Maker);
