@@ -325,7 +325,7 @@ void SpiralLoopPluginGUI::cb_Length(Fl_Knob* o, void* v)
 inline void SpiralLoopPluginGUI::cb_WavSize_i(Fl_Knob* o, void* v)
 {
 	m_LoopGUI->SetWaveSize(o->value());
-	redraw();
+	m_LoopGUI->redraw();
 }
 void SpiralLoopPluginGUI::cb_WavSize(Fl_Knob* o, void* v)
 { ((SpiralLoopPluginGUI*)(o->parent()->parent()))->cb_WavSize_i(o,v); }

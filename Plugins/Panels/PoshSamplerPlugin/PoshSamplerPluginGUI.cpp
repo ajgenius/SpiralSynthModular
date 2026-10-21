@@ -607,7 +607,6 @@ inline void PoshSamplerPluginGUI::cb_Record_i(Fl_Button* o, void* v)
 {
 	m_GUICH->Set("Bool",(bool)o->value());
 	m_GUICH->SetCommand(PoshSamplerPlugin::SETREC);
-	redraw();
 }
 void PoshSamplerPluginGUI::cb_Record(Fl_Button* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_Record_i(o,v);}
