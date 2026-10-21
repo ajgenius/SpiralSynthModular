@@ -63,7 +63,8 @@ int SpiralPlugin_GetType()
 ///////////////////////////////////////////////////////
 
 PoshSamplerPlugin::PoshSamplerPlugin() :
-m_Recording(false)
+m_Recording(false),
+m_CurrentPlayPos(0)
 {
         m_PluginInfo.Name = "PoshSampler";
         m_PluginInfo.Width = 400;
