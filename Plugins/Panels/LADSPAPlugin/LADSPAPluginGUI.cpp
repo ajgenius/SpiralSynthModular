@@ -394,6 +394,7 @@ void LADSPAPluginGUI::ClearPlugin(void)
 	m_GUICH->Set("UnconnectedInputs", 0);
 	m_GUICH->SetCommand(LADSPAPlugin::CLEARPLUGIN);
 	m_GUICH->Wait();
+	SetUpdateInputs(true);
 
 // Clear out setup scroll
 	while (m_InputPack->children() > 0) {
