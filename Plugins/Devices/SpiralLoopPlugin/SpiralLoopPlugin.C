@@ -143,11 +143,16 @@ PluginInfo &SpiralLoopPlugin::Initialise(const HostInfo *Host)
 
 
 
+static int TickTime(int length, int ticks)
+{
+	return ticks ? length / ticks : length;
+}
+
 void SpiralLoopPlugin::Reset()
 {
 	ResetPorts();
 	m_TickOutput=-m_TickOutput;
-	m_TickTime=m_StoreBuffer.GetLength()/AsSigned(m_TicksPerLoop);
+	m_TickTime=TickTime(m_StoreBuffer.GetLength(), AsSigned(m_TicksPerLoop));
 	m_TickCurrent=0;
 }
 
@@ -197,7 +202,7 @@ void SpiralLoopPlugin::Execute()
 	if (m_TickCurrent>=m_TickTime)
 	{
 		m_TickOutput=-m_TickOutput;
-		m_TickTime=m_StoreBuffer.GetLength()/AsSigned(m_TicksPerLoop);
+		m_TickTime=TickTime(m_StoreBuffer.GetLength(), AsSigned(m_TicksPerLoop));
 		m_TickCurrent=0;
 	}
 	
