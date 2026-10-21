@@ -130,6 +130,8 @@ public:
 	void LoadPatch(const char *fn, const char *branchId = NULL);
 	void SavePatch(const char *fn);
 
+	void StopAudioForExit();
+
 	void FreezeAll()
 	{
 		m_CH.Set("Frozen",true);

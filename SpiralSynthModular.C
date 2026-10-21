@@ -246,6 +246,16 @@ SynthModular::~SynthModular()
 
 //////////////////////////////////////////////////////////
 
+void SynthModular::StopAudioForExit()
+{
+	pthread_mutex_lock(&m_CycleLock);
+	AudioTransportHub *hub = AudioTransportHub::Get();
+	if (hub->GetMode() != AudioTransportHub::NO_MODE && hub->GetMode() != AudioTransportHub::CLOSED)
+		hub->Close();
+	pthread_mutex_unlock(&m_CycleLock);
+	FreezeAll();
+}
+
 void SynthModular::ClearUp(bool synchronize)
 {
 	if (synchronize) FreezeAll();

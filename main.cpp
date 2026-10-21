@@ -262,7 +262,7 @@ int main(int argc, char **argv)
 		pthread_join(watchdogthread, NULL);
 	}
 	// Acknowledge the freeze while the engine can still service channels.
-	synth->FreezeAll();
+	synth->StopAudioForExit();
 	pthread_mutex_lock(&audioStopMutex);
 	audioStopRequested = true;
 	pthread_mutex_unlock(&audioStopMutex);
