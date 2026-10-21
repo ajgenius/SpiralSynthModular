@@ -83,6 +83,10 @@ void DiskWriterPluginGUI::Update()
      float t=m_GUICH->GetFloat ("TimeRecorded");
      bool recording=m_GUICH->GetBool ("Recording");
 
+     // Record comes back up when there is no file to record to
+     if (!recording && !m_GUICH->GetBool ("Open"))
+	Record->value (0);
+
      if (recording)
      {
 	m_16bits->deactivate();
