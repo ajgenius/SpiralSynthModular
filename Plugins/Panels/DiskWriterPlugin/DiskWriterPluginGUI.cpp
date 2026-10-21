@@ -53,7 +53,7 @@ SpiralPluginGUI(w,h,o,ch)
             add (m_Display[dis]);
         }
 
-        m_Stereo = new Fl_Check_Button (105, 63, 10, 18, "Stereo");
+        m_Stereo = new Fl_Check_Button (105, 63, 55, 18, "Stereo");
         m_Stereo->type (1);
         m_Stereo->value (1);
         m_Stereo->labelsize(12);
