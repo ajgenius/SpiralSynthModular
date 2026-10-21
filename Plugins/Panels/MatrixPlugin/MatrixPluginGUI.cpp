@@ -37,10 +37,26 @@ cb_context(NULL)
 {
 	m_SliderHidden=true;
 	m_VolVal=255;
+	m_Level=1;
 }
 
 int Fl_MatrixButton::handle(int event)
 {
+	if (event==FL_MOUSEWHEEL)
+	{
+		if (!value() || !Fl::event_inside(this) || Fl::event_dy()==0) return 0;
+
+		float volume=m_Level-Fl::event_dy()*0.05f;
+		if (volume<0) volume=0;
+		if (volume>1) volume=1;
+		SetVolume(volume);
+		if (m_Volume) m_Volume->value(255-m_VolVal);
+
+		if (cb_VolChange) cb_VolChange(this,cb_context);
+		redraw();
+		return 1;
+	}
+
 	if (value()==true && event==FL_PUSH && Fl::event_button()==3)
 	{
 		if (m_SliderHidden)
@@ -89,6 +105,7 @@ int Fl_MatrixButton::handle(int event)
 inline void Fl_MatrixButton::cb_Vol_i(Fl_Slider* o, void* v)
 {
 	m_VolVal=255-m_Volume->value();
+	m_Level=m_VolVal/255.0f;
 	fl_color((char)m_VolVal,(char)m_VolVal,255);
 	selection_color(fl_color());
 

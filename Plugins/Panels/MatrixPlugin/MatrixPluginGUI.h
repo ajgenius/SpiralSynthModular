@@ -38,9 +38,10 @@ public:
 
 	virtual int handle(int event);
 
-	float GetVolume() { return m_VolVal/255.0f; }
+	float GetVolume() { return m_Level; }
 	void  SetVolume(float s)
 	{
+		m_Level=s;
 		m_VolVal=s*255;
 		fl_color((char)m_VolVal,(char)m_VolVal,255);
 		selection_color(fl_color());
@@ -52,6 +53,7 @@ private:
 	bool       m_SliderHidden;
 	Fl_Slider *m_Volume;
 	float      m_VolVal;
+	float      m_Level;
         Fl_Color   m_SelCol;
 
 	void (*cb_VolChange)(Fl_Widget*, void*);
