@@ -20,6 +20,7 @@
 #include "NoteTable.h"
 
 #include "RiffWav.h"
+#include <algorithm>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -209,6 +210,16 @@ void SpiralLoopPlugin::Execute()
 	GetOutputBuf(1)->Set(m_TickOutput);
 }
 
+static bool KeepToLoop(long length, long &start, long &end)
+{
+	if (start > end)
+		std::swap(start, end);
+
+	start = std::max(0L, std::min(start, length));
+	end = std::max(start, std::min(end, length - 1));
+	return end < length;
+}
+
 void SpiralLoopPlugin::ExecuteCommands()
 {
 	if (m_AudioCH->IsCommandWaiting())
@@ -222,12 +233,21 @@ void SpiralLoopPlugin::ExecuteCommands()
 		case ENDRECORD		: Record(false); break;		
 		case LOAD			: LoadWav(m_GUIArgs.Name); break;
 		case SAVE			: SaveWav(m_GUIArgs.Name); break;
-		case CUT			: Cut(m_GUIArgs.Start, m_GUIArgs.End); break;
-		case COPY			: Copy(m_GUIArgs.Start, m_GUIArgs.End); break;
+		case CUT:
+			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
+				Cut(m_GUIArgs.Start, m_GUIArgs.End);
+			break;
+		case COPY:
+			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
+				Copy(m_GUIArgs.Start, m_GUIArgs.End);
+			break;
 		case PASTE			: Paste(m_GUIArgs.Start); break;
 		case PASTEMIX		: PasteMix(m_GUIArgs.Start); break;
 		case ZERO_RANGE		: ZeroRange(m_GUIArgs.Start, m_GUIArgs.End); break;
-		case REVERSE_RANGE	: ReverseRange(m_GUIArgs.Start, m_GUIArgs.End); break;
+		case REVERSE_RANGE:
+			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
+				ReverseRange(m_GUIArgs.Start, m_GUIArgs.End);
+			break;
 		case SELECT_ALL		: SelectAll(); break;
 		case DOUBLE			: Double(); break;
 		case HALF			: Halve(); break;
