@@ -247,12 +247,12 @@ inline void ControllerPluginGUI::cb_Add_i (Fl_Button* o, void* v) {
       int num = (int)m_GUIVec.size();
       float min = atof (m_GUIVec[num - 1]->m_Min->value());
       float max = atof (m_GUIVec[num - 1]->m_Max->value());
-      float val = (1.0f-o->value()) * (max-min) + min;
+      float val = (1.0f-m_GUIVec[num - 1]->m_Chan->value()) * (max-min) + min;
       char temp[256];
       sprintf (temp,"%s",m_GUIVec[num - 1]->m_Title->value());
       m_GUICH->Set ("Num", num);
       m_GUICH->Wait ();
-      m_GUICH->Set ("Number", num);
+      m_GUICH->Set ("Number", num - 1);
       m_GUICH->SetData ("Name", (void*)temp);
       m_GUICH->Set ("Max", max);
       m_GUICH->Set ("Value", val);
