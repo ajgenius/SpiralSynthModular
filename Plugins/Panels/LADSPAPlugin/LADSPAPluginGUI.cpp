@@ -1028,19 +1028,21 @@ void LADSPAPluginGUI::SetPortValue(unsigned long p, float value, int frompage)
 	m_GUICH->SetData("SetInputPortIndex", &p);
 
 // If default is out of [Min, Max] range, stretch range
+	char limit[256];
+	sprintf(limit, "%.4f", m_Default);
 	if (m_Default < m_Min) {
-		m_PortMin[p]->value(m_PortDefault[p]->value());
+		m_PortMin[p]->value(limit);
 		m_Min = m_Default;
 
 	// Pass new Minimum to plugin
 		m_GUICH->SetData("SetInputPortMin", &m_Min);
-		m_GUICH->SetCommand(LADSPAPlugin::SETMAX);
+		m_GUICH->SetCommand(LADSPAPlugin::SETMIN);
 		m_GUICH->Wait();
 
 	// Reconfigure knob range
 		SetControlRange(m_PortIndex, m_Min, m_Max);
 	} else if (m_Default > m_Max) {
-		m_PortMax[p]->value(m_PortDefault[p]->value());
+		m_PortMax[p]->value(limit);
 		m_Max = m_Default;
 
 	// Pass new Maximum to plugin
