@@ -13,7 +13,7 @@ namespace Spiral
 namespace Core
 {
 
-class AlsaClient : public AudioClient
+class AlsaClient : public AudioClient, public PreparedPlayback, public PlaybackRecovery
 {
 public:
 	static AlsaClient *Get();
@@ -25,10 +25,12 @@ public:
 	unsigned long GetBufferSize() const { return m_Frames; }
 	unsigned long GetSampleRate() const { return m_Samplerate; }
 	int WaitForCycle(unsigned milliseconds);
+	bool PreparedTiming(AudioCycleTiming &timing) const;
 	bool GetCycleTiming(AudioCycleTiming &timing) const { timing = m_Timing; return timing.Valid; }
 	double GetInputLatency() const { return m_Latency; }
 	double GetOutputLatency() const { return m_Latency; }
 	bool Write(const float *interleaved, unsigned int nframes);
+	bool RecoverPlaybackWrite();
 	bool Read(float *interleaved, unsigned int nframes);
 
 public:
@@ -47,6 +49,8 @@ private:
 	int m_Channels;
 	unsigned m_Frames;
 	uint64_t m_Written, m_Read;
+	enum WriteState { Ready, Underrun, Restarting };
+	WriteState m_WriteState;
 	double m_Latency;
 	AudioCycleTiming m_Timing;
 	bool Timestamp(snd_pcm_t *stream, bool input, double &time);
