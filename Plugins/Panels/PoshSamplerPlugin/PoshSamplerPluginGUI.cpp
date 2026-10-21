@@ -325,6 +325,7 @@ m_UpdateMe(false)
 	m_PosMarker->color (Info->GUI_COLOUR);
 	m_PosMarker->selection_color (Info->GUI_COLOUR);
 	m_PosMarker->value(1);
+	for (int s = 0; s < NUM_SAMPLES; s++) m_PosMarkers[s] = true;
 	m_PosMarker->callback((Fl_Callback*)cb_PosMarker);
 	add(m_PosMarker);
 
@@ -613,7 +614,7 @@ void PoshSamplerPluginGUI::cb_Record(Fl_Button* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_Record_i(o,v);}
 
 inline void PoshSamplerPluginGUI::cb_PosMarker_i(Fl_Button* o, void* v)
-{ m_Display->SetPosMarker(o->value()); }
+{ m_PosMarkers[(int)m_SampleNum->value()] = o->value(); m_Display->SetPosMarker(o->value()); }
 void PoshSamplerPluginGUI::cb_PosMarker(Fl_Button* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_PosMarker_i(o,v);}
 
@@ -653,6 +654,8 @@ inline void PoshSamplerPluginGUI::cb_SampleNum_i (Fl_Counter *o, void *v) {
        m_GUICH->SetCommand (PoshSamplerPlugin::GETNOTE);
        m_GUICH->Wait();
        m_Note->value (m_GUICH->GetInt ("IntEcho"));
+       m_PosMarker->value (m_PosMarkers[(int)m_SampleNum->value()]);
+       m_Display->SetPosMarker (m_PosMarkers[(int)m_SampleNum->value()]);
        UpdateSampleDisplay ((int)m_SampleNum->value());
 }
 

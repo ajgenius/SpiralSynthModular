@@ -76,6 +76,7 @@ class PoshSamplerPluginGUI : public SpiralPluginGUI {
       void UpdateSampleDisplay(int num);
       char m_TextBuf[256];
       int Numbers[NUM_SAMPLES];
+      bool m_PosMarkers[NUM_SAMPLES];
       bool m_UpdateMe;
       Fl_Knob *m_Volume, *m_Pitch, *m_Octave;
       Fl_Button *m_Load, *m_Save, *m_Record, *m_Loop, *m_PingPong, *m_PosMarker, *m_Retrig;
