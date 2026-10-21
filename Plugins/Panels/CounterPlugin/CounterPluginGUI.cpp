@@ -36,7 +36,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_Count->align(FL_ALIGN_BOTTOM|FL_ALIGN_CENTER);
     m_Count->textsize(10);
     m_Count->value("4");
-    m_Count->when(FL_WHEN_ENTER_KEY);
+    m_Count->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_Count->callback((Fl_Callback*)cb_Count);
 	
 	end();
