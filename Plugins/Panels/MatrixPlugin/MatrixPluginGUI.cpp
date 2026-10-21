@@ -177,7 +177,7 @@ m_LastPatSeqLight(0)
         m_Speed->labelsize (10);
         m_Speed->minimum (0);
         m_Speed->maximum (400);
-        m_Speed->step (0.01);
+        m_Speed->step (1);
         m_Speed->value (8);
 	m_Speed->callback ((Fl_Callback*)cb_Speed);
 	add (m_Speed);
