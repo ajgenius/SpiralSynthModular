@@ -134,7 +134,7 @@ SpiralPluginGUI(w, h, o, ch)
     o->labelfont(2);
     o->labelsize(10);
   }
-  { Fl_Box* o = new Fl_Box(36, 237, 25, 20, "a .sin i x");
+  { Fl_Box* o = new Fl_Box(28, 237, 41, 20, "a .sin i x");
     o->labelfont(2);
     o->labelsize(10);
   }
