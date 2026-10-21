@@ -156,7 +156,8 @@ void SpiralLoopPlugin::Execute()
 	if (InputExists(0)) SetRecordingSource(GetInput(0)->GetBuffer());
 	else SetRecordingSource(NULL);
 
-	for (int n=0; n<8; n++) GetOutputBuf(n+1)->Zero();
+	for (int channel = 0; channel < 8; ++channel)
+		GetOutputBuf(channel + 2)->Zero();
 
 	// get the triggers active this frame
 	for (vector<TriggerInfo>::iterator i=m_TriggerVec.begin();
