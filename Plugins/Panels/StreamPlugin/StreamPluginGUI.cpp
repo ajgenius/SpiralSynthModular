@@ -177,13 +177,17 @@ void StreamPluginGUI::Update() {
      if (m_Playing != m_GUICH->GetBool ("Playing")) UpdatePlayStatus ();
      m_GUICH->GetData ("EchoFileName", (void*)m_TextBuf);
      if (*m_TextBuf == 0) {
-        m_FileName->value ("Nothing Loaded");
-        m_FileName->position (0);
-     }
-     else {
-        m_FileName->value (m_TextBuf);
-        m_FileName->position (strlen (m_TextBuf)-1);
-     }
+		if (strcmp(m_FileName->value(), "Nothing Loaded"))
+		{
+			m_FileName->value ("Nothing Loaded");
+			m_FileName->position (0);
+		}
+	}
+	else if (strcmp(m_FileName->value(), m_TextBuf))
+	{
+		m_FileName->value (m_TextBuf);
+		m_FileName->position (strlen (m_TextBuf)-1);
+	}
 }
 
 // Update GUI on load
