@@ -99,6 +99,7 @@ m_PitchValue (1.0f)
 	add (m_ToStart);
         // play btn
 	m_Play = new Fl_Button (62, 124, 30, 30, "@>");
+	m_Play->type (FL_TOGGLE_BUTTON);
         m_Play->labelsize (10);
 	m_Play->labeltype (FL_SYMBOL_LABEL);
         m_Play->box (FL_PLASTIC_UP_BOX);
@@ -273,6 +274,7 @@ void StreamPluginGUI::cb_ToStart (Fl_Button* o, void* v) {
 
 void StreamPluginGUI::UpdatePlayStatus (void) {
        m_Playing = ! m_Playing;
+       m_Play->value (m_Playing);
        if (m_Playing) m_Play->label ("@||");
        else m_Play->label ("@>");
 }
@@ -280,6 +282,7 @@ void StreamPluginGUI::UpdatePlayStatus (void) {
 inline void StreamPluginGUI::cb_Play_i (Fl_Button* o, void* v) {
        if (m_Playing) m_GUICH->SetCommand (StreamPlugin::STOP);
        else m_GUICH->SetCommand (StreamPlugin::PLAY);
+       o->value (m_Playing);
 }
 
 void StreamPluginGUI::cb_Play (Fl_Button* o, void* v) {
