@@ -37,6 +37,7 @@ ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelCol
 	m_Title->textsize(10);
 	m_Title->callback((Fl_Callback*)ControllerPluginGUI::cb_Title,
 		(void*)&Numbers[n]);
+	m_Title->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_SliderGroup->add(m_Title);
 
 	m_Max = new Fl_Input(5,18,50,15,"");
@@ -46,6 +47,7 @@ ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelCol
 	m_Max->textsize(10);
 	m_Max->callback((Fl_Callback*)ControllerPluginGUI::cb_Max,
 		(void*)&Numbers[n]);
+	m_Max->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_SliderGroup->add(m_Max);
 
 	m_Chan = new Fl_Slider(20, 34, 20, 100, "");
@@ -66,6 +68,7 @@ ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelCol
 	m_Min->textsize(10);
 	m_Min->callback((Fl_Callback*)ControllerPluginGUI::cb_Min,
 		(void*)&Numbers[n]);
+	m_Min->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_SliderGroup->add(m_Min);
 }
 
