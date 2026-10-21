@@ -113,6 +113,7 @@ class Fl_DeviceGUI : public Fl_Group {
       void SetOnClickCallback(void (*cb)(Fl_Widget*, int event, int button, int shift_state, void*), void* data) { m_DragBar->cb_OnClick = cb; m_DragBar->cb_OnClick_Data = data; }
       static void Kill(Fl_DeviceGUI *device) { if (device) device->m_DelMe = true; }
    protected:
+      virtual void draw ();
       DeviceGUIInfo m_Info;
       Fl_DragBar* m_DragBar;
       SpiralGUIType* m_PluginWindow;
