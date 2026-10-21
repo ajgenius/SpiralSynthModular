@@ -17,6 +17,7 @@
 */
 #include "SplitSwitchPlugin.h"
 #include <stdio.h>
+#include "Finite.h"
 #include "SpiralIcon.xpm"
 
 using namespace std;
@@ -148,7 +149,9 @@ void SplitSwitchPlugin::Execute() {
       if (InputExists (0)) {
         m_GUIArgs.Auto = true;
         // Check the Switch Pos CV Value
-        AsSigned(m_SwitchPos) = int (GetInput (0, n));
+        const float selection = GetInput (0, n);
+        AsSigned(m_SwitchPos) = Spiral::Core::IsFinite (selection) &&
+            selection > -1.0f && selection < NumChans + 1 ? int (selection) : 1;
       }
       else if (InputExists (1)) {
         m_GUIArgs.Auto = true;
@@ -159,7 +162,7 @@ void SplitSwitchPlugin::Execute() {
         else {
           if (!m_Triggered) {
             m_Triggered = true;
-            AsSigned(m_SwitchPos) = (AsSigned(m_SwitchPos)+1);
+            AsSigned(m_SwitchPos) = AsSigned(m_SwitchPos) >= NumChans ? 1 : AsSigned(m_SwitchPos) + 1;
           }
         }
       }
@@ -168,7 +171,7 @@ void SplitSwitchPlugin::Execute() {
         AsSigned(m_SwitchPos)=(m_GUIArgs.Switch);
       }
 
-      if (AsSigned(m_SwitchPos) > NumChans)
+      if (AsSigned(m_SwitchPos) < 0 || AsSigned(m_SwitchPos) > NumChans)
 		  AsSigned(m_SwitchPos) = 1;
       m_GUIArgs.Echo = AsSigned(m_SwitchPos);
       SetOutput (0, n, AsSigned(m_SwitchPos));
