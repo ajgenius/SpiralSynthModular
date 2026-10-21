@@ -392,8 +392,8 @@ inline void SpiralLoopPluginGUI::cb_Trig_i(Fl_Button* o, void* v)
 	NewTrigger->redraw();
 	m_LoopGUI->redraw();
 	
-	m_GUICH->Set("Start",NewTrigger->GetID());
-	m_GUICH->Set("End",NewTrigger->GetChannel());
+	m_GUICH->Set("Start",(long)NewTrigger->GetID());
+	m_GUICH->Set("End",(long)NewTrigger->GetChannel());
 	m_GUICH->Set("Length",0);
 	m_GUICH->SetCommand(SpiralLoopPlugin::NEW_TRIGGER);
 }
@@ -505,8 +505,8 @@ void SpiralLoopPluginGUI::cb_Undo(Fl_Button* o, void* v)
 
 inline void SpiralLoopPluginGUI::cb_Trigger_i(Fl_Trigger* o, void* v)
 {
-	m_GUICH->Set("Start",o->GetID());
-	m_GUICH->Set("End",o->GetChannel());
+	m_GUICH->Set("Start",(long)o->GetID());
+	m_GUICH->Set("End",(long)o->GetChannel());
 	m_GUICH->Set("Length",o->GetAngle()/360.0f);
 	m_GUICH->SetCommand(SpiralLoopPlugin::UPDATE_TRIGGER);	
 }
