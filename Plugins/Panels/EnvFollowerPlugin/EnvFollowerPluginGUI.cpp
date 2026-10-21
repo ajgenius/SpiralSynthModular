@@ -61,12 +61,12 @@ void EnvFollowerPluginGUI::UpdateValues(SpiralPlugin *o)
 }
 	
 inline void EnvFollowerPluginGUI::cb_Decay_i(Fl_Knob* o, void* v)
-{ m_GUICH->Set("Decay",o->value()); }
+{ m_GUICH->Set("Decay",(float)o->value()); }
 void EnvFollowerPluginGUI::cb_Decay(Fl_Knob* o, void* v)
 { ((EnvFollowerPluginGUI*)(o->parent()))->cb_Decay_i(o,v);}
 
 inline void EnvFollowerPluginGUI::cb_Attack_i(Fl_Knob* o, void* v)
-{ m_GUICH->Set("Attack",o->value()); }
+{ m_GUICH->Set("Attack",(float)o->value()); }
 void EnvFollowerPluginGUI::cb_Attack(Fl_Knob* o, void* v)
 { ((EnvFollowerPluginGUI*)(o->parent()))->cb_Attack_i(o,v);}
 
