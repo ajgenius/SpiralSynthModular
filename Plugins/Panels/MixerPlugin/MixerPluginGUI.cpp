@@ -25,6 +25,10 @@ using namespace std;
 
 const float default_slider_value = 1.0f;
 
+static void cb_ClearPeak (Fl_Widget *o, void *) {
+	static_cast<Fl_LED_Button *>(o)->value (0);
+}
+
 ////////////////////////////////////////////
 
 MixerPluginGUI::ChanGUI::ChanGUI (int ChanNum, MixerPluginGUI *p, Fl_Color SelColour) {
@@ -32,6 +36,7 @@ MixerPluginGUI::ChanGUI::ChanGUI (int ChanNum, MixerPluginGUI *p, Fl_Color SelCo
     m_SliderGroup->user_data ((void *)p);
 
     m_PeakInd = new Fl_LED_Button (0, -8, 20, 20, "");
+	m_PeakInd->callback (cb_ClearPeak);
     m_SliderGroup->add (m_PeakInd);
 
     m_Chan = new Fl_Slider (0, 8, 20, 100, "");
@@ -82,6 +87,7 @@ SpiralPluginGUI (w, h, o, ch)
 	m_Buttons->add (m_Add);
 
         m_PeakInd = new Fl_LED_Button (42, 0, 20, 20, "");
+	m_PeakInd->callback (cb_ClearPeak);
         m_Buttons->add (m_PeakInd);
 }
 
