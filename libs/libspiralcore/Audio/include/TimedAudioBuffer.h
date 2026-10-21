@@ -23,6 +23,7 @@ public:
 	unsigned Read(float *samples, unsigned frames, double time, double step, unsigned generation);
 	unsigned Capacity() const { return m_Capacity; }
 	unsigned Buffered() const;
+	bool FirstTime(unsigned generation, double &time);
 	unsigned Lookahead() const { return m_Taps / 2; }
 
 private:
@@ -32,6 +33,7 @@ private:
 		uint64_t Frame;
 		unsigned Generation;
 	};
+
 	unsigned m_Capacity, m_Mask, m_Channels, m_Taps;
 	mutable unsigned m_Read, m_Write;
 	unsigned m_Search;

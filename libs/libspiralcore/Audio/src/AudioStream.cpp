@@ -32,7 +32,7 @@ void AudioStream::Clear()
 	m_Capacity = m_EngineFrames = 0;
 	m_Client = NULL;
 	m_LastTiming.Valid = false;
-	m_PreviousTiming.Valid = false;
+	m_PreviousTiming = AudioCycleTiming();
 	++m_NativeEpoch;
 	AudioCycleTiming unused;
 	m_Mailbox.Read(unused);
@@ -110,6 +110,12 @@ void AudioStream::Callback(void *context, unsigned frames)
 
 bool AudioStream::Transfer(unsigned frames)
 {
+	double startTime = -1;
+	return Transfer(frames, startTime);
+}
+
+bool AudioStream::Transfer(unsigned frames, double &startTime)
+{
 	if (!m_Client || !frames || frames > m_Capacity)
 	{
 		__sync_lock_test_and_set(&m_Failed, 1);
@@ -136,6 +142,8 @@ bool AudioStream::Transfer(unsigned frames)
 
 	if (m_Output.empty()) timing.OutputTime = timing.InputTime;
 
+	timing.Epoch = m_NativeEpoch;
+	timing.PlaybackRestart = m_PreviousTiming.PlaybackRestart;
 	if (m_PreviousTiming.Valid)
 	{
 		const double elapsed = timing.OutputTime - m_PreviousTiming.OutputTime;
@@ -143,22 +151,20 @@ bool AudioStream::Transfer(unsigned frames)
 		if (timing.Frame <= m_PreviousTiming.Frame ||
 			std::fabs(elapsed - predicted) > std::max(0.002, timing.Frames / timing.SampleRate * 0.5))
 		{
-			++m_NativeEpoch;
+			timing.PlaybackRestart = false;
+			++timing.Epoch;
 			m_InputRate.Reset();
 			m_OutputRate.Reset();
 		}
 
 	}
 
-	timing.Epoch = m_NativeEpoch;
-	m_PreviousTiming = timing;
 	double inputStep = m_InputRate.Observe(timing.Frame, timing.InputTime, timing.SampleRate);
 	double outputStep = m_OutputRate.Observe(timing.Frame, timing.OutputTime, timing.SampleRate);
 	if (timing.Step > 0 && std::fabs(timing.Step * timing.SampleRate - 1) < 0.01)
 		inputStep = outputStep = timing.Step;
 
 	timing.Step = m_Output.empty() ? inputStep : outputStep;
-	m_Mailbox.Publish(timing);
 	AudioStamp stamp;
 	stamp.Frame = timing.Frame;
 	stamp.Generation = __sync_fetch_and_add(&m_Generation, 0);
@@ -180,23 +186,55 @@ bool AudioStream::Transfer(unsigned frames)
 		}
 
 	bool complete = true;
+	bool pastStart = true;
+
 	for (unsigned c = 0; c < m_Output.size(); ++c)
 	{
 		const double time = m_Client->GetChannelTime(false, c);
-		if (m_Output[c]->Read(&m_NativeMono[0], frames, time, outputStep, stamp.Generation) != frames) complete = false;
+		unsigned prefix = 0;
+		if (startTime > time)
+		{
+			while (prefix < frames && time + (prefix + AudioSameInstant) * outputStep < startTime)
+				m_NativeMono[prefix++] = 0;
+			if (prefix == frames)
+				pastStart = false;
+		}
+
+		unsigned count = frames - prefix;
+		if (count && m_Output[c]->Read(&m_NativeMono[prefix], count,
+			time + prefix * outputStep, outputStep, stamp.Generation) != count)
+			complete = false;
 
 		for (unsigned n = 0; n < frames; ++n) m_Native[n * m_Output.size() + c] = m_NativeMono[n];
 
 	}
 
-	if (!complete) __sync_fetch_and_add(&m_Errors, 1);
+	if (pastStart)
+		startTime = -1;
 
 	if (!m_Output.empty() && !m_Client->Write(&m_Native[0], frames))
 	{
-		__sync_lock_test_and_set(&m_Failed, 1);
-		return false;
+		PlaybackRecovery *recovery = dynamic_cast<PlaybackRecovery *>(m_Client);
+		if (!recovery || !recovery->RecoverPlaybackWrite())
+		{
+			if (!complete) __sync_fetch_and_add(&m_Errors, 1);
+			__sync_lock_test_and_set(&m_Failed, 1);
+			return false;
+		}
+
+		++m_NativeEpoch;
+		m_PreviousTiming.Valid = false;
+		m_PreviousTiming.PlaybackRestart = true;
+		m_InputRate.Reset();
+		m_OutputRate.Reset();
+		__sync_fetch_and_add(&m_Errors, 1);
+		return true;
 	}
 
+	m_NativeEpoch = timing.Epoch;
+	m_PreviousTiming = timing;
+	m_Mailbox.Publish(timing);
+	if (!complete) __sync_fetch_and_add(&m_Errors, 1);
 	return true;
 }
 
@@ -251,6 +289,19 @@ double AudioStream::Lookahead() const
 }
 
 
+bool AudioStream::PublishPreparedTiming()
+{
+	PreparedPlayback *prepared = dynamic_cast<PreparedPlayback *>(m_Client);
+	AudioCycleTiming timing;
+	if (!prepared || !prepared->PreparedTiming(timing))
+		return false;
+
+	timing.PlaybackRestart = false;
+	timing.Epoch = m_NativeEpoch;
+	m_Mailbox.Publish(timing);
+	return true;
+}
+
 bool AudioStream::Start()
 {
 	if (m_Running) return true;
@@ -259,6 +310,7 @@ bool AudioStream::Start()
 
 	if (m_Client->IsCallbackDriven()) return true;
 
+	PublishPreparedTiming();
 	__sync_lock_test_and_set(&m_Stop, 0);
 	m_Running = pthread_create(&m_Worker, NULL, Worker, this) == 0;
 	return m_Running;
@@ -276,10 +328,41 @@ void AudioStream::Stop()
 void *AudioStream::Worker(void *context)
 {
 	AudioStream *stream = static_cast<AudioStream *>(context);
+	double startTime = -1;
+	if (stream->m_Input.empty() && !stream->m_Output.empty() && stream->PublishPreparedTiming())
+	{
+		while (!__sync_fetch_and_add(&stream->m_Stop, 0))
+		{
+			const unsigned generation = __sync_fetch_and_add(&stream->m_Generation, 0);
+			unsigned readyChannels = 0;
+			double firstTime = 0;
+
+			for (unsigned c = 0; c < stream->m_Output.size(); ++c)
+			{
+				double time;
+				if (stream->m_Output[c]->FirstTime(generation, time))
+				{
+					if (!readyChannels || time < firstTime)
+						firstTime = time;
+					++readyChannels;
+				}
+			}
+
+			if (readyChannels == stream->m_Output.size())
+			{
+				startTime = firstTime;
+				break;
+			}
+
+			usleep(250);
+			stream->PublishPreparedTiming();
+		}
+	}
+
 	while (!__sync_fetch_and_add(&stream->m_Stop, 0))
 	{
 		const int ready = stream->m_Client->WaitForCycle(10);
-		if (ready < 0 || (ready && !stream->Transfer(stream->m_Client->GetBufferSize())))
+		if (ready < 0 || (ready && !stream->Transfer(stream->m_Client->GetBufferSize(), startTime)))
 		{
 			__sync_lock_test_and_set(&stream->m_Failed, 1);
 			break;

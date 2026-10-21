@@ -13,6 +13,10 @@ namespace Core
 // presentation clocks.
 double AudioMonotonicTime();
 
+// Times this close, in samples, are the same instant. Rounding alone separates
+// them on a machine that has been up for weeks.
+const double AudioSameInstant = 5e-5;
+
 struct AudioCycleTiming
 {
 	uint64_t Frame;
@@ -25,9 +29,10 @@ struct AudioCycleTiming
 	unsigned Epoch;
 	bool Valid;
 	bool Estimated;
+	bool PlaybackRestart;
 
 	AudioCycleTiming() : Frame(0), CallbackTime(0), InputTime(0), OutputTime(0),
-		SampleRate(0), Step(0), Frames(0), Epoch(0), Valid(false), Estimated(false) {}
+		SampleRate(0), Step(0), Frames(0), Epoch(0), Valid(false), Estimated(false), PlaybackRestart(false) {}
 };
 
 struct AudioStamp

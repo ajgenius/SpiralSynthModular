@@ -65,6 +65,26 @@ unsigned TimedAudioBuffer::Buffered() const
 	return std::min(write - read, m_Capacity);
 }
 
+bool TimedAudioBuffer::FirstTime(unsigned generation, double &time)
+{
+	unsigned read = m_Read;
+	const unsigned write = __sync_fetch_and_add(&m_Write, 0);
+	while (read != write && int32_t(m_Positions[read & m_Mask].Generation - generation) < 0)
+		++read;
+
+	if (read != m_Read)
+	{
+		__sync_synchronize();
+		__sync_lock_test_and_set(&m_Read, read);
+	}
+
+	if (read == write || m_Positions[read & m_Mask].Generation != generation)
+		return false;
+
+	time = m_Positions[read & m_Mask].Time;
+	return true;
+}
+
 bool TimedAudioBuffer::Write(const float *samples, unsigned frames, const AudioStamp &stamp)
 {
 	if (!m_Capacity || !samples || !frames || !(stamp.Step > 0 && stamp.Step < 1) ||
@@ -119,12 +139,15 @@ unsigned TimedAudioBuffer::Read(float *samples, unsigned frames, double time, do
 	unsigned cursor = m_Search;
 	if (cursor - read >= write - read) cursor = read;
 
+	while (cursor != read && m_Positions[cursor & m_Mask].Time > time + AudioSameInstant * step)
+		--cursor;
+
 	unsigned covered = 0;
 	for (unsigned frame = 0; frame < frames && cursor != write; ++frame)
 	{
 		const double target = time + frame * step;
 		while (Covered(cursor + 1, read, write, generation) &&
-			m_Positions[(cursor + 1) & m_Mask].Time <= target + 1e-10)
+			m_Positions[(cursor + 1) & m_Mask].Time <= target + AudioSameInstant * m_Positions[(cursor + 1) & m_Mask].Step)
 			++cursor;
 
 		const Position &center = m_Positions[cursor & m_Mask];

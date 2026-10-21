@@ -24,6 +24,14 @@ bool PresentationClock::Prepare(double now, unsigned frames, double rate,
 		master->SampleRate > 0 && now - master->CallbackTime < 0.25;
 	const double nativeRate = native ? master->SampleRate : rate;
 	const double step = native ? master->Step * nativeRate / rate : 1 / rate;
+
+	if (m_Ready && m_Native && native && master->PlaybackRestart &&
+		master->Epoch == m_MasterEpoch + 1 && m_NextTime >= now)
+	{
+		m_TargetFrame = double(master->Frame) + (m_NextTime - master->OutputTime) / master->Step;
+		m_MasterEpoch = master->Epoch;
+	}
+
 	// Changes of clock, format or required lookahead establish a fresh epoch.
 	// Old queued audio is never replayed while new clients join the timeline.
 	if ((native && master->Epoch != m_MasterEpoch) || m_Native != native || m_Rate != rate || m_MasterRate != nativeRate ||

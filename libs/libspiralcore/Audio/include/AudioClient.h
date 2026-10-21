@@ -34,6 +34,20 @@ struct AudioClientOptions
 	{}
 };
 
+class PreparedPlayback
+{
+public:
+	virtual ~PreparedPlayback() {}
+	virtual bool PreparedTiming(AudioCycleTiming &timing) const = 0;
+};
+
+class PlaybackRecovery
+{
+public:
+	virtual ~PlaybackRecovery() {}
+	virtual bool RecoverPlaybackWrite() = 0;
+};
+
 class AudioClient
 {
 public:
