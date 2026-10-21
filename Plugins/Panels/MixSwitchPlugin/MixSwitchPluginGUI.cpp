@@ -47,6 +47,7 @@ SpiralPluginGUI (w, h, o, ch)
   m_Chans->color (Info->GUI_COLOUR);
   m_Chans->selection_color (Info->GUI_COLOUR);
   m_Chans->step (1);
+  m_Chans->maximum (100);
   m_Chans->value (2);
   m_Chans->callback ((Fl_Callback*) cb_Chans);
   add (m_Chans);
