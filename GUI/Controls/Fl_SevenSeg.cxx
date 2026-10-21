@@ -165,7 +165,7 @@ int	val;
 
         if (decpt==point) draw_seg_dp (xx, yy, ww, hh);
         else if (decpt==colon) draw_seg_col (xx, yy, ww, hh);
-        fl_line_style(FL_SOLID,1);
+        fl_line_style(0);
 
         //fl_pop_clip();
 }
