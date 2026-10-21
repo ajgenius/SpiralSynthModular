@@ -329,11 +329,13 @@ bool SpiralLoopPlugin::GetOutput(Sample &data)
 {
 	if (!m_Recording && !m_Playing)
 	{
+		data.Zero();
 		return false;
 	}
 	
 	if (!m_Recording && m_StoreBuffer.GetLength()==0)
 	{
+		data.Zero();
 		return false;
 	}
 	
@@ -348,6 +350,7 @@ bool SpiralLoopPlugin::GetOutput(Sample &data)
 			
 		if (!m_StoreBuffer.GetLength())
 		{
+			data.Zero();
 			return false;
 		}	
 	}
