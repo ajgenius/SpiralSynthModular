@@ -22,8 +22,10 @@ class MidiQueue
 {
 	MidiPacket packets[1024];
 	SSMCompat::Atomic<unsigned> read, write;
+
 public:
 	MidiQueue():read(0),write(0) {}
+
 	bool Push(const MidiPacket &packet)
 	{
 		unsigned w= write.load(SSMCompat::Relaxed), next= (w + 1) % 1024;
@@ -32,6 +34,14 @@ public:
 		write.store(next, SSMCompat::Release);
 		return true;
 	}
+
+	bool PushReset(unsigned epoch)
+	{
+		MidiPacket reset(0xff);
+		reset.Epoch = epoch;
+		return Push(reset);
+	}
+
 	bool Peek(MidiPacket &packet)
 	{
 		unsigned r= read.load(SSMCompat::Relaxed);
@@ -39,6 +49,7 @@ public:
 		packet= packets[r];
 		return true;
 	}
+
 	bool Pop(MidiPacket &packet)
 	{
 		if(!Peek(packet)) return false;
@@ -55,6 +66,7 @@ inline unsigned MidiSize(unsigned char status)
 	return status == 0xf8 || status == 0xfa || status == 0xfb ||
 	       status == 0xfc || status == 0xfe || status == 0xff ? 1 : 0;
 }
+
 inline bool ValidMidi(const MidiPacket &p)
 {
 	unsigned size= MidiSize(p.Status);
@@ -68,6 +80,7 @@ class MidiByteStream
 	unsigned char status, data[2];
 	unsigned have;
 	bool sysex;
+
 public:
 	MidiByteStream(): status(0), have(0), sysex(false) {}
 	// True when this byte completed a packet.
@@ -79,6 +92,7 @@ public:
 			out= MidiPacket(byte);
 			return true;
 		}
+
 		if(byte >= 0x80)
 		{
 			sysex= byte == 0xf0;
@@ -86,9 +100,11 @@ public:
 			have= 0;
 			return false;
 		}
+
 		if(sysex || !status) return false;
 		data[have++]= byte;
 		const unsigned need= MidiSize(status) - 1;
+
 		if(have < need) return false;
 		out= MidiPacket(status, data[0], need > 1 ? data[1] : 0);
 		have= 0;
@@ -131,6 +147,7 @@ class NativeMidiBackend: public MidiBackend
 	void Run();
 	void Panic();
 	void Track(const MidiPacket &);
+
 public:
 	explicit NativeMidiBackend(MidiTransport *);
 	~NativeMidiBackend();
@@ -142,6 +159,7 @@ public:
 };
 }
 }
+
 #ifdef SSM_NATIVE_MIDI_RESTORE_STATUS
 #pragma pop_macro("Status")
 #undef SSM_NATIVE_MIDI_RESTORE_STATUS
