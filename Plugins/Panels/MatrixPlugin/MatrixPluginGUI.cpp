@@ -293,6 +293,7 @@ m_LastPatSeqLight(0)
 	{
 		m_Flash[x] = new Fl_LED_Button(xoff+x*butsize,20,15,15,"");
 		m_Flash[x]->selection_color(FL_WHITE);
+		m_Flash[x]->set_output();
 		add(m_Flash[x]);
 	}
 
@@ -319,6 +320,7 @@ m_LastPatSeqLight(0)
 
 		m_PatSeqFlash[y] = new Fl_LED_Button(xoff+25,yoff+y*(height+gap),15,15,"");
 		m_PatSeqFlash[y]->selection_color(FL_WHITE);
+		m_PatSeqFlash[y]->set_output();
 		add(m_PatSeqFlash[y]);
 	}
 
