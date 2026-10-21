@@ -624,6 +624,7 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	//NewInput->color(m_GUIColour);
 	NewInput->value(0);
 	NewInput->textsize(10);
+	NewInput->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	NewInput->callback((Fl_Callback *)cb_Default);
 	NewGroup->add(NewInput);
 	m_PortDefault.push_back(NewInput);
@@ -634,6 +635,7 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	//NewInput->color(m_GUIColour);
 	NewInput->value(0);
 	NewInput->textsize(10);
+	NewInput->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	NewInput->callback((Fl_Callback *)cb_Min);
 	NewGroup->add(NewInput);
 	m_PortMin.push_back(NewInput);
@@ -644,6 +646,7 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	//NewInput->color(m_GUIColour);
 	NewInput->value(0);
 	NewInput->textsize(10);
+	NewInput->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	NewInput->callback((Fl_Callback *)cb_Max);
 	NewGroup->add(NewInput);
 	m_PortMax.push_back(NewInput);
@@ -684,6 +687,7 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	//NewInput->color(m_GUIColour);
 	NewInput->value(0);
 	NewInput->textsize(10);
+	NewInput->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	NewInput->callback((Fl_Callback *)cb_KnobValue);
 	NewInput->hide();
 	m_KnobGroup->add(NewInput);
@@ -723,6 +727,7 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	//NewInput->color(m_GUIColour);
 	NewInput->value(0);
 	NewInput->textsize(10);
+	NewInput->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	NewInput->callback((Fl_Callback *)cb_SliderValue);
 	NewInput->hide();
 	m_SliderGroup->add(NewInput);
