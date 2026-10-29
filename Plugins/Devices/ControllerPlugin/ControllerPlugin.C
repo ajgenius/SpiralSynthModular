@@ -271,7 +271,9 @@ void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
 			Clear();
 
 			r.Value(AsUnsigned(m_NumChannels));
+			m_NumChannels.Clamp();
 			string name;
+
 			for (int n=0; n<GetNum(); n++)
 			{
 				int size,dummy;
