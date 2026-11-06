@@ -84,9 +84,9 @@ m_CurrentLevel(1.0f)
 	SetString(DeviceName, "Counter");
 	SetUnsigned(DeviceVersion, 1);
 
-	m_Count = SignedProperty(DefaultLinearFlags, 4, 0, 10000, 1, 1);
+	m_Count = SignedProperty(DefaultLinearFlags, 4, 0, MAX_COUNT, 1, 1);
 	RegisterSharedProperty(m_Count, "Count", "Count");
-	m_Current = SignedProperty(Property::Internal, 0, 0, 10000, 1, 1);
+	m_Current = SignedProperty(Property::Internal, 0, 0, MAX_COUNT, 1, 1);
 	RegisterSharedProperty(m_Current, "Current", "Current count");
 }
 
