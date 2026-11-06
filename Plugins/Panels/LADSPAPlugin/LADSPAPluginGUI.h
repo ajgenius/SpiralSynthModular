@@ -85,8 +85,8 @@ private:
 
 	void UpdateKnobs(void);
 	void UpdateSliders(void);
-    void SetControlValue(unsigned long p, WhichControl wc);
-	void SetControlRange(unsigned long p, float min, float max);
+    void SetControlValue(unsigned long p, WhichControl wc, double value);
+	void SetControlRange(unsigned long p, double min, double max);
 	void SetPortValue(unsigned long p, float value, int frompage);
 	float ConvertControlValue(unsigned long p, float value);
 
