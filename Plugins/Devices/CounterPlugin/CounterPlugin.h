@@ -21,6 +21,8 @@
 #ifndef PLUGIN
 #define PLUGIN
 
+static const int MAX_COUNT = 10000;
+
 class CounterPlugin : public Spiral::Core::Device
 {
 public:
