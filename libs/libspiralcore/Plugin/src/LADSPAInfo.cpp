@@ -252,6 +252,34 @@ unsigned long
 LADSPAInfo::GetIDFromFilenameAndLabel(std::string filename,
                                       std::string label)
 {
+	const string::size_type slash = filename.find_last_of("/\\");
+	const string basename = filename.substr(slash == string::npos ? 0 : slash + 1);
+	unsigned long match = 0;
+	bool ambiguous = false;
+	for (size_t i = 0; i < m_Plugins.size(); ++i)
+	{
+		const PluginInfo &plugin = m_Plugins[i];
+		const LibraryInfo &library = m_Libraries[plugin.LibraryIndex];
+		if (plugin.Label != label || library.Basename != basename)
+			continue;
+
+		if (filename == m_Paths[library.PathIndex] + library.Basename)
+			return plugin.UniqueID;
+
+		if (match && match != plugin.UniqueID)
+			ambiguous = true;
+		match = plugin.UniqueID;
+	}
+
+	if (ambiguous)
+	{
+		cerr << "Ambiguous LADSPA plugin " << label << " in library " << filename << endl;
+		return 0;
+	}
+
+	if (match)
+		return match;
+
 	bool library_loaded = false;
 
 	if (m_FilenameLookup.find(filename) == m_FilenameLookup.end()) {
