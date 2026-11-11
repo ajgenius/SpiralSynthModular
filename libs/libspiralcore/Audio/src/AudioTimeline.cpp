@@ -41,7 +41,7 @@ bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStrea
 	if (!frames || !(rate >= 8000 && rate <= 384000)) return false;
 
 	const double period = double(frames) / rate;
-	double nativePeriod = period, outputLatency = 0, inputLatency = 0, lookahead = 0;
+	double nativePeriod = period, inputLatency = 0, lookahead = 0;
 	AudioStream *master = NULL;
 	AudioCycleTiming masterTiming;
 	for (unsigned n = 0; n < m_Streams.size(); ++n)
@@ -54,7 +54,6 @@ bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStrea
 		if (nativeRate < 8000 || nativeRate > 384000 || !client->GetBufferSize()) continue;
 
 		nativePeriod = max(nativePeriod, double(client->GetBufferSize()) / nativeRate);
-		outputLatency = max(outputLatency, client->GetOutputLatency());
 		inputLatency = max(inputLatency, client->GetInputLatency());
 		lookahead = max(lookahead, stream->Lookahead());
 		AudioCycleTiming timing;
@@ -69,10 +68,25 @@ bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStrea
 
 	}
 
-	if (master != m_Master)
+	const bool changed = master != m_Master;
+	if (changed)
 	{
 		m_Master = master;
 		m_Presentation.Reset();
+	}
+
+	const double masterLatency = max(0.0, masterTiming.RouteLatency);
+	double outputLatency = 0;
+	for (unsigned n = 0; n < m_Streams.size(); ++n)
+	{
+		AudioStream *stream = m_Streams[n];
+		AudioClient *client = stream->Client();
+		if (!client || !client->IsAttached() || stream->Failed()) continue;
+		if (client->GetSampleRate() < 8000 || client->GetSampleRate() > 384000 || !client->GetBufferSize())
+			continue;
+
+		outputLatency =
+			max(outputLatency, stream->OutputLead(changed ? 0 : m_Presentation.Generation(), masterLatency));
 	}
 
 	const double ahead = max(0.005, outputLatency + 2 * nativePeriod + 2 * period + lookahead);
@@ -82,7 +96,8 @@ bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStrea
 	m_CaptureStamp = m_PlaybackStamp;
 	m_CaptureStamp.Time -= ahead + inputLatency + 2 * nativePeriod + lookahead;
 	for (unsigned n = 0; n < m_Streams.size(); ++n)
-		m_Streams[n]->SetGeneration(m_PlaybackStamp.Generation, m_PlaybackStamp.Time);
+		m_Streams[n]->SetGeneration(m_PlaybackStamp.Generation, m_PlaybackStamp.Time, m_Streams[n] == m_Master,
+			masterLatency);
 
 	return true;
 }

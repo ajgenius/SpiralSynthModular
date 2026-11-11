@@ -23,6 +23,7 @@ struct AudioCycleTiming
 	double CallbackTime;
 	double InputTime;
 	double OutputTime;
+	double RouteLatency;
 	double SampleRate;
 	double Step;
 	unsigned Frames;
@@ -31,7 +32,7 @@ struct AudioCycleTiming
 	bool Estimated;
 	bool PlaybackRestart;
 
-	AudioCycleTiming() : Frame(0), CallbackTime(0), InputTime(0), OutputTime(0),
+	AudioCycleTiming() : Frame(0), CallbackTime(0), InputTime(0), OutputTime(0), RouteLatency(-1),
 		SampleRate(0), Step(0), Frames(0), Epoch(0), Valid(false), Estimated(false), PlaybackRestart(false) {}
 };
 
