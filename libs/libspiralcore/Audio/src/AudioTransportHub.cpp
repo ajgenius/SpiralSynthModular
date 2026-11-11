@@ -49,6 +49,9 @@ m_NextRetry(0)
 
 void AudioTransportHub::SetHost(const HostInfo *host)
 {
+	if (m_Host == host)
+		return;
+
 	m_Host = host;
 	OUTPUTCLIENT::host = host;
 	m_Timeline.Reset();
