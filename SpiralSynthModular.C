@@ -2295,6 +2295,24 @@ void SynthModular::cb_UpdatePluginInfo(int ID, void *PInfo)
 	}
 }
 
+// The audio streams a patch leaves behind stay open until the one replacing it is in.
+struct PatchReplacement
+{
+	PatchReplacement(pthread_mutex_t &lock): m_Lock(lock)
+	{
+		pthread_mutex_lock(&m_Lock);
+		AudioTransportHub::Get()->BeginPatchReplacement();
+		pthread_mutex_unlock(&m_Lock);
+	}
+	~PatchReplacement()
+	{
+		pthread_mutex_lock(&m_Lock);
+		AudioTransportHub::Get()->EndPatchReplacement();
+		pthread_mutex_unlock(&m_Lock);
+	}
+	pthread_mutex_t &m_Lock;
+};
+
 //////////////////////////////////////////////////////////
 
 void SynthModular::LoadPatch(const char *fn, const char *branchId)
@@ -2341,6 +2359,8 @@ void SynthModular::LoadPatch(const char *fn, const char *branchId)
 		stream = &inf;
 		m_SavePointCount = 0;
 	}
+
+	PatchReplacement replacing(m_CycleLock);
 
 	m_FilePath=fn;
 	m_BranchID=branch;

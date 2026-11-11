@@ -21,6 +21,8 @@ public:
 		unsigned engineFrames, double engineRate);
 	bool Start();
 	void Stop();
+	void BeginPatchReplacement();
+	void EndPatchReplacement();
 	static void Callback(void *context, unsigned frames);
 	bool Transfer(unsigned frames);
 	bool Playback(const float *samples, unsigned frames, const AudioStamp &stamp);
@@ -36,6 +38,9 @@ public:
 private:
 	void Clear();
 	bool PublishPreparedTiming();
+	bool FirstOutputTime(unsigned generation, double &time);
+	enum OutputState { Playing, Held, WaitingForGraph, GraphReady };
+	int m_OutputState;
 	bool Transfer(unsigned frames, double &startTime);
 	static void *Worker(void *context);
 	pthread_t m_Worker;
