@@ -8,7 +8,7 @@
 using namespace Spiral::Core;
 
 AudioStream::AudioStream() : m_Running(false), m_Stop(0), m_Client(NULL), m_Capacity(0), m_EngineFrames(0), m_InvalidTiming(0), m_NativeEpoch(1),
-	m_EngineRate(0), m_NativeRate(0), m_Errors(0), m_Failed(0), m_Generation(0)
+	m_EngineRate(0), m_NativeRate(0), m_Errors(0), m_Failed(0), m_Generation(0), m_CallbackOutput(false)
 {
 }
 
@@ -36,6 +36,10 @@ void AudioStream::Clear()
 	++m_NativeEpoch;
 	AudioCycleTiming unused;
 	m_Mailbox.Read(unused);
+	m_GraphStarts.Read(unused);
+	m_GraphStart = AudioCycleTiming();
+	m_Generation = 0;
+	m_CallbackOutput = false;
 	m_InputRate.Reset();
 	m_OutputRate.Reset();
 }
@@ -53,6 +57,7 @@ bool AudioStream::Configure(AudioClient *client, unsigned inputs, unsigned outpu
 	if (!nativeFrames || nativeFrames > 65536 || nativeRate < 8000 || nativeRate > 384000) return false;
 
 	m_Client = client;
+	m_CallbackOutput = outputs && client->IsCallbackDriven();
 	m_EngineFrames = engineFrames;
 	m_EngineRate = engineRate;
 	m_NativeRate = nativeRate;
@@ -99,6 +104,22 @@ bool AudioStream::Configure(AudioClient *client, unsigned inputs, unsigned outpu
 	__sync_lock_test_and_set(&m_Errors, 0);
 	__sync_lock_test_and_set(&m_Failed, 0);
 	return true;
+}
+
+void AudioStream::SetGeneration(unsigned value, double firstOutputTime)
+{
+	if (__sync_fetch_and_add(&m_Generation, 0) == value)
+		return;
+
+	if (m_CallbackOutput)
+	{
+		AudioCycleTiming start;
+		start.Epoch = value;
+		start.OutputTime = firstOutputTime;
+		m_GraphStarts.Publish(start);
+	}
+
+	__sync_lock_test_and_set(&m_Generation, value);
 }
 
 void AudioStream::Callback(void *context, unsigned frames)
@@ -167,7 +188,6 @@ bool AudioStream::Transfer(unsigned frames, double &startTime)
 	timing.Step = m_Output.empty() ? inputStep : outputStep;
 	AudioStamp stamp;
 	stamp.Frame = timing.Frame;
-	stamp.Generation = __sync_fetch_and_add(&m_Generation, 0);
 	stamp.Step = inputStep;
 	if (!m_Input.empty() && !m_Client->Read(&m_Native[0], frames))
 	{
@@ -175,7 +195,17 @@ bool AudioStream::Transfer(unsigned frames, double &startTime)
 		return false;
 	}
 
-	if (!m_Input.empty())
+	if (m_CallbackOutput)
+	{
+		m_GraphStarts.Read(m_GraphStart);
+		stamp.Generation = m_GraphStart.Epoch;
+		startTime = m_GraphStart.OutputTime;
+	}
+	else
+		stamp.Generation = __sync_fetch_and_add(&m_Generation, 0);
+
+	const bool silence = m_CallbackOutput && !stamp.Generation;
+	if (!m_Input.empty() && !silence)
 		for (unsigned c = 0; c < m_Input.size(); ++c)
 		{
 			for (unsigned n = 0; n < frames; ++n) m_NativeMono[n] = m_Native[n * m_Input.size() + c];
@@ -192,7 +222,12 @@ bool AudioStream::Transfer(unsigned frames, double &startTime)
 	{
 		const double time = m_Client->GetChannelTime(false, c);
 		unsigned prefix = 0;
-		if (startTime > time)
+		if (silence)
+		{
+			std::fill(m_NativeMono.begin(), m_NativeMono.begin() + frames, 0);
+			prefix = frames;
+		}
+		else if (startTime > time)
 		{
 			while (prefix < frames && time + (prefix + AudioSameInstant) * outputStep < startTime)
 				m_NativeMono[prefix++] = 0;
@@ -209,7 +244,7 @@ bool AudioStream::Transfer(unsigned frames, double &startTime)
 
 	}
 
-	if (pastStart)
+	if (pastStart && !silence)
 		startTime = -1;
 
 	if (!m_Output.empty() && !m_Client->Write(&m_Native[0], frames))
