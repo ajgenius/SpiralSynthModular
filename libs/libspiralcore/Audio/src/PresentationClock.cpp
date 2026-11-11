@@ -35,7 +35,7 @@ bool PresentationClock::Prepare(double now, unsigned frames, double rate,
 	// Changes of clock, format or required lookahead establish a fresh epoch.
 	// Old queued audio is never replayed while new clients join the timeline.
 	if ((native && master->Epoch != m_MasterEpoch) || m_Native != native || m_Rate != rate || m_MasterRate != nativeRate ||
-		ahead > m_Ahead + 0.5 / rate || (m_Ready && now > m_NextTime + 0.05)) m_Ready = false;
+		(m_Ready && now > m_NextTime + 0.05)) m_Ready = false;
 
 	if (!m_Ready)
 	{
@@ -57,6 +57,8 @@ bool PresentationClock::Prepare(double now, unsigned frames, double rate,
 		m_Ready = true;
 	}
 
+	if (std::fabs(ahead - m_Ahead) > 0.5 / rate)
+		m_Ahead = ahead;
 	m_Wait = std::max(0.0, m_NextTime - m_Ahead - now);
 	if (m_Wait > 0.00001) return false;
 

@@ -16,7 +16,6 @@ void AudioTimeline::Register(AudioStream *stream)
 	if (find(m_Streams.begin(), m_Streams.end(), stream) != m_Streams.end()) return;
 
 	m_Streams.push_back(stream);
-	m_Presentation.Reset();
 }
 
 void AudioTimeline::Unregister(AudioStream *stream)
@@ -25,9 +24,11 @@ void AudioTimeline::Unregister(AudioStream *stream)
 	if (entry == m_Streams.end()) return;
 
 	m_Streams.erase(entry);
-	if (m_Master == stream) m_Master = NULL;
-
-	m_Presentation.Reset();
+	if (m_Master == stream)
+	{
+		m_Master = NULL;
+		m_Presentation.Reset();
+	}
 }
 
 AudioClient *AudioTimeline::MasterClient() const
