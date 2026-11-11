@@ -2,6 +2,7 @@
 #ifndef SPIRALCORE_AUDIO_STREAM_H
 #define SPIRALCORE_AUDIO_STREAM_H
 #include "AudioClient.h"
+#include "ThreadCompatibility.h"
 #include "TimedAudioBuffer.h"
 #include <vector>
 #include <pthread.h>
@@ -27,7 +28,8 @@ public:
 	bool Transfer(unsigned frames);
 	bool Playback(const float *samples, unsigned frames, const AudioStamp &stamp);
 	void Capture(float *samples, unsigned frames, const AudioStamp &stamp);
-	void SetGeneration(unsigned value, double firstOutputTime = 0);
+	void SetGeneration(unsigned value, double firstOutputTime = 0, bool master = false, double masterLatency = 0);
+	double OutputLead(unsigned generation, double masterLatency) const;
 	bool Timing(AudioCycleTiming &timing);
 	AudioClient *Client() const { return m_Client; }
 	unsigned Capacity() const { return m_Capacity; }
@@ -50,10 +52,12 @@ private:
 	std::vector<TimedAudioBuffer *> m_Input, m_Output;
 	std::vector<float> m_Native, m_NativeMono, m_EngineMono;
 	unsigned m_Capacity, m_EngineFrames, m_InvalidTiming, m_NativeEpoch;
-	double m_EngineRate, m_NativeRate;
+	double m_EngineRate, m_NativeRate, m_QueueOffset, m_RouteLead, m_PendingRouteUntil;
 	mutable unsigned m_Errors;
 	mutable int m_Failed;
 	unsigned m_Generation;
+	SSMCompat::Atomic<unsigned> m_MasterEpoch;
+	std::vector<double> m_NextOutputTime;
 	AudioTimingMailbox m_Mailbox;
 	bool m_CallbackOutput;
 	AudioTimingMailbox m_GraphStarts;

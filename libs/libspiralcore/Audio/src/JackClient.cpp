@@ -265,7 +265,7 @@ int JackClient::Process(jack_nframes_t frames, void *context)
 	client->m_Timing.SampleRate = client->GetSampleRate();
 	client->m_Timing.CallbackTime = AudioMonotonicTime();
 	client->m_Timing.InputTime = client->m_CycleTime - client->GetInputLatency();
-	client->m_Timing.OutputTime = client->m_CycleTime + client->GetOutputLatency();
+	client->m_Timing.OutputTime = client->m_CycleTime + client->SnapshotOutputLatency();
 	client->m_Timing.Valid = client->m_Timing.SampleRate > 0;
 	client->m_ProcessFrames = frames;
 	if (client->m_Run) client->m_Run(client->m_Context, frames);
@@ -611,6 +611,7 @@ bool JackClient::GetCycleTiming(AudioCycleTiming &timing) const
 	if (!m_ProcessFrames || !m_Timing.Valid) return false;
 
 	timing = m_Timing;
+	timing.RouteLatency = m_Timing.OutputTime - m_CycleTime;
 	return true;
 }
 
@@ -636,6 +637,28 @@ double JackClient::MaximumLatency(const PortMap &ports, bool input) const
 	return latency;
 }
 
+double JackClient::SnapshotOutputLatency()
+{
+	double longest = 0;
+	for (PortMap::iterator i = m_OutputPortMap.begin(); i != m_OutputPortMap.end(); ++i)
+	{
+		JackPort &port = i->second;
+		port.CycleDelay = PortLatency(port, false);
+		longest = std::max(longest, port.CycleDelay);
+	}
+
+	for (PortMap::iterator i = m_OutputPortMap.begin(); i != m_OutputPortMap.end(); ++i)
+	{
+		JackPort &port = i->second;
+		const double relative = port.CycleDelay - longest;
+		if (port.PendingDelay > 0 || relative == port.PendingDelay)
+			port.RelativeDelay = relative;
+		port.PendingDelay = relative;
+	}
+
+	return longest;
+}
+
 double JackClient::GetInputLatency() const
 {
 	return MaximumLatency(m_InputPortMap, true);
@@ -654,6 +677,7 @@ double JackClient::GetChannelTime(bool input, unsigned channel) const
 
 	if (!m_ProcessFrames || i == ports.end()) return 0;
 
-	const double latency = PortLatency(i->second, input);
-	return m_CycleTime + (input ? -latency : latency);
+	if (!input)
+		return m_Timing.OutputTime + i->second.RelativeDelay;
+	return m_CycleTime - PortLatency(i->second, true);
 }

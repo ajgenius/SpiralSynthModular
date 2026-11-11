@@ -18,6 +18,7 @@
 #define JACK_CLIENT
 
 #include "AudioClient.h"
+#include "ThreadCompatibility.h"
 #include <map>
 #include <vector>
 #include <string>
@@ -98,12 +99,13 @@ public:
 private:
 	struct JackPort
 	{
-		JackPort() : Buffer(NULL), Frames(0), Port(NULL) {}
+		JackPort() : Buffer(NULL), Frames(0), Port(NULL), CycleDelay(0), RelativeDelay(0), PendingDelay(1) {}
 
 		std::string Name;
 		float *Buffer;
 		unsigned int Frames;
 		jack_port_t *Port;
+		double CycleDelay, RelativeDelay, PendingDelay;
 	};
 
 	typedef std::map<int, JackPort> PortMap;
@@ -142,6 +144,7 @@ private:
 	bool m_HaveFrame;
 	double m_CycleTime;
 	double PortLatency(const JackPort &port, bool input) const;
+	double SnapshotOutputLatency();
 	double MaximumLatency(const PortMap &ports, bool input) const;
 
 	int m_NextInputID;

@@ -10,7 +10,8 @@ using namespace Spiral::Core;
 AudioStream::AudioStream()
 	: m_OutputState(Playing), m_Running(false), m_Stop(0), m_Client(NULL), m_Capacity(0), m_EngineFrames(0),
 	  m_InvalidTiming(0), m_NativeEpoch(1),
-	m_EngineRate(0), m_NativeRate(0), m_Errors(0), m_Failed(0), m_Generation(0), m_CallbackOutput(false)
+	m_EngineRate(0), m_NativeRate(0), m_QueueOffset(0), m_RouteLead(0), m_PendingRouteUntil(0),
+	m_Errors(0), m_Failed(0), m_Generation(0), m_MasterEpoch(0), m_CallbackOutput(false)
 {
 }
 
@@ -34,7 +35,8 @@ void AudioStream::Clear()
 	m_Capacity = m_EngineFrames = 0;
 	m_Client = NULL;
 	m_OutputState = Playing;
-	m_LastTiming.Valid = false;
+	m_LastTiming = AudioCycleTiming();
+	m_QueueOffset = m_RouteLead = m_PendingRouteUntil = 0;
 	m_PreviousTiming = AudioCycleTiming();
 	++m_NativeEpoch;
 	AudioCycleTiming unused;
@@ -42,6 +44,8 @@ void AudioStream::Clear()
 	m_GraphStarts.Read(unused);
 	m_GraphStart = AudioCycleTiming();
 	m_Generation = 0;
+	m_MasterEpoch.store(0, SSMCompat::Relaxed);
+	m_NextOutputTime.clear();
 	m_CallbackOutput = false;
 	m_InputRate.Reset();
 	m_OutputRate.Reset();
@@ -89,6 +93,8 @@ bool AudioStream::Configure(AudioClient *client, unsigned inputs, unsigned outpu
 	m_Native.assign(m_Capacity * std::max(inputs, outputs), 0);
 	m_NativeMono.assign(m_Capacity, 0);
 	m_EngineMono.assign(engineFrames, 0);
+	if (m_CallbackOutput)
+		m_NextOutputTime.assign(outputs, 0);
 	for (unsigned direction = 0; direction < 2; ++direction)
 	{
 		std::vector<TimedAudioBuffer *> &queues = direction ? m_Input : m_Output;
@@ -109,16 +115,31 @@ bool AudioStream::Configure(AudioClient *client, unsigned inputs, unsigned outpu
 	return true;
 }
 
-void AudioStream::SetGeneration(unsigned value, double firstOutputTime)
+double AudioStream::OutputLead(unsigned generation, double masterLatency) const
+{
+	if (generation && generation == m_Generation)
+		return m_LastTiming.RouteLatency >= 0 ? m_RouteLead : m_Client->GetOutputLatency() - m_QueueOffset;
+	return m_Client->GetOutputLatency() - masterLatency;
+}
+
+void AudioStream::SetGeneration(unsigned value, double firstOutputTime, bool master, double masterLatency)
 {
 	if (__sync_fetch_and_add(&m_Generation, 0) == value)
 		return;
 
+	m_QueueOffset = masterLatency - std::max(0.0, m_LastTiming.RouteLatency);
+	m_RouteLead = m_LastTiming.Valid ? -m_QueueOffset :
+		(m_Client ? m_Client->GetOutputLatency() : 0) - masterLatency;
 	if (m_CallbackOutput)
 	{
+		m_MasterEpoch.store(master ? m_LastTiming.Epoch : 0, SSMCompat::Release);
 		AudioCycleTiming start;
 		start.Epoch = value;
-		start.OutputTime = firstOutputTime;
+		start.OutputTime = firstOutputTime + m_QueueOffset;
+		start.Step = 1.0 / m_EngineRate;
+		const bool pending = !m_LastTiming.Valid || (!master && m_LastTiming.RouteLatency == 0);
+		start.RouteLatency = pending ? -1 : 0;
+		m_PendingRouteUntil = pending ? start.OutputTime : 0;
 		m_GraphStarts.Publish(start);
 	}
 
@@ -190,16 +211,21 @@ bool AudioStream::Transfer(unsigned frames, double &startTime)
 		return false;
 	}
 
+	const double route = std::max(0.0, timing.RouteLatency);
 	if (m_Output.empty()) timing.OutputTime = timing.InputTime;
+	else
+		timing.OutputTime -= route;
 
 	timing.Epoch = m_NativeEpoch;
 	timing.PlaybackRestart = m_PreviousTiming.PlaybackRestart;
+	const double tolerance = std::max(0.002, timing.Frames / timing.SampleRate * 0.5);
+
 	if (m_PreviousTiming.Valid)
 	{
 		const double elapsed = timing.OutputTime - m_PreviousTiming.OutputTime;
 		const double predicted = double(timing.Frame - m_PreviousTiming.Frame) / timing.SampleRate;
 		if (timing.Frame <= m_PreviousTiming.Frame ||
-			std::fabs(elapsed - predicted) > std::max(0.002, timing.Frames / timing.SampleRate * 0.5))
+			std::fabs(elapsed - predicted) > tolerance)
 		{
 			timing.PlaybackRestart = false;
 			++timing.Epoch;
@@ -225,9 +251,11 @@ bool AudioStream::Transfer(unsigned frames, double &startTime)
 	}
 
 	const int outputState = __sync_fetch_and_add(&m_OutputState, 0);
+	bool continuing = false;
 	if (m_CallbackOutput)
 	{
-		m_GraphStarts.Read(m_GraphStart);
+		continuing = !m_GraphStarts.Read(m_GraphStart) && m_PreviousTiming.Valid &&
+			timing.Frame == m_PreviousTiming.Frame + m_PreviousTiming.Frames && outputState == Playing;
 		stamp.Generation = m_GraphStart.Epoch;
 		startTime = m_GraphStart.OutputTime;
 	}
@@ -235,6 +263,19 @@ bool AudioStream::Transfer(unsigned frames, double &startTime)
 		stamp.Generation = __sync_fetch_and_add(&m_Generation, 0);
 
 	bool silence = outputState != Playing || (m_CallbackOutput && !stamp.Generation);
+	if (!silence && m_CallbackOutput && m_GraphStart.RouteLatency < 0)
+	{
+		const double end = timing.OutputTime + frames * outputStep;
+		if (route > 0 || end > startTime)
+			m_GraphStart.RouteLatency = route;
+		if (route > 0 && !m_Output.empty())
+		{
+			const double queued = startTime + m_Output.front()->Buffered() * m_GraphStart.Step;
+			if (end + route > queued + outputStep * 0.5)
+				silence = true;
+		}
+	}
+
 	if (outputState == WaitingForGraph || outputState == GraphReady)
 	{
 		double first;
@@ -260,7 +301,20 @@ bool AudioStream::Transfer(unsigned frames, double &startTime)
 
 	for (unsigned c = 0; c < m_Output.size(); ++c)
 	{
-		const double time = m_Client->GetChannelTime(false, c);
+		double time = m_Client->GetChannelTime(false, c) - route;
+		if (m_CallbackOutput)
+		{
+			time += std::max(0.0, m_GraphStart.RouteLatency);
+			if (continuing && time + tolerance < m_NextOutputTime[c])
+			{
+				const unsigned epoch = m_MasterEpoch.load(SSMCompat::Acquire);
+				if (epoch && epoch != timing.Epoch)
+					time = m_NextOutputTime[c];
+			}
+
+			m_NextOutputTime[c] = time + frames * outputStep;
+		}
+
 		unsigned prefix = 0;
 		if (silence)
 		{
@@ -325,12 +379,15 @@ bool AudioStream::Playback(const float *samples, unsigned frames, const AudioSta
 	if (state == Held)
 		return true;
 
+	AudioStamp output = stamp;
+	output.Time += m_QueueOffset;
 	bool result = true;
 	for (unsigned c = 0; c < m_Output.size(); ++c)
 	{
 		for (unsigned n = 0; n < frames; ++n) m_EngineMono[n] = samples[n * m_Output.size() + c];
 
-		if (!m_Output[c]->Write(&m_EngineMono[0], frames, stamp)) result = false;
+		if (!m_Output[c]->Write(&m_EngineMono[0], frames, output))
+			result = false;
 
 	}
 
@@ -357,6 +414,14 @@ void AudioStream::Capture(float *samples, unsigned frames, const AudioStamp &sta
 bool AudioStream::Timing(AudioCycleTiming &timing)
 {
 	m_Mailbox.Read(m_LastTiming);
+	if (m_PendingRouteUntil && m_LastTiming.Valid && m_LastTiming.RouteLatency >= 0)
+	{
+		m_RouteLead = m_LastTiming.RouteLatency - m_QueueOffset;
+		if (m_LastTiming.RouteLatency > 0 ||
+			m_LastTiming.OutputTime + m_LastTiming.Frames * m_LastTiming.Step > m_PendingRouteUntil)
+			m_PendingRouteUntil = 0;
+	}
+
 	timing = m_LastTiming;
 	return timing.Valid;
 }
