@@ -116,6 +116,7 @@ DiskWriterPlugin::DiskWriterPlugin()
 
 	m_Version = 2;
 
+	m_GUIArgs.Name[0] = 0;
 	m_AudioCH->RegisterData("Filename",ChannelHandler::INPUT,m_GUIArgs.Name,256);
 }
 
