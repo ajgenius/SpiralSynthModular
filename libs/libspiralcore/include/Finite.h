@@ -9,23 +9,29 @@ namespace Spiral
 {
 namespace Core
 {
-// Nonnegative IEEE encodings sort numerically. Inspect the bits before operating on a signaling NaN.
+
+// Order IEEE encodings as unsigned integers so even signaling NaNs can be checked safely.
+template<typename Bits, typename Float>
+inline Bits KnobRangeKey(Float value)
+{
+	Bits bits;
+	memcpy(&bits, &value, sizeof(bits));
+	const Bits sign = Bits(1) << (std::numeric_limits<Bits>::digits - 1);
+	const Bits magnitude = bits & ~sign;
+	// Both signs of zero have the same key.
+	return (bits & sign) ? sign - magnitude : sign + magnitude;
+}
+
 inline bool InKnobRange(float value, float minimum, float maximum)
 {
-	uint32_t bits, lower, upper;
-	memcpy(&bits, &value, sizeof(bits));
-	memcpy(&lower, &minimum, sizeof(lower));
-	memcpy(&upper, &maximum, sizeof(upper));
-	return (bits >= lower && bits <= upper) || (lower == 0 && bits == 0x80000000u);
+	const uint32_t key = KnobRangeKey<uint32_t>(value);
+	return KnobRangeKey<uint32_t>(minimum) <= key && key <= KnobRangeKey<uint32_t>(maximum);
 }
 
 inline bool InKnobRange(double value, double minimum, double maximum)
 {
-	uint64_t bits, lower, upper;
-	memcpy(&bits, &value, sizeof(bits));
-	memcpy(&lower, &minimum, sizeof(lower));
-	memcpy(&upper, &maximum, sizeof(upper));
-	return (bits >= lower && bits <= upper) || (lower == 0 && bits == UINT64_C(0x8000000000000000));
+	const uint64_t key = KnobRangeKey<uint64_t>(value);
+	return KnobRangeKey<uint64_t>(minimum) <= key && key <= KnobRangeKey<uint64_t>(maximum);
 }
 
 inline bool InKnobRange(float value, float maximum)

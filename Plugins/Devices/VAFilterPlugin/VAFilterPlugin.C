@@ -60,12 +60,12 @@ Type(VAFilter::TypeLP,
 	NamedPropertySet(TypeChoices, sizeof(TypeChoices) / sizeof(TypeChoices[0]))),
 Slope(VAFilter::Slope12,
 	NamedPropertySet(SlopeChoices, sizeof(SlopeChoices) / sizeof(SlopeChoices[0]))),
+Cutoff(1000, 20, 20000, 0.1f, 10),
+Resonance(0.70710678f, 0.25f, 40, 0.001f, 0.01f),
+Gain(0, -24, 24, 0.01f, 0.1f),
+Drive(0, 0, 8, 0.01f, 0.1f),
 m_UsedType(99),
-m_UsedSlope(99),
-m_LastCutoff(1000.0f),
-m_LastQ(0.70710678f),
-m_LastGain(0.0f),
-m_LastDrive(0.0f)
+m_UsedSlope(99)
 {
 	VAFilter::Wipe(m_State);
 
@@ -81,11 +81,6 @@ m_LastDrive(0.0f)
 	m_PluginInfo.PortTips.push_back("Output");
 
 	SetUnsigned(DeviceVersion, 1);
-
-	Cutoff = FloatProperty(DefaultLinearFlags, 1000, 20, 20000, 0.1, 10);
-	Resonance = FloatProperty(DefaultLinearFlags, 0.70710678f, 0.25, 40, 0.001, 0.01);
-	Gain = FloatProperty(DefaultLinearFlags, 0, -24, 24, 0.01, 0.1);
-	Drive = FloatProperty(DefaultLinearFlags, 0, 0, 8, 0.01, 0.1);
 
 	RegisterSharedProperty(Type, "Type", "Response type");
 	RegisterSharedProperty(Slope, "Slope", "12 or 24 dB cascade");
@@ -115,21 +110,6 @@ void VAFilterPlugin::ClearState()
 	VAFilter::Wipe(m_State);
 }
 
-namespace
-{
-
-float ReadFloat(float &setting, float &last, float lo, float hi)
-{
-	const float value = setting;
-	if (value >= lo && value <= hi && isfinite(value))
-		last = value;
-	else
-		setting = last;
-	return last;
-}
-
-}
-
 void VAFilterPlugin::Execute()
 {
 	const unsigned type = Type.ReadIndex();
@@ -141,10 +121,10 @@ void VAFilterPlugin::Execute()
 		m_UsedSlope = slope;
 	}
 
-	const float cutoff = ReadFloat(AsFloat(Cutoff), m_LastCutoff, 20.0f, 20000.0f);
-	const float qKnob = ReadFloat(AsFloat(Resonance), m_LastQ, 0.25f, 40.0f);
-	const float gainDb = ReadFloat(AsFloat(Gain), m_LastGain, -24.0f, 24.0f);
-	const float drive = ReadFloat(AsFloat(Drive), m_LastDrive, 0.0f, 8.0f);
+	const float cutoff = Cutoff.Read();
+	const float qKnob = Resonance.Read();
+	const float gainDb = Gain.Read();
+	const float drive = Drive.Read();
 	const double fs = m_HostInfo->SAMPLERATE;
 
 	for (int n = 0; n < m_HostInfo->BUFSIZE; n++)

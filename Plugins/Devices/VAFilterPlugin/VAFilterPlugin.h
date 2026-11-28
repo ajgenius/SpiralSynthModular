@@ -35,13 +35,12 @@ private:
 
 	Spiral::Core::RetainedIndexProperty Type;
 	Spiral::Core::RetainedIndexProperty Slope;
-	Spiral::Core::FloatProperty Cutoff;
-	Spiral::Core::FloatProperty Resonance;
-	Spiral::Core::FloatProperty Gain;
-	Spiral::Core::FloatProperty Drive;
+	Spiral::Core::RetainedFloatProperty Cutoff;
+	Spiral::Core::RetainedFloatProperty Resonance;
+	Spiral::Core::RetainedFloatProperty Gain;
+	Spiral::Core::RetainedFloatProperty Drive;
 
 	unsigned m_UsedType, m_UsedSlope;
-	float m_LastCutoff, m_LastQ, m_LastGain, m_LastDrive;
 	VAFilter::State m_State;
 
 	friend Spiral::Core::Description::Reader &Apply(Spiral::Core::Description::Reader &r, VAFilterPlugin &o);

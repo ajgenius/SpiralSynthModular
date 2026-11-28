@@ -218,9 +218,9 @@ bool BoundedFloatProperty::Restore(Description::Reader &reader)
 	char *end;
 	errno = 0;
 	const double value = strtod(token.c_str(), &end);
-	// A negative token that underflows to -0 is still outside the knob's range.
+	// A negative token that underflows to -0 is outside a nonnegative knob's range.
 	if (!token.empty() && end == token.c_str() + token.size() && Contains(value) &&
-	    !(errno == ERANGE && signbit(value)))
+	    !(errno == ERANGE && signbit(value) && Min.AsFloat >= 0.0f))
 		Store(static_cast<float>(value));
 
 	return true;

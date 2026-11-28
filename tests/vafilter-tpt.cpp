@@ -570,8 +570,192 @@ static void TestCableInputs(unsigned type, unsigned slope)
 	}
 }
 
+struct KnobCase
+{
+	const char *key;
+	const char *label;
+	float low, high;
+	float first, second;
+};
+
+static const KnobCase knobs[] = {
+	{"CUTOFF", "Cutoff", 20, 20000, 2100, 750},
+	{"RESONANCE", "Resonance", 0.25f, 40, 3, 5.5f},
+	{"GAIN", "Gain", -24, 24, -7, 0},
+	{"DRIVE", "Drive", 0, 8, 1.25f, 0}
+};
+
+static float KnobValue(VAFilterPlugin &filter, unsigned knob)
+{
+	switch (knob)
+	{
+	case 0: return filter.GetCutoff();
+	case 1: return filter.GetResonance();
+	case 2: return filter.GetGain();
+	default: return filter.GetDrive();
+	}
+}
+
+static void TestKnobControls()
+{
+	using namespace Spiral::Core;
+	using namespace Spiral::Data;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	VAFilterPlugin filter;
+	filter.Initialise(&host);
+	ChannelHandler *channel = filter.GetChannelHandler();
+	PropertySource panel(&filter, channel);
+	panel.Collect();
+
+	for (unsigned i = 0; i < 4; ++i)
+	{
+		const KnobCase &k = knobs[i];
+		const int field = panel.FindField(k.key);
+		assert(field >= 0);
+		assert(panel.Set(field, ControlValue(double(k.first))));
+		const uint64_t signalingBits = UINT64_C(0x7ff0000000000001);
+		double signaling;
+		std::memcpy(&signaling, &signalingBits, sizeof(signaling));
+		const double bad[] = {signaling, std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+		                      -std::numeric_limits<double>::infinity(), 1e300, -1e300,
+		                      nextafter(double(k.low), -1e100), nextafter(double(k.high), 1e100)};
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		for (unsigned j = 0; j < sizeof(bad) / sizeof(bad[0]); ++j)
+		{
+			channel->Set(k.label, bad[j]);
+			if (panel.Set(field, ControlValue(bad[j])))
+				Fail("panel accepted an invalid knob value");
+		}
+		if (fetestexcept(FE_INVALID | FE_OVERFLOW))
+			Fail("invalid panel edit raised a floating-point exception");
+
+		Description patch;
+		patch.Value(1).Value(std::string("nan")).Key(k.key, "FloatProperty");
+		Description::Reader invalid(patch);
+		filter.Apply(invalid);
+		channel->FlushChannels();
+		filter.UpdateChannelHandler();
+		if (KnobValue(filter, i) != k.first)
+			Fail("invalid patch displaced a pending panel edit");
+
+		Description saved;
+		saved.Value(1).Value(k.second).Key(k.key, "FloatProperty");
+		Description::Reader valid(saved);
+		filter.Apply(valid);
+		channel->Set(k.label, 1e300);
+		filter.UpdateChannelHandler();
+		if (KnobValue(filter, i) != k.second)
+			Fail("invalid channel edit displaced a restored knob");
+
+		assert(panel.Set(field, ControlValue(double(k.low))));
+		filter.UpdateChannelHandler();
+		if (KnobValue(filter, i) != k.low)
+			Fail("lower knob endpoint was rejected");
+		assert(panel.Set(field, ControlValue(double(k.high))));
+		filter.UpdateChannelHandler();
+		if (KnobValue(filter, i) != k.high)
+			Fail("upper knob endpoint was rejected");
+
+		if (i == 2 || i == 3)
+		{
+			Description tiny;
+			tiny.Value(1).Value(std::string("-1e-999")).Key(k.key, "FloatProperty");
+			Description::Reader restore(tiny);
+			filter.Apply(restore);
+			filter.UpdateChannelHandler();
+			if (KnobValue(filter, i) != (i == 2 ? 0.0f : k.high))
+				Fail("patch restore misclassified a negative value that rounds to zero");
+		}
+	}
+}
+
+static void TestKnobHistory(unsigned knob, float bad)
+{
+	using namespace Spiral::Core;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	Sample audio(BLOCK), c(BLOCK), q(BLOCK), g(BLOCK);
+	VAFilterPlugin filter, reference;
+	VAFilterPlugin *devices[] = {&filter, &reference};
+	for (unsigned d = 0; d < 2; ++d)
+	{
+		devices[d]->Initialise(&host);
+		Prepare(*devices[d], audio, c, q, g, knob == 3 ? VAFilter::TypeLadderLP : VAFilter::TypePeak,
+		        VAFilter::Slope24, 1400, 4, 6, 0.75f);
+	}
+	Sample *actual, *wanted;
+	assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+	ChannelHandler *channel = filter.GetChannelHandler();
+	const KnobCase &k = knobs[knob];
+	for (unsigned block = 0; block < 6; ++block)
+	{
+		audio.Set(0.0f);
+		if (block == 0 || block == 4)
+			audio.Set(BLOCK - 1, 0.75f);
+		const float expected = (block < 3 || block == 5) ? k.first : k.second;
+		if (block == 1 || block == 3 || block == 5)
+			ControlFloat(reference, k.label, expected);
+		reference.Execute();
+
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		if (block == 1 || block == 5)
+			channel->Set(k.label, expected);
+		if (block == 3)
+		{
+			FloatProperty edit(DefaultLinearFlags, expected, k.low, k.high, 0.01f, 1.0f);
+			filter.SynchronizeProperty(k.key, &edit);
+		}
+		if (block >= 1 && block <= 3)
+			channel->Set(k.label, bad);
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		float shown;
+		assert(channel->Peek(k.label, 0, &shown, sizeof(shown)));
+		if (fetestexcept(FE_INVALID | FE_OVERFLOW))
+			Fail("invalid knob edit raised a floating-point exception");
+		if (block && (shown != expected || KnobValue(filter, knob) != expected))
+			Fail("invalid knob edit displaced the last accepted value");
+		bool ringing = false;
+		for (unsigned i = 0; i < BLOCK; ++i)
+		{
+			if (std::fabs((*wanted)[i]) > 1e-7f)
+				ringing = true;
+			if (!std::isfinite((*wanted)[i]) || std::memcmp(&(*actual)[i], &(*wanted)[i], sizeof(float)))
+			{
+				Fail("invalid knob edit changed the reference audio");
+				break;
+			}
+		}
+		if (block == 1 && !ringing)
+			Fail("reference impulse must leave a ringing tail");
+	}
+}
+
+static void TestKnobFaults()
+{
+	const uint32_t faults[] = {0x7fc00001u, 0x7f800001u, 0x7f800000u, 0x7f7fffffu, 0x60ad78ecu};
+	for (unsigned knob = 0; knob < 4; ++knob)
+	{
+		for (unsigned i = 0; i < sizeof(faults) / sizeof(faults[0]); ++i)
+			for (unsigned sign = 0; sign < 2; ++sign)
+			{
+				const uint32_t bits = faults[i] | (sign << 31);
+				float bad;
+				std::memcpy(&bad, &bits, sizeof(bad));
+				TestKnobHistory(knob, bad);
+			}
+		TestKnobHistory(knob, nextafterf(knobs[knob].low, -std::numeric_limits<float>::infinity()));
+		TestKnobHistory(knob, nextafterf(knobs[knob].high, std::numeric_limits<float>::infinity()));
+	}
+}
+
 int main()
 {
+	TestKnobFaults();
+	TestKnobControls();
 	for (unsigned type = 0; type < VAFilter::TypeCount; ++type)
 		for (unsigned slope = VAFilter::Slope12; slope <= VAFilter::Slope24; ++slope)
 			TestCableInputs(type, slope);
