@@ -68,8 +68,6 @@ b1(0.0f),
 b2(0.0f),
 b3(0.0f),
 b4(0.0f),
-t1(0.0f),
-t2(0.0f),
 tpt_s1(0.0f),
 tpt_s2(0.0f),
 tpt_s3(0.0f),
@@ -127,6 +125,55 @@ void MoogFilterPlugin::Execute()
 	ExecuteLegacy();
 }
 
+namespace
+{
+	struct ClassicStage
+	{
+		float p;
+		float f;
+		float previousInput;
+
+		float Advance(float input, float &output)
+		{
+			const float previousOutput = output;
+			output = (input + previousInput) * p - previousOutput * f;
+			// The next stage needs this stage's output from the previous sample.
+			previousInput = previousOutput;
+			return output;
+		}
+	};
+
+	struct TPTStage
+	{
+		float gain;
+
+		float Advance(float input, float &state) const
+		{
+			const float delta = (input - state) * gain;
+			const float output = delta + state;
+			state = output + delta;
+			return output;
+		}
+	};
+
+	struct LadderTaps
+	{
+		float third;
+		float fourth;
+	};
+
+	template <class Stage>
+	LadderTaps AdvanceLadder(Stage stage, float input, float &s1, float &s2, float &s3, float &s4)
+	{
+		const float first = stage.Advance(input, s1);
+		const float second = stage.Advance(first, s2);
+		LadderTaps taps;
+		taps.third = stage.Advance(second, s3);
+		taps.fourth = stage.Advance(taps.third, s4);
+		return taps;
+	}
+}
+
 void MoogFilterPlugin::ExecuteLegacy()
 {
 	float in, Q;
@@ -176,10 +223,8 @@ void MoogFilterPlugin::ExecuteLegacy()
 			if (in>1) in=1;
 			if (in<-1) in=-1;
 									
-			t1 = b1; b1 = (in + b0) * p - b1 * f;
-			t2 = b2; b2 = (b1 + t1) * p - b2 * f;
-			t1 = b3; b3 = (b2 + t2) * p - b3 * f;		
-     			     b4 = (b3 + t1) * p - b4 * f;	
+			const ClassicStage stage = {p, f, b0};
+			AdvanceLadder(stage, in, b1, b2, b3, b4);
 			b4 = b4 - b4 * b4 * b4 * 0.166667f;
 			
 			b0 = in;	
@@ -244,30 +289,17 @@ void MoogFilterPlugin::ExecuteTPT()
 
 		float x0 = x - k * tanhf(y4);
 
-		float v1 = (x0 - tpt_s1) * G;
-		float y1 = v1 + tpt_s1;
-		tpt_s1 = y1 + v1;
-
-		float v2 = (y1 - tpt_s2) * G;
-		float y2 = v2 + tpt_s2;
-		tpt_s2 = y2 + v2;
-
-		float v3 = (y2 - tpt_s3) * G;
-		float y3 = v3 + tpt_s3;
-		tpt_s3 = y3 + v3;
-
-		float v4 = (y3 - tpt_s4) * G;
-		float y4o = v4 + tpt_s4;
-		tpt_s4 = y4o + v4;
-		tpt_y4 = y4o;
+		const TPTStage stage = {G};
+		LadderTaps taps = AdvanceLadder(stage, x0, tpt_s1, tpt_s2, tpt_s3, tpt_s4);
+		tpt_y4 = taps.fourth;
 
 		if (!isfinite(tpt_s1) || !isfinite(tpt_s2) ||
 		    !isfinite(tpt_s3) || !isfinite(tpt_s4) ||
-		    !isfinite(y4o) || !isfinite(y3))
+		    !isfinite(taps.fourth) || !isfinite(taps.third))
 		{
 			tpt_s1=tpt_s2=tpt_s3=tpt_s4=tpt_y4=0.0f;
-			y4o=0.0f;
-			y3=0.0f;
+			taps.fourth=0.0f;
+			taps.third=0.0f;
 		}
 		else
 		{
@@ -277,9 +309,9 @@ void MoogFilterPlugin::ExecuteTPT()
 			if (tpt_s4!=0.0f && fabsf(tpt_s4)<1.0e-20f) tpt_s4=0.0f;
 		}
 
-		SetOutput(0,n,y4o);
-		SetOutput(1,n,(x-y4o));
-		SetOutput(2,n,3.0f * (y3 - y4o));
+		SetOutput(0,n,taps.fourth);
+		SetOutput(1,n,(x-taps.fourth));
+		SetOutput(2,n,3.0f * (taps.third - taps.fourth));
 	}
 }
 
@@ -290,8 +322,6 @@ void MoogFilterPlugin::Clear()
 	b2 = 0.0f;
 	b3 = 0.0f;
 	b4 = 0.0f;
-	t1 = 0.0f;
-	t2 = 0.0f;
 	tpt_s1 = 0.0f;
 	tpt_s2 = 0.0f;
 	tpt_s3 = 0.0f;
