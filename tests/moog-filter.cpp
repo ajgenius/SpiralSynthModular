@@ -602,6 +602,14 @@ static void TestRejectedKnobs(unsigned mode, unsigned badMask, float invalid, bo
 	}
 }
 
+static void CheckPendingMode(Spiral::Core::ChannelHandler &channels, int expected)
+{
+	int pending = -1;
+	assert(channels.Peek("Mode", 0, &pending, sizeof(pending)));
+	if (pending != expected)
+		Fail("invalid input replaced the pending selector before delivery");
+}
+
 static void TestModeControls()
 {
 	using namespace Spiral::Core;
@@ -619,6 +627,58 @@ static void TestModeControls()
 	                      std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
 	                      -std::numeric_limits<double>::infinity()};
 	const char *badText[] = {"", "invalid", "1oops", "0oops", "1e-9999"};
+
+	ChannelHandler *channels = filter.GetChannelHandler();
+	std::vector<std::string> args(1, "Mode");
+	channels->RegisterCommand("test_mode", 'm', args);
+	for (int selection = 1; selection >= 0; --selection)
+	{
+		channels->Set("Mode", selection);
+		const unsigned invalid = 0xffffffffu;
+		if (channels->SetDataAt("Mode", 0, &invalid, 1))
+			Fail("partial invalid selector edit displaced the pending selection");
+
+		CheckPendingMode(*channels, selection);
+		for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+		{
+			channels->Set("Mode", bad[i]);
+			CheckPendingMode(*channels, selection);
+		}
+
+		channels->Set("Mode", std::numeric_limits<float>::denorm_min());
+		CheckPendingMode(*channels, selection);
+		(channels->SetString)("Mode", "");
+		CheckPendingMode(*channels, selection);
+		if (sizeof(long) > sizeof(int))
+		{
+			channels->Set("Mode", static_cast<long>(0x100000000LL + (1 - selection)));
+			CheckPendingMode(*channels, selection);
+		}
+
+		const int invalidCommand = 255;
+		CommandRingBuffer::Command command("test_mode", "i",
+			reinterpret_cast<const char *>(&invalidCommand), sizeof(invalidCommand));
+		assert(channels->SendCommand(command));
+		filter.UpdateChannelHandler();
+		if (filter.GetMode() != static_cast<unsigned>(selection))
+			Fail("invalid channel or command edit displaced the pending selection");
+
+		const float wrongType = selection ? 0.0f : std::numeric_limits<float>::denorm_min();
+		CommandRingBuffer::Command mistyped("test_mode", "f", reinterpret_cast<const char *>(&wrongType), sizeof(wrongType));
+		assert(channels->SendCommand(mistyped));
+		filter.UpdateChannelHandler();
+		if (filter.GetMode() != static_cast<unsigned>(selection))
+			Fail("mistyped command changed the pending selection");
+
+		ControlMode(filter, 1 - selection);
+		UnsignedProperty edit(DefaultLinearFlags, selection, 0, 1, 1, 1);
+		filter.SynchronizeProperty("MODE", &edit);
+		channels->Set("Mode", 255);
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		if (filter.GetMode() != static_cast<unsigned>(selection))
+			Fail("invalid channel write displaced a valid property edit");
+	}
 
 	for (unsigned mode = 0; mode <= 1; ++mode)
 	{
@@ -701,7 +761,14 @@ static void TestInvalidMode(unsigned mode)
 		// Reject a bad startup request, excite the ladder, then corrupt a live selector.
 		const unsigned expected = block == 0 ? 0 : block >= count + 3 ? 1 - mode : mode;
 		const bool fault = block == 0 || (block >= 2 && block < count + 2);
-		const unsigned request = fault ? invalid[block == 0 ? 0 : block - 2] : expected;
+		unsigned request = fault ? invalid[block == 0 ? 0 : block - 2] : expected;
+		if (!fault)
+		{
+			// A later rejected edit must leave this block's pending selection intact.
+			filter.GetChannelHandler()->Set("Mode", static_cast<int>(expected));
+			request = 255;
+		}
+
 		ControlMode(filter, request);
 		ControlMode(reference, expected);
 		input.Set(mode == 1 && block >= 2 ? 0.0f : 0.25f);

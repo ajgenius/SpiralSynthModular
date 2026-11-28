@@ -259,6 +259,12 @@ void ChannelHandler::SetUsed(const string &ID, int bytes)
         i->second->used = bytes < 0 ? 0 : bytes > i->second->size ? i->second->size : bytes;
 }
 
+void ChannelHandler::RegisterIndexInput(const string &ID, unsigned int *data, unsigned int count)
+{
+	RegisterData(ID, INPUT, data, sizeof(*data), 'i');
+	m_ChannelMap[ID]->indexCount = count;
+}
+
 void ChannelHandler::RegisterFloatInput(const string &ID, float *data, bool (*accepts)(float))
 {
 	Register(ID, data, INPUT);
@@ -266,10 +272,21 @@ void ChannelHandler::RegisterFloatInput(const string &ID, float *data, bool (*ac
 }
 
 // Validate before replacing the pending edit, even if the audio thread has not
-// yet observed it. Byte-range writes must validate the resulting whole float.
+// yet observed it. Byte-range writes must validate the resulting whole value.
 bool ChannelHandler::Channel::StoreInput(int offset, const void *source, int count)
 {
-	if (acceptsFloat)
+	if (indexCount)
+	{
+		unsigned int index;
+		if (size != sizeof(index))
+			return false;
+
+		memcpy(&index, data_buf, sizeof(index));
+		memcpy(reinterpret_cast<char *>(&index) + offset, source, count);
+		if (index >= indexCount)
+			return false;
+	}
+	else if (acceptsFloat)
 	{
 		float candidate;
 		if (size != sizeof(candidate))
@@ -373,10 +390,15 @@ void ChannelHandler::SetString(const std::string &ID, const char* s)
 	char tmp[4096] = {0};
 	// copy the string into a buffer of the correct size
 	strncpy(tmp,s,sizeof(tmp)-1);
-	SetData(ID,(void*)tmp); 
+	SetTypedData(ID, tmp, 's');
 }
         
 void ChannelHandler::SetData(const string &ID, void *s)
+{
+	SetTypedData(ID, s, 0);
+}
+
+void ChannelHandler::SetTypedData(const string &ID, const void *s, char kind, long integer)
 {
     map<string,Channel*>::iterator i=m_ChannelMap.find(ID);
     if (i==m_ChannelMap.end())
@@ -384,6 +406,16 @@ void ChannelHandler::SetData(const string &ID, void *s)
         cerr<<"ChannelHandler: Channel ["<<ID<<"] does not exist"<<endl;
         return;
     }
+
+	// Typed callers must not turn low bytes of a float or a wide integer into a choice.
+	unsigned int index;
+	if (i->second->indexCount && kind)
+	{
+		if (kind != 'i' || static_cast<unsigned long>(integer) >= i->second->indexCount)
+			return;
+		index = static_cast<unsigned int>(integer);
+		s = &index;
+	}
 
 //cerr<<"lock 2"<<endl;
     pthread_mutex_lock(m_Mutex);
@@ -459,13 +491,13 @@ void ChannelHandler::TakeCommand()
 		map<string,Channel*>::iterator i=m_ChannelMap.find(named->second.Channels[n]);
 		if (i==m_ChannelMap.end() || i->second->type!=INPUT) continue;
 		Channel *ch=i->second;
-		if (ch->acceptsFloat && command.Types[n] != 'f') continue;
+		if ((ch->acceptsFloat || ch->indexCount) && command.Types[n] != ch->kind) continue;
 		switch (command.Types[n])
 		{
 			case 'i':
 			{
 				int value=command.GetInt(n);
-				if (ch->size==sizeof(int)) memcpy(ch->data_buf,&value,sizeof(int));
+				if (ch->size==sizeof(int)) ch->StoreInput(0, &value, sizeof(int));
 				else if (ch->size==sizeof(char)) *(char*)ch->data_buf=(char)value;
 				else if (ch->size==sizeof(long)) { long wide=value; memcpy(ch->data_buf,&wide,sizeof(long)); }
 			} break;
