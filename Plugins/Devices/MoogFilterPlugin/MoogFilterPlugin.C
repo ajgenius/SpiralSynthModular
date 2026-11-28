@@ -58,6 +58,7 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 MoogFilterPlugin::MoogFilterPlugin() :
+m_TPTActive(false),
 fs(44100.0f),
 fc(1000.0f),
 f(0.0f),
@@ -117,7 +118,14 @@ void MoogFilterPlugin::Reset()
 
 void MoogFilterPlugin::Execute()
 {
-	if (AsUnsigned(Mode) == 1)
+	const bool useTPT = AsUnsigned(Mode) == 1;
+	if (useTPT != m_TPTActive)
+	{
+		Clear();
+		m_TPTActive = useTPT;
+	}
+
+	if (useTPT)
 	{
 		ExecuteTPT();
 		return;

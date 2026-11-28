@@ -440,12 +440,69 @@ static void TestTPTMultimodeOutputs()
 		Fail("TPT band-pass and high-pass must reject DC with resonance");
 }
 
+static void TestModeSwitch(unsigned returnMode)
+{
+	const int frames = 64;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 44100;
+	host.BUFSIZE = frames;
+
+	MoogFilterPlugin filter;
+	MoogFilterPlugin reference;
+	filter.Initialise(&host);
+	reference.Initialise(&host);
+	reference.Reset();
+	ControlMode(filter, returnMode);
+	ControlMode(reference, returnMode);
+
+	Sample input(frames);
+	assert(filter.SetInput(0, &input));
+	assert(reference.SetInput(0, &input));
+
+	input.Set(0.5f);
+	filter.Execute();
+
+	// Keep Classic's exact-zero wipe from erasing the TPT history under test.
+	ControlMode(filter, 1 - returnMode);
+	input.Set(returnMode == 1 ? 0.25f : 0.0f);
+	filter.Execute();
+
+	ControlMode(filter, returnMode);
+	input.Set(0.0001f);
+	if (returnMode == 1)
+		input.Set(0, 0.0f);
+
+	filter.Execute();
+	reference.Execute();
+
+	for (int port = 0; port < 3; ++port)
+	{
+		Sample *actual = NULL;
+		Sample *expected = NULL;
+		assert(filter.GetOutput(port, &actual));
+		assert(reference.GetOutput(port, &expected));
+
+		for (int n = 0; n < frames; ++n)
+		{
+			if ((*actual)[n] != (*expected)[n])
+			{
+				std::fprintf(stderr, "Mode %u re-entry, port %d sample %d: %g, expected %g\n",
+				             returnMode, port, n, (*actual)[n], (*expected)[n]);
+				Fail("mode switch must start with cleared filter history");
+				return;
+			}
+		}
+	}
+}
+
 int main()
 {
 	TestMode0BitExact();
 	TestProperties();
 	TestMode1Sanity();
 	TestTPTMultimodeOutputs();
+	TestModeSwitch(0);
+	TestModeSwitch(1);
 	if (g_fails)
 	{
 		std::fprintf(stderr, "%d check(s) failed\n", g_fails);

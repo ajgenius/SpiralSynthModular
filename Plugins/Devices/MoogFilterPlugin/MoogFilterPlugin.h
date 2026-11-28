@@ -45,6 +45,7 @@ private:
 
 	Spiral::Core::FloatProperty Cutoff, Resonance;
 	Spiral::Core::UnsignedProperty Mode;
+	bool m_TPTActive;
 	
 	float fs, fc;
 	float f,p,q;
