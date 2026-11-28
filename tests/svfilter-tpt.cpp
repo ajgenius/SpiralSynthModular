@@ -465,8 +465,9 @@ static void TestKnobWrites(unsigned mode, unsigned mask, float invalid, bool use
 	float accepted[] = {0.0f, 0.0f};
 	unsigned badReadbacks = 0, mismatches = 0, fpErrors = 0;
 
-	for (unsigned block = 0; block < 9; ++block)
+	for (unsigned block = 0; block < 13; ++block)
 	{
+		const bool endpointEdit = block == 9 || block == 11;
 		// At startup only the defaults are known. At block 3 a good edit and a bad
 		// edit arrive before the next render. The other knob keeps moving.
 		for (unsigned k = 0; k < 2; ++k)
@@ -474,9 +475,19 @@ static void TestKnobWrites(unsigned mode, unsigned mask, float invalid, bool use
 			const bool fault = (mask & (1u << k)) && (block == 0 || (block >= 3 && block <= 5));
 			if (!fault || block == 3)
 			{
-				const float value = k ? 0.94f - 0.03f * block : 0.25f + 0.04f * block;
+				float value = k ? 0.94f - 0.03f * block : 0.25f + 0.04f * block;
+				if (block == 9)
+					value = k ? 1e-18f : 0.0f;
+				if (block == 11)
+					value = k ? -0.0f : std::numeric_limits<float>::denorm_min();
 				accepted[k] = value;
-				if (usePanel)
+				if (endpointEdit && !usePanel)
+				{
+					using namespace Spiral::Core;
+					FloatProperty edit(DefaultLinearFlags, accepted[k], 0, 1, 0.001f, 0.01f);
+					filter.SynchronizeProperty(k ? "RESONANCE" : "CUTOFF", &edit);
+				}
+				else if (usePanel)
 					assert(panel.Set(fields[k], ControlValue(double(value))));
 				else
 					filter.GetChannelHandler()->Set(knobs[k], value);
@@ -506,7 +517,10 @@ static void TestKnobWrites(unsigned mode, unsigned mask, float invalid, bool use
 			reference.GetChannelHandler()->Set(knobs[k], accepted[k]);
 		}
 
-		audio.Set(mode && block >= 3 && block <= 6 ? 0.0f : 0.4f);
+		audio.Set(mode && ((block >= 3 && block <= 6) || endpointEdit) ? 0.0f : 0.4f);
+		// A patch flush can run between a panel edit and the audio callback.
+		if (endpointEdit && usePanel)
+			filter.GetChannelHandler()->FlushChannels();
 		filter.UpdateChannelHandler();
 		reference.UpdateChannelHandler();
 		feclearexcept(FE_INVALID | FE_OVERFLOW);
@@ -526,7 +540,7 @@ static void TestKnobWrites(unsigned mode, unsigned mask, float invalid, bool use
 		{
 			Sample *actual, *expected;
 			assert(filter.GetOutput(port, &actual) && reference.GetOutput(port, &expected));
-			if (mode && block == 3 && port == 0 && MaxAbs(expected, frames) == 0)
+			if (mode && (block == 3 || endpointEdit) && port == 0 && MaxAbs(expected, frames) == 0)
 				Fail("TPT reference must ring during the rejected write");
 
 			for (unsigned n = 0; n < frames; ++n)
