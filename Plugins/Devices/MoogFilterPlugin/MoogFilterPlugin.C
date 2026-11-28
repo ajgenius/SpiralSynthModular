@@ -62,9 +62,11 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 MoogFilterPlugin::MoogFilterPlugin() :
+Cutoff(0.5f, 0.0001, 0.001),
+Resonance(0.0f, 0.00001, 0.0001),
 m_TPTActive(false),
-m_LastCutoff(0.5f),
-m_LastResonance(0.0f),
+m_LastCutoff(AsFloat(Cutoff)),
+m_LastResonance(AsFloat(Resonance)),
 fs(44100.0f),
 fc(1000.0f),
 f(0.0f),
@@ -94,9 +96,6 @@ tpt_y4(0.0f)
 	m_PluginInfo.PortTips.push_back("HighPass output");
 	
 	SetUnsigned(DeviceVersion, 1);
-
-	Cutoff = FloatProperty(DefaultLinearFlags, m_LastCutoff, 0, 1, 0.0001, 0.001);
-	Resonance = FloatProperty(DefaultLinearFlags, m_LastResonance, 0, 1, 0.00001, 0.0001);
 
 	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
 	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
@@ -145,7 +144,7 @@ namespace
 	float ReadKnob(float &setting, float &lastAccepted)
 	{
 		const float value = setting;
-		if (isfinite(value) && value >= 0.0f && value <= 1.0f)
+		if (UnitFloatProperty::Accepts(value))
 			lastAccepted = value;
 		else
 			setting = lastAccepted;
