@@ -68,6 +68,11 @@ check_PROGRAMS += svfilter-tpt-test
 svfilter_tpt_test_SOURCES = tests/svfilter-tpt.cpp Plugins/Devices/SVFilterPlugin/SVFilterPlugin.C
 svfilter_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/SVFilterPlugin
 svfilter_tpt_test_LDADD = $(mixer_signal_test_LDADD)
+
+check_PROGRAMS += formant-tpt-test
+formant_tpt_test_SOURCES = tests/formant-tpt.cpp Plugins/Devices/FormantFilterPlugin/FormantFilterPlugin.C
+formant_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/FormantFilterPlugin
+formant_tpt_test_LDADD = $(mixer_signal_test_LDADD)
 stereo_mixer_signal_test_SOURCES = tests/mixer-signal.cpp Plugins/Devices/StereoMixerPlugin/StereoMixerPlugin.C
 stereo_mixer_signal_test_CPPFLAGS = $(AM_CPPFLAGS) -DTEST_STEREO -I$(srcdir)/Plugins/Devices/StereoMixerPlugin
 stereo_mixer_signal_test_LDADD = $(mixer_signal_test_LDADD)
