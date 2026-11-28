@@ -12,5 +12,3 @@ uninstall-local:
 	rm -f "$(DESTDIR)$(plugindir)/VAFilterPlugin_DSP.so"
 
 include $(top_srcdir)/Plugins/Devices/manifest.am
-EXTRA_DIST = SpiralIcon.xpm info.json
-include $(top_srcdir)/Plugins/GUI/builtin-panel.am
