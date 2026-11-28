@@ -51,7 +51,7 @@ namespace Spiral
 				return true;
 			}
 
-			double NumberOf(const ControlValue &value, bool choice)
+			double NumberOf(const ControlValue &value, bool requireCompleteNumber)
 			{
 				if (value.type == ControlValue::Boolean)
 					return value.boolean ? 1 : 0;
@@ -59,10 +59,10 @@ namespace Spiral
 					return value.number;
 
 				const char *start = value.text.c_str();
-				if (!choice)
+				if (!requireCompleteNumber)
 					return std::strtod(start, NULL);
 
-				// A bad token or underflow can otherwise select the zero-valued choice.
+				// A malformed token or underflow can otherwise look like an edit to zero.
 				char *end;
 				errno = 0;
 				const double number = std::strtod(start, &end);
@@ -225,8 +225,9 @@ namespace Spiral
 			}
 			Core::Property &property = *slot.Property;
 			const bool choice = property.ClassName() == "SetProperty";
-			double number = NumberOf(value, choice);
-			if (!Finite(number))
+			const Core::BoundedFloatProperty *bounded = dynamic_cast<const Core::BoundedFloatProperty *>(&property);
+			double number = NumberOf(value, choice || bounded);
+			if (bounded ? !bounded->Contains(number) : !Finite(number))
 				return false;
 			if (choice)
 			{

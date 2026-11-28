@@ -16,6 +16,11 @@
 
 #include "Sample.h"
 #include "Property.h"
+#include <errno.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 #include "Finite.h"
 
 using namespace Spiral::Core;
@@ -164,6 +169,100 @@ LinearProperty(Flags)
 	Max.AsFloat = MaximumValue;
 	SmallStep.AsFloat = MinimumStep;
 	Step.AsFloat = DefaultStep;
+}
+
+bool BoundedFloatProperty::Contains(float value) const
+{
+	return InKnobRange(value, Min.AsFloat, Max.AsFloat);
+}
+
+bool BoundedFloatProperty::Contains(double value) const
+{
+	return InKnobRange(value, static_cast<double>(Min.AsFloat), static_cast<double>(Max.AsFloat));
+}
+
+bool UnitFloatProperty::Accepts(float value)
+{
+	return InKnobRange(value, 1.0f);
+}
+
+bool UnitFloatProperty::Accepts(double value)
+{
+	return InKnobRange(value, 1.0);
+}
+
+void BoundedFloatProperty::CopyValue(const Property &source)
+{
+	const NumericProperty *number = dynamic_cast<const NumericProperty *>(&source);
+	if (number && number->Value.Type == NumericPropertyValue::Float && Contains(number->Value.AsFloat))
+		Store(number->Value.AsFloat);
+}
+
+void BoundedFloatProperty::RegisterChannel(ChannelHandler &channels, std::string label)
+{
+	channels.RegisterBoundedFloatInput(label, &Value.AsFloat, Min.AsFloat, Max.AsFloat);
+}
+
+bool BoundedFloatProperty::Restore(Description::Reader &reader)
+{
+	std::string token;
+	if (reader.Named())
+	{
+		const int field = reader.Find(GetKey());
+		if (field < 0 || !reader.At(field, token))
+			return true;
+	}
+	else if (reader.More())
+		reader.Value(token);
+
+	char *end;
+	errno = 0;
+	const double value = strtod(token.c_str(), &end);
+	// A negative token that underflows to -0 is still outside the knob's range.
+	if (!token.empty() && end == token.c_str() + token.size() && Contains(value) &&
+	    !(errno == ERANGE && signbit(value)))
+		Store(static_cast<float>(value));
+
+	return true;
+}
+
+void RetainedFloatProperty::Store(float value)
+{
+	m_LastAccepted = value;
+	Value = DefaultFloat(value);
+	if (m_Channels)
+		m_Channels->Set(GetLabel(), value);
+}
+
+float RetainedFloatProperty::Read()
+{
+	if (Value.Type == NumericPropertyValue::Float && Contains(Value.AsFloat))
+		m_LastAccepted = Value.AsFloat;
+	else
+		Value = DefaultFloat(m_LastAccepted);
+
+	return m_LastAccepted;
+}
+
+void RetainedFloatProperty::RegisterChannel(ChannelHandler &channels, std::string label)
+{
+	channels.RegisterBoundedFloatInput(label, &Value.AsFloat, Min.AsFloat, Max.AsFloat, true);
+	m_Channels = &channels;
+}
+
+void UnitFloatProperty::CopyValue(const Property &source)
+{
+	BoundedFloatProperty::CopyValue(source);
+}
+
+void UnitFloatProperty::RegisterChannel(ChannelHandler &channels, std::string label)
+{
+	BoundedFloatProperty::RegisterChannel(channels, label);
+}
+
+bool UnitFloatProperty::Restore(Description::Reader &reader)
+{
+	return BoundedFloatProperty::Restore(reader);
 }
 
 void FloatProperty::Clamp()
