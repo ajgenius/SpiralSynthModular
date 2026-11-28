@@ -788,12 +788,18 @@ static void TestMode1Stability()
 	ControlMode(plugin, 1);
 	ControlFloat(plugin, "Cutoff", 0.25f);
 	ControlFloat(plugin, "Resonance", 0.95f);
+	float drivenSame = 0;
 	for (int block=0; block<8; block++)
 	{
 		FillSine(in, BLOCK, (float)RATE, 1000.0f, 0.8f, block*BLOCK);
 		plugin.Execute();
+		Sample *ol=NULL;
+		assert(plugin.GetOutput(0, &ol));
+		const float m = MaxAbs(ol, BLOCK);
+		if (m>drivenSame) drivenSame=m;
 	}
 	float residual = 0;
+	float residualLast = 0;
 	int lateNans = 0;
 	for (int block=0; block<16; block++)
 	{
@@ -804,10 +810,19 @@ static void TestMode1Stability()
 		assert(plugin.GetOutput(0, &ol));
 		const float m = MaxAbs(ol, BLOCK);
 		if (m>residual) residual=m;
+		if (block==15) residualLast=m;
 	}
-	std::printf("Mode 1 residual peak on silent input (no wipe) = %.6g, nonfinite = %d\n", residual, lateNans);
+	// At res=0.95, k=0.05 so Q=20. TPT low-pass gain at cutoff is Q, times
+	// the 0.5 input scale, so a 0.8 sine can already reach ~8 while driven.
+	// The earlier 6.20 residual was that high-Q ring, not extra energy.
+	std::printf("Mode 1 same-settings driven LP peak = %.6g, residual peak = %.6g, late tail = %.6g, nonfinite = %d\n",
+		drivenSame, residual, residualLast, lateNans);
 	if (lateNans) Fail("Mode 1 silence tail produced NaN/Inf");
 	if (residual == 0.0f) Fail("Mode 1 appears to wipe state on silence");
+	if (residual > drivenSame * 1.25f)
+		Fail("Mode 1 silence tail grew past the driven high-Q peak");
+	if (residualLast > residual)
+		Fail("Mode 1 silence tail did not decay");
 
 	plugin.Reset();
 	ControlMode(plugin, 0);
@@ -963,6 +978,121 @@ static void MatchesBiquads(double frequency, double q)
 	}
 }
 
+
+static void TestHighQRingingAndRates()
+{
+	const int rates[] = {22050, 44100, 48000, 96000};
+	const float cutoffHz = 1000.0f;
+	const float cut = cutoffHz / 4000.0f;
+	const float res = 0.95f;
+	const float q = 1.0f / (1.0f - res);
+	const float amp = 0.8f;
+	const float expected = amp * 0.5f * q;
+	const int bs = 64;
+
+	for (unsigned r = 0; r < sizeof(rates) / sizeof(rates[0]); ++r)
+	{
+		const int sr = rates[r];
+		HostInfo host = HostInfo();
+		host.BUFSIZE = bs;
+		host.SAMPLERATE = sr;
+		SVFilterPlugin plugin;
+		plugin.Initialise(&host);
+		ControlMode(plugin, 1);
+		ControlFloat(plugin, "Cutoff", cut);
+		ControlFloat(plugin, "Resonance", res);
+
+		Sample in(bs), cvC(bs), cvR(bs);
+		assert(plugin.SetInput(0, &in));
+		assert(plugin.SetInput(1, &cvC));
+		assert(plugin.SetInput(2, &cvR));
+		for (int i=0; i<bs; i++) { cvC.Set(i, 0.0f); cvR.Set(i, 0.0f); }
+
+		float driven = 0;
+		int nans = 0;
+		const int settle = sr / bs;
+		for (int block=0; block<settle; ++block)
+		{
+			FillSine(in, bs, (float)sr, cutoffHz, amp, block*bs);
+			plugin.Execute();
+			nans += CountNonFinite(plugin, bs);
+			if (block + 8 >= settle)
+			{
+				Sample *ol=NULL;
+				assert(plugin.GetOutput(0, &ol));
+				const float m = MaxAbs(ol, bs);
+				if (m>driven) driven=m;
+			}
+		}
+
+		float firstTail=0, lastTail=0;
+		for (int block=0; block<16; ++block)
+		{
+			for (int i=0; i<bs; i++) in.Set(i, 0.0f);
+			plugin.Execute();
+			nans += CountNonFinite(plugin, bs);
+			Sample *ol=NULL;
+			assert(plugin.GetOutput(0, &ol));
+			const float m = MaxAbs(ol, bs);
+			if (block==0) firstTail=m;
+			if (block==15) lastTail=m;
+		}
+
+		std::printf("Mode 1 high-Q at %d Hz: expected LP peak ~%.2f, driven = %.4g, first silent = %.4g, late silent = %.4g, nonfinite = %d\n",
+			sr, expected, driven, firstTail, lastTail, nans);
+		if (nans) Fail("Mode 1 high-Q ringing produced NaN/Inf");
+		if (driven < expected * 0.25f || driven > expected * 1.5f)
+			Fail("Mode 1 high-Q driven peak is far from Q-scaled gain");
+		if (firstTail > driven * 1.25f)
+			Fail("Mode 1 silence tail exceeded the driven peak at the same settings");
+		if (lastTail >= firstTail)
+			Fail("Mode 1 high-Q tail did not decay");
+
+		ControlMode(plugin, 0);
+		FillSine(in, bs, (float)sr, 400.0f, 0.7f, 0);
+		plugin.Execute();
+		nans = CountNonFinite(plugin, bs);
+		for (int i=0; i<bs; i++) in.Set(i, 0.0f);
+		plugin.Execute();
+		nans += CountNonFinite(plugin, bs);
+		Sample *ol=NULL;
+		assert(plugin.GetOutput(0, &ol));
+		if (nans) Fail("Mode switch mid-stream produced NaN/Inf");
+		if (MaxAbs(ol, bs) != 0.0f)
+			Fail("Classic silence wipe failed after a mid-stream mode switch");
+
+		plugin.Reset();
+		ControlMode(plugin, 1);
+		ControlFloat(plugin, "Cutoff", 1.0f);
+		ControlFloat(plugin, "Resonance", 1.0f);
+		float cvPeak=0;
+		int cvNans=0;
+		const float cvCuts[] = {1.0e6f, -1.0e6f, 32.0f, -8.0f};
+		const float cvRes[] = {8.0f, -8.0f, 1.0e6f, 0.0f};
+		for (int i=0; i<4; ++i)
+		{
+			for (int n=0; n<bs; ++n)
+			{
+				in.Set(n, ((n+i)&1) ? 0.9f : -0.9f);
+				cvC.Set(n, cvCuts[i]);
+				cvR.Set(n, cvRes[i]);
+			}
+			plugin.Execute();
+			cvNans += CountNonFinite(plugin, bs);
+			for (int p=0; p<5; ++p)
+			{
+				Sample *o=NULL;
+				assert(plugin.GetOutput(p, &o));
+				const float m = MaxAbs(o, bs);
+				if (m>cvPeak) cvPeak=m;
+			}
+		}
+		std::printf("Mode 1 CV extremes at %d Hz: peak = %.6g, nonfinite = %d\n", sr, cvPeak, cvNans);
+		if (cvNans) Fail("Mode 1 CV extremes produced NaN/Inf");
+		if (cvPeak > 1000) Fail("Mode 1 exploded under extreme CV");
+	}
+}
+
 int main()
 {
 	TestMode0BitExact();
@@ -979,6 +1109,7 @@ int main()
 	}
 
 	TestMode1Stability();
+	TestHighQRingingAndRates();
 	TestFrequencyResponse();
 	MatchesBiquads(110, 2);
 	MatchesBiquads(440, 400);
