@@ -69,6 +69,11 @@ svfilter_tpt_test_SOURCES = tests/svfilter-tpt.cpp Plugins/Devices/SVFilterPlugi
 svfilter_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/SVFilterPlugin
 svfilter_tpt_test_LDADD = $(mixer_signal_test_LDADD)
 
+check_PROGRAMS += vafilter-tpt-test
+vafilter_tpt_test_SOURCES = tests/vafilter-tpt.cpp Plugins/Devices/VAFilterPlugin/VAFilterPlugin.C
+vafilter_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/VAFilterPlugin
+vafilter_tpt_test_LDADD = $(mixer_signal_test_LDADD)
+
 check_PROGRAMS += formant-tpt-test
 formant_tpt_test_SOURCES = tests/formant-tpt.cpp Plugins/Devices/FormantFilterPlugin/FormantFilterPlugin.C
 formant_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/FormantFilterPlugin

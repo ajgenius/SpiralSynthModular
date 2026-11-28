@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "id": 289,
+  "name": "VAFilter",
+  "type": "dsp",
+  "category": "Filters/FX",
+  "authors": [
+    "GROK"
+  ],
+  "version": "1",
+  "host": {
+    "name": "SpiralSynthModular",
+    "version": "0.3.1",
+    "abi": "0.3.1"
+  },
+  "registration": "module",
+  "module": "VAFilterPlugin_DSP.so",
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "host_version": "0.3.42",
+    "panel": {
+      "schema_version": 1,
+      "width": 164,
+      "height": 110,
+      "help": "A multimode TPT/ZDF filter from Vadim Zavalishin's Art of VA Filter Design, rev 2.1.2, built on the same cores as Spiral's Filter, SVFilter and Moog TPT modes. 1-pole LP/HP/AP (ch. 2, 3.7-3.10). SVF LP/BP/HP/notch/peak/AP (ch. 4) with a 12 or 24 dB cascade (ch. 8.2, 8.5-8.6). Low and high shelves mix the input with a low- or high-pass (ch. 2.12, 10.2); Peak is a band-shelf that mixes the normalized band-pass (ch. 10.6). Ladder LP is a 4-pole zero-delay ladder (ch. 5.3). Drive applies a tanh waveshaper (ch. 6.1-6.2) and, on the ladder, an implicit Newton solve in the feedback path (ch. 6.4-6.5). Cutoff is in Hertz, 20 Hz to 0.49 of the sample rate. This is a new device (VAFilter, id 289), not the zyn-integration AnalogFilter.",
+      "children": [
+        {
+          "type": "Choice",
+          "name": "type-choice",
+          "property": "TYPE",
+          "bounds": [
+            4,
+            4,
+            156,
+            18
+          ],
+          "items": [
+            "1-Pole LP",
+            "1-Pole HP",
+            "1-Pole AP",
+            "LP",
+            "HP",
+            "BP",
+            "Notch",
+            "Peak",
+            "AP",
+            "Low Shelf",
+            "High Shelf",
+            "Ladder LP"
+          ]
+        },
+        {
+          "type": "Choice",
+          "name": "slope-choice",
+          "property": "SLOPE",
+          "bounds": [
+            4,
+            24,
+            156,
+            18
+          ],
+          "items": [
+            "12 dB",
+            "24 dB"
+          ]
+        },
+        {
+          "type": "Knob",
+          "name": "cutoff-knob",
+          "property": "CUTOFF",
+          "bounds": [
+            8,
+            48,
+            36,
+            36
+          ],
+          "min": 20,
+          "max": 20000,
+          "mapping": {
+            "kind": "log"
+          }
+        },
+        {
+          "type": "Label",
+          "name": "cutoff-label",
+          "text": "Cutoff",
+          "bounds": [
+            4,
+            86,
+            44,
+            14
+          ]
+        },
+        {
+          "type": "Knob",
+          "name": "q-knob",
+          "property": "RESONANCE",
+          "bounds": [
+            48,
+            48,
+            36,
+            36
+          ],
+          "min": 0.25,
+          "max": 40
+        },
+        {
+          "type": "Label",
+          "name": "q-label",
+          "text": "Q",
+          "bounds": [
+            48,
+            86,
+            36,
+            14
+          ]
+        },
+        {
+          "type": "Knob",
+          "name": "gain-knob",
+          "property": "GAIN",
+          "bounds": [
+            88,
+            48,
+            36,
+            36
+          ],
+          "min": -24,
+          "max": 24
+        },
+        {
+          "type": "Label",
+          "name": "gain-label",
+          "text": "Gain",
+          "bounds": [
+            84,
+            86,
+            44,
+            14
+          ]
+        },
+        {
+          "type": "Knob",
+          "name": "drive-knob",
+          "property": "DRIVE",
+          "bounds": [
+            128,
+            48,
+            36,
+            36
+          ],
+          "min": 0,
+          "max": 8
+        },
+        {
+          "type": "Label",
+          "name": "drive-label",
+          "text": "Drive",
+          "bounds": [
+            124,
+            86,
+            44,
+            14
+          ]
+        }
+      ]
+    }
+  },
+  "dependencies": []
+}
