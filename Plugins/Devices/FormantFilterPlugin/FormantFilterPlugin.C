@@ -16,6 +16,8 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 #include <math.h>
+#include <stdint.h>
+#include <string.h>
 #include "FormantFilterPlugin.h"
 #include "SpiralIcon.xpm"
 
@@ -85,13 +87,15 @@ const char** SpiralPlugin_GetIcon()
 
 ///////////////////////////////////////////////////////
 
-FormantFilterPlugin::FormantFilterPlugin()
+FormantFilterPlugin::FormantFilterPlugin() :
+m_TPTActive(false),
+m_LastVowel(0.0f)
 {
 	Clear();
 
 	m_PluginInfo.Name="FormantFilter";
 	m_PluginInfo.Width=90;
-	m_PluginInfo.Height=110;
+	m_PluginInfo.Height=134;
 	m_PluginInfo.NumInputs=2;
 	m_PluginInfo.NumOutputs=1;
 	m_PluginInfo.PortTips.push_back("Input");
@@ -103,6 +107,7 @@ FormantFilterPlugin::FormantFilterPlugin()
 	m_Vowel = FloatProperty(DefaultLinearFlags,0, 0, 4, 0.0001, 0.001);
 
 	RegisterSharedProperty(m_Vowel, "Vowel", "Vowel");
+	RegisterSharedProperty(Mode, "Mode", "Mode");
 
 }
 
@@ -122,7 +127,194 @@ void FormantFilterPlugin::Reset()
 	
 }
 
+namespace
+{
+
+// Typical adult-male formant centers and bandwidths in Hz (Fant / Peterson
+// & Barney style charts). Not from Zavalishin, and not the baked Classic
+// coefficient tables, which almost certainly assume 44.1 kHz.
+const double kFormantHz[5][3] = {
+	{ 730.0, 1090.0, 2440.0 }, // A
+	{ 530.0, 1840.0, 2480.0 }, // E
+	{ 270.0, 2290.0, 3010.0 }, // I
+	{ 570.0,  840.0, 2410.0 }, // O
+	{ 300.0,  870.0, 2240.0 }  // U
+};
+const double kFormantBw[5][3] = {
+	{ 90.0, 110.0, 140.0 },
+	{ 70.0, 100.0, 120.0 },
+	{ 50.0,  90.0, 120.0 },
+	{ 80.0,  80.0, 120.0 },
+	{ 50.0,  60.0, 110.0 }
+};
+const double kFormantAmp[5][3] = {
+	{ 1.00, 0.70, 0.50 },
+	{ 1.00, 0.70, 0.50 },
+	{ 1.00, 0.70, 0.50 },
+	{ 1.00, 0.70, 0.50 },
+	{ 1.00, 0.70, 0.50 }
+};
+const double kPi = 3.14159265358979323846;
+
+void MorphFormants(double pos, double fs,
+                   double a1[3], double a2[3], double a3[3],
+                   double k[3], double amp[3])
+{
+	if (pos < 0.0)
+		pos = 0.0;
+	if (pos > 4.0)
+		pos = 4.0;
+
+	unsigned left = (unsigned)pos;
+	if (left > 3)
+		left = 3;
+	const double t = pos - (double)left;
+	const unsigned right = left + 1;
+	const double highest = fs * 0.49;
+
+	for (unsigned b = 0; b < 3; ++b)
+	{
+		double freq = (1.0 - t) * kFormantHz[left][b] + t * kFormantHz[right][b];
+		double bw = (1.0 - t) * kFormantBw[left][b] + t * kFormantBw[right][b];
+		amp[b] = (1.0 - t) * kFormantAmp[left][b] + t * kFormantAmp[right][b];
+		if (freq < 20.0)
+			freq = 20.0;
+		if (freq > highest)
+			freq = highest;
+		if (bw < 20.0)
+			bw = 20.0;
+
+		double q = freq / bw;
+		if (q < 0.707)
+			q = 0.707;
+		if (q > 40.0)
+			q = 40.0;
+
+		const double g = tan(kPi * freq / fs);
+		k[b] = 1.0 / q;
+		a1[b] = 1.0 / (1.0 + g * (g + k[b]));
+		a2[b] = g * a1[b];
+		a3[b] = g * a2[b];
+	}
+}
+
+// Band-pass tick, same structure as SVFilter Mode 1, without the 0.5 input
+// scale that exists only to match Classic SVFilter. Peak ~Q, so the caller
+// scales by k (=1/Q) to keep a unit sine near the formant amplitude.
+double TickBand(double in, double a1, double a2, double a3,
+                double &ic1, double &ic2)
+{
+	const double v3 = in - ic2;
+	const double v1 = a1 * ic1 + a2 * v3;
+	const double v2 = ic2 + a2 * ic1 + a3 * v3;
+	ic1 = 2.0 * v1 - ic1;
+	ic2 = 2.0 * v2 - ic2;
+	return v1;
+}
+
+float ReadCable(float input)
+{
+	uint32_t bits;
+	memcpy(&bits, &input, sizeof(bits));
+	if ((bits & 0x7fffffffu) >= 0x45800000u)
+		bits = 0;
+	memcpy(&input, &bits, sizeof(input));
+	return input;
+}
+
+float ReadVowelKnob(float &setting, float &lastAccepted)
+{
+	const float value = setting;
+	if (isfinite(value) && value >= 0.0f && value <= 4.0f)
+		lastAccepted = value;
+	else
+		setting = lastAccepted;
+	return lastAccepted;
+}
+}
+
+// Mode 1 is a parallel bank of three TPT/ZDF state-variable band-passes
+// (Simper/Zavalishin form, the same core as SVFilter Mode 1). The book is
+// not a formant book: prewarped g=tan(pi f/fs), zero-delay integrators, and
+// modulating resonator parameters (not direct-form coefficients) come from
+// it. The F1/F2/F3 tables are typical adult-male averages, not from the
+// book and not a fit of the classic 10-pole musicdsp coefficients.
 void FormantFilterPlugin::Execute()
+{
+	const bool useTPT = Mode.ReadTPT(*m_AudioCH, m_TPTActive);
+	if (useTPT != m_TPTActive)
+	{
+		Clear();
+		m_TPTActive = useTPT;
+	}
+
+	if (useTPT)
+	{
+		ExecuteTPT();
+		return;
+	}
+	ExecuteLegacy();
+}
+
+void FormantFilterPlugin::ExecuteTPT()
+{
+	const float knob = ReadVowelKnob(AsFloat(m_Vowel), m_LastVowel);
+	float vow = knob;
+	double a1[3], a2[3], a3[3], k[3], amp[3];
+	const double fs = m_HostInfo->SAMPLERATE;
+
+	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
+	{
+		if (!InputExists(0))
+		{
+			Clear();
+			SetOutput(0,n,0);
+			continue;
+		}
+
+		if (InputExists(1))
+		{
+			const float control = ReadCable(GetInput(1,n));
+			if (!isfinite(control))
+				vow = knob;
+			else
+			{
+				vow = fabs(control) * 4.0f;
+				if (vow > 4.0f)
+					vow = 4.0f;
+			}
+		}
+		else
+			vow = knob;
+
+		MorphFormants(vow, fs, a1, a2, a3, k, amp);
+
+		const float in = ReadCable(GetInput(0,n));
+		double out = 0.0;
+		bool bad = false;
+		for (unsigned b = 0; b < 3; ++b)
+		{
+			const double band = TickBand(in, a1[b], a2[b], a3[b], m_ic[b][0], m_ic[b][1]);
+			out += amp[b] * k[b] * band;
+			if (!isfinite(m_ic[b][0]) || !isfinite(m_ic[b][1]))
+				bad = true;
+		}
+
+		if (bad || !isfinite(out))
+		{
+			for (unsigned b = 0; b < 3; ++b)
+			{
+				m_ic[b][0] = 0;
+				m_ic[b][1] = 0;
+			}
+			out = 0;
+		}
+
+		SetOutput(0,n, (float)out);
+	}
+}
+
+void FormantFilterPlugin::ExecuteLegacy()
 {
 	// The vowel played: the knob's setting, or the Vowel CV while one is
 	// wired. The CV used to be written over the setting itself, so a patch
@@ -226,6 +418,12 @@ void FormantFilterPlugin::Clear()
 		{
 			memory[i][j] = 0;
 		}
+	}
+
+	for (int b = 0; b < 3; b++)
+	{
+		m_ic[b][0] = 0;
+		m_ic[b][1] = 0;
 	}
 }
 	

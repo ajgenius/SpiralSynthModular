@@ -61,10 +61,25 @@
             "U"
           ],
           "type": "Label"
+        },
+        {
+          "bounds": [
+            3,
+            94,
+            80,
+            18
+          ],
+          "items": [
+            "Classic",
+            "TPT"
+          ],
+          "name": "mode-choice",
+          "property": "MODE",
+          "type": "Choice"
         }
       ],
-      "height": 94,
-      "help": "A formant filter for synthesising vowel sounds by filtering\nhigh harmonic input waveforms.\nFrom the great www.musicdsp.org site, I've added linear\ninterpolation between the filters so you can sweep them with\nan external CV if desired",
+      "height": 118,
+      "help": "A formant filter for synthesising vowel sounds by filtering\nhigh harmonic input waveforms.\nFrom the great www.musicdsp.org site, I've added linear\ninterpolation between the filters so you can sweep them with\nan external CV if desired\nMode Classic is the original 10-pole musicdsp vowel bank (default). Mode TPT is a three-band zero-delay SVF formant bank; the Vowel knob morphs prewarped center frequencies, Q and gain.",
       "schema_version": 1,
       "width": 86
     },
@@ -111,6 +126,26 @@
         "read_only": false,
         "step": 9.999999747378752e-05,
         "type": "number"
+      },
+      {
+        "choices": [
+          {
+            "display_name": "Classic",
+            "value": 0
+          },
+          {
+            "display_name": "TPT",
+            "value": 1
+          }
+        ],
+        "class": "SetProperty",
+        "default": 0,
+        "display_name": "Mode",
+        "hint": "Filter topology",
+        "internal": false,
+        "property": "MODE",
+        "read_only": false,
+        "type": "integer"
       }
     ],
     "schema_version": 1

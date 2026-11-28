@@ -17,6 +17,7 @@
 */ 
 
 #include "Device.h"
+#include "../ClassicTPTMode.h"
 
 #ifndef FormantFilterPLUGIN
 #define FormantFilterPLUGIN
@@ -35,11 +36,19 @@ public:
 	void Randomise();
 	void Clear();
 	float GetVowel() { return AsFloat(m_Vowel); }
+	unsigned GetMode() { return AsUnsigned(Mode); }
 
 private:
+	void ExecuteLegacy();
+	void ExecuteTPT();
+
 	Spiral::Core::FloatProperty m_Vowel;
+	Spiral::Core::ClassicTPTMode Mode;
+	bool m_TPTActive;
+	float m_LastVowel;
 		
 	double memory[5][10];
+	double m_ic[3][2];
 	
 	friend Spiral::Core::Description::Reader &Apply(Spiral::Core::Description::Reader &r, FormantFilterPlugin &o);
 	friend Spiral::Core::Description &Describe(Spiral::Core::Description &d, FormantFilterPlugin &o);
