@@ -26,6 +26,10 @@ using namespace Spiral::Core;
 
 static const int GRANULARITY = 10;
 
+// Allow 72 dB above full scale on TPT audio. Cutoff changes can amplify the
+// stored integrator values and the highpass mix well beyond the cable amplitude.
+static const float TPT_DRIVE_LIMIT = 4096.0f;
+
 #include <config.h>
 
 extern "C" {
@@ -151,10 +155,10 @@ namespace
 		}
 	};
 
-	// Zero drive follows each mode's silence behavior. Zero CV leaves the knob setting in effect.
-	float FiniteInputOrZero(float input)
+	// Overloaded cables contribute zero drive or modulation. Return accepted samples verbatim.
+	float SanitizeInput(float input, float limit = 1.0e7f)
 	{
-		return isfinite(input) ? input : 0.0f;
+		return isfinite(input) && fabsf(input) < limit ? input : 0.0f;
 	}
 
 	struct TPTStage
@@ -215,17 +219,23 @@ void MoogFilterPlugin::ExecuteLegacy()
 	{
 		if (n%GRANULARITY==0)
 		{
-			fc = (AsFloat(Cutoff)+FiniteInputOrZero(GetInput(1,n)))*0.25;
+			const float cutoff = AsFloat(Cutoff);
+			fc = (cutoff + SanitizeInput(GetInput(1,n))) * 0.25;
+			// The cutoff knob and full-scale CV together reach 0.5 after scaling.
+			// Ignore higher modulation before it can destabilize the cubic feedback.
+			if (fc > 0.5f)
+				fc = cutoff * 0.25;
+
 			if (fc<0) fc=0;
 			
 			q = 1.0f - fc;
 			p = fc + 0.8f * fc * q;
 			f = p + p - 1.0f;
-			Q = ((AsFloat(Resonance)+FiniteInputOrZero(GetInput(2,n)))*6)-3.0f;
+			Q = ((AsFloat(Resonance)+SanitizeInput(GetInput(2,n)))*6)-3.0f;
 			q = Q + (1.0f + 0.5f * q * (1.0f - q + 5.6f * q * q));
 		}
 
-		in = FiniteInputOrZero(GetInput(0,n));
+		in = SanitizeInput(GetInput(0,n));
 		
 		if (in == 0)
 		{
@@ -266,7 +276,7 @@ void MoogFilterPlugin::ExecuteTPT()
 	{
 		if (n%GRANULARITY==0)
 		{
-			float cut = AsFloat(Cutoff) + FiniteInputOrZero(GetInput(1,n));
+			float cut = AsFloat(Cutoff) + SanitizeInput(GetInput(1,n));
 			if (cut<0.0f) cut=0.0f;
 			if (cut>1.0f) cut=1.0f;
 			float hz = minHz * powf(ratio, cut);
@@ -277,13 +287,13 @@ void MoogFilterPlugin::ExecuteTPT()
 			if (tptg<0.0f) tptg=0.0f;
 			G = tptg / (1.0f + tptg);
 			Gall = G*G*G*G;
-			float res = AsFloat(Resonance) + FiniteInputOrZero(GetInput(2,n));
+			float res = AsFloat(Resonance) + SanitizeInput(GetInput(2,n));
 			if (res<0.0f) res=0.0f;
 			if (res>1.0f) res=1.0f;
 			k = res * 4.05f;
 		}
 
-		float x = FiniteInputOrZero(GetInput(0,n));
+		float x = SanitizeInput(GetInput(0,n), TPT_DRIVE_LIMIT);
 		float inv = 1.0f / (1.0f + tptg);
 		float S1 = tpt_s1 * inv;
 		float S2 = tpt_s2 * inv;

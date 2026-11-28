@@ -446,7 +446,7 @@ static void TestTPTMultimodeOutputs()
 		Fail("TPT band-pass and high-pass must reject DC with resonance");
 }
 
-static void TestNonfiniteInput(unsigned mode, int inputPort, float invalid)
+static void TestRejectedInput(unsigned mode, int inputPort, float invalid)
 {
 	const int frames = 32;
 	HostInfo host = HostInfo();
@@ -495,9 +495,9 @@ static void TestNonfiniteInput(unsigned mode, int inputPort, float invalid)
 
 	if (nonfinite || mismatches)
 	{
-		std::fprintf(stderr, "Mode %u input %d = %g: %d nonfinite outputs, %d differ from zero-input reference\n",
+		std::fprintf(stderr, "Mode %u input %d = %.9g: %d nonfinite outputs, %d differ from zero-input reference\n",
 		             mode, inputPort, invalid, nonfinite, mismatches);
-		Fail("a nonfinite input must behave like zero on the affected port");
+		Fail("a rejected input must behave like zero on the affected port");
 	}
 }
 
@@ -562,15 +562,34 @@ int main()
 	TestProperties();
 	TestMode1Sanity();
 	TestTPTMultimodeOutputs();
+
+	const float magnitudes[] = {std::numeric_limits<float>::infinity(),
+	                            1e7f, 1e20f, std::numeric_limits<float>::max()};
+
 	for (unsigned mode = 0; mode < 2; ++mode)
 	{
 		for (int port = 0; port < 3; ++port)
 		{
-			TestNonfiniteInput(mode, port, std::numeric_limits<float>::quiet_NaN());
-			TestNonfiniteInput(mode, port, std::numeric_limits<float>::infinity());
-			TestNonfiniteInput(mode, port, -std::numeric_limits<float>::infinity());
+			TestRejectedInput(mode, port, std::numeric_limits<float>::quiet_NaN());
+			for (unsigned i = 0; i < sizeof(magnitudes) / sizeof(magnitudes[0]); ++i)
+			{
+				TestRejectedInput(mode, port, magnitudes[i]);
+				TestRejectedInput(mode, port, -magnitudes[i]);
+			}
 		}
 	}
+
+	// Classic cutoff can destabilize the feedback well below the general input limit.
+	TestRejectedInput(0, 1, 1.51f);  // With the knob at 0.5, this exceeds knob plus full-scale CV.
+	TestRejectedInput(0, 1, 32.0f);
+	TestRejectedInput(0, 1, 1e6f);
+	TestRejectedInput(0, 1, 9999999.0f);
+
+	// A TPT drive spike also needs headroom for the integrators and output taps.
+	TestRejectedInput(1, 0, 4096.0f);
+	TestRejectedInput(1, 0, -4096.0f);
+	TestRejectedInput(1, 0, 9999999.0f);
+	TestRejectedInput(1, 0, -9999999.0f);
 
 	TestModeSwitch(0);
 	TestModeSwitch(1);
