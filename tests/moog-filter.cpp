@@ -501,6 +501,77 @@ static void TestRejectedInput(unsigned mode, int inputPort, float invalid)
 	}
 }
 
+static void TestRejectedKnobs(unsigned mode, unsigned badMask, float invalid)
+{
+	const unsigned frames = 32;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = frames;
+	MoogFilterPlugin filter, reference;
+	filter.Initialise(&host);
+	reference.Initialise(&host);
+	ControlMode(filter, mode);
+	ControlMode(reference, mode);
+
+	Sample audio(frames), cutoffCV(frames), emphasisCV(frames);
+	Sample *inputs[] = {&audio, &cutoffCV, &emphasisCV};
+	for (int port = 0; port < 3; ++port)
+	{
+		assert(filter.SetInput(port, inputs[port]));
+		assert(reference.SetInput(port, inputs[port]));
+	}
+
+	const char *knobs[] = {"Cutoff", "Resonance"};
+	float accepted[] = {0.5f, 0.0f};
+	const float writes[][2] = {{0.5f, 0.0f}, {0.375f, 0.75f}, {0.875f, 0.25f},
+	                           {0.625f, 1.0f}, {0.25f, 0.5f}, {1.0f, 0.0f}};
+	unsigned nonfinite = 0;
+	unsigned mismatches = 0;
+	unsigned badReadbacks = 0;
+
+	for (unsigned block = 0; block < sizeof(writes) / sizeof(writes[0]); ++block)
+	{
+		// Reject writes at startup and during a note. Keep moving the unaffected knob.
+		const bool fault = block == 0 || block == 2 || block == 3;
+		for (unsigned k = 0; k < 2; ++k)
+		{
+			const bool reject = fault && (badMask & (1u << k));
+			if (!reject)
+				accepted[k] = writes[block][k];
+
+			filter.GetChannelHandler()->Set(knobs[k], reject ? invalid : writes[block][k]);
+			reference.GetChannelHandler()->Set(knobs[k], accepted[k]);
+		}
+
+		const float drive = mode == 1 && (block == 2 || block == 3) ? 0.0f : 0.4f;
+		audio.Set(drive);
+		cutoffCV.Set(0.1f);
+		emphasisCV.Set(-0.05f);
+		filter.UpdateChannelHandler();
+		reference.UpdateChannelHandler();
+		filter.Execute();
+		reference.Execute();
+		badReadbacks += filter.GetCutoff() != accepted[0] || filter.GetResonance() != accepted[1];
+
+		for (int port = 0; port < 3; ++port)
+		{
+			Sample *actual = NULL, *expected = NULL;
+			assert(filter.GetOutput(port, &actual));
+			assert(reference.GetOutput(port, &expected));
+			nonfinite += CountNonFinite(actual, frames);
+			for (unsigned n = 0; n < frames; ++n)
+				mismatches += std::memcmp(&(*actual)[n], &(*expected)[n], sizeof(float)) != 0;
+		}
+	}
+
+	if (nonfinite || mismatches || badReadbacks)
+	{
+		std::fprintf(stderr, "Mode %u knob mask %u = %.9g: %u nonfinite outputs, %u mismatches, %u bad readbacks\n",
+		             mode, badMask, invalid, nonfinite, mismatches, badReadbacks);
+		Fail("a rejected knob write must preserve the last accepted setting and filter history");
+	}
+}
+
 static void TestModeSwitch(unsigned returnMode)
 {
 	const int frames = 64;
@@ -590,6 +661,20 @@ int main()
 	TestRejectedInput(1, 0, -4096.0f);
 	TestRejectedInput(1, 0, 9999999.0f);
 	TestRejectedInput(1, 0, -9999999.0f);
+
+	const float badKnobs[] = {std::numeric_limits<float>::quiet_NaN(),
+	                          std::numeric_limits<float>::infinity(), -std::numeric_limits<float>::infinity(),
+	                          nextafterf(0.0f, -1.0f), nextafterf(1.0f, 2.0f), 32.0f, -32.0f,
+	                          1e6f, -1e6f, 1e7f, -1e7f, 1e20f, -1e20f,
+	                          std::numeric_limits<float>::max(), -std::numeric_limits<float>::max()};
+	for (unsigned mode = 0; mode < 2; ++mode)
+	{
+		for (unsigned mask = 1; mask <= 3; ++mask)
+		{
+			for (unsigned i = 0; i < sizeof(badKnobs) / sizeof(badKnobs[0]); ++i)
+				TestRejectedKnobs(mode, mask, badKnobs[i]);
+		}
+	}
 
 	TestModeSwitch(0);
 	TestModeSwitch(1);
