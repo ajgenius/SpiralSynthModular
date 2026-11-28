@@ -44,6 +44,7 @@ public:
 	// number, 'f' a real one, 's' text. A command with no types of its own
 	// has its arguments sent as its channels' kinds. A table of doubles is
 	// registered 'd', so it is read back at their width.
+    void     RegisterFloatInput(const std::string &ID, float *data, bool (*accepts)(float));
     void     RegisterData(const std::string &ID, Type t, void *pData, int size, char kind=0);
     void     Register(const std::string &ID, bool* pData,  Type t=ChannelHandler::INPUT)    
 		{ RegisterData(ID, t,(bool*)pData,sizeof(bool),'i'); }
@@ -152,7 +153,10 @@ private:
     class Channel
     {
     public:
-        Channel(Type t): type(t), tableRevision(1), tablePending(false) {}
+        Channel(Type t): acceptsFloat(NULL), type(t), tableRevision(1), tablePending(false) {}
+
+		bool (*acceptsFloat)(float);
+		bool StoreInput(int offset, const void *source, int count);
 
         Type type;
 		std::vector<double> pendingCells, cells;

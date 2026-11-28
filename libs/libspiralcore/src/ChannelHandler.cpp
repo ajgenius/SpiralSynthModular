@@ -259,6 +259,32 @@ void ChannelHandler::SetUsed(const string &ID, int bytes)
         i->second->used = bytes < 0 ? 0 : bytes > i->second->size ? i->second->size : bytes;
 }
 
+void ChannelHandler::RegisterFloatInput(const string &ID, float *data, bool (*accepts)(float))
+{
+	Register(ID, data, INPUT);
+	m_ChannelMap[ID]->acceptsFloat = accepts;
+}
+
+// Validate before replacing the pending edit, even if the audio thread has not
+// yet observed it. Byte-range writes must validate the resulting whole float.
+bool ChannelHandler::Channel::StoreInput(int offset, const void *source, int count)
+{
+	if (acceptsFloat)
+	{
+		float candidate;
+		if (size != sizeof(candidate))
+			return false;
+
+		memcpy(&candidate, data_buf, sizeof(candidate));
+		memcpy(reinterpret_cast<char *>(&candidate) + offset, source, count);
+		if (!acceptsFloat(candidate))
+			return false;
+	}
+
+	memcpy(static_cast<char *>(data_buf) + offset, source, count);
+	return true;
+}
+
 void ChannelHandler::RegisterData(const string &ID, Type t,void* pData, int size, char kind)
 {
     // probably don't need to lock here, as if get/set are called before
@@ -367,8 +393,8 @@ void ChannelHandler::SetData(const string &ID, void *s)
 #ifdef CHANNEL_DEBUG
 		cerr<<"setting "<<i->second->data_buf<<" from "<<s<<" "<<i->second->size<<endl;
 #endif
-        memcpy(i->second->data_buf,s,i->second->size);
-        m_Pending=true;
+        if (i->second->StoreInput(0, s, i->second->size))
+            m_Pending=true;
     }
     else
     {
@@ -433,6 +459,7 @@ void ChannelHandler::TakeCommand()
 		map<string,Channel*>::iterator i=m_ChannelMap.find(named->second.Channels[n]);
 		if (i==m_ChannelMap.end() || i->second->type!=INPUT) continue;
 		Channel *ch=i->second;
+		if (ch->acceptsFloat && command.Types[n] != 'f') continue;
 		switch (command.Types[n])
 		{
 			case 'i':
@@ -445,7 +472,7 @@ void ChannelHandler::TakeCommand()
 			case 'f':
 			{
 				float value=command.GetFloat(n);
-				if (ch->size==sizeof(float)) memcpy(ch->data_buf,&value,sizeof(float));
+				if (ch->size==sizeof(float)) ch->StoreInput(0, &value, sizeof(float));
 				else if (ch->size==sizeof(double)) { double wide=value; memcpy(ch->data_buf,&wide,sizeof(double)); }
 			} break;
 			case 's':
@@ -629,10 +656,13 @@ void ChannelHandler::RejectIntEdit(const string &ID, int requested, int actual)
 bool ChannelHandler::SetDataAt(const string &ID, int offset, const void *src, int size)
 {
 	map<string,Channel*>::iterator i=m_ChannelMap.find(ID);
-	if (i==m_ChannelMap.end() || i->second->type!=INPUT || offset<0 || offset+size>i->second->size) return false;
+	if (i==m_ChannelMap.end() || i->second->type!=INPUT || offset<0 || size<0 ||
+	    offset>i->second->size || size>i->second->size-offset)
+		return false;
+
 	pthread_mutex_lock(m_Mutex);
-	memcpy(((char*)i->second->data_buf)+offset,src,size);
-	m_Pending=true;
+	const bool stored = i->second->StoreInput(offset, src, size);
+	if (stored) m_Pending=true;
 	pthread_mutex_unlock(m_Mutex);
-	return true;
+	return stored;
 }

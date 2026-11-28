@@ -16,6 +16,11 @@
 
 #include "Sample.h"
 #include "Property.h"
+#include <errno.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 #include "Finite.h"
 
 using namespace Spiral::Core;
@@ -164,6 +169,57 @@ LinearProperty(Flags)
 	Max.AsFloat = MaximumValue;
 	SmallStep.AsFloat = MinimumStep;
 	Step.AsFloat = DefaultStep;
+}
+
+// Compare IEEE magnitude encodings without doing arithmetic on a signaling NaN.
+// Positive encodings sort in numeric order. Both encodings of zero are valid.
+bool UnitFloatProperty::Accepts(float value)
+{
+	uint32_t bits;
+	memcpy(&bits, &value, sizeof(bits));
+	return bits <= 0x3f800000u || bits == 0x80000000u;
+}
+
+bool UnitFloatProperty::Accepts(double value)
+{
+	uint64_t bits;
+	memcpy(&bits, &value, sizeof(bits));
+	return bits <= UINT64_C(0x3ff0000000000000) || bits == UINT64_C(0x8000000000000000);
+}
+
+void UnitFloatProperty::CopyValue(const Property &source)
+{
+	const NumericProperty *number = dynamic_cast<const NumericProperty *>(&source);
+	if (number && number->Value.Type == NumericPropertyValue::Float && Accepts(number->Value.AsFloat))
+		Value.AsFloat = number->Value.AsFloat;
+}
+
+void UnitFloatProperty::RegisterChannel(ChannelHandler &channels, std::string label)
+{
+	channels.RegisterFloatInput(label, &Value.AsFloat, Accepts);
+}
+
+bool UnitFloatProperty::Restore(Description::Reader &reader)
+{
+	std::string token;
+	if (reader.Named())
+	{
+		const int field = reader.Find(GetKey());
+		if (field < 0 || !reader.At(field, token))
+			return true;
+	}
+	else if (reader.More())
+		reader.Value(token);
+
+	char *end;
+	errno = 0;
+	const double value = strtod(token.c_str(), &end);
+	// A negative token that underflows to -0 is still outside the knob's range.
+	if (!token.empty() && end == token.c_str() + token.size() && Accepts(value) &&
+	    !(errno == ERANGE && signbit(value)))
+		Value.AsFloat = static_cast<float>(value);
+
+	return true;
 }
 
 void FloatProperty::Clamp()

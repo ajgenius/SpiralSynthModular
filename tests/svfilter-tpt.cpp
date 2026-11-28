@@ -442,6 +442,159 @@ static void TestCableInputs()
 	TestRejectedInput(0, 2, -32.0f);
 }
 
+static void TestKnobWrites(unsigned mode, unsigned mask, float invalid, bool usePanel)
+{
+	using namespace Spiral::Data;
+	const unsigned frames = 32;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = frames;
+	SVFilterPlugin filter, reference;
+	filter.Initialise(&host);
+	reference.Initialise(&host);
+	ControlMode(filter, mode);
+	ControlMode(reference, mode);
+	Sample audio(frames);
+	assert(filter.SetInput(0, &audio) && reference.SetInput(0, &audio));
+
+	PropertySource panel(&filter, filter.GetChannelHandler());
+	panel.Collect();
+	const char *knobs[] = {"Cutoff", "Resonance"};
+	const int fields[] = {panel.FindField("CUTOFF"), panel.FindField("RESONANCE")};
+	assert(fields[0] >= 0 && fields[1] >= 0);
+	float accepted[] = {0.0f, 0.0f};
+	unsigned badReadbacks = 0, mismatches = 0, fpErrors = 0;
+
+	for (unsigned block = 0; block < 9; ++block)
+	{
+		// At startup only the defaults are known. At block 3 a good edit and a bad
+		// edit arrive before the next render. The other knob keeps moving.
+		for (unsigned k = 0; k < 2; ++k)
+		{
+			const bool fault = (mask & (1u << k)) && (block == 0 || (block >= 3 && block <= 5));
+			if (!fault || block == 3)
+			{
+				const float value = k ? 0.94f - 0.03f * block : 0.25f + 0.04f * block;
+				accepted[k] = value;
+				if (usePanel)
+					assert(panel.Set(fields[k], ControlValue(double(value))));
+				else
+					filter.GetChannelHandler()->Set(knobs[k], value);
+			}
+
+			// Reject double-precision panel edits before they can round to a valid float.
+			if (usePanel && block == 1)
+			{
+				const double bad[] = {nextafter(1.0, 2.0), nextafter(0.0, -1.0),
+				                      std::numeric_limits<double>::max(), std::numeric_limits<double>::signaling_NaN()};
+				for (unsigned j = 0; j < sizeof(bad) / sizeof(bad[0]); ++j)
+				{
+					feclearexcept(FE_INVALID | FE_OVERFLOW);
+					badReadbacks += panel.Set(fields[k], ControlValue(bad[j]));
+					fpErrors += fetestexcept(FE_INVALID | FE_OVERFLOW) != 0;
+				}
+			}
+
+			if (fault)
+			{
+				if (usePanel)
+					panel.Set(fields[k], ControlValue(double(invalid)));
+				else
+					filter.GetChannelHandler()->Set(knobs[k], invalid);
+			}
+
+			reference.GetChannelHandler()->Set(knobs[k], accepted[k]);
+		}
+
+		audio.Set(mode && block >= 3 && block <= 6 ? 0.0f : 0.4f);
+		filter.UpdateChannelHandler();
+		reference.UpdateChannelHandler();
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		filter.Execute();
+		fpErrors += fetestexcept(FE_INVALID | FE_OVERFLOW) != 0;
+		reference.Execute();
+		panel.Refresh();
+		for (unsigned k = 0; k < 2; ++k)
+		{
+			ControlValue shown;
+			assert(panel.Get(fields[k], shown));
+			const float actual = k ? filter.GetResonance() : filter.GetCutoff();
+			badReadbacks += actual != accepted[k] || shown.number != double(accepted[k]);
+		}
+
+		for (unsigned port = 0; port < 5; ++port)
+		{
+			Sample *actual, *expected;
+			assert(filter.GetOutput(port, &actual) && reference.GetOutput(port, &expected));
+			if (mode && block == 3 && port == 0 && MaxAbs(expected, frames) == 0)
+				Fail("TPT reference must ring during the rejected write");
+
+			for (unsigned n = 0; n < frames; ++n)
+				mismatches += !std::isfinite((*actual)[n]) || std::memcmp(&(*actual)[n], &(*expected)[n], sizeof(float));
+		}
+	}
+
+	if (badReadbacks || mismatches || fpErrors)
+	{
+		std::fprintf(stderr, "Mode %u mask %u panel %d invalid %g: %u readback errors, %u sample mismatches, %u FP errors\n",
+		             mode, mask, usePanel, invalid, badReadbacks, mismatches, fpErrors);
+		Fail("invalid knob edit changed a setting or the filter response");
+	}
+}
+
+static void TestSavedKnobs()
+{
+	using namespace Spiral::Core;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	SVFilterPlugin filter;
+	filter.Initialise(&host);
+
+	for (unsigned named = 0; named <= 1; ++named)
+	{
+		const char *tokens[][2] = {{"0.375", "0.875"}, {"1.0000000001", "-1e-100"},
+		                           {"1e100", "nan"}, {"-1e-999", "inf"}};
+		for (unsigned i = 0; i < sizeof(tokens) / sizeof(tokens[0]); ++i)
+		{
+			Description patch;
+			patch.Value(2).Value(std::string(tokens[i][0]));
+			if (named)
+				patch.Key("CUTOFF", "FloatProperty");
+
+			patch.Value(std::string(tokens[i][1]));
+			if (named)
+				patch.Key("RESONANCE", "FloatProperty");
+
+			patch.Value(0);
+			if (named)
+				patch.Key("MODE", "UnsignedProperty");
+
+			Description::Reader reader(patch);
+			filter.Apply(reader);
+			if (filter.GetCutoff() != 0.375f || filter.GetResonance() != 0.875f)
+				Fail("saved knob edit replaced the last valid setting");
+		}
+	}
+}
+
+static void TestKnobFaults()
+{
+	const float invalid[] = {
+		std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::signaling_NaN(),
+		std::numeric_limits<float>::infinity(), -std::numeric_limits<float>::infinity(),
+		nextafterf(0.0f, -1.0f), nextafterf(1.0f, 2.0f), -32.0f, 32.0f, -1e6f, 1e6f,
+		-1e7f, 1e7f, -1e20f, 1e20f, -std::numeric_limits<float>::max(), std::numeric_limits<float>::max()
+	};
+	for (unsigned mode = 0; mode < 2; ++mode)
+		for (unsigned mask = 1; mask <= 3; ++mask)
+			for (unsigned i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i)
+			{
+				TestKnobWrites(mode, mask, invalid[i], false);
+				TestKnobWrites(mode, mask, invalid[i], true);
+			}
+}
+
 static void TestModeControls()
 {
 	using namespace Spiral::Core;
@@ -813,6 +966,8 @@ static void MatchesBiquads(double frequency, double q)
 int main()
 {
 	TestMode0BitExact();
+	TestKnobFaults();
+	TestSavedKnobs();
 	TestCableInputs();
 	TestClassicRunaway();
 	TestProperties();

@@ -60,9 +60,11 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 SVFilterPlugin::SVFilterPlugin() :
+Cutoff(0.0f, 0.0001, 0.001),
+Resonance(0.0f, 0.00001, 0.0001),
 m_TPTActive(false),
-m_LastCutoff(0.0f),
-m_LastResonance(0.0f),
+m_LastCutoff(AsFloat(Cutoff)),
+m_LastResonance(AsFloat(Resonance)),
 fs(44100.0f),
 fc(1000.0f),
 q(1.0f),
@@ -92,9 +94,6 @@ m_ic2(0.0f)
 	m_PluginInfo.PortTips.push_back("Notch output");
 	m_PluginInfo.PortTips.push_back("Peaking output");
 	SetUnsigned(DeviceVersion, 2);
-
-	Cutoff = FloatProperty(DefaultLinearFlags, m_LastCutoff, 0, 1, 0.0001, 0.001);
-	Resonance = FloatProperty(DefaultLinearFlags, m_LastResonance, 0, 1, 0.00001, 0.0001);
 
 	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
 	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
@@ -141,7 +140,7 @@ namespace
 	float ReadKnob(float &setting, float &lastAccepted)
 	{
 		const float value = setting;
-		if (isfinite(value) && value >= 0.0f && value <= 1.0f)
+		if (UnitFloatProperty::Accepts(value))
 			lastAccepted = value;
 		else
 			setting = lastAccepted;
