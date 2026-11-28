@@ -60,11 +60,9 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 SVFilterPlugin::SVFilterPlugin() :
-Cutoff(0.0f, 0.0001, 0.001),
-Resonance(0.0f, 0.00001, 0.0001),
+Cutoff(0.0f, 0, 1, 0.0001, 0.001),
+Resonance(0.0f, 0, 1, 0.00001, 0.0001),
 m_TPTActive(false),
-m_LastCutoff(AsFloat(Cutoff)),
-m_LastResonance(AsFloat(Resonance)),
 fs(44100.0f),
 fc(1000.0f),
 q(1.0f),
@@ -137,17 +135,6 @@ void SVFilterPlugin::Execute()
 
 namespace
 {
-	float ReadKnob(float &setting, float &lastAccepted)
-	{
-		const float value = setting;
-		if (UnitFloatProperty::Accepts(value))
-			lastAccepted = value;
-		else
-			setting = lastAccepted;
-
-		return lastAccepted;
-	}
-
 	// A cable can carry a signaling NaN. Inspect the binary32 magnitude before any
 	// floating-point comparison. 4096 is 72 dB above unit signal level.
 	float ReadCable(float input)
@@ -178,8 +165,8 @@ void SVFilterPlugin::ExecuteLegacy()
 	{
 		if (n%GRANULARITY==0)
 		{
-			const float cut = ReadKnob(AsFloat(Cutoff), m_LastCutoff);
-			const float res = ReadKnob(AsFloat(Resonance), m_LastResonance);
+			const float cut = Cutoff.Read();
+			const float res = Resonance.Read();
 			const float cutCV = ReadCable(GetInput(1,n));
 			const float resCV = ReadCable(GetInput(2,n));
 			fc = 4000.0f*(cut+cutCV);
@@ -238,8 +225,8 @@ void SVFilterPlugin::ExecuteLegacy()
 // clamped below Nyquist. Damping k follows Classic's 1-resonance+CV.
 void SVFilterPlugin::ExecuteTPT()
 {
-	const float cut = ReadKnob(AsFloat(Cutoff), m_LastCutoff);
-	const float res = ReadKnob(AsFloat(Resonance), m_LastResonance);
+	const float cut = Cutoff.Read();
+	const float res = Resonance.Read();
 	const double highest = fs * 0.49;
 	double a1 = 0;
 	double a2 = 0;
