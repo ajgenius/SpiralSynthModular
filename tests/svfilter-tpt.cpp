@@ -1,4 +1,5 @@
 #include "SVFilterPlugin.h"
+#include "PropertySource.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -294,6 +295,156 @@ static void TestProperties()
 		fromOld.GetMode(), dst.GetMode());
 }
 
+static void TestModeControls()
+{
+	using namespace Spiral::Core;
+	using namespace Spiral::Data;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = 32;
+	SVFilterPlugin filter;
+	filter.Initialise(&host);
+	PropertySource panel(&filter, filter.GetChannelHandler());
+	panel.Collect();
+	const int field = panel.FindField("MODE");
+	assert(field >= 0);
+	const double bad[] = {-1.0, -0.25, 0.25, 0.5, 0.75, 1.25, 2.0, 1e100, -1e100,
+	                      std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+	                      -std::numeric_limits<double>::infinity()};
+	const char *badText[] = {"", "invalid", "1oops", "0oops", "1e-9999"};
+
+	for (unsigned mode = 0; mode <= 1; ++mode)
+	{
+		assert(panel.Set(field, ControlValue(double(mode))));
+		for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+			if (panel.Set(field, ControlValue(bad[i])))
+				Fail("panel accepted an invalid mode number");
+
+		for (unsigned i = 0; i < sizeof(badText) / sizeof(badText[0]); ++i)
+			if (panel.Set(field, ControlValue(std::string(badText[i]))))
+				Fail("panel accepted an invalid mode token");
+
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		if (filter.GetMode() != mode)
+			Fail("panel changed the accepted mode");
+
+		UnsignedProperty saved(DefaultLinearFlags, 1 - mode, 0, 1, 1, 1);
+		std::map<std::string, Property *> props;
+		props["MODE"] = &saved;
+		assert(filter.LoadProperties(props));
+		if (filter.GetMode() != 1 - mode)
+			Fail("old unsigned mode property did not load");
+
+		// Float zero and the least subnormal have the bit patterns of valid mode IDs.
+		const float bits = mode ? std::numeric_limits<float>::denorm_min() : 0.0f;
+		FloatProperty wrongType(DefaultLinearFlags, bits, 0, 1, 1, 1);
+		props["MODE"] = &wrongType;
+		assert(filter.LoadProperties(props));
+		if (filter.GetMode() != 1 - mode)
+			Fail("mistyped mode property changed the selection");
+
+		for (unsigned named = 0; named <= 1; ++named)
+		{
+			const char *tokens[] = {"1.5", "0oops", "-4294967295", "4294967296", "nan", "inf", "1", "0"};
+			unsigned expected = filter.GetMode();
+			for (unsigned i = 0; i < sizeof(tokens) / sizeof(tokens[0]); ++i)
+			{
+				Description savedPatch;
+				savedPatch.Value(2);
+				if (!named)
+					savedPatch.Value(0.5f).Value(0.0f);
+
+				savedPatch.Value(std::string(tokens[i]));
+				if (named)
+					savedPatch.Key("MODE", "UnsignedProperty");
+
+				Description::Reader reader(savedPatch);
+				filter.Apply(reader);
+				if (std::string(tokens[i]) == "1" || std::string(tokens[i]) == "0")
+					expected = tokens[i][0] - '0';
+
+				if (filter.GetMode() != expected)
+					Fail("saved selector must contain a complete, valid mode number");
+			}
+		}
+	}
+}
+
+static void TestModeHistory(unsigned mode, bool inject)
+{
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	SVFilterPlugin filter, reference;
+	filter.Initialise(&host);
+	reference.Initialise(&host);
+	ControlFloat(filter, "Cutoff", 0.375f);
+	ControlFloat(reference, "Cutoff", 0.375f);
+	ControlFloat(filter, "Resonance", 0.95f);
+	ControlFloat(reference, "Resonance", 0.95f);
+	Sample input(BLOCK);
+	assert(filter.SetInput(0, &input) && reference.SetInput(0, &input));
+
+	const unsigned other = 1 - mode;
+	const unsigned bad[] = {2u, 3u, 255u, 65536u, 0x7fffffffu, 0x80000000u, 0xffffffffu};
+	const unsigned faults = sizeof(bad) / sizeof(bad[0]);
+	unsigned held = 0;
+	unsigned mismatches = 0;
+	unsigned badReadbacks = 0;
+	for (unsigned block = 0; block < faults + 6; ++block)
+	{
+		unsigned expected = mode;
+		if (block == 0)
+			expected = 0;
+		else if (block == faults + 3)
+			expected = other;
+
+		unsigned request = expected;
+		const bool tail = block >= 2 && block < 2 + faults;
+		if (inject && block == 0)
+			request = bad[0];
+		else if (inject && tail)
+			request = bad[block - 2];
+
+		// The reference explicitly forgets the old note at every genuine transition.
+		if (held != expected)
+			reference.Reset();
+
+		held = expected;
+		float drive = 0.35f;
+		if (tail || block >= faults + 4)
+			drive = mode == 1 ? 0.0f : 0.0001f;
+
+		ControlMode(filter, request);
+		ControlMode(reference, expected);
+		input.Set(drive);
+		filter.Execute();
+		reference.Execute();
+
+		int shown = -1;
+		assert(filter.GetChannelHandler()->Peek("Mode", 0, &shown, sizeof(shown)));
+		badReadbacks += shown != static_cast<int>(expected) || filter.GetMode() != expected;
+		for (unsigned port = 0; port < 5; ++port)
+		{
+			Sample *actual, *wanted;
+			assert(filter.GetOutput(port, &actual) && reference.GetOutput(port, &wanted));
+			if (mode == 1 && port == 0 && block == 2 && MaxAbs(wanted, BLOCK) == 0.0f)
+				Fail("TPT reference must be ringing before the bad write");
+
+			for (int n = 0; n < BLOCK; ++n)
+				mismatches += std::memcmp(&(*actual)[n], &(*wanted)[n], sizeof(float)) != 0;
+		}
+	}
+
+	if (mismatches || badReadbacks)
+	{
+		std::fprintf(stderr, "SVFilter mode %u, inject %d: %u output mismatches, %u bad readbacks\n",
+		             mode, inject, mismatches, badReadbacks);
+		Fail("mode history or selector readback differed from reference");
+	}
+}
+
 static void TestMode1Stability()
 {
 	HostInfo host = HostInfo();
@@ -516,6 +667,13 @@ int main()
 {
 	TestMode0BitExact();
 	TestProperties();
+	TestModeControls();
+	for (unsigned mode = 0; mode <= 1; ++mode)
+	{
+		TestModeHistory(mode, false);
+		TestModeHistory(mode, true);
+	}
+
 	TestMode1Stability();
 	TestFrequencyResponse();
 	MatchesBiquads(110, 2);

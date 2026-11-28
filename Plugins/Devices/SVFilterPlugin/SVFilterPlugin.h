@@ -17,6 +17,7 @@
 */ 
 
 #include "Device.h"
+#include "../ClassicTPTMode.h"
 
 #ifndef SVFILTERPLUGIN
 #define SVFILTERPLUGIN
@@ -48,7 +49,7 @@ private:
 	void ExecuteTPT();
 
 	Spiral::Core::FloatProperty Cutoff, Resonance;
-	Spiral::Core::UnsignedProperty Mode;
+	Spiral::Core::ClassicTPTMode Mode;
 	bool m_TPTActive;
 	float m_LastCutoff, m_LastResonance;
 	

@@ -92,7 +92,6 @@ m_ic2(0.0f)
 
 	Cutoff = FloatProperty(DefaultLinearFlags, m_LastCutoff, 0, 1, 0.0001, 0.001);
 	Resonance = FloatProperty(DefaultLinearFlags, m_LastResonance, 0, 1, 0.00001, 0.0001);
-	Mode = UnsignedProperty(DefaultLinearFlags, 0, 0, 1, 1, 1);
 
 	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
 	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
@@ -119,7 +118,7 @@ void SVFilterPlugin::Reset()
 
 void SVFilterPlugin::Execute()
 {
-	const bool useTPT = AsUnsigned(Mode) == 1;
+	const bool useTPT = Mode.ReadTPT(*m_AudioCH, m_TPTActive);
 	if (useTPT != m_TPTActive)
 	{
 		Clear();

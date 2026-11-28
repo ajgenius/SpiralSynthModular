@@ -17,6 +17,7 @@
 */ 
 
 #include "Device.h"
+#include "../ClassicTPTMode.h"
 
 #ifndef MOOGFILTERPLUGIN
 #define MOOGFILTERPLUGIN
@@ -44,13 +45,7 @@ private:
 	void ExecuteTPT();
 
 	Spiral::Core::FloatProperty Cutoff, Resonance;
-	struct ModeSelector : Spiral::Core::SetProperty
-	{
-		ModeSelector();
-		virtual void CopyValue(const Spiral::Core::Property &source);
-		virtual bool Restore(Spiral::Core::Description::Reader &reader);
-	};
-	ModeSelector Mode;
+	Spiral::Core::ClassicTPTMode Mode;
 	bool m_TPTActive;
 	float m_LastCutoff, m_LastResonance;
 	
