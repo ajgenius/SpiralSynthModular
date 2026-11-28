@@ -48,10 +48,9 @@ private:
 	void ExecuteLegacy();
 	void ExecuteTPT();
 
-	Spiral::Core::UnitFloatProperty Cutoff, Resonance;
+	Spiral::Core::RetainedFloatProperty Cutoff, Resonance;
 	Spiral::Core::ClassicTPTMode Mode;
 	bool m_TPTActive;
-	float m_LastCutoff, m_LastResonance;
 	
 	double fs; // Sample Rate
 	double fc; // Cutoff
