@@ -44,7 +44,13 @@ private:
 	void ExecuteTPT();
 
 	Spiral::Core::FloatProperty Cutoff, Resonance;
-	Spiral::Core::UnsignedProperty Mode;
+	struct ModeSelector : Spiral::Core::SetProperty
+	{
+		ModeSelector();
+		virtual void CopyValue(const Spiral::Core::Property &source);
+		virtual bool Restore(Spiral::Core::Description::Reader &reader);
+	};
+	ModeSelector Mode;
 	bool m_TPTActive;
 	float m_LastCutoff, m_LastResonance;
 	

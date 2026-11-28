@@ -1,4 +1,5 @@
 #include "MoogFilterPlugin.h"
+#include "PropertySource.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -572,6 +573,136 @@ static void TestRejectedKnobs(unsigned mode, unsigned badMask, float invalid)
 	}
 }
 
+static void TestModeControls()
+{
+	using namespace Spiral::Core;
+	using namespace Spiral::Data;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = 32;
+	MoogFilterPlugin filter;
+	filter.Initialise(&host);
+	PropertySource panel(&filter, filter.GetChannelHandler());
+	panel.Collect();
+	const int field = panel.FindField("MODE");
+	assert(field >= 0);
+	const double bad[] = {-1.0, -0.25, 0.25, 0.5, 0.75, 1.25, 2.0, 1e100, -1e100,
+	                      std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+	                      -std::numeric_limits<double>::infinity()};
+	const char *badText[] = {"", "invalid", "1oops", "0oops", "1e-9999"};
+
+	for (unsigned mode = 0; mode <= 1; ++mode)
+	{
+		assert(panel.Set(field, ControlValue(double(mode))));
+		for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+			if (panel.Set(field, ControlValue(bad[i])))
+				Fail("panel accepted an invalid mode number");
+
+		for (unsigned i = 0; i < sizeof(badText) / sizeof(badText[0]); ++i)
+			if (panel.Set(field, ControlValue(std::string(badText[i]))))
+				Fail("panel accepted an invalid mode token");
+
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		if (filter.GetMode() != mode)
+			Fail("panel changed the accepted mode");
+
+		UnsignedProperty saved(DefaultLinearFlags, 1 - mode, 0, 1, 1, 1);
+		std::map<std::string, Property *> props;
+		props["MODE"] = &saved;
+		assert(filter.LoadProperties(props));
+		if (filter.GetMode() != 1 - mode)
+			Fail("old unsigned mode property did not load");
+
+		// Float zero and the least subnormal have the bit patterns of valid mode IDs.
+		const float bits = mode ? std::numeric_limits<float>::denorm_min() : 0.0f;
+		FloatProperty wrongType(DefaultLinearFlags, bits, 0, 1, 1, 1);
+		props["MODE"] = &wrongType;
+		assert(filter.LoadProperties(props));
+		if (filter.GetMode() != 1 - mode)
+			Fail("mistyped mode property changed the selection");
+
+		for (unsigned named = 0; named <= 1; ++named)
+		{
+			const char *tokens[] = {"1.5", "0oops", "-4294967295", "4294967296", "nan", "inf", "1", "0"};
+			unsigned expected = filter.GetMode();
+			for (unsigned i = 0; i < sizeof(tokens) / sizeof(tokens[0]); ++i)
+			{
+				Description savedPatch;
+				savedPatch.Value(1);
+				if (!named)
+					savedPatch.Value(0.5f).Value(0.0f);
+
+				savedPatch.Value(std::string(tokens[i]));
+				if (named)
+					savedPatch.Key("MODE", "UnsignedProperty");
+
+				Description::Reader reader(savedPatch);
+				filter.Apply(reader);
+				if (std::string(tokens[i]) == "1" || std::string(tokens[i]) == "0")
+					expected = tokens[i][0] - '0';
+
+				if (filter.GetMode() != expected)
+					Fail("saved selector must contain a complete, valid mode number");
+			}
+		}
+	}
+}
+
+static void TestInvalidMode(unsigned mode)
+{
+	const unsigned frames = 32;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = frames;
+	MoogFilterPlugin filter, reference;
+	filter.Initialise(&host);
+	reference.Initialise(&host);
+	Sample input(frames);
+	assert(filter.SetInput(0, &input) && reference.SetInput(0, &input));
+
+	const unsigned invalid[] = {2, 3, 255, 65536, 0x7fffffffu, 0x80000000u, 0xffffffffu};
+	const unsigned count = sizeof(invalid) / sizeof(invalid[0]);
+	unsigned audioErrors = 0;
+	unsigned modeErrors = 0;
+	bool heardTail = false;
+
+	for (unsigned block = 0; block < count + 5; ++block)
+	{
+		// Reject a bad startup request, excite the ladder, then corrupt a live selector.
+		const unsigned expected = block == 0 ? 0 : block >= count + 3 ? 1 - mode : mode;
+		const bool fault = block == 0 || (block >= 2 && block < count + 2);
+		const unsigned request = fault ? invalid[block == 0 ? 0 : block - 2] : expected;
+		ControlMode(filter, request);
+		ControlMode(reference, expected);
+		input.Set(mode == 1 && block >= 2 ? 0.0f : 0.25f);
+		filter.Execute();
+		reference.Execute();
+
+		int readback = -1;
+		assert(filter.GetChannelHandler()->Peek("Mode", 0, &readback, sizeof(readback)));
+		modeErrors += filter.GetMode() != expected || readback != static_cast<int>(expected);
+		for (unsigned port = 0; port < 3; ++port)
+		{
+			Sample *actual, *wanted;
+			assert(filter.GetOutput(port, &actual) && reference.GetOutput(port, &wanted));
+			for (unsigned n = 0; n < frames; ++n)
+			{
+				audioErrors += std::memcmp(&(*actual)[n], &(*wanted)[n], sizeof(float)) != 0;
+				if (block == 2 && port == 0 && (*wanted)[n] != 0.0f)
+					heardTail = true;
+			}
+		}
+	}
+
+	if (audioErrors || modeErrors || (mode == 1 && !heardTail))
+	{
+		std::fprintf(stderr, "Invalid selector in mode %u: %u output mismatches, %u readback errors\n",
+		             mode, audioErrors, modeErrors);
+		Fail("invalid selector must preserve the active ladder and its history");
+	}
+}
+
 static void TestModeSwitch(unsigned returnMode)
 {
 	const int frames = 64;
@@ -676,6 +807,9 @@ int main()
 		}
 	}
 
+	TestModeControls();
+	TestInvalidMode(0);
+	TestInvalidMode(1);
 	TestModeSwitch(0);
 	TestModeSwitch(1);
 	if (g_fails)

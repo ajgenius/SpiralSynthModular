@@ -149,18 +149,23 @@
         "type": "number"
       },
       {
-        "class": "UnsignedProperty",
+        "choices": [
+          {
+            "display_name": "Classic",
+            "value": 0
+          },
+          {
+            "display_name": "TPT",
+            "value": 1
+          }
+        ],
+        "class": "SetProperty",
         "default": 0,
         "display_name": "Mode",
         "hint": "Filter topology",
         "internal": false,
-        "logarithmic": false,
-        "max": 1,
-        "min": 0,
-        "page": 1,
         "property": "MODE",
         "read_only": false,
-        "step": 1,
         "type": "integer"
       }
     ],

@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 #include <math.h>
+#include <sstream>
 #include "MoogFilterPlugin.h"
 #include "SpiralIcon.xpm"
 
@@ -61,6 +62,48 @@ const char** SpiralPlugin_GetIcon()
 
 ///////////////////////////////////////////////////////
 
+static const NamedPropertyValue modeChoices[] = {{"Classic", DefaultUnsigned(0)}, {"TPT", DefaultUnsigned(1)}};
+
+MoogFilterPlugin::ModeSelector::ModeSelector() :
+	SetProperty(Property::WriteOnly, 0, NamedPropertySet(modeChoices, 2))
+{
+}
+
+void MoogFilterPlugin::ModeSelector::CopyValue(const Property &source)
+{
+	// Old patches store an integer. Accept either integer tag and preserve the selector's type.
+	const NumericProperty *property = dynamic_cast<const NumericProperty *>(&source);
+	if (!property)
+		return;
+
+	const NumericPropertyValue &value = property->Value;
+	if (value.Type == NumericPropertyValue::Unsigned && value.AsUnsigned <= 1)
+		Value.AsUnsigned = value.AsUnsigned;
+	else if (value.Type == NumericPropertyValue::Signed && value.AsSigned >= 0 && value.AsSigned <= 1)
+		Value.AsUnsigned = static_cast<unsigned>(value.AsSigned);
+}
+
+bool MoogFilterPlugin::ModeSelector::Restore(Description::Reader &reader)
+{
+	std::string token;
+	if (reader.Named())
+	{
+		const int at = reader.Find(GetKey());
+		if (at < 0 || !reader.At(at, token))
+			return true;
+	}
+	else if (reader.More())
+		reader.Value(token);
+
+	// Formatted integer extraction alone accepts the prefix of "1.5" or "0oops".
+	std::istringstream text(token);
+	int selection;
+	if ((text >> selection) && (text >> std::ws).eof() && (selection == 0 || selection == 1))
+		Value.AsUnsigned = static_cast<unsigned>(selection);
+
+	return true;
+}
+
 MoogFilterPlugin::MoogFilterPlugin() :
 m_TPTActive(false),
 m_LastCutoff(0.5f),
@@ -97,7 +140,6 @@ tpt_y4(0.0f)
 
 	Cutoff = FloatProperty(DefaultLinearFlags, m_LastCutoff, 0, 1, 0.0001, 0.001);
 	Resonance = FloatProperty(DefaultLinearFlags, m_LastResonance, 0, 1, 0.00001, 0.0001);
-	Mode = UnsignedProperty(DefaultLinearFlags, 0, 0, 1, 1, 1);
 
 	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
 	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
@@ -124,6 +166,14 @@ void MoogFilterPlugin::Reset()
 
 void MoogFilterPlugin::Execute()
 {
+	const unsigned requested = AsUnsigned(Mode);
+	// Channel writes bypass the choice list. Reject without erasing a sounding ladder.
+	if (requested > 1)
+	{
+		m_AudioCH->RejectIntEdit("Mode", static_cast<int>(requested), m_TPTActive);
+		SetUnsigned(Mode, m_TPTActive);
+	}
+
 	const bool useTPT = AsUnsigned(Mode) == 1;
 	if (useTPT != m_TPTActive)
 	{
