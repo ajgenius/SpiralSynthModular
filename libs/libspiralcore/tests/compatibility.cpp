@@ -54,6 +54,22 @@ int main() {
     assert(input==5 && channels.GetInt("output")==2);
     channels.ReplaceData("output",&replacement,sizeof(replacement));
     assert(channels.GetInt("output")==7);
+    unsigned mode = 0, otherMode = 0;
+    channels.RegisterIndexInput("mode", &mode, 2);
+    channels.RegisterIndexInput("other mode", &otherMode, 2);
+    channels.Set("mode", 1);
+    channels.Set("mode", -1);
+    otherMode = 1;
+    channels.FlushChannels();
+    channels.UpdateDataNow();
+    assert(mode == 1 && otherMode == 1);
+
+    // Once delivered, the next flush can publish a new live value.
+    mode = 0;
+    channels.FlushChannels();
+    channels.UpdateDataNow();
+    assert(mode == 0);
+
     char text[4096]={0};
     void *ptr=0;
     channels.RegisterString("text",text);

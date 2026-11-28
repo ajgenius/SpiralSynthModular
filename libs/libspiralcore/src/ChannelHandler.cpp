@@ -95,6 +95,7 @@ void ChannelHandler::UpdateDataNow(unsigned long frame)
 					cerr<<"memcpy input channel: ["<<i->first<<"]"<<endl;
 					#endif
 	               	memcpy(ch->data,ch->data_buf,ch->used);
+					ch->editPending = false;
             	} break;
 				
 				case OUTPUT :
@@ -264,12 +265,22 @@ void ChannelHandler::RegisterIndexInput(const string &ID, unsigned int *data, un
 {
 	RegisterData(ID, INPUT, data, sizeof(*data), 'i');
 	m_ChannelMap[ID]->indexCount = count;
+	m_ChannelMap[ID]->retainPending = true;
 }
 
 void ChannelHandler::RegisterBoundedFloatInput(const string &ID, float *data, float maximum)
 {
+	RegisterBoundedFloatInput(ID, data, 0.0f, maximum);
+}
+
+void ChannelHandler::RegisterBoundedFloatInput(const string &ID, float *data, float minimum, float maximum,
+                                              bool retainPending)
+{
 	Register(ID, data, INPUT);
-	m_ChannelMap[ID]->floatMaximum = maximum;
+	Channel &ch = *m_ChannelMap[ID];
+	ch.floatMinimum = minimum;
+	ch.floatMaximum = maximum;
+	ch.retainPending = retainPending;
 }
 
 void ChannelHandler::RegisterFloatInput(const string &ID, float *data, bool (*accepts)(float))
@@ -301,10 +312,11 @@ bool ChannelHandler::Channel::StoreInput(int offset, const void *source, int cou
 
 		memcpy(&candidate, data_buf, sizeof(candidate));
 		memcpy(reinterpret_cast<char *>(&candidate) + offset, source, count);
-		if (acceptsFloat ? !acceptsFloat(candidate) : !InKnobRange(candidate, floatMaximum))
+		if (acceptsFloat ? !acceptsFloat(candidate) : !InKnobRange(candidate, floatMinimum, floatMaximum))
 			return false;
 	}
 
+	editPending = retainPending;
 	memcpy(static_cast<char *>(data_buf) + offset, source, count);
 	return true;
 }
@@ -384,6 +396,7 @@ void ChannelHandler::ReplaceData(const std::string &ID, void *pData, int size)
 
     pthread_mutex_lock(m_Mutex);
     i->second->data = pData;
+    i->second->editPending = false;
     i->second->size = size;
     i->second->used = size;
     free(i->second->data_buf);
@@ -430,7 +443,7 @@ void ChannelHandler::SetTypedData(const string &ID, const void *s, char kind, lo
 		if (kind == 'd')
 		{
 			const double value = *static_cast<const double *>(s);
-			if (!InKnobRange(value, static_cast<double>(i->second->floatMaximum)))
+			if (!InKnobRange(value, static_cast<double>(i->second->floatMinimum), static_cast<double>(i->second->floatMaximum)))
 				return;
 			narrowed = static_cast<float>(value);
 			s = &narrowed;
@@ -552,9 +565,10 @@ void ChannelHandler::FlushChannels()
        i!=m_ChannelMap.end(); i++)
     {
 		Channel *ch = i->second;
+		// A patch restore can flush before the audio thread consumes a validated edit.
 		if (ch->type == TABLE)
 			ch->FlushTable();
-		else if (ch->size)
+		else if (ch->size && !ch->editPending)
 			memcpy(ch->data_buf, ch->data, ch->size);
     }
 	

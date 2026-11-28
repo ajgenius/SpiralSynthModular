@@ -512,12 +512,14 @@ namespace Core
 		}
 	};
 
-	// Writable float controls that reject edits outside [0, maximum] before delivery.
+	// Writable float controls with nonnegative inclusive bounds.
 	class BoundedFloatProperty : public FloatProperty
 	{
 	public:
 		BoundedFloatProperty(float initial, float maximum, float step, float page)
 		    : FloatProperty(DefaultLinearFlags, initial, 0, maximum, step, page) {}
+		BoundedFloatProperty(float initial, float minimum, float maximum, float step, float page)
+		    : FloatProperty(DefaultLinearFlags, initial, minimum, maximum, step, page) {}
 
 		virtual Property *Duplicate() { return new BoundedFloatProperty(*this); }
 		bool Contains(float value) const;
@@ -528,6 +530,21 @@ namespace Core
 
 	protected:
 		virtual void Store(float value) { Value.AsFloat = value; }
+	};
+
+	// Keep the last accepted edit even if the live value is overwritten before rendering.
+	class RetainedFloatProperty : public BoundedFloatProperty
+	{
+	public:
+		RetainedFloatProperty(float initial, float minimum, float maximum, float step, float page)
+		    : BoundedFloatProperty(initial, minimum, maximum, step, page), m_LastAccepted(initial), m_Channels(NULL) {}
+		float Read();
+		virtual void RegisterChannel(ChannelHandler &channels, std::string label);
+
+	private:
+		virtual void Store(float value);
+		float m_LastAccepted;
+		ChannelHandler *m_Channels;
 	};
 
 	class UnitFloatProperty : public BoundedFloatProperty

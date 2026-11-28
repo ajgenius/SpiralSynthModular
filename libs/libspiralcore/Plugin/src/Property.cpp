@@ -173,12 +173,12 @@ LinearProperty(Flags)
 
 bool BoundedFloatProperty::Contains(float value) const
 {
-	return InKnobRange(value, Max.AsFloat);
+	return InKnobRange(value, Min.AsFloat, Max.AsFloat);
 }
 
 bool BoundedFloatProperty::Contains(double value) const
 {
-	return InKnobRange(value, static_cast<double>(Max.AsFloat));
+	return InKnobRange(value, static_cast<double>(Min.AsFloat), static_cast<double>(Max.AsFloat));
 }
 
 bool UnitFloatProperty::Accepts(float value)
@@ -200,7 +200,7 @@ void BoundedFloatProperty::CopyValue(const Property &source)
 
 void BoundedFloatProperty::RegisterChannel(ChannelHandler &channels, std::string label)
 {
-	channels.RegisterBoundedFloatInput(label, &Value.AsFloat, Max.AsFloat);
+	channels.RegisterBoundedFloatInput(label, &Value.AsFloat, Min.AsFloat, Max.AsFloat);
 }
 
 bool BoundedFloatProperty::Restore(Description::Reader &reader)
@@ -224,6 +224,30 @@ bool BoundedFloatProperty::Restore(Description::Reader &reader)
 		Store(static_cast<float>(value));
 
 	return true;
+}
+
+void RetainedFloatProperty::Store(float value)
+{
+	m_LastAccepted = value;
+	Value = DefaultFloat(value);
+	if (m_Channels)
+		m_Channels->Set(GetLabel(), value);
+}
+
+float RetainedFloatProperty::Read()
+{
+	if (Value.Type == NumericPropertyValue::Float && Contains(Value.AsFloat))
+		m_LastAccepted = Value.AsFloat;
+	else
+		Value = DefaultFloat(m_LastAccepted);
+
+	return m_LastAccepted;
+}
+
+void RetainedFloatProperty::RegisterChannel(ChannelHandler &channels, std::string label)
+{
+	channels.RegisterBoundedFloatInput(label, &Value.AsFloat, Min.AsFloat, Max.AsFloat, true);
+	m_Channels = &channels;
 }
 
 void UnitFloatProperty::CopyValue(const Property &source)
