@@ -512,13 +512,46 @@ namespace Core
 		}
 	};
 
-	// A normalized control holds its previous value when an edit is outside [0, 1].
-	// Keep the FloatProperty name and representation used by panels and saved patches.
-	class UnitFloatProperty : public FloatProperty
+	// Writable float controls with nonnegative inclusive bounds.
+	class BoundedFloatProperty : public FloatProperty
+	{
+	public:
+		BoundedFloatProperty(float initial, float maximum, float step, float page)
+		    : FloatProperty(DefaultLinearFlags, initial, 0, maximum, step, page) {}
+		BoundedFloatProperty(float initial, float minimum, float maximum, float step, float page)
+		    : FloatProperty(DefaultLinearFlags, initial, minimum, maximum, step, page) {}
+
+		virtual Property *Duplicate() { return new BoundedFloatProperty(*this); }
+		bool Contains(float value) const;
+		bool Contains(double value) const;
+		virtual void CopyValue(const Property &source);
+		virtual void RegisterChannel(ChannelHandler &channels, std::string label);
+		virtual bool Restore(Description::Reader &reader);
+
+	protected:
+		virtual void Store(float value) { Value.AsFloat = value; }
+	};
+
+	// Keep the last accepted edit even if the live value is overwritten before rendering.
+	class RetainedFloatProperty : public BoundedFloatProperty
+	{
+	public:
+		RetainedFloatProperty(float initial, float minimum, float maximum, float step, float page)
+		    : BoundedFloatProperty(initial, minimum, maximum, step, page), m_LastAccepted(initial), m_Channels(NULL) {}
+		float Read();
+		virtual void RegisterChannel(ChannelHandler &channels, std::string label);
+
+	private:
+		virtual void Store(float value);
+		float m_LastAccepted;
+		ChannelHandler *m_Channels;
+	};
+
+	class UnitFloatProperty : public BoundedFloatProperty
 	{
 	public:
 		UnitFloatProperty(float initial, float step, float page)
-		    : FloatProperty(DefaultLinearFlags, initial, 0, 1, step, page) {}
+		    : BoundedFloatProperty(initial, 1, step, page) {}
 
 		static bool Accepts(float value);
 		static bool Accepts(double value);

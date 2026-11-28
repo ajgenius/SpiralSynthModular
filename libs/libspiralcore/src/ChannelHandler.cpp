@@ -15,6 +15,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
 #include "ChannelHandler.h"
+#include "Finite.h"
 #include <unistd.h>
 #include <stdlib.h>
 #include <memory.h>
@@ -94,6 +95,7 @@ void ChannelHandler::UpdateDataNow(unsigned long frame)
 					cerr<<"memcpy input channel: ["<<i->first<<"]"<<endl;
 					#endif
 	               	memcpy(ch->data,ch->data_buf,ch->used);
+					ch->editPending = false;
             	} break;
 				
 				case OUTPUT :
@@ -263,6 +265,22 @@ void ChannelHandler::RegisterIndexInput(const string &ID, unsigned int *data, un
 {
 	RegisterData(ID, INPUT, data, sizeof(*data), 'i');
 	m_ChannelMap[ID]->indexCount = count;
+	m_ChannelMap[ID]->retainPending = true;
+}
+
+void ChannelHandler::RegisterBoundedFloatInput(const string &ID, float *data, float maximum)
+{
+	RegisterBoundedFloatInput(ID, data, 0.0f, maximum);
+}
+
+void ChannelHandler::RegisterBoundedFloatInput(const string &ID, float *data, float minimum, float maximum,
+                                              bool retainPending)
+{
+	Register(ID, data, INPUT);
+	Channel &ch = *m_ChannelMap[ID];
+	ch.floatMinimum = minimum;
+	ch.floatMaximum = maximum;
+	ch.retainPending = retainPending;
 }
 
 void ChannelHandler::RegisterFloatInput(const string &ID, float *data, bool (*accepts)(float))
@@ -286,7 +304,7 @@ bool ChannelHandler::Channel::StoreInput(int offset, const void *source, int cou
 		if (index >= indexCount)
 			return false;
 	}
-	else if (acceptsFloat)
+	else if (acceptsFloat || floatMaximum >= 0.0f)
 	{
 		float candidate;
 		if (size != sizeof(candidate))
@@ -294,10 +312,11 @@ bool ChannelHandler::Channel::StoreInput(int offset, const void *source, int cou
 
 		memcpy(&candidate, data_buf, sizeof(candidate));
 		memcpy(reinterpret_cast<char *>(&candidate) + offset, source, count);
-		if (!acceptsFloat(candidate))
+		if (acceptsFloat ? !acceptsFloat(candidate) : !InKnobRange(candidate, floatMinimum, floatMaximum))
 			return false;
 	}
 
+	editPending = retainPending;
 	memcpy(static_cast<char *>(data_buf) + offset, source, count);
 	return true;
 }
@@ -377,6 +396,7 @@ void ChannelHandler::ReplaceData(const std::string &ID, void *pData, int size)
 
     pthread_mutex_lock(m_Mutex);
     i->second->data = pData;
+    i->second->editPending = false;
     i->second->size = size;
     i->second->used = size;
     free(i->second->data_buf);
@@ -415,6 +435,21 @@ void ChannelHandler::SetTypedData(const string &ID, const void *s, char kind, lo
 			return;
 		index = static_cast<unsigned int>(integer);
 		s = &index;
+	}
+
+	float narrowed;
+	if (i->second->floatMaximum >= 0.0f && kind)
+	{
+		if (kind == 'd')
+		{
+			const double value = *static_cast<const double *>(s);
+			if (!InKnobRange(value, static_cast<double>(i->second->floatMinimum), static_cast<double>(i->second->floatMaximum)))
+				return;
+			narrowed = static_cast<float>(value);
+			s = &narrowed;
+		}
+		else if (kind != 'f')
+			return;
 	}
 
 //cerr<<"lock 2"<<endl;
@@ -491,7 +526,7 @@ void ChannelHandler::TakeCommand()
 		map<string,Channel*>::iterator i=m_ChannelMap.find(named->second.Channels[n]);
 		if (i==m_ChannelMap.end() || i->second->type!=INPUT) continue;
 		Channel *ch=i->second;
-		if ((ch->acceptsFloat || ch->indexCount) && command.Types[n] != ch->kind) continue;
+		if ((ch->acceptsFloat || ch->floatMaximum >= 0.0f || ch->indexCount) && command.Types[n] != ch->kind) continue;
 		switch (command.Types[n])
 		{
 			case 'i':
@@ -530,9 +565,10 @@ void ChannelHandler::FlushChannels()
        i!=m_ChannelMap.end(); i++)
     {
 		Channel *ch = i->second;
+		// A patch restore can flush before the audio thread consumes a validated edit.
 		if (ch->type == TABLE)
 			ch->FlushTable();
-		else if (ch->size)
+		else if (ch->size && !ch->editPending)
 			memcpy(ch->data_buf, ch->data, ch->size);
     }
 	

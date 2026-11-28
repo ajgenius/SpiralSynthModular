@@ -225,9 +225,9 @@ namespace Spiral
 			}
 			Core::Property &property = *slot.Property;
 			const bool choice = property.ClassName() == "SetProperty";
-			const bool unit = dynamic_cast<const Core::UnitFloatProperty *>(&property) != NULL;
-			double number = NumberOf(value, choice || unit);
-			if (unit ? !Core::UnitFloatProperty::Accepts(number) : !Finite(number))
+			const Core::BoundedFloatProperty *bounded = dynamic_cast<const Core::BoundedFloatProperty *>(&property);
+			double number = NumberOf(value, choice || bounded);
+			if (bounded ? !bounded->Contains(number) : !Finite(number))
 				return false;
 			if (choice)
 			{
