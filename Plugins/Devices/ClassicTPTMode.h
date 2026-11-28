@@ -11,14 +11,20 @@ namespace Core {
 class ClassicTPTMode : public SetProperty
 {
 public:
-	ClassicTPTMode() : SetProperty(Property::WriteOnly, 0, Choices()) {}
+	ClassicTPTMode() : SetProperty(Property::WriteOnly, 0, Choices()), m_Channels(NULL) {}
+
+	virtual void RegisterChannel(ChannelHandler &channels, std::string label)
+	{
+		channels.RegisterIndexInput(label, &Value.AsUnsigned, 2);
+		m_Channels = &channels;
+	}
 
 	bool ReadTPT(ChannelHandler &channels, bool active)
 	{
 		const unsigned requested = Value.AsUnsigned;
 		if (requested > 1)
 		{
-			// Raw channel writes bypass the choices. Keep the current filter history.
+			// Recover if the live property itself was overwritten outside the channel.
 			channels.RejectIntEdit("Mode", static_cast<int>(requested), active);
 			Value.AsUnsigned = active;
 		}
@@ -34,9 +40,9 @@ public:
 
 		const NumericPropertyValue &value = property->Value;
 		if (value.Type == NumericPropertyValue::Unsigned && value.AsUnsigned <= 1)
-			Value.AsUnsigned = value.AsUnsigned;
+			Store(value.AsUnsigned);
 		else if (value.Type == NumericPropertyValue::Signed && value.AsSigned >= 0 && value.AsSigned <= 1)
-			Value.AsUnsigned = static_cast<unsigned>(value.AsSigned);
+			Store(static_cast<unsigned>(value.AsSigned));
 	}
 
 	virtual bool Restore(Description::Reader &reader)
@@ -55,12 +61,22 @@ public:
 		std::istringstream text(token);
 		int selection;
 		if ((text >> selection) && (text >> std::ws).eof() && (selection == 0 || selection == 1))
-			Value.AsUnsigned = static_cast<unsigned>(selection);
+			Store(static_cast<unsigned>(selection));
 
 		return true;
 	}
 
 private:
+	ChannelHandler *m_Channels;
+
+	void Store(unsigned selection)
+	{
+		// The next channel update must also see edits from a property copy or patch restore.
+		if (m_Channels)
+			m_Channels->Set(GetLabel(), static_cast<int>(selection));
+		Value.AsUnsigned = selection;
+	}
+
 	static NamedPropertySet Choices()
 	{
 		const NamedPropertyValue modes[] = {{"Classic", DefaultUnsigned(0)}, {"TPT", DefaultUnsigned(1)}};

@@ -716,6 +716,13 @@ static void TestModeHistory(unsigned mode, bool inject)
 		if (tail || block >= faults + 4)
 			drive = mode == 1 ? 0.0f : 0.0001f;
 
+		if (inject && !tail && block > 0)
+		{
+			// A later rejected edit must leave this block's pending selection intact.
+			filter.GetChannelHandler()->Set("Mode", static_cast<int>(expected));
+			request = 255;
+		}
+
 		ControlMode(filter, request);
 		ControlMode(reference, expected);
 		input.Set(drive);
