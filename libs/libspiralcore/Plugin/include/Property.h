@@ -512,13 +512,29 @@ namespace Core
 		}
 	};
 
-	// A normalized control holds its previous value when an edit is outside [0, 1].
-	// Keep the FloatProperty name and representation used by panels and saved patches.
-	class UnitFloatProperty : public FloatProperty
+	// Writable float controls that reject edits outside [0, maximum] before delivery.
+	class BoundedFloatProperty : public FloatProperty
+	{
+	public:
+		BoundedFloatProperty(float initial, float maximum, float step, float page)
+		    : FloatProperty(DefaultLinearFlags, initial, 0, maximum, step, page) {}
+
+		virtual Property *Duplicate() { return new BoundedFloatProperty(*this); }
+		bool Contains(float value) const;
+		bool Contains(double value) const;
+		virtual void CopyValue(const Property &source);
+		virtual void RegisterChannel(ChannelHandler &channels, std::string label);
+		virtual bool Restore(Description::Reader &reader);
+
+	protected:
+		virtual void Store(float value) { Value.AsFloat = value; }
+	};
+
+	class UnitFloatProperty : public BoundedFloatProperty
 	{
 	public:
 		UnitFloatProperty(float initial, float step, float page)
-		    : FloatProperty(DefaultLinearFlags, initial, 0, 1, step, page) {}
+		    : BoundedFloatProperty(initial, 1, step, page) {}
 
 		static bool Accepts(float value);
 		static bool Accepts(double value);

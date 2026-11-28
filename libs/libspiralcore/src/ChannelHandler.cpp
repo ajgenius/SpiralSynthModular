@@ -15,6 +15,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
 #include "ChannelHandler.h"
+#include "Finite.h"
 #include <unistd.h>
 #include <stdlib.h>
 #include <memory.h>
@@ -265,6 +266,12 @@ void ChannelHandler::RegisterIndexInput(const string &ID, unsigned int *data, un
 	m_ChannelMap[ID]->indexCount = count;
 }
 
+void ChannelHandler::RegisterBoundedFloatInput(const string &ID, float *data, float maximum)
+{
+	Register(ID, data, INPUT);
+	m_ChannelMap[ID]->floatMaximum = maximum;
+}
+
 void ChannelHandler::RegisterFloatInput(const string &ID, float *data, bool (*accepts)(float))
 {
 	Register(ID, data, INPUT);
@@ -286,7 +293,7 @@ bool ChannelHandler::Channel::StoreInput(int offset, const void *source, int cou
 		if (index >= indexCount)
 			return false;
 	}
-	else if (acceptsFloat)
+	else if (acceptsFloat || floatMaximum >= 0.0f)
 	{
 		float candidate;
 		if (size != sizeof(candidate))
@@ -294,7 +301,7 @@ bool ChannelHandler::Channel::StoreInput(int offset, const void *source, int cou
 
 		memcpy(&candidate, data_buf, sizeof(candidate));
 		memcpy(reinterpret_cast<char *>(&candidate) + offset, source, count);
-		if (!acceptsFloat(candidate))
+		if (acceptsFloat ? !acceptsFloat(candidate) : !InKnobRange(candidate, floatMaximum))
 			return false;
 	}
 
@@ -417,6 +424,21 @@ void ChannelHandler::SetTypedData(const string &ID, const void *s, char kind, lo
 		s = &index;
 	}
 
+	float narrowed;
+	if (i->second->floatMaximum >= 0.0f && kind)
+	{
+		if (kind == 'd')
+		{
+			const double value = *static_cast<const double *>(s);
+			if (!InKnobRange(value, static_cast<double>(i->second->floatMaximum)))
+				return;
+			narrowed = static_cast<float>(value);
+			s = &narrowed;
+		}
+		else if (kind != 'f')
+			return;
+	}
+
 //cerr<<"lock 2"<<endl;
     pthread_mutex_lock(m_Mutex);
 //cerr<<"lock 2 ok"<<endl;
@@ -491,7 +513,7 @@ void ChannelHandler::TakeCommand()
 		map<string,Channel*>::iterator i=m_ChannelMap.find(named->second.Channels[n]);
 		if (i==m_ChannelMap.end() || i->second->type!=INPUT) continue;
 		Channel *ch=i->second;
-		if ((ch->acceptsFloat || ch->indexCount) && command.Types[n] != ch->kind) continue;
+		if ((ch->acceptsFloat || ch->floatMaximum >= 0.0f || ch->indexCount) && command.Types[n] != ch->kind) continue;
 		switch (command.Types[n])
 		{
 			case 'i':

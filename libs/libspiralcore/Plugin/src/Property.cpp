@@ -171,35 +171,39 @@ LinearProperty(Flags)
 	Step.AsFloat = DefaultStep;
 }
 
-// Compare IEEE magnitude encodings without doing arithmetic on a signaling NaN.
-// Positive encodings sort in numeric order. Both encodings of zero are valid.
+bool BoundedFloatProperty::Contains(float value) const
+{
+	return InKnobRange(value, Max.AsFloat);
+}
+
+bool BoundedFloatProperty::Contains(double value) const
+{
+	return InKnobRange(value, static_cast<double>(Max.AsFloat));
+}
+
 bool UnitFloatProperty::Accepts(float value)
 {
-	uint32_t bits;
-	memcpy(&bits, &value, sizeof(bits));
-	return bits <= 0x3f800000u || bits == 0x80000000u;
+	return InKnobRange(value, 1.0f);
 }
 
 bool UnitFloatProperty::Accepts(double value)
 {
-	uint64_t bits;
-	memcpy(&bits, &value, sizeof(bits));
-	return bits <= UINT64_C(0x3ff0000000000000) || bits == UINT64_C(0x8000000000000000);
+	return InKnobRange(value, 1.0);
 }
 
-void UnitFloatProperty::CopyValue(const Property &source)
+void BoundedFloatProperty::CopyValue(const Property &source)
 {
 	const NumericProperty *number = dynamic_cast<const NumericProperty *>(&source);
-	if (number && number->Value.Type == NumericPropertyValue::Float && Accepts(number->Value.AsFloat))
-		Value.AsFloat = number->Value.AsFloat;
+	if (number && number->Value.Type == NumericPropertyValue::Float && Contains(number->Value.AsFloat))
+		Store(number->Value.AsFloat);
 }
 
-void UnitFloatProperty::RegisterChannel(ChannelHandler &channels, std::string label)
+void BoundedFloatProperty::RegisterChannel(ChannelHandler &channels, std::string label)
 {
-	channels.RegisterFloatInput(label, &Value.AsFloat, Accepts);
+	channels.RegisterBoundedFloatInput(label, &Value.AsFloat, Max.AsFloat);
 }
 
-bool UnitFloatProperty::Restore(Description::Reader &reader)
+bool BoundedFloatProperty::Restore(Description::Reader &reader)
 {
 	std::string token;
 	if (reader.Named())
@@ -215,11 +219,26 @@ bool UnitFloatProperty::Restore(Description::Reader &reader)
 	errno = 0;
 	const double value = strtod(token.c_str(), &end);
 	// A negative token that underflows to -0 is still outside the knob's range.
-	if (!token.empty() && end == token.c_str() + token.size() && Accepts(value) &&
+	if (!token.empty() && end == token.c_str() + token.size() && Contains(value) &&
 	    !(errno == ERANGE && signbit(value)))
-		Value.AsFloat = static_cast<float>(value);
+		Store(static_cast<float>(value));
 
 	return true;
+}
+
+void UnitFloatProperty::CopyValue(const Property &source)
+{
+	BoundedFloatProperty::CopyValue(source);
+}
+
+void UnitFloatProperty::RegisterChannel(ChannelHandler &channels, std::string label)
+{
+	BoundedFloatProperty::RegisterChannel(channels, label);
+}
+
+bool UnitFloatProperty::Restore(Description::Reader &reader)
+{
+	return BoundedFloatProperty::Restore(reader);
 }
 
 void FloatProperty::Clamp()

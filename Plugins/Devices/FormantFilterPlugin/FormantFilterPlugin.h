@@ -42,10 +42,22 @@ private:
 	void ExecuteLegacy();
 	void ExecuteTPT();
 
-	Spiral::Core::FloatProperty m_Vowel;
+	class VowelProperty : public Spiral::Core::BoundedFloatProperty
+	{
+	public:
+		VowelProperty() : BoundedFloatProperty(0, 4, 0.0001f, 0.001f), m_LastAccepted(0), m_Channels(NULL) {}
+		float Read();
+		virtual void RegisterChannel(Spiral::Core::ChannelHandler &channels, std::string label);
+
+	private:
+		virtual void Store(float value);
+		float m_LastAccepted;
+		Spiral::Core::ChannelHandler *m_Channels;
+	};
+
+	VowelProperty m_Vowel;
 	Spiral::Core::ClassicTPTMode Mode;
 	bool m_TPTActive;
-	float m_LastVowel;
 		
 	double memory[5][10];
 	double m_ic[3][2];
