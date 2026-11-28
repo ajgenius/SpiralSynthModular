@@ -8,6 +8,7 @@
  */
 #include "Device.h"
 #include "VAFilterCore.h"
+#include "../RetainedIndexProperty.h"
 
 #ifndef VAFILTERPLUGIN
 #define VAFILTERPLUGIN
@@ -32,14 +33,14 @@ public:
 private:
 	void ClearState();
 
-	Spiral::Core::SetProperty Type;
-	Spiral::Core::SetProperty Slope;
+	Spiral::Core::RetainedIndexProperty Type;
+	Spiral::Core::RetainedIndexProperty Slope;
 	Spiral::Core::FloatProperty Cutoff;
 	Spiral::Core::FloatProperty Resonance;
 	Spiral::Core::FloatProperty Gain;
 	Spiral::Core::FloatProperty Drive;
 
-	unsigned m_LastType, m_LastSlope, m_UsedType, m_UsedSlope;
+	unsigned m_UsedType, m_UsedSlope;
 	float m_LastCutoff, m_LastQ, m_LastGain, m_LastDrive;
 	VAFilter::State m_State;
 

@@ -232,7 +232,7 @@ float ReadCable(float input)
 // book and not a fit of the classic 10-pole musicdsp coefficients.
 void FormantFilterPlugin::Execute()
 {
-	const bool useTPT = Mode.ReadTPT(*m_AudioCH, m_TPTActive);
+	const bool useTPT = Mode.ReadTPT();
 	if (useTPT != m_TPTActive)
 	{
 		Clear();

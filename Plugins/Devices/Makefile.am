@@ -1,3 +1,3 @@
 SUBDIRS=$(PLUGINLIST)
 DIST_SUBDIRS = $(ALL_PLUGINLIST)
-EXTRA_DIST = ClassicTPTMode.h
+EXTRA_DIST = ClassicTPTMode.h RetainedIndexProperty.h

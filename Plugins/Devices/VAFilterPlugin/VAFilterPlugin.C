@@ -56,12 +56,10 @@ const char** SpiralPlugin_GetIcon()
 }
 
 VAFilterPlugin::VAFilterPlugin() :
-Type(Property::WriteOnly, VAFilter::TypeLP,
+Type(VAFilter::TypeLP,
 	NamedPropertySet(TypeChoices, sizeof(TypeChoices) / sizeof(TypeChoices[0]))),
-Slope(Property::WriteOnly, VAFilter::Slope12,
+Slope(VAFilter::Slope12,
 	NamedPropertySet(SlopeChoices, sizeof(SlopeChoices) / sizeof(SlopeChoices[0]))),
-m_LastType(VAFilter::TypeLP),
-m_LastSlope(VAFilter::Slope12),
 m_UsedType(99),
 m_UsedSlope(99),
 m_LastCutoff(1000.0f),
@@ -130,19 +128,12 @@ float ReadFloat(float &setting, float &last, float lo, float hi)
 	return last;
 }
 
-unsigned ReadChoice(unsigned v, unsigned &last, unsigned maxv)
-{
-	if (v <= maxv)
-		last = v;
-	return last;
-}
-
 }
 
 void VAFilterPlugin::Execute()
 {
-	const unsigned type = ReadChoice(AsUnsigned(Type), m_LastType, (unsigned)VAFilter::TypeCount - 1);
-	const unsigned slope = ReadChoice(AsUnsigned(Slope), m_LastSlope, 1);
+	const unsigned type = Type.ReadIndex();
+	const unsigned slope = Slope.ReadIndex();
 	if (type != m_UsedType || slope != m_UsedSlope)
 	{
 		ClearState();

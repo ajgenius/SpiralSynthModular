@@ -200,7 +200,7 @@ double MapTPTCutoff(double knob, double cv, double fs)
 // sample so sweeps do not zipper the way Classic's 50-sample updates do.
 void FilterPlugin::Execute()
 {
-	const bool useTPT = Mode.ReadTPT(*m_AudioCH, m_TPTActive);
+	const bool useTPT = Mode.ReadTPT();
 	if (useTPT != m_TPTActive)
 	{
 		ClearTPT();

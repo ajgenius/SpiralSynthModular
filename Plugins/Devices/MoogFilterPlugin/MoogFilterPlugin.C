@@ -122,7 +122,7 @@ void MoogFilterPlugin::Reset()
 
 void MoogFilterPlugin::Execute()
 {
-	const bool useTPT = Mode.ReadTPT(*m_AudioCH, m_TPTActive);
+	const bool useTPT = Mode.ReadTPT();
 	if (useTPT != m_TPTActive)
 	{
 		Clear();

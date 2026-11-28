@@ -6,6 +6,7 @@ using Spiral::Core::Property;
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <string>
 
@@ -313,8 +314,156 @@ static void TestStabilitySaturationAndRates()
 	}
 }
 
+static void TestSelectorEdits()
+{
+	using namespace Spiral::Core;
+	using namespace Spiral::Data;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	VAFilterPlugin filter;
+	filter.Initialise(&host);
+	PropertySource panel(&filter, filter.GetChannelHandler());
+	panel.Collect();
+
+	const char *labels[] = {"Type", "Slope"};
+	const char *keys[] = {"TYPE", "SLOPE"};
+	const unsigned counts[] = {VAFilter::TypeCount, 2};
+	for (unsigned which = 0; which < 2; ++which)
+	{
+		const unsigned selected = counts[which] - 1;
+		const int field = panel.FindField(keys[which]);
+		assert(field >= 0);
+		const double bad[] = {-1, 0.5, double(counts[which]), 1e100, -1e100,
+		                      std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+		                      -std::numeric_limits<double>::infinity()};
+		for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+		{
+			assert(panel.Set(field, ControlValue(double(selected))));
+			if (panel.Set(field, ControlValue(bad[i])))
+				Fail("panel accepted an invalid selector");
+			filter.GetChannelHandler()->Set(labels[which], bad[i]);
+			filter.UpdateChannelHandler();
+			filter.Execute();
+			if ((which ? filter.GetSlope() : filter.GetType()) != selected)
+				Fail("invalid typed channel edit displaced the pending selection");
+		}
+
+		ControlU(filter, labels[which], 0);
+		filter.Execute();
+		SignedProperty valid(DefaultLinearFlags, selected, 0, selected, 1, 1);
+		FloatProperty wrong(DefaultLinearFlags, 0, 0, 1, 1, 1);
+		filter.SynchronizeProperty(keys[which], &valid);
+		filter.SynchronizeProperty(keys[which], &wrong);
+		const unsigned char badByte = 255;
+		if (filter.GetChannelHandler()->SetDataAt(labels[which], 0, &badByte, 1))
+			Fail("channel accepted a partial out-of-range index");
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		if ((which ? filter.GetSlope() : filter.GetType()) != selected)
+			Fail("invalid property copy displaced a pending signed selector");
+
+		const char *badText[] = {"1oops", "0.5", "-1", "4294967296", "nan", "inf"};
+		for (unsigned named = 0; named < 2; ++named)
+		{
+			// Start from a different index so losing the valid restore is observable.
+			ControlU(filter, labels[which], 0);
+			filter.Execute();
+			for (unsigned i = 0; i < 1 + sizeof(badText) / sizeof(badText[0]); ++i)
+			{
+				Description saved;
+				saved.Value(1);
+				if (!named && which)
+					saved.Value(unsigned(VAFilter::TypeLP));
+				if (i == 0)
+					saved.Value(selected);
+				else
+					saved.Value(std::string(badText[i - 1]));
+				if (named)
+					saved.Key(keys[which], "SetProperty");
+				Description::Reader reader(saved);
+				filter.Apply(reader);
+				filter.GetChannelHandler()->FlushChannels();
+			}
+			filter.UpdateChannelHandler();
+			filter.Execute();
+			if ((which ? filter.GetSlope() : filter.GetType()) != selected)
+				Fail("invalid restored selector displaced a pending patch edit");
+		}
+	}
+}
+
+static void TestSelectorHistory(bool switchType, bool switchSlope, bool invalidEdits)
+{
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	VAFilterPlugin filter;
+	filter.Initialise(&host);
+	Sample audio(BLOCK);
+	assert(filter.SetInput(0, &audio));
+
+	for (unsigned epoch = 0; epoch < 3; ++epoch)
+	{
+		const unsigned type = epoch == 1 && switchType ? VAFilter::TypeLP1 : VAFilter::TypeLP;
+		const unsigned slope = epoch == 1 && switchSlope ? VAFilter::Slope24 : VAFilter::Slope12;
+		VAFilterPlugin reference;
+		reference.Initialise(&host);
+		assert(reference.SetInput(0, &audio));
+		ControlU(reference, "Type", type);
+		ControlU(reference, "Slope", slope);
+
+		for (unsigned block = 0; block < 4; ++block)
+		{
+			ChannelHandler *channel = filter.GetChannelHandler();
+			if (block == 3)
+			{
+				channel->Set("Type", int(VAFilter::TypeHP));
+				channel->Set("Slope", int(1 - slope));
+			}
+			if (block == 0 || block == 3)
+			{
+				channel->Set("Type", int(type));
+				channel->Set("Slope", int(slope));
+			}
+			if (invalidEdits)
+			{
+				channel->Set("Type", -1);
+				channel->Set("Slope", 2);
+				channel->FlushChannels();
+			}
+			filter.UpdateChannelHandler();
+
+			audio.Set(0.0f);
+			if (block == 1)
+				audio.Set(BLOCK - 1, 0.5f);
+			filter.Execute();
+			reference.Execute();
+			Sample *actual, *wanted;
+			assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+			if (block == 2 && std::fabs((*wanted)[0]) < 1e-6f)
+				Fail("reference impulse did not leave a ringing tail");
+			for (unsigned i = 0; i < BLOCK; ++i)
+			{
+				if (std::memcmp(&(*actual)[i], &(*wanted)[i], sizeof(float)) != 0)
+				{
+					Fail("VAFilter selector edit or re-entry changed the ringing history");
+					break;
+				}
+			}
+		}
+	}
+}
+
 int main()
 {
+	TestSelectorEdits();
+	for (unsigned invalid = 0; invalid < 2; ++invalid)
+	{
+		TestSelectorHistory(true, false, invalid != 0);
+		TestSelectorHistory(false, true, invalid != 0);
+		TestSelectorHistory(true, true, invalid != 0);
+	}
 	TestDefaultsAndProperties();
 	TestFrequencyResponse();
 	TestStabilitySaturationAndRates();
