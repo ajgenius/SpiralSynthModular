@@ -4,6 +4,8 @@
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
+#include <fenv.h>
+#include <stdint.h>
 #include <cstdio>
 #include <cstring>
 #include <limits>
@@ -455,8 +457,124 @@ static void TestSelectorHistory(bool switchType, bool switchSlope, bool invalidE
 	}
 }
 
+static void FillCableBlock(Sample *cables[], unsigned block, float impulse)
+{
+	for (unsigned i = 0; i < BLOCK; ++i)
+	{
+		float audio = 0.0f;
+		if (block == 0 && i == BLOCK - 1)
+			audio = impulse;
+		if (block == 3 && i >= BLOCK / 2)
+			audio = -0.125f;
+		cables[0]->Set(i, audio);
+		cables[1]->Set(i, 0.125f);
+		cables[2]->Set(i, -0.375f);
+		cables[3]->Set(i, 0.125f);
+	}
+}
+
+static void InjectCableValue(Sample *cables[], unsigned ports, unsigned block, float value, bool reference, bool rejected)
+{
+	for (unsigned i = 0; i < BLOCK; ++i)
+	{
+		// One isolated edit, then a burst crossing into the next block.
+		const bool inject = (block == 1 && (i == 0 || i == BLOCK / 2 || i >= BLOCK - 2))
+		                 || (block == 2 && i < 3);
+		if (!inject)
+			continue;
+		for (unsigned port = 0; port < 4; ++port)
+		{
+			if (!(ports & (1u << port)))
+				continue;
+			float sample = value;
+			if (reference && rejected)
+				sample = 0.0f;
+			else if (reference && (port == 1 || port == 2))
+			{
+				// At this rate and these knob settings, ±16 already reaches the same Hz and Q endpoints.
+				sample = value > 0.0f ? 16.0f : -16.0f;
+			}
+			cables[port]->Set(i, sample);
+		}
+	}
+}
+
+static void TestCableInputs(unsigned type, unsigned slope)
+{
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	Sample audio(BLOCK), cutoff(BLOCK), resonance(BLOCK), gain(BLOCK);
+	Sample *cables[] = {&audio, &cutoff, &resonance, &gain};
+	VAFilterPlugin filter, reference;
+	VAFilterPlugin *devices[] = {&filter, &reference};
+	for (unsigned d = 0; d < 2; ++d)
+	{
+		devices[d]->Initialise(&host);
+		Prepare(*devices[d], audio, cutoff, resonance, gain, type, slope, 1800, 6, 6, slope ? 0.75f : 0.0f);
+	}
+	Sample *actual, *wanted;
+	assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+
+	// Both signs of signaling/quiet NaN, infinity, the cable limit, its neighbor and larger finite values.
+	const uint32_t rejected[] = {0x7f800001u, 0x7fc00001u, 0x7f800000u, 0x45800000u, 0x45800001u,
+	                             0x49742400u, 0x4b189680u, 0x60ad78ecu, 0x7f7fffffu};
+	const float accepted[] = {254.0f, 256.0f, 1023.0f, 1024.0f, nextafterf(4096.0f, 0.0f)};
+	const unsigned rejectedCount = sizeof(rejected) / sizeof(rejected[0]);
+	const unsigned count = rejectedCount + sizeof(accepted) / sizeof(accepted[0]);
+	const int flags = FE_INVALID | FE_OVERFLOW | FE_UNDERFLOW;
+	for (unsigned ports = 1; ports < 16; ++ports)
+	{
+		for (unsigned test = 0; test < 2 * count; ++test)
+		{
+			const unsigned index = test / 2;
+			const bool drop = index < rejectedCount;
+			float value;
+			if (drop)
+			{
+				const uint32_t bits = rejected[index] | ((test & 1u) << 31);
+				std::memcpy(&value, &bits, sizeof(value));
+			}
+			else
+				value = (test & 1u) ? -accepted[index - rejectedCount] : accepted[index - rejectedCount];
+
+			bool ringing = false;
+			bool matches = true;
+			int exceptions = 0;
+			for (unsigned block = 0; block < 4; ++block)
+			{
+				FillCableBlock(cables, block, 0.75f);
+				InjectCableValue(cables, ports, block, value, true, drop);
+				feclearexcept(flags);
+				reference.Execute();
+				const int expectedUnderflow = fetestexcept(FE_UNDERFLOW);
+				InjectCableValue(cables, ports, block, value, false, drop);
+				feclearexcept(flags);
+				filter.Execute();
+				exceptions |= fetestexcept(flags) & ~expectedUnderflow;
+				for (unsigned i = 0; i < BLOCK; ++i)
+				{
+					if (block == 1 && std::fabs((*wanted)[i]) > 1e-6f)
+						ringing = true;
+					if (!std::isfinite((*wanted)[i]) || std::memcmp(&(*actual)[i], &(*wanted)[i], sizeof(float)))
+						matches = false;
+				}
+			}
+			if (!matches || exceptions || (drop && !ringing))
+			{
+				std::fprintf(stderr, "type=%u slope=%u ports=%u case=%u flags=%d match=%d ring=%d\n",
+				             type, slope, ports, test, exceptions, int(matches), int(ringing));
+				Fail("VAFilter cable edit changed the output, tail or floating-point status");
+			}
+		}
+	}
+}
+
 int main()
 {
+	for (unsigned type = 0; type < VAFilter::TypeCount; ++type)
+		for (unsigned slope = VAFilter::Slope12; slope <= VAFilter::Slope24; ++slope)
+			TestCableInputs(type, slope);
 	TestSelectorEdits();
 	for (unsigned invalid = 0; invalid < 2; ++invalid)
 	{

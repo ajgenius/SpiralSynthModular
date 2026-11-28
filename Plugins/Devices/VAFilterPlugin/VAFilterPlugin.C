@@ -158,8 +158,8 @@ void VAFilterPlugin::Execute()
 		const float cvC = VAFilter::ReadCable(GetInput(1, n));
 		const float cvQ = VAFilter::ReadCable(GetInput(2, n));
 		const float cvG = VAFilter::ReadCable(GetInput(3, n));
-		double hz = cutoff * pow(2.0, (double)cvC * 4.0);
-		double q = qKnob * pow(2.0, (double)cvQ);
+		const double hz = VAFilter::ModulateOctaves(cutoff, (double)cvC * 4.0);
+		const double q = VAFilter::ModulateOctaves(qKnob, cvQ);
 		double gdb = gainDb + cvG * 24.0;
 		if (gdb < -24.0)
 			gdb = -24.0;

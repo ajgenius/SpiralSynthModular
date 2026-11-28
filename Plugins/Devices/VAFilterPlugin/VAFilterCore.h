@@ -79,6 +79,17 @@ inline float ReadCable(float input)
 	return input;
 }
 
+// At either extreme, cutoff and Q already saturate for every supported sample rate.
+// Limit the octave shift before raising 2 to a power to avoid floating-point range errors.
+inline double ModulateOctaves(double base, double octaves)
+{
+	if (octaves > 32.0)
+		octaves = 32.0;
+	else if (octaves < -32.0)
+		octaves = -32.0;
+	return base * pow(2.0, octaves);
+}
+
 inline double ClampHz(double hz, double fs)
 {
 	const double hi = fs * 0.49;
