@@ -140,6 +140,7 @@ const double kButterQ[2] = { 1.3065629648763766, 0.5411961001461970 };
 const float kKnobMin = 10.0f;
 const float kKnobMax = 10010.0f;
 
+// Reject nonfinite samples and magnitudes >= 4096 before any floating-point operation.
 float ReadCable(float input)
 {
 	uint32_t bits;
@@ -309,7 +310,7 @@ void FilterPlugin::ExecuteLegacy()
 		}
 		else
 		{
-			in = GetInput(0,n);
+			in = ReadCable(GetInput(0, n));
 			
 			// work around denormal calculation CPU spikes where in --> 0
 			if ((in >= 0) && (in < 0.000000001))
@@ -321,8 +322,10 @@ void FilterPlugin::ExecuteLegacy()
 			coef = iir.coef + 1;     /* Skip k, or gain */ 
 			k=0.25;
 	
-			Cutoff = AsFloat(fc) + (AsBoolean(m_RevCutoffMod) ? -GetInput(1,n) : GetInput(1,n)) * 1000;
-			Resonance = AsFloat(Q) + (AsBoolean(m_RevResonanceMod) ? -GetInput(2,n) : GetInput(2,n));
+			const float cutCV = ReadCable(GetInput(1, n));
+			const float resCV = ReadCable(GetInput(2, n));
+			Cutoff = AsFloat(fc) + (AsBoolean(m_RevCutoffMod) ? -cutCV : cutCV) * 1000;
+			Resonance = AsFloat(Q) + (AsBoolean(m_RevResonanceMod) ? -resCV : resCV);
 	 	
 			Cutoff/=2;
 	 

@@ -6,6 +6,8 @@ using Spiral::Core::Property;
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fenv.h>
+#include <stdint.h>
 #include <limits>
 #include <map>
 #include <string>
@@ -438,6 +440,109 @@ static void TestSelectorHistory(unsigned startingMode)
 	}
 }
 
+static bool CableFaultAt(unsigned block, unsigned sample)
+{
+	// Hit both Classic coefficient updates and cross the audio block boundary.
+	return (block == 1 && (sample == 0 || sample == FILTERGRAN || sample >= BLOCK - 2))
+	    || (block == 2 && sample < 3);
+}
+
+static void TestCableFault(unsigned mode, unsigned ports, uint32_t bits)
+{
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	Sample audio(BLOCK), cutoffCV(BLOCK), resonanceCV(BLOCK);
+	Sample *cables[] = {&audio, &cutoffCV, &resonanceCV};
+	FilterPlugin filter, reference;
+	FilterPlugin *devices[] = {&filter, &reference};
+	for (unsigned d = 0; d < 2; ++d)
+	{
+		FilterPlugin &device = *devices[d];
+		device.Initialise(&host);
+		for (unsigned port = 0; port < 3; ++port)
+			assert(device.SetInput(port, cables[port]));
+		device.GetChannelHandler()->Set("RevC", (bits >> 31) != 0);
+		device.GetChannelHandler()->Set("RevR", (bits >> 31) != 0);
+		ControlMode(device, mode);
+		ControlFloat(device, "Cutoff", 4500.0f);
+		ControlFloat(device, "Resonance", 4.0f);
+	}
+	Sample *actual, *wanted;
+	assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+
+	float rejected;
+	std::memcpy(&rejected, &bits, sizeof(rejected));
+	unsigned differences = 0;
+	int exceptions = 0;
+	for (unsigned block = 0; block < 8; ++block)
+	{
+		if (block == 4)
+		{
+			// Filter outputs silence and pauses its history while audio is unplugged.
+			assert(filter.SetInput(0, NULL));
+			filter.Execute();
+			for (unsigned j = 0; j < BLOCK; ++j)
+				if ((*actual)[j] != 0.0f)
+					Fail("disconnected Filter must output silence");
+
+			assert(filter.SetInput(0, &audio));
+			continue;
+		}
+
+		for (unsigned j = 0; j < BLOCK; ++j)
+		{
+			float drive = 0.0f;
+			if ((block == 0 || block == 3) && j == BLOCK - 1)
+				drive = 0.75f;
+			if (block == 2 && j >= 3)
+				drive = -0.125f;
+
+			const bool fault = CableFaultAt(block, j);
+			cables[0]->Set(j, fault && (ports & 1) ? 0.0f : drive);
+			cables[1]->Set(j, fault && (ports & 2) ? 0.0f : 0.375f);
+			cables[2]->Set(j, fault && (ports & 4) ? 0.0f : -0.75f);
+		}
+		reference.Execute();
+
+		for (unsigned j = 0; j < BLOCK; ++j)
+			if (CableFaultAt(block, j))
+				for (unsigned port = 0; port < 3; ++port)
+					if (ports & (1u << port))
+						cables[port]->Set(j, rejected);
+
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		filter.Execute();
+		exceptions |= fetestexcept(FE_INVALID | FE_OVERFLOW);
+		if ((block == 1 || block == 5) && std::fabs((*wanted)[0u]) < 1e-7f)
+			Fail("expected a ringing Filter reference");
+		for (unsigned j = 0; j < BLOCK; ++j)
+			if (!std::isfinite((*actual)[j]) || std::memcmp(&(*actual)[j], &(*wanted)[j], sizeof(float)))
+				++differences;
+	}
+
+	if (differences || exceptions)
+	{
+		std::fprintf(stderr, "Filter mode %u, port mask %u, bits %08x: %u differences, FP flags %d\n",
+		             mode, ports, bits, differences, exceptions);
+		Fail("bad cable sample changed Filter output or history");
+	}
+}
+
+static void TestCableInputs()
+{
+	// Binary32 magnitudes for quiet/signaling NaN, infinity, 4096, 1e6, 1e7 and larger values.
+	const uint32_t faults[] = {0x7fc00001u, 0x7f800001u, 0x7f800000u, 0x45800000u,
+	                           0x49742400u, 0x4b189680u, 0x60ad78ecu, 0x7f7fffffu};
+	for (unsigned mode = 0; mode < 2; ++mode)
+		for (unsigned ports = 1; ports < 8; ++ports)
+			for (unsigned i = 0; i < sizeof(faults) / sizeof(faults[0]); ++i)
+			{
+				TestCableFault(mode, ports, faults[i]);
+				TestCableFault(mode, ports, faults[i] | 0x80000000u);
+			}
+}
+
 static double MeasureRms(FilterPlugin &plugin, Sample &in, Sample &cvC, Sample &cvR,
                          int sr, int bs, float hz, float knob, int settle, int measure)
 {
@@ -634,6 +739,7 @@ static void TestStabilityAndRates()
 int main()
 {
 	TestMode0BitExact();
+	TestCableInputs();
 	TestProperties();
 	TestModeControls();
 	TestSelectorHistory(0);
