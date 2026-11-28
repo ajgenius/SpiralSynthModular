@@ -90,10 +90,25 @@
           "property": "REVR",
           "text": "RvRMod",
           "type": "Button"
+        },
+        {
+          "bounds": [
+            8,
+            94,
+            100,
+            18
+          ],
+          "items": [
+            "Classic",
+            "TPT"
+          ],
+          "name": "mode-choice",
+          "property": "MODE",
+          "type": "Choice"
         }
       ],
-      "height": 94,
-      "help": "The standard SpiralSynth filter, based on the (zxforms design).\nQuite a meaty sound - low pass only, nice for bass modulations.\nWith variable emphasis/cutoff CV's.\n\nIt's also pretty fast, and well tested in SpiralSynth.",
+      "height": 118,
+      "help": "The standard SpiralSynth filter, based on the (zxforms design).\nQuite a meaty sound - low pass only, nice for bass modulations.\nWith variable emphasis/cutoff CV's.\n\nIt's also pretty fast, and well tested in SpiralSynth.\nMode Classic is the original bilinear 4-pole low-pass (default), with its 500-3000 curve and 50-sample coefficient updates. Mode TPT is a zero-delay 4-pole Butterworth low-pass; cutoff is 20 Hz to 0.49 of the sample rate and follows the knob and CV smoothly.",
       "schema_version": 1,
       "width": 116
     },
@@ -175,6 +190,26 @@
         "property": "REVR",
         "read_only": false,
         "type": "boolean"
+      },
+      {
+        "choices": [
+          {
+            "display_name": "Classic",
+            "value": 0
+          },
+          {
+            "display_name": "TPT",
+            "value": 1
+          }
+        ],
+        "class": "SetProperty",
+        "default": 0,
+        "display_name": "Mode",
+        "hint": "Filter topology",
+        "internal": false,
+        "property": "MODE",
+        "read_only": false,
+        "type": "integer"
       }
     ],
     "schema_version": 1

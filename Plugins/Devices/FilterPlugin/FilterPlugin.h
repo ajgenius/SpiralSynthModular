@@ -17,6 +17,7 @@
 */ 
 
 #include "Device.h"
+#include "../ClassicTPTMode.h"
 #include "iir_filter.h"
 
 #ifndef FilterPLUGIN
@@ -41,8 +42,13 @@ public:
 	double GetResonance() {return AsFloat(Q);}
 	bool GetRevCutoffMod() {return AsBoolean(m_RevCutoffMod);}
 	bool GetRevResonanceMod() {return AsBoolean(m_RevResonanceMod);}
+	unsigned GetMode() { return AsUnsigned(Mode); }
 	
 private:
+	void ExecuteLegacy();
+	void ExecuteTPT();
+	void ClearTPT();
+
 	// Voice specifics
 	FILTER   iir; 
    	
@@ -51,8 +57,11 @@ private:
     float   fs;
     Spiral::Core::FloatProperty   fc;     // Sampling frequency, cutoff frequency  
     Spiral::Core::FloatProperty   Q;          // Resonance > 1.0 < 1000  
+	Spiral::Core::ClassicTPTMode Mode;
+	bool m_TPTActive;
 	float   m_LastFC;
 	float   m_LastQ;
+	double m_ic[2][2];
     unsigned nInd; 
     double   a0, a1, a2, b0, b1, b2; 
     double   k;          // overall gain factor 

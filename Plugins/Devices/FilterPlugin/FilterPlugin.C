@@ -15,6 +15,9 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
+#include <stdint.h>
+#include <string.h>
+#include <math.h>
 #include "FilterPlugin.h"
 #include "SpiralIcon.xpm"
 
@@ -60,13 +63,16 @@ const char** SpiralPlugin_GetIcon()
 
 FilterPlugin::FilterPlugin() :
 fs(0),     			// Sampling frequency
-m_LastFC(0),
+m_TPTActive(false),
+m_LastFC(100),
 m_LastQ(1),
 k(1.0)               // Set overall filter gain
 {
+	m_ic[0][0] = m_ic[0][1] = m_ic[1][0] = m_ic[1][1] = 0;
+
 	m_PluginInfo.Name="Filter";
 	m_PluginInfo.Width=120;
-	m_PluginInfo.Height=110;
+	m_PluginInfo.Height=134;
 	m_PluginInfo.NumInputs=3;
 	m_PluginInfo.NumOutputs=1;
 	m_PluginInfo.PortTips.push_back("Input");	
@@ -89,6 +95,7 @@ k(1.0)               // Set overall filter gain
 	m_RevResonanceMod = ToggleProperty(Property::WriteOnly, false);
 	RegisterSharedProperty(m_RevCutoffMod, "RevC", "Reverse cutoff CV");
 	RegisterSharedProperty(m_RevResonanceMod, "RevR", "Reverse resonance CV");
+	RegisterSharedProperty(Mode, "Mode", "Mode");
 	
 }
 
@@ -122,9 +129,169 @@ void FilterPlugin::Reset()
 
 	fs=m_HostInfo->SAMPLERATE;
 	SetupCoeffs();
+	ClearTPT();
 }
 
+namespace
+{
+
+const double kPi = 3.14159265358979323846;
+const double kButterQ[2] = { 1.3065629648763766, 0.5411961001461970 };
+const float kKnobMin = 10.0f;
+const float kKnobMax = 10010.0f;
+
+float ReadCable(float input)
+{
+	uint32_t bits;
+	memcpy(&bits, &input, sizeof(bits));
+	if ((bits & 0x7fffffffu) >= 0x45800000u)
+		bits = 0;
+	memcpy(&input, &bits, sizeof(input));
+	return input;
+}
+
+void TPTCoeffs(double hz, double fs, double q, double &a1, double &a2, double &a3, double &k)
+{
+	double highest = fs * 0.49;
+	if (hz < 20.0)
+		hz = 20.0;
+	if (hz > highest)
+		hz = highest;
+	if (q < 0.5)
+		q = 0.5;
+	if (q > 40.0)
+		q = 40.0;
+
+	const double g = tan(kPi * hz / fs);
+	k = 1.0 / q;
+	a1 = 1.0 / (1.0 + g * (g + k));
+	a2 = g * a1;
+	a3 = g * a2;
+}
+
+double TickLP(double in, double a1, double a2, double a3, double &ic1, double &ic2)
+{
+	const double v3 = in - ic2;
+	const double v1 = a1 * ic1 + a2 * v3;
+	const double v2 = ic2 + a2 * ic1 + a3 * v3;
+	ic1 = 2.0 * v1 - ic1;
+	ic2 = 2.0 * v2 - ic2;
+	return v2;
+}
+
+double MapTPTCutoff(double knob, double cv, double fs)
+{
+	double raw = knob + cv * 1000.0;
+	double t = (raw - kKnobMin) / (kKnobMax - kKnobMin);
+	if (t < 0.0)
+		t = 0.0;
+	if (t > 1.0)
+		t = 1.0;
+	const double ny = fs * 0.49;
+	const double lo = 20.0;
+	if (ny <= lo)
+		return lo;
+	return lo * pow(ny / lo, t);
+}
+
+float ReadCutoffKnob(float &setting, float &lastAccepted)
+{
+	const float value = setting;
+	if (isfinite(value) && value >= kKnobMin && value <= kKnobMax)
+		lastAccepted = value;
+	else
+		setting = lastAccepted;
+	return lastAccepted;
+}
+
+float ReadResonanceKnob(float &setting, float &lastAccepted)
+{
+	const float value = setting;
+	if (isfinite(value) && value >= 1.0f && value <= 11.0f)
+		lastAccepted = value;
+	else
+		setting = lastAccepted;
+	return lastAccepted;
+}
+}
+
+// Mode 1 is a 4-pole Butterworth low-pass made of two cascaded TPT/ZDF
+// SVF sections (the same Simper/Zavalishin core as SVFilter Mode 1).
+// Cutoff is an exponential 20 Hz to 0.49*fs map of the existing knob
+// and CV. Resonance scales the Butterworth Qs. Parameters update every
+// sample so sweeps do not zipper the way Classic's 50-sample updates do.
 void FilterPlugin::Execute()
+{
+	const bool useTPT = Mode.ReadTPT(*m_AudioCH, m_TPTActive);
+	if (useTPT != m_TPTActive)
+	{
+		ClearTPT();
+		if (iir.history)
+		{
+			const unsigned bytes = 2 * iir.length * sizeof(float);
+			memset(iir.history, 0, bytes);
+		}
+		m_TPTActive = useTPT;
+	}
+
+	if (useTPT)
+	{
+		ExecuteTPT();
+		return;
+	}
+	ExecuteLegacy();
+}
+
+void FilterPlugin::ClearTPT()
+{
+	m_ic[0][0] = m_ic[0][1] = m_ic[1][0] = m_ic[1][1] = 0;
+}
+
+void FilterPlugin::ExecuteTPT()
+{
+	const float knob = ReadCutoffKnob(AsFloat(fc), m_LastFC);
+	const float resKnob = ReadResonanceKnob(AsFloat(Q), m_LastQ);
+	const double rate = fs;
+
+	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
+	{
+		if (!InputExists(0))
+		{
+			SetOutput(0,n,0);
+			continue;
+		}
+
+		const float cv1 = ReadCable(GetInput(1,n));
+		const float cv2 = ReadCable(GetInput(2,n));
+		const float cutCV = AsBoolean(m_RevCutoffMod) ? -cv1 : cv1;
+		const float resCV = AsBoolean(m_RevResonanceMod) ? -cv2 : cv2;
+		const double hz = MapTPTCutoff(knob, cutCV, rate);
+		double resonance = resKnob + resCV;
+		if (resonance < 1.0)
+			resonance = 1.0;
+		if (resonance > 11.0)
+			resonance = 11.0;
+
+		double a1[2], a2[2], a3[2], kq[2];
+		for (unsigned s = 0; s < 2; ++s)
+			TPTCoeffs(hz, rate, kButterQ[s] * resonance, a1[s], a2[s], a3[s], kq[s]);
+
+		const float in = ReadCable(GetInput(0,n));
+		double y = TickLP(in, a1[0], a2[0], a3[0], m_ic[0][0], m_ic[0][1]);
+		y = TickLP(y, a1[1], a2[1], a3[1], m_ic[1][0], m_ic[1][1]);
+
+		if (!isfinite(y) || !isfinite(m_ic[0][0]) || !isfinite(m_ic[0][1])
+		    || !isfinite(m_ic[1][0]) || !isfinite(m_ic[1][1]))
+		{
+			ClearTPT();
+			y = 0;
+		}
+
+		SetOutput(0,n, (float)y);
+	}
+}
+
+void FilterPlugin::ExecuteLegacy()
 {
 	float Cutoff;
 	float Resonance;
