@@ -6,6 +6,7 @@ using Spiral::Core::Property;
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -297,6 +298,140 @@ static void TestProperties()
 		fromOld.GetMode(), dst.GetMode());
 }
 
+static void TestModeControls()
+{
+	using namespace Spiral::Core;
+	using namespace Spiral::Data;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = 32;
+	FormantFilterPlugin filter;
+	filter.Initialise(&host);
+	PropertySource panel(&filter, filter.GetChannelHandler());
+	panel.Collect();
+	const int field = panel.FindField("MODE");
+	assert(field >= 0);
+	const double bad[] = {-1.0, -0.25, 0.25, 0.5, 0.75, 1.25, 2.0, 1e100, -1e100,
+	                      std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+	                      -std::numeric_limits<double>::infinity()};
+	const char *badText[] = {"", "invalid", "1oops", "0oops", "1e-9999"};
+
+	for (unsigned mode = 0; mode <= 1; ++mode)
+	{
+		assert(panel.Set(field, ControlValue(double(mode))));
+		ChannelHandler *channel = filter.GetChannelHandler();
+		const unsigned invalid = 0xffffffffu;
+		if (channel->SetDataAt("Mode", 0, &invalid, 1))
+			Fail("channel accepted a partial invalid selector");
+		channel->Set("Mode", std::numeric_limits<float>::denorm_min());
+		for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+		{
+			channel->Set("Mode", bad[i]);
+			if (panel.Set(field, ControlValue(bad[i])))
+					Fail("panel accepted an invalid mode number");
+		}
+
+		for (unsigned i = 0; i < sizeof(badText) / sizeof(badText[0]); ++i)
+			if (panel.Set(field, ControlValue(std::string(badText[i]))))
+				Fail("panel accepted an invalid mode token");
+
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		if (filter.GetMode() != mode)
+			Fail("panel changed the accepted mode");
+
+		UnsignedProperty saved(DefaultLinearFlags, 1 - mode, 0, 1, 1, 1);
+		std::map<std::string, Property *> props;
+		props["MODE"] = &saved;
+		assert(filter.LoadProperties(props));
+		if (filter.GetMode() != 1 - mode)
+			Fail("old unsigned mode property did not load");
+
+		// Float zero and the least subnormal have the bit patterns of valid mode IDs.
+		const float bits = mode ? std::numeric_limits<float>::denorm_min() : 0.0f;
+		FloatProperty wrongType(DefaultLinearFlags, bits, 0, 1, 1, 1);
+		props["MODE"] = &wrongType;
+		assert(filter.LoadProperties(props));
+		if (filter.GetMode() != 1 - mode)
+			Fail("mistyped mode property changed the selection");
+
+		for (unsigned named = 0; named <= 1; ++named)
+		{
+			const char *tokens[] = {"1.5", "0oops", "-4294967295", "4294967296", "nan", "inf", "1", "0"};
+			unsigned expected = filter.GetMode();
+			for (unsigned i = 0; i < sizeof(tokens) / sizeof(tokens[0]); ++i)
+			{
+				Description savedPatch;
+				savedPatch.Value(1);
+				if (!named)
+					savedPatch.Value(0.5f);
+
+				savedPatch.Value(std::string(tokens[i]));
+				if (named)
+					savedPatch.Key("MODE", "UnsignedProperty");
+
+				Description::Reader reader(savedPatch);
+				filter.Apply(reader);
+				if (std::string(tokens[i]) == "1" || std::string(tokens[i]) == "0")
+					expected = tokens[i][0] - '0';
+
+				if (filter.GetMode() != expected)
+					Fail("saved selector must contain a complete, valid mode number");
+			}
+		}
+	}
+}
+
+static void TestSelectorHistory(unsigned mode)
+{
+	using namespace Spiral::Core;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	FormantFilterPlugin filter, reference;
+	filter.Initialise(&host);
+	reference.Initialise(&host);
+	Sample input(BLOCK);
+	assert(filter.SetInput(0, &input) && reference.SetInput(0, &input));
+
+	ChannelHandler *channel = filter.GetChannelHandler();
+	for (unsigned block = 0; block < 6; ++block)
+	{
+		const unsigned selected = block == 3 ? 1 - mode : mode;
+		if (block == 3 || block == 4)
+			reference.Clear();
+
+		ControlMode(reference, selected);
+		if (block == 2)
+			channel->Set("Mode", static_cast<int>(1 - mode)); // Reverted before rendering.
+		if (block != 1)
+			channel->Set("Mode", static_cast<int>(selected));
+
+		channel->Set("Mode", -1);
+		filter.UpdateChannelHandler();
+		input.Set(0.0f);
+		if (block == 0 || block == 3)
+			input.Set(BLOCK - 1, 0.5f);
+		filter.Execute();
+		reference.Execute();
+
+		int shown = -1;
+		assert(channel->Peek("Mode", 0, &shown, sizeof(shown)));
+		if (filter.GetMode() != selected || shown != static_cast<int>(selected))
+			Fail("invalid selector changed the pending mode");
+		Sample *actual, *wanted;
+		assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+		if (block == 1 && MaxAbs(wanted, BLOCK) < 1e-7f)
+			Fail("reference impulse must leave a ringing tail");
+		for (int i = 0; i < BLOCK; ++i)
+			if (std::memcmp(&(*actual)[i], &(*wanted)[i], sizeof(float)) != 0)
+			{
+				Fail("invalid edit or mode re-entry changed the audio history");
+				break;
+			}
+	}
+}
+
 static double MeasureRms(FormantFilterPlugin &plugin, Sample &in, Sample &cv,
                          int sr, int bs, float hz, float vowel, int settle, int measure)
 {
@@ -452,6 +587,9 @@ int main()
 {
 	TestMode0BitExact();
 	TestProperties();
+	TestModeControls();
+	TestSelectorHistory(0);
+	TestSelectorHistory(1);
 	TestFormantPeaks();
 	TestMorphAndStability();
 	if (g_fails)
