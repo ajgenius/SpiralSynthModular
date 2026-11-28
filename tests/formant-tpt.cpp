@@ -6,6 +6,7 @@ using Spiral::Core::Property;
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fenv.h>
 #include <limits>
 #include <map>
 #include <string>
@@ -382,6 +383,112 @@ static void TestModeControls()
 	}
 }
 
+static bool FaultAt(unsigned block, unsigned sample, unsigned frames)
+{
+	// An isolated spike followed by a burst that straddles the block boundary.
+	return (block == 1 && (sample == 7 || sample >= frames - 2)) || (block == 2 && sample < 3);
+}
+
+static float CableFault(unsigned bits)
+{
+	float value;
+	std::memcpy(&value, &bits, sizeof(value));
+	return value;
+}
+
+static void TestCableFault(unsigned mode, unsigned ports, unsigned bits)
+{
+	const unsigned frames = 32;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = frames;
+	FormantFilterPlugin filter, reference;
+	filter.Initialise(&host);
+	reference.Initialise(&host);
+	ControlMode(filter, mode);
+	ControlMode(reference, mode);
+	ControlFloat(filter, "Vowel", 2.5f);
+	ControlFloat(reference, "Vowel", 2.5f);
+	Sample audio(frames), cv(frames);
+	assert(filter.SetInput(0, &audio) && reference.SetInput(0, &audio));
+	assert(filter.SetInput(1, &cv) && reference.SetInput(1, &cv));
+	Sample *actual, *wanted;
+	assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+
+	unsigned mismatches = 0;
+	int exceptions = 0;
+	for (unsigned block = 0; block < 7; ++block)
+	{
+		if (block == 4)
+		{
+			// Disconnect an excited filter. Reconnect against cleared histories below.
+			assert(filter.SetInput(0, NULL));
+			filter.Execute();
+			for (unsigned i = 0; i < frames; ++i)
+				if ((*actual)[i] != 0.0f)
+					Fail("disconnected Formant input must produce silence");
+			continue;
+		}
+
+		if (block == 5)
+		{
+			assert(filter.SetInput(0, &audio));
+			reference.Reset();
+		}
+
+		for (unsigned i = 0; i < frames; ++i)
+		{
+			const bool fault = FaultAt(block, i, frames);
+			float drive = 0.0f;
+			if ((block == 0 || block == 3) && i == frames - 1)
+				drive = 0.75f;
+			if (block == 2 && i >= 3)
+				drive = 0.1f;
+			audio.Set(i, fault && (ports & 1) ? 0.0f : drive);
+			cv.Set(i, fault && (ports & 2) ? 0.0f : -0.3125f);
+		}
+		reference.Execute();
+		for (unsigned i = 0; i < frames; ++i)
+		{
+			const bool fault = FaultAt(block, i, frames);
+			if (fault && (ports & 1))
+				audio.Set(i, CableFault(bits));
+			if (fault && (ports & 2))
+				cv.Set(i, CableFault(bits));
+		}
+
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		filter.Execute();
+		exceptions |= fetestexcept(FE_INVALID | FE_OVERFLOW);
+		if (block == 1 && fabsf((*wanted)[7u]) <= 1e-7f)
+			Fail("expected a ringing reference at the fault");
+		for (unsigned i = 0; i < frames; ++i)
+			if (!std::isfinite((*actual)[i]) || std::memcmp(&(*actual)[i], &(*wanted)[i], sizeof(float)))
+				++mismatches;
+	}
+
+	if (exceptions || mismatches)
+	{
+		std::fprintf(stderr, "Formant mode %u, port mask %u, bits %08x: %u differences, FP flags %d\n",
+		             mode, ports, bits, mismatches, exceptions);
+		Fail("bad cable input changed the output or filter history");
+	}
+}
+
+static void TestCableInputs()
+{
+	// Binary32 magnitudes for quiet/signaling NaN, infinity, 4096, 1e6, 1e7, 1e20 and FLT_MAX.
+	const unsigned faults[] = {0x7fc00001u, 0x7f800001u, 0x7f800000u, 0x45800000u,
+	                           0x49742400u, 0x4b189680u, 0x60ad78ecu, 0x7f7fffffu};
+	for (unsigned mode = 0; mode < 2; ++mode)
+		for (unsigned ports = 1; ports <= 3; ++ports)
+			for (unsigned i = 0; i < sizeof(faults) / sizeof(faults[0]); ++i)
+			{
+				TestCableFault(mode, ports, faults[i]);
+				TestCableFault(mode, ports, faults[i] | 0x80000000u);
+			}
+}
+
 static void TestSelectorHistory(unsigned mode)
 {
 	using namespace Spiral::Core;
@@ -587,6 +694,7 @@ int main()
 {
 	TestMode0BitExact();
 	TestProperties();
+	TestCableInputs();
 	TestModeControls();
 	TestSelectorHistory(0);
 	TestSelectorHistory(1);

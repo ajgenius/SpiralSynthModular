@@ -212,6 +212,8 @@ double TickBand(double in, double a1, double a2, double a3,
 	return v1;
 }
 
+// Inspect binary32 before arithmetic so even signaling NaNs can be silenced safely.
+// The magnitude cutoff is 4096, the same as the Moog and SVFilter cable inputs.
 float ReadCable(float input)
 {
 	uint32_t bits;
@@ -274,15 +276,9 @@ void FormantFilterPlugin::ExecuteTPT()
 
 		if (InputExists(1))
 		{
-			const float control = ReadCable(GetInput(1,n));
-			if (!isfinite(control))
-				vow = knob;
-			else
-			{
-				vow = fabs(control) * 4.0f;
-				if (vow > 4.0f)
-					vow = 4.0f;
-			}
+			vow = fabs(ReadCable(GetInput(1,n))) * 4.0f;
+			if (vow > 4.0f)
+				vow = 4.0f;
 		}
 		else
 			vow = knob;
@@ -333,7 +329,7 @@ void FormantFilterPlugin::ExecuteLegacy()
 		}
 		else
 		{
-			in = GetInput(0,n);
+			in = ReadCable(GetInput(0,n));
 			
 			// work around denormal calculation CPU spikes where in --> 0
 			if ((in >= 0) && (in < 0.000000001))
@@ -372,7 +368,7 @@ void FormantFilterPlugin::ExecuteLegacy()
 			
 			if (InputExists(1)) 
 			{	
-				vowel=fabs(GetInput(1,n))*4.0f;
+				vowel=fabs(ReadCable(GetInput(1,n)))*4.0f;
 			}
 		
 			// mix between vowel sounds
