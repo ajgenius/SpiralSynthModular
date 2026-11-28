@@ -79,7 +79,7 @@
           "min": 20,
           "max": 20000,
           "mapping": {
-            "kind": "log"
+            "kind": "symmetric_log"
           }
         },
         {
