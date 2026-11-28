@@ -151,6 +151,12 @@ namespace
 		}
 	};
 
+	// A bad cable sample contributes no drive or modulation, preserving the ringing tail.
+	float FiniteInputOrZero(float input)
+	{
+		return isfinite(input) ? input : 0.0f;
+	}
+
 	struct TPTStage
 	{
 		float gain;
@@ -260,7 +266,7 @@ void MoogFilterPlugin::ExecuteTPT()
 	{
 		if (n%GRANULARITY==0)
 		{
-			float cut = AsFloat(Cutoff)+GetInput(1,n);
+			float cut = AsFloat(Cutoff) + FiniteInputOrZero(GetInput(1,n));
 			if (cut<0.0f) cut=0.0f;
 			if (cut>1.0f) cut=1.0f;
 			float hz = minHz * powf(ratio, cut);
@@ -271,13 +277,13 @@ void MoogFilterPlugin::ExecuteTPT()
 			if (tptg<0.0f) tptg=0.0f;
 			G = tptg / (1.0f + tptg);
 			Gall = G*G*G*G;
-			float res = AsFloat(Resonance)+GetInput(2,n);
+			float res = AsFloat(Resonance) + FiniteInputOrZero(GetInput(2,n));
 			if (res<0.0f) res=0.0f;
 			if (res>1.0f) res=1.0f;
 			k = res * 4.05f;
 		}
 
-		float x = GetInput(0,n);
+		float x = FiniteInputOrZero(GetInput(0,n));
 		float inv = 1.0f / (1.0f + tptg);
 		float S1 = tpt_s1 * inv;
 		float S2 = tpt_s2 * inv;

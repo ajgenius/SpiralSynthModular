@@ -3,6 +3,7 @@ using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -440,6 +441,60 @@ static void TestTPTMultimodeOutputs()
 		Fail("TPT band-pass and high-pass must reject DC with resonance");
 }
 
+static void TestTPTNonfiniteInput(int inputPort, float invalid)
+{
+	const int frames = 32;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = frames;
+	Sample audio(frames), cutoffCV(frames), emphasisCV(frames);
+	Sample *inputs[] = {&audio, &cutoffCV, &emphasisCV};
+	MoogFilterPlugin filter, reference;
+	MoogFilterPlugin *filters[] = {&filter, &reference};
+	for (int i = 0; i < 2; ++i)
+	{
+		filters[i]->Initialise(&host);
+		ControlMode(*filters[i], 1);
+		ControlFloat(*filters[i], "Resonance", 0.7f);
+		for (int port = 0; port < 3; ++port)
+			assert(filters[i]->SetInput(port, inputs[port]));
+	}
+
+	int nonfinite = 0;
+	int mismatches = 0;
+	for (int block = 0; block < 4; ++block)
+	{
+		// Excite the ladder, inject the fault during its tail, then resume the drive.
+		audio.Set(block == 0 || block == 3 ? 0.4f : 0.0f);
+		cutoffCV.Set(0.1f);
+		emphasisCV.Set(-0.05f);
+		if (block == 1)
+			inputs[inputPort]->Set(GRANULARITY, 0.0f);
+
+		reference.Execute();
+		if (block == 1)
+			inputs[inputPort]->Set(GRANULARITY, invalid);
+
+		filter.Execute();
+		for (int port = 0; port < 3; ++port)
+		{
+			Sample *actual = NULL, *expected = NULL;
+			assert(filter.GetOutput(port, &actual));
+			assert(reference.GetOutput(port, &expected));
+			nonfinite += CountNonFinite(actual, frames);
+			for (int n = 0; n < frames; ++n)
+				if ((*actual)[n] != (*expected)[n]) ++mismatches;
+		}
+	}
+
+	if (nonfinite || mismatches)
+	{
+		std::fprintf(stderr, "TPT input %d = %g: %d nonfinite outputs, %d differ from zero-input reference\n",
+		             inputPort, invalid, nonfinite, mismatches);
+		Fail("a nonfinite TPT input must contribute zero and preserve ladder history");
+	}
+}
+
 static void TestModeSwitch(unsigned returnMode)
 {
 	const int frames = 64;
@@ -501,6 +556,13 @@ int main()
 	TestProperties();
 	TestMode1Sanity();
 	TestTPTMultimodeOutputs();
+	for (int port = 0; port < 3; ++port)
+	{
+		TestTPTNonfiniteInput(port, std::numeric_limits<float>::quiet_NaN());
+		TestTPTNonfiniteInput(port, std::numeric_limits<float>::infinity());
+		TestTPTNonfiniteInput(port, -std::numeric_limits<float>::infinity());
+	}
+
 	TestModeSwitch(0);
 	TestModeSwitch(1);
 	if (g_fails)
