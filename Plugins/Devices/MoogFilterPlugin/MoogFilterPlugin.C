@@ -62,11 +62,9 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 MoogFilterPlugin::MoogFilterPlugin() :
-Cutoff(0.5f, 0.0001, 0.001),
-Resonance(0.0f, 0.00001, 0.0001),
+Cutoff(0.5f, 0, 1, 0.0001, 0.001),
+Resonance(0.0f, 0, 1, 0.00001, 0.0001),
 m_TPTActive(false),
-m_LastCutoff(AsFloat(Cutoff)),
-m_LastResonance(AsFloat(Resonance)),
 fs(44100.0f),
 fc(1000.0f),
 f(0.0f),
@@ -139,19 +137,6 @@ void MoogFilterPlugin::Execute()
 
 namespace
 {
-	// Control writes can bypass the knob's declared range. Restore rejected writes
-	// to the shared property so readback and the ladder use the same setting.
-	float ReadKnob(float &setting, float &lastAccepted)
-	{
-		const float value = setting;
-		if (UnitFloatProperty::Accepts(value))
-			lastAccepted = value;
-		else
-			setting = lastAccepted;
-
-		return lastAccepted;
-	}
-
 	struct ClassicStage
 	{
 		float p;
@@ -232,7 +217,7 @@ void MoogFilterPlugin::ExecuteLegacy()
 	{
 		if (n%GRANULARITY==0)
 		{
-			const float cutoff = ReadKnob(AsFloat(Cutoff), m_LastCutoff);
+			const float cutoff = Cutoff.Read();
 			fc = (cutoff + SanitizeInput(GetInput(1,n))) * 0.25;
 			// The cutoff knob and full-scale CV together reach 0.5 after scaling.
 			// Ignore higher modulation before it can destabilize the cubic feedback.
@@ -244,7 +229,7 @@ void MoogFilterPlugin::ExecuteLegacy()
 			q = 1.0f - fc;
 			p = fc + 0.8f * fc * q;
 			f = p + p - 1.0f;
-			const float resonance = ReadKnob(AsFloat(Resonance), m_LastResonance);
+			const float resonance = Resonance.Read();
 			Q = ((resonance+SanitizeInput(GetInput(2,n)))*6)-3.0f;
 			q = Q + (1.0f + 0.5f * q * (1.0f - q + 5.6f * q * q));
 		}
@@ -290,7 +275,7 @@ void MoogFilterPlugin::ExecuteTPT()
 	{
 		if (n%GRANULARITY==0)
 		{
-			float cut = ReadKnob(AsFloat(Cutoff), m_LastCutoff) + SanitizeInput(GetInput(1,n));
+			float cut = Cutoff.Read() + SanitizeInput(GetInput(1,n));
 			if (cut<0.0f) cut=0.0f;
 			if (cut>1.0f) cut=1.0f;
 			float hz = minHz * powf(ratio, cut);
@@ -301,7 +286,7 @@ void MoogFilterPlugin::ExecuteTPT()
 			if (tptg<0.0f) tptg=0.0f;
 			G = tptg / (1.0f + tptg);
 			Gall = G*G*G*G;
-			float res = ReadKnob(AsFloat(Resonance), m_LastResonance) + SanitizeInput(GetInput(2,n));
+			float res = Resonance.Read() + SanitizeInput(GetInput(2,n));
 			if (res<0.0f) res=0.0f;
 			if (res>1.0f) res=1.0f;
 			k = res * 4.05f;
