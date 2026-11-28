@@ -5,6 +5,7 @@ using Spiral::Core::Property;
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fenv.h>
 #include <limits>
 #include <map>
 #include <string>
@@ -293,6 +294,152 @@ static void TestProperties()
 
 	std::printf("Property test: v1 load Mode=%u (expect 0), CopyDevice Mode=%u\n",
 		fromOld.GetMode(), dst.GetMode());
+}
+
+static void TestRejectedInput(unsigned mode, int inputPort, float invalid)
+{
+	const int frames = 32;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = frames;
+	Sample audio(frames), cutoffCV(frames), emphasisCV(frames);
+	Sample *inputs[] = {&audio, &cutoffCV, &emphasisCV};
+	SVFilterPlugin filter, reference;
+	SVFilterPlugin *filters[] = {&filter, &reference};
+	for (int i = 0; i < 2; ++i)
+	{
+		filters[i]->Initialise(&host);
+		ControlMode(*filters[i], mode);
+		ControlFloat(*filters[i], "Cutoff", 0.375f);
+		ControlFloat(*filters[i], "Resonance", 0.7f);
+		for (int port = 0; port < 3; ++port)
+			assert(filters[i]->SetInput(port, inputs[port]));
+	}
+
+	int nonfinite = 0;
+	int mismatches = 0;
+	for (int block = 0; block < 4; ++block)
+	{
+		// Keep Classic driven so an unintended wipe is audible. Let TPT ring during the fault.
+		const float faultBlockDrive = mode == 0 ? -0.2f : 0.0f;
+		audio.Set(block == 1 || block == 2 ? faultBlockDrive : 0.4f);
+		cutoffCV.Set(0.1f);
+		emphasisCV.Set(-0.05f);
+		if (block == 1)
+			inputs[inputPort]->Set(GRANULARITY, 0.0f);
+
+		reference.Execute();
+		if (block == 1)
+			inputs[inputPort]->Set(GRANULARITY, invalid);
+
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		filter.Execute();
+		const int exceptions = fetestexcept(FE_INVALID | FE_OVERFLOW);
+		if (exceptions)
+		{
+			std::fprintf(stderr, "Mode %u, port %d, sample %.9g, block %d, FP flags %d\n",
+			             mode, inputPort, invalid, block, exceptions);
+			Fail("cable input raised an invalid or overflow exception");
+		}
+
+		for (int port = 0; port < 5; ++port)
+		{
+			Sample *actual = NULL, *expected = NULL;
+			assert(filter.GetOutput(port, &actual));
+			assert(reference.GetOutput(port, &expected));
+			if (block == 1 && port == 0 && mode == 1 && (*expected)[GRANULARITY] == 0.0f)
+				Fail("expected a ringing TPT reference");
+
+			if (block == 1 && mode == 0 && inputPort == 0 && (*actual)[GRANULARITY] != 0.0f)
+				Fail("Classic must wipe every output on rejected audio");
+
+			for (int n = 0; n < frames; ++n)
+			{
+				nonfinite += !std::isfinite((*actual)[n]);
+				mismatches += std::memcmp(&(*actual)[n], &(*expected)[n], sizeof(float)) != 0;
+			}
+		}
+	}
+
+	if (nonfinite || mismatches)
+	{
+		std::fprintf(stderr, "Mode %u input %d = %.9g: %d nonfinite outputs, %d differ from zero-input reference\n",
+		             mode, inputPort, invalid, nonfinite, mismatches);
+		Fail("a rejected input must behave like zero on the affected port");
+	}
+}
+
+static void TestClassicRunaway()
+{
+	HostInfo host = HostInfo();
+	host.BUFSIZE = BLOCK;
+	host.SAMPLERATE = RATE;
+	Sample audio(BLOCK), resCV(BLOCK);
+	SVFilterPlugin filter, reference;
+	SVFilterPlugin *filters[] = {&filter, &reference};
+	for (unsigned i = 0; i < 2; ++i)
+	{
+		filters[i]->Initialise(&host);
+		ControlFloat(*filters[i], "Cutoff", 1.0f);
+		ControlFloat(*filters[i], "Resonance", 1.0f);
+		assert(filters[i]->SetInput(0, &audio) && filters[i]->SetInput(2, &resCV));
+	}
+
+	// Full-scale negative damping can grow the original recurrence past the output type.
+	// Then insert one exact zero before checking the first samples of a new note.
+	for (unsigned block = 0; block < 18; ++block)
+	{
+		const bool recovery = block == 17;
+		audio.Set(0.25f);
+		resCV.Set(recovery ? 0.0f : -1.0f);
+		if (recovery)
+			audio.Set(0, 0.0f);
+
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		filter.Execute();
+		if (fetestexcept(FE_INVALID | FE_OVERFLOW) || CountNonFinite(filter, BLOCK))
+			Fail("Classic recurrence overflow reached an output");
+
+		if (recovery)
+		{
+			reference.Execute();
+			for (unsigned port = 0; port < 5; ++port)
+			{
+				Sample *actual, *expected;
+				assert(filter.GetOutput(port, &actual) && reference.GetOutput(port, &expected));
+				for (int n = 0; n < BLOCK; ++n)
+					if (std::memcmp(&(*actual)[n], &(*expected)[n], sizeof(float)))
+						Fail("Classic retained history after the silence wipe");
+			}
+		}
+	}
+}
+
+static void TestCableInputs()
+{
+	const float magnitudes[] = {
+		std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::signaling_NaN(),
+		std::numeric_limits<float>::infinity(), 4096.0f, 1e6f, 9999999.0f, 1e7f,
+		1e20f, std::numeric_limits<float>::max()
+	};
+	for (unsigned mode = 0; mode < 2; ++mode)
+	{
+		for (unsigned port = 0; port < 3; ++port)
+		{
+			for (unsigned i = 0; i < sizeof(magnitudes) / sizeof(magnitudes[0]); ++i)
+			{
+				TestRejectedInput(mode, port, magnitudes[i]);
+				TestRejectedInput(mode, port, -magnitudes[i]);
+			}
+		}
+	}
+
+	// Probe an unstable cutoff below Nyquist, aliasing cutoffs, and unstable damping.
+	TestRejectedInput(0, 1, 5.0f);
+	TestRejectedInput(0, 1, 32.0f);
+	TestRejectedInput(0, 1, -32.0f);
+	TestRejectedInput(0, 2, 32.0f);
+	TestRejectedInput(0, 2, -32.0f);
 }
 
 static void TestModeControls()
@@ -666,6 +813,8 @@ static void MatchesBiquads(double frequency, double q)
 int main()
 {
 	TestMode0BitExact();
+	TestCableInputs();
+	TestClassicRunaway();
 	TestProperties();
 	TestModeControls();
 	for (unsigned mode = 0; mode <= 1; ++mode)

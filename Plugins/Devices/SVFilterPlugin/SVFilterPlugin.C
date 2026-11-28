@@ -15,7 +15,10 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
+#include <float.h>
 #include <math.h>
+#include <stdint.h>
+#include <string.h>
 #include "SVFilterPlugin.h"
 #include "SpiralIcon.xpm"
 
@@ -146,9 +149,25 @@ namespace
 		return lastAccepted;
 	}
 
-	float SanitizeInput(float input, float limit = 1.0e7f)
+	// A cable can carry a signaling NaN. Inspect the binary32 magnitude before any
+	// floating-point comparison. 4096 is 72 dB above unit signal level.
+	float ReadCable(float input)
 	{
-		return isfinite(input) && fabsf(input) < limit ? input : 0.0f;
+		uint32_t bits;
+		memcpy(&bits, &input, sizeof(bits));
+		if ((bits & 0x7fffffffu) >= 0x45800000u)
+			bits = 0;
+
+		memcpy(&input, &bits, sizeof(input));
+		return input;
+	}
+
+	// The Chamberlin update has determinant 1 - f*q and trace 2 - f*q - f*f.
+	// Test extended-range CV against its pole stability limits.
+	bool StableClassic(double f, double damping)
+	{
+		const double loss = f * damping;
+		return loss >= 0 && f * f + 2 * loss < 4;
 	}
 }
 
@@ -160,12 +179,32 @@ void SVFilterPlugin::ExecuteLegacy()
 	{
 		if (n%GRANULARITY==0)
 		{
-			fc = 4000.0f*(ReadKnob(AsFloat(Cutoff), m_LastCutoff)+GetInput(1,n));
-	 		q  = 1-ReadKnob(AsFloat(Resonance), m_LastResonance)+GetInput(2,n);
+			const float cut = ReadKnob(AsFloat(Cutoff), m_LastCutoff);
+			const float res = ReadKnob(AsFloat(Resonance), m_LastResonance);
+			const float cutCV = ReadCable(GetInput(1,n));
+			const float resCV = ReadCable(GetInput(2,n));
+			fc = 4000.0f*(cut+cutCV);
+			q = 1-res+resCV;
+
+			// Out-of-band cutoff aliases in the sine coefficient. Ignore that cable
+			// before testing the damping against the effective cutoff.
+			const bool extendedCut = fabsf(cutCV) > 1.0f;
+			if (extendedCut && (fc < 0 || fc >= 0.5 * fs))
+				fc = 4000.0f*cut;
+
 			m_f = 2.0f*sin(PI*fc/fs);
+
+			if (fabsf(resCV) > 1.0f && !StableClassic(m_f, q))
+				q = 1-res;
+
+			if (extendedCut && !StableClassic(m_f, q))
+			{
+				fc = 4000.0f*cut;
+				m_f = 2.0f*sin(PI*fc/fs);
+			}
 		}
 
-		in = GetInput(0,n);
+		in = ReadCable(GetInput(0,n));
 
 		if (in == 0)
 			Clear();	 
@@ -178,6 +217,12 @@ void SVFilterPlugin::ExecuteLegacy()
 			m_b = m_b + m_f*m_h;
 			m_n = m_l + m_h;
 			m_p = m_l - m_h;
+
+			// A sustained unstable modulation can grow even with finite cable samples.
+			// Clear the recurrence before a tap can overflow a float output.
+			if (fabs(m_l) > FLT_MAX || fabs(m_b) > FLT_MAX || fabs(m_h) > FLT_MAX
+			    || fabs(m_n) > FLT_MAX || fabs(m_p) > FLT_MAX)
+				Clear();
 		}
 		
 		SetOutput(0,n,m_l);
@@ -206,14 +251,14 @@ void SVFilterPlugin::ExecuteTPT()
 	{
 		if (n%GRANULARITY==0)
 		{
-			double frequency = 4000.0 * (cut + SanitizeInput(GetInput(1,n)));
+			double frequency = 4000.0 * (cut + ReadCable(GetInput(1,n)));
 			if (frequency < 0.0)
 				frequency = 0.0;
 			if (frequency > highest)
 				frequency = highest;
 			const double g = tan(PI * frequency / fs);
 
-			k = 1.0 - res + SanitizeInput(GetInput(2,n));
+			k = 1.0 - res + ReadCable(GetInput(2,n));
 			if (k < 0.0)
 				k = 0.0;
 			a1 = 1.0 / (1.0 + g * (g + k));
@@ -221,7 +266,7 @@ void SVFilterPlugin::ExecuteTPT()
 			a3 = g * a2;
 		}
 
-		const float in = SanitizeInput(GetInput(0,n));
+		const float in = ReadCable(GetInput(0,n));
 		const double v0 = 0.5 * in;
 		const double v3 = v0 - m_ic2;
 		const double v1 = a1 * m_ic1 + a2 * v3;
