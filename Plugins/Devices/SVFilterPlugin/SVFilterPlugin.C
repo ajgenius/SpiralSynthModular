@@ -57,6 +57,9 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 SVFilterPlugin::SVFilterPlugin() :
+m_TPTActive(false),
+m_LastCutoff(0.0f),
+m_LastResonance(0.0f),
 fs(44100.0f),
 fc(1000.0f),
 q(1.0f),
@@ -67,7 +70,9 @@ m_h(0.0f),
 m_b(0.0f), 
 m_l(0.0f),
 m_p(0.0f),
-m_n(0.0f)
+m_n(0.0f),
+m_ic1(0.0f),
+m_ic2(0.0f)
 {
         m_Version = 2;
         m_PluginInfo.Name="SVF";
@@ -85,11 +90,13 @@ m_n(0.0f)
 	m_PluginInfo.PortTips.push_back("Peaking output");
 	SetUnsigned(DeviceVersion, 2);
 
-	Cutoff = FloatProperty(DefaultLinearFlags, 0.0f, 0, 1, 0.0001, 0.001);
-	Resonance = FloatProperty(DefaultLinearFlags, 0.0f, 0, 1, 0.00001, 0.0001);
+	Cutoff = FloatProperty(DefaultLinearFlags, m_LastCutoff, 0, 1, 0.0001, 0.001);
+	Resonance = FloatProperty(DefaultLinearFlags, m_LastResonance, 0, 1, 0.00001, 0.0001);
+	Mode = UnsignedProperty(DefaultLinearFlags, 0, 0, 1, 1, 1);
 
 	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
 	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
+	RegisterSharedProperty(Mode, "Mode", "Mode");
 }
 
 SVFilterPlugin::~SVFilterPlugin()
@@ -112,14 +119,50 @@ void SVFilterPlugin::Reset()
 
 void SVFilterPlugin::Execute()
 {
+	const bool useTPT = AsUnsigned(Mode) == 1;
+	if (useTPT != m_TPTActive)
+	{
+		Clear();
+		m_TPTActive = useTPT;
+	}
+
+	if (useTPT)
+	{
+		ExecuteTPT();
+		return;
+	}
+	ExecuteLegacy();
+}
+
+namespace
+{
+	float ReadKnob(float &setting, float &lastAccepted)
+	{
+		const float value = setting;
+		if (isfinite(value) && value >= 0.0f && value <= 1.0f)
+			lastAccepted = value;
+		else
+			setting = lastAccepted;
+
+		return lastAccepted;
+	}
+
+	float SanitizeInput(float input, float limit = 1.0e7f)
+	{
+		return isfinite(input) && fabsf(input) < limit ? input : 0.0f;
+	}
+}
+
+void SVFilterPlugin::ExecuteLegacy()
+{
 	float in;
 
     for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
 		if (n%GRANULARITY==0)
 		{
-			fc = 4000.0f*(AsFloat(Cutoff)+GetInput(1,n));
-	 		q  = 1-AsFloat(Resonance)+GetInput(2,n);
+			fc = 4000.0f*(ReadKnob(AsFloat(Cutoff), m_LastCutoff)+GetInput(1,n));
+	 		q  = 1-ReadKnob(AsFloat(Resonance), m_LastResonance)+GetInput(2,n);
 			m_f = 2.0f*sin(PI*fc/fs);
 		}
 
@@ -147,6 +190,74 @@ void SVFilterPlugin::Execute()
 
 }
 
+// Zavalishin's TPT/ZDF state-variable filter (Simper's form). Cutoff is the
+// same 4000*(knob+CV) Hz map as Classic, prewarped with g=tan(pi f/fs) and
+// clamped below Nyquist. Damping k follows Classic's 1-resonance+CV.
+void SVFilterPlugin::ExecuteTPT()
+{
+	const float cut = ReadKnob(AsFloat(Cutoff), m_LastCutoff);
+	const float res = ReadKnob(AsFloat(Resonance), m_LastResonance);
+	const double highest = fs * 0.49;
+	double a1 = 0;
+	double a2 = 0;
+	double a3 = 0;
+	double k = 1;
+
+	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
+	{
+		if (n%GRANULARITY==0)
+		{
+			double frequency = 4000.0 * (cut + SanitizeInput(GetInput(1,n)));
+			if (frequency < 0.0)
+				frequency = 0.0;
+			if (frequency > highest)
+				frequency = highest;
+			const double g = tan(PI * frequency / fs);
+
+			k = 1.0 - res + SanitizeInput(GetInput(2,n));
+			if (k < 0.0)
+				k = 0.0;
+			a1 = 1.0 / (1.0 + g * (g + k));
+			a2 = g * a1;
+			a3 = g * a2;
+		}
+
+		const float in = SanitizeInput(GetInput(0,n));
+		const double v0 = 0.5 * in;
+		const double v3 = v0 - m_ic2;
+		const double v1 = a1 * m_ic1 + a2 * v3;
+		const double v2 = m_ic2 + a2 * m_ic1 + a3 * v3;
+		float low = v2;
+		float band = v1;
+		float high = v0 - k * v1 - v2;
+
+		m_ic1 = 2 * v1 - m_ic1;
+		m_ic2 = 2 * v2 - m_ic2;
+
+		if (!isfinite(m_ic1) || !isfinite(m_ic2) || !isfinite(low)
+		    || !isfinite(band) || !isfinite(high))
+		{
+			m_ic1 = 0;
+			m_ic2 = 0;
+			low = 0;
+			band = 0;
+			high = 0;
+		}
+
+		m_l = low;
+		m_b = band;
+		m_h = high;
+		m_n = low + high;
+		m_p = low - high;
+
+		SetOutput(0,n,m_l);
+		SetOutput(1,n,m_b);
+		SetOutput(2,n,m_h);
+		SetOutput(3,n,m_n);
+		SetOutput(4,n,m_p);
+	}
+}
+
 void SVFilterPlugin::Randomise()
 {
 }
@@ -158,6 +269,8 @@ void SVFilterPlugin::Clear()
 	m_l=0.0f;
 	m_p=0.0f;
 	m_n=0.0f;
+	m_ic1=0.0f;
+	m_ic2=0.0f;
 }
 
 void SVFilterPlugin::Migrate(Spiral::Core::Description &d)

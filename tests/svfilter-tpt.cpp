@@ -1,0 +1,533 @@
+#include "SVFilterPlugin.h"
+using Spiral::Core::Property;
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+#include <map>
+#include <string>
+#include <vector>
+
+static const int GRANULARITY = 10;
+static const int RATE = 44100;
+static const int BLOCK = 64;
+
+// Frozen copy of the pre-change Chamberlin Execute() body on this branch,
+// including the in==0 state wipe.
+struct LegacyRef
+{
+	float Cutoff, Resonance;
+	double fc, f, q;
+	double m_h, m_b, m_l;
+
+	LegacyRef() :
+		Cutoff(0.0f), Resonance(0.0f),
+		fc(0.0), f(0.0), q(0.0),
+		m_h(0.0), m_b(0.0), m_l(0.0)
+	{}
+
+	void Clear()
+	{
+		m_h = m_b = m_l = 0.0;
+	}
+
+	void Process(int bufsize, float sr, const float *in, const float *cvCut, const float *cvRes,
+	             float *out[5])
+	{
+		const double PI = 3.141592654;
+		for (int n=0; n<bufsize; n++)
+		{
+			if (n%GRANULARITY==0)
+			{
+				fc = 4000.0f*(Cutoff+(cvCut?cvCut[n]:0.0f));
+				q  = 1-Resonance+(cvRes?cvRes[n]:0.0f);
+				f = 2.0f*sin(PI*fc/sr);
+			}
+
+			float x = in[n];
+			if (x == 0)
+				Clear();
+			else
+			{
+				m_l = m_l + f*m_b;
+				m_h = 0.5f*x - m_l - q*m_b;
+				m_b = m_b + f*m_h;
+			}
+
+			out[0][n] = m_l;
+			out[1][n] = m_b;
+			out[2][n] = m_h;
+			out[3][n] = m_l + m_h;
+			out[4][n] = m_l - m_h;
+		}
+	}
+};
+
+class Biquad
+{
+public:
+	enum Type { BAND, LOW, HIGH };
+
+	Biquad(Type type, double frequency, double q, double rate):
+	    x1(0), x2(0), y1(0), y2(0)
+	{
+		const double w = 2 * M_PI * frequency / rate;
+		const double c = cos(w);
+		const double alpha = sin(w) / (2 * q);
+		const double a0 = 1 + alpha;
+
+		if (type == BAND)
+		{
+			b0 = alpha; b1 = 0; b2 = -alpha;
+		}
+		else if (type == LOW)
+		{
+			b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2;
+		}
+		else
+		{
+			b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2;
+		}
+
+		b0 /= a0; b1 /= a0; b2 /= a0;
+		a1 = -2 * c / a0;
+		a2 = (1 - alpha) / a0;
+	}
+
+	double Sample(double x)
+	{
+		const double y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+		x2 = x1; x1 = x; y2 = y1; y1 = y;
+		return y;
+	}
+
+private:
+	double b0, b1, b2, a1, a2;
+	double x1, x2, y1, y2;
+};
+
+static int g_fails = 0;
+
+static void Fail(const char *msg)
+{
+	std::fprintf(stderr, "FAIL: %s\n", msg);
+	g_fails++;
+}
+
+static void ControlFloat(SVFilterPlugin &p, const char *id, float v)
+{
+	p.GetChannelHandler()->Set(id, v);
+	p.UpdateChannelHandler();
+}
+
+static void ControlMode(SVFilterPlugin &p, unsigned mode)
+{
+	int m = (int)mode;
+	p.GetChannelHandler()->Set("Mode", m);
+	p.UpdateChannelHandler();
+}
+
+static void FillSine(Sample &s, int n, float sr, float hz, float amp, int start=0)
+{
+	for (int i=0; i<n; i++)
+		s.Set(i, amp * sinf(2.0f * 3.141592654f * hz * (float)(start+i) / sr));
+}
+
+static int CountNonFinite(SVFilterPlugin &p, int n)
+{
+	int c=0;
+	for (int port=0; port<5; port++)
+	{
+		Sample *s=NULL;
+		assert(p.GetOutput(port, &s));
+		for (int i=0; i<n; i++)
+			if (!std::isfinite((*s)[i])) c++;
+	}
+	return c;
+}
+
+static float MaxAbs(Sample *s, int n)
+{
+	float m=0;
+	for (int i=0; i<n; i++)
+	{
+		float a=fabsf((*s)[i]);
+		if (a>m) m=a;
+	}
+	return m;
+}
+
+static void TestMode0BitExact()
+{
+	HostInfo host = HostInfo();
+	host.BUFSIZE = BLOCK;
+	host.SAMPLERATE = RATE;
+
+	SVFilterPlugin plugin;
+	plugin.Initialise(&host);
+	if (plugin.GetMode() != 0) Fail("new instance default Mode is not 0");
+
+	Sample in(BLOCK), cvC(BLOCK), cvR(BLOCK);
+	assert(plugin.SetInput(0, &in));
+	assert(plugin.SetInput(1, &cvC));
+	assert(plugin.SetInput(2, &cvR));
+
+	struct Case { float cut, res; int useCV; const char *name; } cases[] = {
+		{0.0f, 0.0f, 0, "defaults"},
+		{0.3f, 0.8f, 0, "mid/high-res"},
+		{1.0f, 0.3f, 0, "cut1"},
+		{0.2f, 0.5f, 1, "with-cv"},
+	};
+
+	double maxErr = 0.0;
+	int compared = 0;
+	for (unsigned c=0; c<sizeof(cases)/sizeof(cases[0]); c++)
+	{
+		plugin.Reset();
+		ControlFloat(plugin, "Cutoff", cases[c].cut);
+		ControlFloat(plugin, "Resonance", cases[c].res);
+		ControlMode(plugin, 0);
+		if (plugin.GetMode() != 0) Fail("Mode 0 did not stick");
+
+		LegacyRef ref;
+		ref.Cutoff = cases[c].cut;
+		ref.Resonance = cases[c].res;
+		ref.Clear();
+
+		for (int block=0; block<32; block++)
+		{
+			if (block < 16)
+				FillSine(in, BLOCK, (float)RATE, 220.0f + 40.0f*block, 0.7f, block*BLOCK);
+			else
+				for (int i=0; i<BLOCK; i++) in.Set(i, 0.0f);
+			if (cases[c].useCV)
+			{
+				for (int i=0; i<BLOCK; i++)
+				{
+					cvC.Set(i, 0.05f * sinf(0.01f * (block*BLOCK+i)));
+					cvR.Set(i, 0.02f);
+				}
+			}
+			else
+			{
+				for (int i=0; i<BLOCK; i++) { cvC.Set(i, 0.0f); cvR.Set(i, 0.0f); }
+			}
+
+			if (block == 8)
+				in.Set(BLOCK / 2, -0.0f);
+
+			plugin.Execute();
+			std::vector<float> inv(BLOCK), ic(BLOCK), ir(BLOCK);
+			std::vector<float> e0(BLOCK), e1(BLOCK), e2(BLOCK), e3(BLOCK), e4(BLOCK);
+			float *expected[5] = {&e0[0], &e1[0], &e2[0], &e3[0], &e4[0]};
+			for (int i=0; i<BLOCK; i++)
+			{
+				inv[i]=in[i]; ic[i]=cvC[i]; ir[i]=cvR[i];
+			}
+			ref.Process(BLOCK, (float)RATE, &inv[0], &ic[0], &ir[0], expected);
+
+			for (int p=0; p<5; p++)
+			{
+				Sample *o=NULL;
+				assert(plugin.GetOutput(p, &o));
+				for (int i=0; i<BLOCK; i++)
+				{
+					float err=fabsf((*o)[i]-expected[p][i]);
+					if (err>maxErr) maxErr=err;
+					compared++;
+					if (err!=0.0f)
+					{
+						if (g_fails < 8)
+							std::fprintf(stderr, "FAIL: Mode 0 mismatch case %s block %d n %d port %d %g vs %g\n",
+								cases[c].name, block, i, p, (*o)[i], expected[p][i]);
+						g_fails++;
+					}
+				}
+			}
+		}
+	}
+	std::printf("Mode 0 null test: %d samples compared, max abs error = %.10g (%s)\n",
+		compared, maxErr, maxErr==0.0 ? "BIT-EXACT" : "NOT exact");
+}
+
+static void TestProperties()
+{
+	HostInfo host = HostInfo();
+	host.BUFSIZE = 8;
+	host.SAMPLERATE = 44100;
+
+	SVFilterPlugin fresh;
+	fresh.Initialise(&host);
+	if (fresh.GetMode()!=0 || fresh.GetCutoff()!=0.0f || fresh.GetResonance()!=0.0f)
+		Fail("default property values");
+
+	ControlFloat(fresh, "Cutoff", 0.25f);
+	ControlFloat(fresh, "Resonance", 0.75f);
+	std::map<std::string, Property *> oldMap;
+	fresh.DuplicateProperties(oldMap);
+	oldMap.erase("MODE");
+
+	SVFilterPlugin fromOld;
+	fromOld.Initialise(&host);
+	assert(fromOld.LoadProperties(oldMap));
+	if (fromOld.GetCutoff()!=0.25f || fromOld.GetResonance()!=0.75f)
+		Fail("pre-Mode property map did not restore cutoff/resonance");
+	if (fromOld.GetMode()!=0)
+		Fail("new instance loaded from a map without MODE must stay Mode 0");
+
+	SVFilterPlugin src;
+	src.Initialise(&host);
+	ControlFloat(src, "Cutoff", 0.4f);
+	ControlFloat(src, "Resonance", 0.6f);
+	ControlMode(src, 1);
+	SVFilterPlugin dst;
+	dst.Initialise(&host);
+	assert(dst.CopyDevice(&src));
+	if (dst.GetMode()!=1 || dst.GetCutoff()!=0.4f || dst.GetResonance()!=0.6f)
+		Fail("CopyDevice did not round-trip Mode 1");
+
+	for (std::map<std::string, Property *>::iterator it=oldMap.begin(); it!=oldMap.end(); ++it)
+		delete it->second;
+
+	std::printf("Property test: v1 load Mode=%u (expect 0), CopyDevice Mode=%u\n",
+		fromOld.GetMode(), dst.GetMode());
+}
+
+static void TestMode1Stability()
+{
+	HostInfo host = HostInfo();
+	host.BUFSIZE = BLOCK;
+	host.SAMPLERATE = RATE;
+
+	SVFilterPlugin plugin;
+	plugin.Initialise(&host);
+	ControlFloat(plugin, "Cutoff", 1.0f);
+	ControlFloat(plugin, "Resonance", 1.0f);
+	ControlMode(plugin, 1);
+	if (plugin.GetMode()!=1) Fail("Mode 1 did not stick");
+
+	Sample in(BLOCK), cvC(BLOCK), cvR(BLOCK);
+	assert(plugin.SetInput(0, &in));
+	assert(plugin.SetInput(1, &cvC));
+	assert(plugin.SetInput(2, &cvR));
+	for (int i=0; i<BLOCK; i++) { cvC.Set(i, 0.0f); cvR.Set(i, 0.0f); }
+
+	double peak = 0;
+	int nans = 0;
+	for (int block=0; block<RATE/BLOCK; block++)
+	{
+		for (int i=0; i<BLOCK; i++)
+			in.Set(i, ((block*BLOCK+i) & 1) ? 0.9f : -0.9f);
+		plugin.Execute();
+		nans += CountNonFinite(plugin, BLOCK);
+		for (int p=0; p<5; p++)
+		{
+			Sample *o=NULL;
+			assert(plugin.GetOutput(p, &o));
+			const float m = MaxAbs(o, BLOCK);
+			if (m>peak) peak=m;
+		}
+	}
+	std::printf("Mode 1 max-res/high-cut driven: peak = %.6g, nonfinite = %d\n", peak, nans);
+	if (nans) Fail("Mode 1 produced NaN/Inf at max resonance / high cutoff");
+	if (peak > 1000) Fail("Mode 1 peak exploded at max resonance / high cutoff");
+
+	plugin.Reset();
+	ControlMode(plugin, 1);
+	ControlFloat(plugin, "Cutoff", 0.25f);
+	ControlFloat(plugin, "Resonance", 0.95f);
+	for (int block=0; block<8; block++)
+	{
+		FillSine(in, BLOCK, (float)RATE, 1000.0f, 0.8f, block*BLOCK);
+		plugin.Execute();
+	}
+	float residual = 0;
+	int lateNans = 0;
+	for (int block=0; block<16; block++)
+	{
+		for (int i=0; i<BLOCK; i++) in.Set(i, 0.0f);
+		plugin.Execute();
+		lateNans += CountNonFinite(plugin, BLOCK);
+		Sample *ol=NULL;
+		assert(plugin.GetOutput(0, &ol));
+		const float m = MaxAbs(ol, BLOCK);
+		if (m>residual) residual=m;
+	}
+	std::printf("Mode 1 residual peak on silent input (no wipe) = %.6g, nonfinite = %d\n", residual, lateNans);
+	if (lateNans) Fail("Mode 1 silence tail produced NaN/Inf");
+	if (residual == 0.0f) Fail("Mode 1 appears to wipe state on silence");
+
+	plugin.Reset();
+	ControlMode(plugin, 0);
+	ControlFloat(plugin, "Cutoff", 0.25f);
+	ControlFloat(plugin, "Resonance", 0.5f);
+	for (int block=0; block<4; block++)
+	{
+		FillSine(in, BLOCK, (float)RATE, 400.0f, 0.7f, block*BLOCK);
+		plugin.Execute();
+	}
+	for (int i=0; i<BLOCK; i++) in.Set(i, 0.0f);
+	plugin.Execute();
+	Sample *ol=NULL;
+	assert(plugin.GetOutput(0, &ol));
+	const float m0sil = MaxAbs(ol, BLOCK);
+	std::printf("Mode 0 silence wipe peak after zero input = %.10g\n", m0sil);
+	if (m0sil != 0.0f) Fail("Mode 0 silence wipe was removed");
+}
+
+static void TestFrequencyResponse()
+{
+	const float cutoffHz = 1000.0f;
+	const float cut = cutoffHz / 4000.0f;
+	const float dampCV = 1.41421356237f - 1.0f;
+	const float freqs[] = {250.0f, 500.0f, 1000.0f, 2000.0f, 4000.0f};
+	const unsigned nfreq = sizeof(freqs) / sizeof(freqs[0]);
+	double lpDb[5], hpDb[5], bpRms[5];
+	int nans = 0;
+
+	for (unsigned f=0; f<nfreq; f++)
+	{
+		HostInfo host = HostInfo();
+		host.BUFSIZE = BLOCK;
+		host.SAMPLERATE = RATE;
+		SVFilterPlugin plugin;
+		plugin.Initialise(&host);
+		ControlFloat(plugin, "Cutoff", cut);
+		ControlFloat(plugin, "Resonance", 0.0f);
+		ControlMode(plugin, 1);
+
+		Sample in(BLOCK), cvC(BLOCK), cvR(BLOCK);
+		assert(plugin.SetInput(0, &in));
+		assert(plugin.SetInput(1, &cvC));
+		assert(plugin.SetInput(2, &cvR));
+		for (int i=0; i<BLOCK; i++) { cvC.Set(i, 0.0f); cvR.Set(i, dampCV); }
+
+		double sumIn=0, sumLP=0, sumHP=0, sumBP=0;
+		int counted=0;
+		for (int off=0; off<RATE; off+=BLOCK)
+		{
+			FillSine(in, BLOCK, (float)RATE, freqs[f], 1.0f, off);
+			plugin.Execute();
+			nans += CountNonFinite(plugin, BLOCK);
+			if (off < RATE/4) continue;
+			Sample *lp=NULL, *bp=NULL, *hp=NULL;
+			assert(plugin.GetOutput(0, &lp));
+			assert(plugin.GetOutput(1, &bp));
+			assert(plugin.GetOutput(2, &hp));
+			for (int i=0; i<BLOCK; i++)
+			{
+				sumIn += in[i]*in[i];
+				sumLP += (*lp)[i]*(*lp)[i];
+				sumHP += (*hp)[i]*(*hp)[i];
+				sumBP += (*bp)[i]*(*bp)[i];
+				counted++;
+			}
+		}
+		const double inRms = sqrt(sumIn / counted);
+		const double pass = 0.5 * inRms;
+		lpDb[f] = 20.0 * log10((sqrt(sumLP / counted) / pass) + 1e-20);
+		hpDb[f] = 20.0 * log10((sqrt(sumHP / counted) / pass) + 1e-20);
+		bpRms[f] = sqrt(sumBP / counted);
+		std::printf("Mode 1 FR at %.0f Hz: LP %.2f dB, HP %.2f dB, BP rms %.6g\n",
+			freqs[f], lpDb[f], hpDb[f], bpRms[f]);
+	}
+
+	if (nans) Fail("Mode 1 frequency-response sweep produced NaN/Inf");
+	if (fabs(lpDb[2] + 3.0) > 1.5) Fail("Mode 1 LP is not near -3 dB at cutoff");
+	if (fabs(hpDb[2] + 3.0) > 1.5) Fail("Mode 1 HP is not near -3 dB at cutoff");
+	if (lpDb[0] < -1.5) Fail("Mode 1 LP does not pass well below cutoff");
+	if (hpDb[4] < -1.5) Fail("Mode 1 HP does not pass well above cutoff");
+
+	unsigned peakAt = 0;
+	for (unsigned f=1; f<nfreq; f++)
+		if (bpRms[f] > bpRms[peakAt]) peakAt = f;
+	std::printf("Mode 1 BP peak among sweep at %.0f Hz\n", freqs[peakAt]);
+	if (peakAt != 2) Fail("Mode 1 BP does not peak at cutoff");
+}
+
+static void MatchesBiquads(double frequency, double q)
+{
+	const float cut = 0;
+	const float cv1 = float(frequency / 4000.0);
+	const float res = q >= 1 ? float(1 - 1 / q) : 0;
+	const float cv2 = q >= 1 ? 0 : float(1 / q - 1);
+	const double damping = 1 - double(res) + double(cv2);
+	const int BS = 128;
+
+	HostInfo host = HostInfo();
+	host.BUFSIZE = BS;
+	host.SAMPLERATE = RATE;
+	SVFilterPlugin plugin;
+	plugin.Initialise(&host);
+	ControlFloat(plugin, "Cutoff", cut);
+	ControlFloat(plugin, "Resonance", res);
+	ControlMode(plugin, 1);
+
+	Sample in(BS), cvC(BS), cvR(BS);
+	assert(plugin.SetInput(0, &in));
+	assert(plugin.SetInput(1, &cvC));
+	assert(plugin.SetInput(2, &cvR));
+	for (int i=0; i<BS; i++) { cvC.Set(i, cv1); cvR.Set(i, cv2); }
+
+	Biquad band(Biquad::BAND, frequency, 1 / damping, RATE);
+	Biquad low(Biquad::LOW, frequency, 1 / damping, RATE);
+	Biquad high(Biquad::HIGH, frequency, 1 / damping, RATE);
+	double peak[3] = {0, 0, 0};
+	double worst[3] = {0, 0, 0};
+	unsigned seed = 99;
+
+	for (int block=0; block<RATE/BS; ++block)
+	{
+		for (int n=0; n<BS; ++n)
+		{
+			seed = seed * 1664525u + 1013904223u;
+			in.Set(n, float(seed >> 8) / float(1u << 23) - 1.0f);
+		}
+		plugin.Execute();
+		Sample *lp=NULL, *bp=NULL, *hp=NULL;
+		assert(plugin.GetOutput(0, &lp));
+		assert(plugin.GetOutput(1, &bp));
+		assert(plugin.GetOutput(2, &hp));
+		Sample *outs[3] = {lp, bp, hp};
+		for (int n=0; n<BS; ++n)
+		{
+			const double x = 0.5 * in[n];
+			const double expected[3] = {low.Sample(x), band.Sample(x) / damping, high.Sample(x)};
+			for (int i=0; i<3; ++i)
+			{
+				peak[i] = peak[i] > fabs(expected[i]) ? peak[i] : fabs(expected[i]);
+				const double err = fabs((*outs[i])[n] - expected[i]);
+				if (err > worst[i]) worst[i] = err;
+			}
+		}
+	}
+
+	std::printf("TPT at %.0f Hz, Q %.3g against RBJ: low %.2g, band %.2g, high %.2g of each peak\n",
+		frequency, 1 / damping, worst[0] / peak[0], worst[1] / peak[1], worst[2] / peak[2]);
+	for (int i=0; i<3; ++i)
+	{
+		if (peak[i] <= 1e-3) Fail("RBJ peak too small");
+		if (worst[i] > 2e-4 * peak[i]) Fail("TPT drifted from the matching RBJ biquad");
+	}
+}
+
+int main()
+{
+	TestMode0BitExact();
+	TestProperties();
+	TestMode1Stability();
+	TestFrequencyResponse();
+	MatchesBiquads(110, 2);
+	MatchesBiquads(440, 400);
+	MatchesBiquads(3520, 50);
+	MatchesBiquads(12000, 400);
+	MatchesBiquads(1000, 0.7);
+	if (g_fails)
+	{
+		std::fprintf(stderr, "%d check(s) failed\n", g_fails);
+		return 1;
+	}
+	std::printf("All SVFilter TPT prototype checks passed.\n");
+	return 0;
+}

@@ -38,12 +38,19 @@ public:
 	
 	float GetCutoff()    { return AsFloat(Cutoff); }
 	float GetResonance() { return AsFloat(Resonance); } 
+	unsigned GetMode()   { return AsUnsigned(Mode); }
 	
 	void Randomise();
 	void Clear();
 
 private:
+	void ExecuteLegacy();
+	void ExecuteTPT();
+
 	Spiral::Core::FloatProperty Cutoff, Resonance;
+	Spiral::Core::UnsignedProperty Mode;
+	bool m_TPTActive;
+	float m_LastCutoff, m_LastResonance;
 	
 	double fs; // Sample Rate
 	double fc; // Cutoff
@@ -52,8 +59,11 @@ private:
 	// Calculation
 	double m_f, m_q, m_qnrm;
 	 
-	// Outputs
+	// Chamberlin outputs
 	double m_h, m_b, m_l, m_p, m_n;
+
+	// TPT integrator states
+	double m_ic1, m_ic2;
 		
 	friend Spiral::Core::Description::Reader &Apply(Spiral::Core::Description::Reader &r, SVFilterPlugin &o);
 	friend Spiral::Core::Description &Describe(Spiral::Core::Description &d, SVFilterPlugin &o);
