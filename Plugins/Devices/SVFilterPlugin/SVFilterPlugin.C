@@ -57,6 +57,8 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 SVFilterPlugin::SVFilterPlugin() :
+Cutoff(0.0f, 0, 1, 0.0001f, 0.001f),
+Resonance(0.0f, 0, 1, 0.00001f, 0.0001f),
 fs(44100.0f),
 fc(1000.0f),
 q(1.0f),
@@ -85,8 +87,6 @@ m_n(0.0f)
 	m_PluginInfo.PortTips.push_back("Peaking output");
 	SetUnsigned(DeviceVersion, 2);
 
-	Cutoff = FloatProperty(DefaultLinearFlags, 0.0f, 0, 1, 0.0001, 0.001);
-	Resonance = FloatProperty(DefaultLinearFlags, 0.0f, 0, 1, 0.00001, 0.0001);
 
 	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
 	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
@@ -118,8 +118,8 @@ void SVFilterPlugin::Execute()
 	{
 		if (n%GRANULARITY==0)
 		{
-			fc = 4000.0f*(AsFloat(Cutoff)+GetInput(1,n));
-	 		q  = 1-AsFloat(Resonance)+GetInput(2,n);
+			fc = 4000.0f*(Cutoff.Read()+GetInput(1,n));
+			q  = 1-Resonance.Read()+GetInput(2,n);
 			m_f = 2.0f*sin(PI*fc/fs);
 		}
 

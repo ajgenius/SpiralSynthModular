@@ -43,7 +43,7 @@ public:
 	void Clear();
 
 private:
-	Spiral::Core::FloatProperty Cutoff, Resonance;
+	Spiral::Core::RetainedFloatProperty Cutoff, Resonance;
 	
 	double fs; // Sample Rate
 	double fc; // Cutoff
