@@ -21,6 +21,7 @@
 #include "Device.h"
 #include "Property.h"
 
+#include <cerrno>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -50,13 +51,26 @@ namespace Spiral
 				return true;
 			}
 
-			double NumberOf(const ControlValue &value)
+			double NumberOf(const ControlValue &value, bool choice)
 			{
 				if (value.type == ControlValue::Boolean)
 					return value.boolean ? 1 : 0;
-				if (value.type == ControlValue::String)
-					return std::strtod(value.text.c_str(), NULL);
-				return value.number;
+				if (value.type != ControlValue::String)
+					return value.number;
+
+				const char *start = value.text.c_str();
+				if (!choice)
+					return std::strtod(start, NULL);
+
+				// A bad token or underflow can otherwise select the zero-valued choice.
+				char *end;
+				errno = 0;
+				const double number = std::strtod(start, &end);
+				if (start == end || errno == ERANGE ||
+				    value.text.find_first_not_of(" \t\r\n\f\v", end - start) != std::string::npos)
+					return std::numeric_limits<double>::quiet_NaN();
+
+				return number;
 			}
 
 			bool Same(const ControlValue &a, const ControlValue &b)
@@ -209,12 +223,12 @@ namespace Spiral
 				value = ControlValue(std::string(&bytes[0]));
 				return true;
 			}
-			double number = NumberOf(value);
+			Core::Property &property = *slot.Property;
+			const bool choice = property.ClassName() == "SetProperty";
+			double number = NumberOf(value, choice);
 			if (!Finite(number))
 				return false;
-			Core::Property &property = *slot.Property;
-			const std::string name = property.ClassName();
-			if (name == "SetProperty")
+			if (choice)
 			{
 				Core::PropertySet set = static_cast<Core::SetProperty &>(property).Set();
 				bool member = false;
