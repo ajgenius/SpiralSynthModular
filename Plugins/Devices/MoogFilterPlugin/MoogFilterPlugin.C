@@ -151,7 +151,7 @@ namespace
 		}
 	};
 
-	// A bad cable sample contributes no drive or modulation, preserving the ringing tail.
+	// Zero drive follows each mode's silence behavior. Zero CV leaves the knob setting in effect.
 	float FiniteInputOrZero(float input)
 	{
 		return isfinite(input) ? input : 0.0f;
@@ -215,17 +215,17 @@ void MoogFilterPlugin::ExecuteLegacy()
 	{
 		if (n%GRANULARITY==0)
 		{
-			fc = (AsFloat(Cutoff)+GetInput(1,n))*0.25;
+			fc = (AsFloat(Cutoff)+FiniteInputOrZero(GetInput(1,n)))*0.25;
 			if (fc<0) fc=0;
 			
 			q = 1.0f - fc;
 			p = fc + 0.8f * fc * q;
 			f = p + p - 1.0f;
-			Q = ((AsFloat(Resonance)+GetInput(2,n))*6)-3.0f;
+			Q = ((AsFloat(Resonance)+FiniteInputOrZero(GetInput(2,n)))*6)-3.0f;
 			q = Q + (1.0f + 0.5f * q * (1.0f - q + 5.6f * q * q));
 		}
 
-		in = GetInput(0,n);
+		in = FiniteInputOrZero(GetInput(0,n));
 		
 		if (in == 0)
 		{

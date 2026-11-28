@@ -3,6 +3,7 @@ using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <limits>
 #include <map>
 #include <string>
@@ -176,6 +177,10 @@ static void TestMode0BitExact()
 			{
 				for (int i=0; i<BS; i++) { cvC.Set(i, 0.0f); cvR.Set(i, 0.0f); }
 			}
+
+			// Compare the first driven sample after an isolated silence wipe with the original ladder.
+			if (block == 8)
+				in.Set(BS / 2, -0.0f);
 
 			plugin.Execute();
 			std::vector<float> lp(BS), bp(BS), hp(BS), inv(BS), ic(BS), ir(BS);
@@ -441,7 +446,7 @@ static void TestTPTMultimodeOutputs()
 		Fail("TPT band-pass and high-pass must reject DC with resonance");
 }
 
-static void TestTPTNonfiniteInput(int inputPort, float invalid)
+static void TestNonfiniteInput(unsigned mode, int inputPort, float invalid)
 {
 	const int frames = 32;
 	HostInfo host = HostInfo();
@@ -454,7 +459,7 @@ static void TestTPTNonfiniteInput(int inputPort, float invalid)
 	for (int i = 0; i < 2; ++i)
 	{
 		filters[i]->Initialise(&host);
-		ControlMode(*filters[i], 1);
+		ControlMode(*filters[i], mode);
 		ControlFloat(*filters[i], "Resonance", 0.7f);
 		for (int port = 0; port < 3; ++port)
 			assert(filters[i]->SetInput(port, inputs[port]));
@@ -464,8 +469,9 @@ static void TestTPTNonfiniteInput(int inputPort, float invalid)
 	int mismatches = 0;
 	for (int block = 0; block < 4; ++block)
 	{
-		// Excite the ladder, inject the fault during its tail, then resume the drive.
-		audio.Set(block == 0 || block == 3 ? 0.4f : 0.0f);
+		// Keep Classic driven so an unintended wipe is audible. Let TPT ring during the fault.
+		const float faultBlockDrive = mode == 0 ? -0.2f : 0.0f;
+		audio.Set(block == 1 || block == 2 ? faultBlockDrive : 0.4f);
 		cutoffCV.Set(0.1f);
 		emphasisCV.Set(-0.05f);
 		if (block == 1)
@@ -483,15 +489,15 @@ static void TestTPTNonfiniteInput(int inputPort, float invalid)
 			assert(reference.GetOutput(port, &expected));
 			nonfinite += CountNonFinite(actual, frames);
 			for (int n = 0; n < frames; ++n)
-				if ((*actual)[n] != (*expected)[n]) ++mismatches;
+				if (std::memcmp(&(*actual)[n], &(*expected)[n], sizeof(float)) != 0) ++mismatches;
 		}
 	}
 
 	if (nonfinite || mismatches)
 	{
-		std::fprintf(stderr, "TPT input %d = %g: %d nonfinite outputs, %d differ from zero-input reference\n",
-		             inputPort, invalid, nonfinite, mismatches);
-		Fail("a nonfinite TPT input must contribute zero and preserve ladder history");
+		std::fprintf(stderr, "Mode %u input %d = %g: %d nonfinite outputs, %d differ from zero-input reference\n",
+		             mode, inputPort, invalid, nonfinite, mismatches);
+		Fail("a nonfinite input must behave like zero on the affected port");
 	}
 }
 
@@ -556,11 +562,14 @@ int main()
 	TestProperties();
 	TestMode1Sanity();
 	TestTPTMultimodeOutputs();
-	for (int port = 0; port < 3; ++port)
+	for (unsigned mode = 0; mode < 2; ++mode)
 	{
-		TestTPTNonfiniteInput(port, std::numeric_limits<float>::quiet_NaN());
-		TestTPTNonfiniteInput(port, std::numeric_limits<float>::infinity());
-		TestTPTNonfiniteInput(port, -std::numeric_limits<float>::infinity());
+		for (int port = 0; port < 3; ++port)
+		{
+			TestNonfiniteInput(mode, port, std::numeric_limits<float>::quiet_NaN());
+			TestNonfiniteInput(mode, port, std::numeric_limits<float>::infinity());
+			TestNonfiniteInput(mode, port, -std::numeric_limits<float>::infinity());
+		}
 	}
 
 	TestModeSwitch(0);
