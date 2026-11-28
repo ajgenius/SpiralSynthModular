@@ -95,6 +95,7 @@ void ChannelHandler::UpdateDataNow(unsigned long frame)
 					cerr<<"memcpy input channel: ["<<i->first<<"]"<<endl;
 					#endif
 	               	memcpy(ch->data,ch->data_buf,ch->used);
+					ch->indexPending = false;
             	} break;
 				
 				case OUTPUT :
@@ -292,6 +293,8 @@ bool ChannelHandler::Channel::StoreInput(int offset, const void *source, int cou
 		memcpy(reinterpret_cast<char *>(&index) + offset, source, count);
 		if (index >= indexCount)
 			return false;
+
+		indexPending = true;
 	}
 	else if (acceptsFloat || floatMaximum >= 0.0f)
 	{
@@ -384,6 +387,7 @@ void ChannelHandler::ReplaceData(const std::string &ID, void *pData, int size)
 
     pthread_mutex_lock(m_Mutex);
     i->second->data = pData;
+    i->second->indexPending = false;
     i->second->size = size;
     i->second->used = size;
     free(i->second->data_buf);
@@ -552,9 +556,10 @@ void ChannelHandler::FlushChannels()
        i!=m_ChannelMap.end(); i++)
     {
 		Channel *ch = i->second;
+		// A patch restore can flush before the audio thread consumes a selector edit.
 		if (ch->type == TABLE)
 			ch->FlushTable();
-		else if (ch->size)
+		else if (ch->size && !ch->indexPending)
 			memcpy(ch->data_buf, ch->data, ch->size);
     }
 	

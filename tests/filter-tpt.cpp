@@ -6,6 +6,7 @@ using Spiral::Core::Property;
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -277,6 +278,166 @@ static void TestProperties()
 		fromOld.GetMode(), dst.GetMode());
 }
 
+static void TestModeControls()
+{
+	using namespace Spiral::Core;
+	using namespace Spiral::Data;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = 32;
+	FilterPlugin filter;
+	filter.Initialise(&host);
+	PropertySource panel(&filter, filter.GetChannelHandler());
+	panel.Collect();
+	const int field = panel.FindField("MODE");
+	assert(field >= 0);
+	const double bad[] = {-1.0, -0.25, 0.25, 0.5, 0.75, 1.25, 2.0, 1e100, -1e100,
+	                      std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+	                      -std::numeric_limits<double>::infinity()};
+	const char *badText[] = {"", "invalid", "1oops", "0oops", "1e-9999"};
+
+	for (unsigned mode = 0; mode <= 1; ++mode)
+	{
+		assert(panel.Set(field, ControlValue(double(mode))));
+		ChannelHandler *channel = filter.GetChannelHandler();
+		const unsigned invalid = 0xffffffffu;
+		if (channel->SetDataAt("Mode", 0, &invalid, 1))
+			Fail("channel accepted a partial invalid selector");
+		channel->Set("Mode", std::numeric_limits<float>::denorm_min());
+		for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+		{
+			channel->Set("Mode", bad[i]);
+			if (panel.Set(field, ControlValue(bad[i])))
+					Fail("panel accepted an invalid mode number");
+		}
+
+		for (unsigned i = 0; i < sizeof(badText) / sizeof(badText[0]); ++i)
+			if (panel.Set(field, ControlValue(std::string(badText[i]))))
+				Fail("panel accepted an invalid mode token");
+
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		if (filter.GetMode() != mode)
+			Fail("panel changed the accepted mode");
+
+		UnsignedProperty saved(DefaultLinearFlags, 1 - mode, 0, 1, 1, 1);
+		std::map<std::string, Property *> props;
+		props["MODE"] = &saved;
+		assert(filter.LoadProperties(props));
+		if (filter.GetMode() != 1 - mode)
+			Fail("old unsigned mode property did not load");
+
+		// Float zero and the least subnormal have the bit patterns of valid mode IDs.
+		const float bits = mode ? std::numeric_limits<float>::denorm_min() : 0.0f;
+		FloatProperty wrongType(DefaultLinearFlags, bits, 0, 1, 1, 1);
+		props["MODE"] = &wrongType;
+		assert(filter.LoadProperties(props));
+		if (filter.GetMode() != 1 - mode)
+			Fail("mistyped mode property changed the selection");
+
+		for (unsigned named = 0; named <= 1; ++named)
+		{
+			const char *tokens[] = {"1.5", "0oops", "-4294967295", "4294967296", "nan", "inf", "1", "0"};
+			unsigned expected = filter.GetMode();
+			for (unsigned i = 0; i < sizeof(tokens) / sizeof(tokens[0]); ++i)
+			{
+				Description savedPatch;
+				savedPatch.Value(2);
+				if (!named)
+				{
+					savedPatch.Value(4500.0f);
+					savedPatch.Value(4.0f);
+					savedPatch.Value(false);
+					savedPatch.Value(false);
+				}
+
+				savedPatch.Value(std::string(tokens[i]));
+				if (named)
+					savedPatch.Key("MODE", "UnsignedProperty");
+
+				Description::Reader reader(savedPatch);
+				filter.Apply(reader);
+				if (std::string(tokens[i]) == "1" || std::string(tokens[i]) == "0")
+					expected = tokens[i][0] - '0';
+
+				if (filter.GetMode() != expected)
+					Fail("saved selector must contain a complete, valid mode number");
+			}
+		}
+	}
+}
+
+static void TestSelectorHistory(unsigned startingMode)
+{
+	using namespace Spiral::Core;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	FilterPlugin filter;
+	filter.Initialise(&host);
+	ControlFloat(filter, "Cutoff", 4500.0f);
+	ControlFloat(filter, "Resonance", 4.0f);
+	Sample audio(BLOCK);
+	assert(filter.SetInput(0, &audio));
+	ChannelHandler *channel = filter.GetChannelHandler();
+
+	for (unsigned epoch = 0; epoch < 3; ++epoch)
+	{
+		const int selected = epoch == 1 ? 1 - startingMode : startingMode;
+		// A fresh filter gives the expected silence floor even with Classic's denormal nudge.
+		FilterPlugin reference;
+		reference.Initialise(&host);
+		ControlFloat(reference, "Cutoff", 4500.0f);
+		ControlFloat(reference, "Resonance", 4.0f);
+		ControlMode(reference, selected);
+		assert(reference.SetInput(0, &audio));
+
+		for (unsigned block = 0; block < 3; ++block)
+		{
+			if (block == 2)
+				channel->Set("Mode", 1 - selected);
+			if (block != 1)
+				channel->Set("Mode", selected);
+
+			channel->Set("Mode", -1);
+			if (block == 0)
+			{
+				// Patch loading flushes the live properties back to the panel after Apply.
+				Description patch;
+				patch.Value(2);
+				patch.Value(std::string("1oops"));
+				patch.Key("MODE", "UnsignedProperty");
+				Description::Reader reader(patch);
+				filter.Apply(reader);
+				channel->FlushChannels();
+			}
+			filter.UpdateChannelHandler();
+
+			audio.Set(0.0f);
+			if ((epoch < 2 && block == 0) || (epoch == 2 && block == 1))
+				audio.Set(BLOCK - 1, 0.5f);
+			filter.Execute();
+			reference.Execute();
+
+			int shown = -1;
+			assert(channel->Peek("Mode", 0, &shown, sizeof(shown)));
+			if (filter.GetMode() != static_cast<unsigned>(selected) || shown != selected)
+				Fail("invalid selector displaced the accepted Filter mode");
+
+			Sample *actual, *wanted;
+			assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+			if (epoch < 2 && block == 1 && MaxAbs(wanted, BLOCK) < 1e-6f)
+				Fail("reference impulse must leave a ringing tail");
+			for (int i = 0; i < BLOCK; ++i)
+				if (std::memcmp(&(*actual)[i], &(*wanted)[i], sizeof(float)) != 0)
+				{
+					Fail("invalid selector or mode re-entry changed Filter history");
+					break;
+				}
+		}
+	}
+}
+
 static double MeasureRms(FilterPlugin &plugin, Sample &in, Sample &cvC, Sample &cvR,
                          int sr, int bs, float hz, float knob, int settle, int measure)
 {
@@ -474,6 +635,9 @@ int main()
 {
 	TestMode0BitExact();
 	TestProperties();
+	TestModeControls();
+	TestSelectorHistory(0);
+	TestSelectorHistory(1);
 	TestFrequencyResponse();
 	TestZipper();
 	TestStabilityAndRates();

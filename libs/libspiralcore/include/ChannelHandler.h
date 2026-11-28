@@ -156,9 +156,10 @@ private:
     class Channel
     {
     public:
-        Channel(Type t): indexCount(0), acceptsFloat(NULL), floatMaximum(-1.0f), type(t), tableRevision(1), tablePending(false) {}
+        Channel(Type t): indexCount(0), indexPending(false), acceptsFloat(NULL), floatMaximum(-1.0f), type(t), tableRevision(1), tablePending(false) {}
 
 		unsigned int indexCount;
+		bool indexPending;
 		bool (*acceptsFloat)(float);
 		float floatMaximum;
 		bool StoreInput(int offset, const void *source, int count);
