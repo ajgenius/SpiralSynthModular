@@ -88,6 +88,7 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 FormantFilterPlugin::FormantFilterPlugin() :
+m_Vowel(0, 0, 4, 0.0001f, 0.001f),
 m_TPTActive(false)
 {
 	Clear();
@@ -221,30 +222,6 @@ float ReadCable(float input)
 	return input;
 }
 
-}
-
-void FormantFilterPlugin::VowelProperty::Store(float value)
-{
-	m_LastAccepted = value;
-	Value = Spiral::Core::DefaultFloat(value);
-	if (m_Channels)
-		m_Channels->Set(GetLabel(), value);
-}
-
-float FormantFilterPlugin::VowelProperty::Read()
-{
-	if (Value.Type == Spiral::Core::NumericPropertyValue::Float && Contains(Value.AsFloat))
-		m_LastAccepted = Value.AsFloat;
-	else
-		Value = Spiral::Core::DefaultFloat(m_LastAccepted);
-
-	return m_LastAccepted;
-}
-
-void FormantFilterPlugin::VowelProperty::RegisterChannel(Spiral::Core::ChannelHandler &channels, std::string label)
-{
-	BoundedFloatProperty::RegisterChannel(channels, label);
-	m_Channels = &channels;
 }
 
 // Mode 1 is a parallel bank of three TPT/ZDF state-variable band-passes

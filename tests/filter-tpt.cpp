@@ -440,6 +440,140 @@ static void TestSelectorHistory(unsigned startingMode)
 	}
 }
 
+static void TestKnobHistory(unsigned mode, bool cutoff, float bad)
+{
+	using namespace Spiral::Core;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	FilterPlugin filter, reference;
+	filter.Initialise(&host);
+	reference.Initialise(&host);
+	Sample audio(BLOCK);
+	assert(filter.SetInput(0, &audio) && reference.SetInput(0, &audio));
+	Sample *actual, *wanted;
+	assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+	ChannelHandler *channel = filter.GetChannelHandler();
+	const char *label = cutoff ? "Cutoff" : "Resonance";
+
+	const char *key = cutoff ? "CUTOFF" : "RESONANCE";
+	ControlMode(filter, mode);
+	ControlMode(reference, mode);
+	ControlFloat(filter, "Cutoff", 4500.0f);
+	ControlFloat(reference, "Cutoff", 4500.0f);
+	ControlFloat(filter, "Resonance", 4.0f);
+	ControlFloat(reference, "Resonance", 4.0f);
+	const float cutoffs[] = {4500, 3200, 3200, 6100, 4000};
+	const float resonances[] = {4, 7, 7, 2, 5};
+
+	for (unsigned block = 0; block < 5; ++block)
+	{
+		const float expected = cutoff ? cutoffs[block] : resonances[block];
+		audio.Set(0.0f);
+		if (block == 0)
+			audio.Set(BLOCK - 1, 0.75f);
+		ControlFloat(reference, label, expected);
+		reference.Execute();
+
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		FloatProperty edit(DefaultLinearFlags, expected, 0, 10010, 0.01f, 1.0f);
+		if (block == 3)
+			filter.SynchronizeProperty(key, &edit);
+		else if (block != 2)
+			channel->Set(label, expected);
+		if (block == 1 || block == 2 || block == 3)
+			channel->Set(label, bad);
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		float shown;
+		assert(channel->Peek(label, 0, &shown, sizeof(shown)));
+		if (fetestexcept(FE_INVALID | FE_OVERFLOW))
+			Fail("invalid knob edit raised a floating-point exception");
+		if (shown != expected || (cutoff ? filter.GetCutoff() : filter.GetResonance()) != expected)
+			Fail("invalid knob edit displaced the last accepted setting");
+		if (block == 1 && std::fabs((*wanted)[0u]) < 1e-7f)
+			Fail("expected a ringing Filter reference");
+		for (unsigned j = 0; j < BLOCK; ++j)
+			if (std::memcmp(&(*actual)[j], &(*wanted)[j], sizeof(float)))
+			{
+				Fail("invalid knob edit changed Filter history");
+				break;
+			}
+	}
+}
+
+static void TestKnobFaults()
+{
+	const uint32_t faults[] = {0x7fc00001u, 0x7f800001u, 0x7f800000u, 0x7f7fffffu, 0x60ad78ecu};
+	for (unsigned mode = 0; mode < 2; ++mode)
+		for (unsigned knob = 0; knob < 2; ++knob)
+		{
+			const bool cutoff = knob == 0;
+			for (unsigned j = 0; j < sizeof(faults) / sizeof(faults[0]); ++j)
+				for (unsigned sign = 0; sign < 2; ++sign)
+				{
+					const uint32_t bits = faults[j] | (sign << 31);
+					float bad;
+					std::memcpy(&bad, &bits, sizeof(bad));
+					TestKnobHistory(mode, cutoff, bad);
+				}
+			TestKnobHistory(mode, cutoff, nextafterf(cutoff ? 10.0f : 1.0f, 0.0f));
+			TestKnobHistory(mode, cutoff, nextafterf(cutoff ? 10010.0f : 11.0f, 20000.0f));
+		}
+}
+
+static void TestPendingKnobControls()
+{
+	using namespace Spiral::Core;
+	using namespace Spiral::Data;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	FilterPlugin filter;
+	filter.Initialise(&host);
+	ChannelHandler *channel = filter.GetChannelHandler();
+	PropertySource panel(&filter, channel);
+	panel.Collect();
+
+	for (unsigned knob = 0; knob < 2; ++knob)
+	{
+		const char *key = knob == 0 ? "CUTOFF" : "RESONANCE";
+		const double low = knob == 0 ? 10.0 : 1.0;
+		const double high = knob == 0 ? 10010.0 : 11.0;
+		const float selected = knob == 0 ? 4900.0f : 5.75f;
+		const int field = panel.FindField(key);
+		assert(field >= 0);
+		const char *label = knob == 0 ? "Cutoff" : "Resonance";
+		assert(panel.Set(field, ControlValue(double(selected))));
+		const double bad[] = {std::numeric_limits<double>::quiet_NaN(),
+		                      std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
+		                      1e300, -1e300, nextafter(low, 0.0), nextafter(high, 20000.0)};
+		for (unsigned j = 0; j < sizeof(bad) / sizeof(bad[0]); ++j)
+		{
+			channel->Set(label, bad[j]);
+			if (panel.Set(field, ControlValue(bad[j])))
+				Fail("panel accepted an out-of-range Filter knob edit");
+		}
+		Description badPatch;
+		badPatch.Value(2).Value(std::string("1oops")).Key(key, "FloatProperty");
+		Description::Reader invalid(badPatch);
+		filter.Apply(invalid);
+		channel->FlushChannels();
+		filter.UpdateChannelHandler();
+		if ((knob == 0 ? filter.GetCutoff() : filter.GetResonance()) != selected)
+			Fail("an invalid patch restore displaced a pending knob edit");
+
+		Description patch;
+		patch.Value(2).Value(selected + 1.0f).Key(key, "FloatProperty");
+		Description::Reader valid(patch);
+		filter.Apply(valid);
+		channel->Set(label, bad[0]);
+		filter.UpdateChannelHandler();
+		if ((knob == 0 ? filter.GetCutoff() : filter.GetResonance()) != selected + 1.0f)
+			Fail("restored knob edit was lost on the next channel update");
+	}
+}
+
 static bool CableFaultAt(unsigned block, unsigned sample)
 {
 	// Hit both Classic coefficient updates and cross the audio block boundary.
@@ -740,6 +874,8 @@ int main()
 {
 	TestMode0BitExact();
 	TestCableInputs();
+	TestKnobFaults();
+	TestPendingKnobControls();
 	TestProperties();
 	TestModeControls();
 	TestSelectorHistory(0);
