@@ -88,8 +88,7 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 FormantFilterPlugin::FormantFilterPlugin() :
-m_TPTActive(false),
-m_LastVowel(0.0f)
+m_TPTActive(false)
 {
 	Clear();
 
@@ -103,8 +102,6 @@ m_LastVowel(0.0f)
 	m_PluginInfo.PortTips.push_back("Output");	
 	
 	SetUnsigned(DeviceVersion, 1);
-
-	m_Vowel = FloatProperty(DefaultLinearFlags,0, 0, 4, 0.0001, 0.001);
 
 	RegisterSharedProperty(m_Vowel, "Vowel", "Vowel");
 	RegisterSharedProperty(Mode, "Mode", "Mode");
@@ -224,15 +221,30 @@ float ReadCable(float input)
 	return input;
 }
 
-float ReadVowelKnob(float &setting, float &lastAccepted)
-{
-	const float value = setting;
-	if (isfinite(value) && value >= 0.0f && value <= 4.0f)
-		lastAccepted = value;
-	else
-		setting = lastAccepted;
-	return lastAccepted;
 }
+
+void FormantFilterPlugin::VowelProperty::Store(float value)
+{
+	m_LastAccepted = value;
+	Value = Spiral::Core::DefaultFloat(value);
+	if (m_Channels)
+		m_Channels->Set(GetLabel(), value);
+}
+
+float FormantFilterPlugin::VowelProperty::Read()
+{
+	if (Value.Type == Spiral::Core::NumericPropertyValue::Float && Contains(Value.AsFloat))
+		m_LastAccepted = Value.AsFloat;
+	else
+		Value = Spiral::Core::DefaultFloat(m_LastAccepted);
+
+	return m_LastAccepted;
+}
+
+void FormantFilterPlugin::VowelProperty::RegisterChannel(Spiral::Core::ChannelHandler &channels, std::string label)
+{
+	BoundedFloatProperty::RegisterChannel(channels, label);
+	m_Channels = &channels;
 }
 
 // Mode 1 is a parallel bank of three TPT/ZDF state-variable band-passes
@@ -260,7 +272,7 @@ void FormantFilterPlugin::Execute()
 
 void FormantFilterPlugin::ExecuteTPT()
 {
-	const float knob = ReadVowelKnob(AsFloat(m_Vowel), m_LastVowel);
+	const float knob = m_Vowel.Read();
 	float vow = knob;
 	double a1[3], a2[3], a3[3], k[3], amp[3];
 	const double fs = m_HostInfo->SAMPLERATE;
@@ -315,7 +327,7 @@ void FormantFilterPlugin::ExecuteLegacy()
 	// The vowel played: the knob's setting, or the Vowel CV while one is
 	// wired. The CV used to be written over the setting itself, so a patch
 	// saved whatever the CV happened to be when the audio last ran.
-	float vowel = AsFloat(m_Vowel);
+	float vowel = m_Vowel.Read();
 
 	float res,o[5],out=0, in=0;
 	

@@ -396,6 +396,116 @@ static float CableFault(unsigned bits)
 	return value;
 }
 
+static void TestVowelHistory(unsigned mode, unsigned bits)
+{
+	using namespace Spiral::Core;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	FormantFilterPlugin filter, reference;
+	filter.Initialise(&host);
+	reference.Initialise(&host);
+	ControlMode(filter, mode);
+	ControlMode(reference, mode);
+	Sample audio(BLOCK);
+	assert(filter.SetInput(0, &audio) && reference.SetInput(0, &audio));
+	Sample *actual, *wanted;
+	assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+	ChannelHandler *channel = filter.GetChannelHandler();
+
+	for (unsigned block = 0; block < 5; ++block)
+	{
+		const float selected[] = {0.5f, 3.25f, 3.25f, 0.25f, 4.0f};
+		const float expected = selected[block];
+		audio.Set(0.0f);
+		if (block == 0)
+			audio.Set(BLOCK - 1, 0.75f);
+
+		ControlFloat(reference, "Vowel", expected);
+		reference.Execute();
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		// Mix a pending channel edit, an invalid-only block and a legacy property copy.
+		if (block == 3)
+		{
+			FloatProperty copy(DefaultLinearFlags, expected, 0, 4, 0.0001f, 0.001f);
+			filter.SynchronizeProperty("VOWEL", &copy);
+		}
+		else if (block != 2)
+			channel->Set("Vowel", expected);
+		if (block != 0)
+			channel->Set("Vowel", CableFault(bits));
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		float pending;
+		assert(channel->Peek("Vowel", 0, &pending, sizeof(pending)));
+		if (pending != expected)
+			Fail("vowel channel readback lost an accepted edit");
+		if (fetestexcept(FE_INVALID | FE_OVERFLOW))
+			Fail("invalid vowel edit raised a floating-point exception");
+		if (filter.GetVowel() != expected)
+			Fail("invalid vowel edit displaced the last valid knob setting");
+		if (block == 1 && fabsf((*wanted)[0u]) <= 1e-7f)
+			Fail("expected a ringing reference after the impulse");
+		for (unsigned i = 0; i < BLOCK; ++i)
+			if (std::memcmp(&(*actual)[i], &(*wanted)[i], sizeof(float)) != 0)
+			{
+				Fail("invalid vowel edit changed the ringing output");
+				break;
+			}
+	}
+}
+
+static void TestVowelFaults()
+{
+	const unsigned bad[] = {0x7fc00001u, 0xffc00001u, 0x7f800001u, 0xff800001u,
+	                        0x7f800000u, 0xff800000u, 0x7f7fffffu, 0xff7fffffu,
+	                        0x60ad78ecu, 0xe0ad78ecu, 0x40800001u, 0x80000001u};
+	for (unsigned mode = 0; mode < 2; ++mode)
+		for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+			TestVowelHistory(mode, bad[i]);
+}
+
+static void TestPendingVowelControl()
+{
+	using namespace Spiral::Core;
+	using namespace Spiral::Data;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	FormantFilterPlugin filter;
+	filter.Initialise(&host);
+	ChannelHandler *channel = filter.GetChannelHandler();
+	PropertySource panel(&filter, channel);
+	panel.Collect();
+	const int field = panel.FindField("VOWEL");
+	assert(field >= 0 && panel.Set(field, ControlValue(2.75)));
+	const double invalid[] = {std::numeric_limits<double>::quiet_NaN(),
+	                          std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
+	                          1e300, -1e300, nextafter(4.0, 5.0), -1e-300};
+	for (unsigned i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i)
+	{
+		if (panel.Set(field, ControlValue(invalid[i])))
+			Fail("panel accepted a vowel outside [0,4]");
+		channel->Set("Vowel", invalid[i]);
+	}
+	filter.UpdateChannelHandler();
+	if (filter.GetVowel() != 2.75f)
+		Fail("a panel or double channel edit displaced a pending vowel");
+
+	const char *tokens[] = {"1.75", "1oops", "nan", "inf", "1e300", "-1e-999"};
+	for (unsigned i = 0; i < sizeof(tokens) / sizeof(tokens[0]); ++i)
+	{
+		Description patch;
+		patch.Value(1).Value(std::string(tokens[i])).Key("VOWEL", "FloatProperty");
+		Description::Reader reader(patch);
+		filter.Apply(reader);
+	}
+	filter.UpdateChannelHandler();
+	filter.Execute();
+	if (filter.GetVowel() != 1.75f)
+		Fail("malformed patch displaced the last restored vowel");
+}
+
 static void TestCableFault(unsigned mode, unsigned ports, unsigned bits)
 {
 	const unsigned frames = 32;
@@ -694,6 +804,8 @@ int main()
 {
 	TestMode0BitExact();
 	TestProperties();
+	TestVowelFaults();
+	TestPendingVowelControl();
 	TestCableInputs();
 	TestModeControls();
 	TestSelectorHistory(0);
