@@ -158,6 +158,8 @@ namespace
 
 	struct LadderTaps
 	{
+		float first;
+		float second;
 		float third;
 		float fourth;
 	};
@@ -165,10 +167,10 @@ namespace
 	template <class Stage>
 	LadderTaps AdvanceLadder(Stage stage, float input, float &s1, float &s2, float &s3, float &s4)
 	{
-		const float first = stage.Advance(input, s1);
-		const float second = stage.Advance(first, s2);
 		LadderTaps taps;
-		taps.third = stage.Advance(second, s3);
+		taps.first = stage.Advance(input, s1);
+		taps.second = stage.Advance(taps.first, s2);
+		taps.third = stage.Advance(taps.second, s3);
 		taps.fourth = stage.Advance(taps.third, s4);
 		return taps;
 	}
@@ -298,8 +300,8 @@ void MoogFilterPlugin::ExecuteTPT()
 		    !isfinite(taps.fourth) || !isfinite(taps.third))
 		{
 			tpt_s1=tpt_s2=tpt_s3=tpt_s4=tpt_y4=0.0f;
-			taps.fourth=0.0f;
-			taps.third=0.0f;
+			taps = LadderTaps();
+			x0 = 0.0f;
 		}
 		else
 		{
@@ -309,9 +311,13 @@ void MoogFilterPlugin::ExecuteTPT()
 			if (tpt_s4!=0.0f && fabsf(tpt_s4)<1.0e-20f) tpt_s4=0.0f;
 		}
 
-		SetOutput(0,n,taps.fourth);
-		SetOutput(1,n,(x-taps.fourth));
-		SetOutput(2,n,3.0f * (taps.third - taps.fourth));
+		// In Zavalishin's multimode ladder (section 5.5), tap zero is the drive after feedback.
+		const float bandpass = taps.second - 2.0 * taps.third + taps.fourth;
+		const float highpass = x0 - 4.0 * taps.first + 6.0 * taps.second - 4.0 * taps.third + taps.fourth;
+
+		SetOutput(0, n, taps.fourth);
+		SetOutput(1, n, bandpass);
+		SetOutput(2, n, highpass);
 	}
 }
 

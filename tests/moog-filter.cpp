@@ -381,11 +381,71 @@ static void TestMode1Sanity()
 	if (m1sil == 0.0f) Fail("Mode 1 appears to wipe state on silence");
 }
 
+static void TestTPTMultimodeOutputs()
+{
+	const unsigned sampleRate = 48000;
+	const unsigned frames = 64;
+	const float cutoff = logf(0.25f * sampleRate / 20.0f) / logf(0.49f * sampleRate / 20.0f);
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = sampleRate;
+	host.BUFSIZE = frames;
+	MoogFilterPlugin plugin;
+	plugin.Initialise(&host);
+	ControlMode(plugin, 1);
+	ControlFloat(plugin, "Cutoff", cutoff);
+	ControlFloat(plugin, "Resonance", 0.0f);
+	Sample input(frames);
+	assert(plugin.SetInput(0, &input));
+
+	// At fs/4 each pole averages two samples. The BP and HP impulse responses
+	// follow from two lowpasses and two highpasses, or four highpasses.
+	const float expectedBP[frames] = {1.0f / 16, 0, -2.0f / 16, 0, 1.0f / 16};
+	const float expectedHP[frames] = {1.0f / 16, -4.0f / 16, 6.0f / 16, -4.0f / 16, 1.0f / 16};
+	for (unsigned n = 0; n < frames; ++n)
+		input.Set(n, n == 0 ? 1.0f : 0.0f);
+
+	plugin.Execute();
+	Sample *bp = NULL;
+	Sample *hp = NULL;
+	assert(plugin.GetOutput(1, &bp));
+	assert(plugin.GetOutput(2, &hp));
+
+	for (unsigned n = 0; n < frames; ++n)
+	{
+		if (!(fabsf((*bp)[n] - expectedBP[n]) <= 0.000002f))
+		{
+			Fail("TPT band-pass impulse response at quarter sample rate");
+			break;
+		}
+	}
+
+	for (unsigned n = 0; n < frames; ++n)
+	{
+		if (!(fabsf((*hp)[n] - expectedHP[n]) <= 0.000002f))
+		{
+			Fail("TPT high-pass impulse response at quarter sample rate");
+			break;
+		}
+	}
+
+	// With feedback the steady ladder drive differs from the external DC input.
+	ControlFloat(plugin, "Resonance", 0.5f);
+	for (unsigned n = 0; n < frames; ++n)
+		input.Set(n, 0.25f);
+
+	for (unsigned block = 0; block < 16; ++block)
+		plugin.Execute();
+
+	if (!(fabsf((*bp)[frames - 1]) <= 0.000002f && fabsf((*hp)[frames - 1]) <= 0.000002f))
+		Fail("TPT band-pass and high-pass must reject DC with resonance");
+}
+
 int main()
 {
 	TestMode0BitExact();
 	TestProperties();
 	TestMode1Sanity();
+	TestTPTMultimodeOutputs();
 	if (g_fails)
 	{
 		std::fprintf(stderr, "%d check(s) failed\n", g_fails);
