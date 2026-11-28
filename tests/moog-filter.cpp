@@ -502,7 +502,16 @@ static void TestRejectedInput(unsigned mode, int inputPort, float invalid)
 	}
 }
 
-static void TestRejectedKnobs(unsigned mode, unsigned badMask, float invalid)
+static void WriteKnob(MoogFilterPlugin &filter, Spiral::Data::PropertySource *panel,
+                      const char *channel, int field, float value)
+{
+	if (panel)
+		panel->Set(field, Spiral::Data::ControlValue(double(value)));
+	else
+		filter.GetChannelHandler()->Set(channel, value);
+}
+
+static void TestRejectedKnobs(unsigned mode, unsigned badMask, float invalid, bool usePanel)
 {
 	const unsigned frames = 32;
 	HostInfo host = HostInfo();
@@ -522,43 +531,76 @@ static void TestRejectedKnobs(unsigned mode, unsigned badMask, float invalid)
 		assert(reference.SetInput(port, inputs[port]));
 	}
 
+	Spiral::Data::PropertySource panel(&filter, filter.GetChannelHandler());
+	panel.Collect();
+	const int fields[] = {panel.FindField("CUTOFF"), panel.FindField("RESONANCE")};
+	assert(fields[0] >= 0 && fields[1] >= 0);
 	const char *knobs[] = {"Cutoff", "Resonance"};
 	float accepted[] = {0.5f, 0.0f};
 	const float writes[][2] = {{0.5f, 0.0f}, {0.375f, 0.75f}, {0.875f, 0.25f},
-	                           {0.625f, 1.0f}, {0.25f, 0.5f}, {1.0f, 0.0f}};
+	                           {0.625f, 1.0f}, {0.25f, 0.5f}, {1.0f, 0.0f},
+	                           {0.5f, 0.75f}, {0.0f, 1e-18f}, {0.5f, 0.75f},
+	                           {std::numeric_limits<float>::denorm_min(), -0.0f}, {0.5f, 0.75f}};
 	unsigned nonfinite = 0;
 	unsigned mismatches = 0;
 	unsigned badReadbacks = 0;
 
 	for (unsigned block = 0; block < sizeof(writes) / sizeof(writes[0]); ++block)
 	{
-		// Reject writes at startup and during a note. Keep moving the unaffected knob.
+		// Block 2 delivers a valid edit and then a bad edit before either can render.
+		// Block 3 repeats the fault while the other knob remains live.
+		const bool endpointEdit = block == 7 || block == 9;
 		const bool fault = block == 0 || block == 2 || block == 3;
 		for (unsigned k = 0; k < 2; ++k)
 		{
 			const bool reject = fault && (badMask & (1u << k));
-			if (!reject)
+			if (!reject || block == 2)
+			{
 				accepted[k] = writes[block][k];
+				if (endpointEdit && !usePanel)
+				{
+					using namespace Spiral::Core;
+					FloatProperty edit(DefaultLinearFlags, accepted[k], 0, 1, 0.001f, 0.01f);
+					filter.SynchronizeProperty(k ? "RESONANCE" : "CUTOFF", &edit);
+				}
+				else
+					WriteKnob(filter, usePanel ? &panel : NULL, knobs[k], fields[k], accepted[k]);
+			}
 
-			filter.GetChannelHandler()->Set(knobs[k], reject ? invalid : writes[block][k]);
+			if (reject)
+				WriteKnob(filter, usePanel ? &panel : NULL, knobs[k], fields[k], invalid);
+
 			reference.GetChannelHandler()->Set(knobs[k], accepted[k]);
 		}
 
-		const float drive = mode == 1 && (block == 2 || block == 3) ? 0.0f : 0.4f;
+		const float drive = mode == 1 && (block == 2 || block == 3 || endpointEdit) ? 0.0f : 0.4f;
 		audio.Set(drive);
 		cutoffCV.Set(0.1f);
 		emphasisCV.Set(-0.05f);
+		// A patch flush can run between a panel edit and the audio callback.
+		if (endpointEdit && usePanel)
+			filter.GetChannelHandler()->FlushChannels();
 		filter.UpdateChannelHandler();
 		reference.UpdateChannelHandler();
 		filter.Execute();
 		reference.Execute();
 		badReadbacks += filter.GetCutoff() != accepted[0] || filter.GetResonance() != accepted[1];
+		panel.Refresh();
+		for (unsigned k = 0; k < 2; ++k)
+		{
+			Spiral::Data::ControlValue shown;
+			assert(panel.Get(fields[k], shown));
+			badReadbacks += shown.number != double(accepted[k]);
+		}
 
 		for (int port = 0; port < 3; ++port)
 		{
 			Sample *actual = NULL, *expected = NULL;
 			assert(filter.GetOutput(port, &actual));
 			assert(reference.GetOutput(port, &expected));
+			if (mode && (block == 2 || endpointEdit) && port == 0 && MaxAbs(expected, frames) == 0.0f)
+				Fail("TPT reference must ring during the pending knob edits");
+
 			nonfinite += CountNonFinite(actual, frames);
 			for (unsigned n = 0; n < frames; ++n)
 				mismatches += std::memcmp(&(*actual)[n], &(*expected)[n], sizeof(float)) != 0;
@@ -567,8 +609,8 @@ static void TestRejectedKnobs(unsigned mode, unsigned badMask, float invalid)
 
 	if (nonfinite || mismatches || badReadbacks)
 	{
-		std::fprintf(stderr, "Mode %u knob mask %u = %.9g: %u nonfinite outputs, %u mismatches, %u bad readbacks\n",
-		             mode, badMask, invalid, nonfinite, mismatches, badReadbacks);
+		std::fprintf(stderr, "Mode %u knob mask %u panel %d = %.9g: %u nonfinite outputs, %u mismatches, %u bad readbacks\n",
+		             mode, badMask, usePanel, invalid, nonfinite, mismatches, badReadbacks);
 		Fail("a rejected knob write must preserve the last accepted setting and filter history");
 	}
 }
@@ -803,7 +845,10 @@ int main()
 		for (unsigned mask = 1; mask <= 3; ++mask)
 		{
 			for (unsigned i = 0; i < sizeof(badKnobs) / sizeof(badKnobs[0]); ++i)
-				TestRejectedKnobs(mode, mask, badKnobs[i]);
+			{
+				TestRejectedKnobs(mode, mask, badKnobs[i], false);
+				TestRejectedKnobs(mode, mask, badKnobs[i], true);
+			}
 		}
 	}
 

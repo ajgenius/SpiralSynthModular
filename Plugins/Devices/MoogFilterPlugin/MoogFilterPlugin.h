@@ -43,7 +43,7 @@ private:
 	void ExecuteLegacy();
 	void ExecuteTPT();
 
-	Spiral::Core::FloatProperty Cutoff, Resonance;
+	Spiral::Core::RetainedFloatProperty Cutoff, Resonance;
 	struct ModeSelector : Spiral::Core::SetProperty
 	{
 		ModeSelector();
@@ -52,7 +52,6 @@ private:
 	};
 	ModeSelector Mode;
 	bool m_TPTActive;
-	float m_LastCutoff, m_LastResonance;
 	
 	float fs, fc;
 	float f,p,q;
