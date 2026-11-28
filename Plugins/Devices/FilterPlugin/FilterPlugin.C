@@ -63,9 +63,9 @@ const char** SpiralPlugin_GetIcon()
 
 FilterPlugin::FilterPlugin() :
 fs(0),     			// Sampling frequency
+m_Cutoff(100, 10, 10010, 0.01f, 1),
+m_Resonance(1, 1, 11, 0.01f, 0.1f),
 m_TPTActive(false),
-m_LastFC(100),
-m_LastQ(1),
 k(1.0)               // Set overall filter gain
 {
 	m_ic[0][0] = m_ic[0][1] = m_ic[1][0] = m_ic[1][1] = 0;
@@ -85,11 +85,8 @@ k(1.0)               // Set overall filter gain
 	// The original editor's cutoff slider ran 0 to 100 and stored its
 	// square plus 10, and its resonance knob ran 0 to 10 and stored one
 	// more: these are the ranges of the values kept, not of the controls.
-	fc = FloatProperty(DefaultLinearFlags, 100, 10, 10010, 0.01,  1);
-	Q = FloatProperty(DefaultLinearFlags, 1, 1, 11, 0.01, 0.1);
-
-	RegisterSharedProperty(fc, "Cutoff", "Cutoff in Hz, 10 to 10010");
-	RegisterSharedProperty(Q, "Resonance", "Resonance, 1 to 11");
+	RegisterSharedProperty(m_Cutoff, "Cutoff", "Cutoff in Hz, 10 to 10010");
+	RegisterSharedProperty(m_Resonance, "Resonance", "Resonance, 1 to 11");
 
 	m_RevCutoffMod = ToggleProperty(Property::WriteOnly, false);
 	m_RevResonanceMod = ToggleProperty(Property::WriteOnly, false);
@@ -140,6 +137,7 @@ const double kButterQ[2] = { 1.3065629648763766, 0.5411961001461970 };
 const float kKnobMin = 10.0f;
 const float kKnobMax = 10010.0f;
 
+// Reject nonfinite samples and magnitudes >= 4096 before any floating-point operation.
 float ReadCable(float input)
 {
 	uint32_t bits;
@@ -193,26 +191,6 @@ double MapTPTCutoff(double knob, double cv, double fs)
 		return lo;
 	return lo * pow(ny / lo, t);
 }
-
-float ReadCutoffKnob(float &setting, float &lastAccepted)
-{
-	const float value = setting;
-	if (isfinite(value) && value >= kKnobMin && value <= kKnobMax)
-		lastAccepted = value;
-	else
-		setting = lastAccepted;
-	return lastAccepted;
-}
-
-float ReadResonanceKnob(float &setting, float &lastAccepted)
-{
-	const float value = setting;
-	if (isfinite(value) && value >= 1.0f && value <= 11.0f)
-		lastAccepted = value;
-	else
-		setting = lastAccepted;
-	return lastAccepted;
-}
 }
 
 // Mode 1 is a 4-pole Butterworth low-pass made of two cascaded TPT/ZDF
@@ -249,8 +227,8 @@ void FilterPlugin::ClearTPT()
 
 void FilterPlugin::ExecuteTPT()
 {
-	const float knob = ReadCutoffKnob(AsFloat(fc), m_LastFC);
-	const float resKnob = ReadResonanceKnob(AsFloat(Q), m_LastQ);
+	const float knob = m_Cutoff.Read();
+	const float resKnob = m_Resonance.Read();
 	const double rate = fs;
 
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
@@ -297,7 +275,8 @@ void FilterPlugin::ExecuteLegacy()
 	float Resonance;
 	float out, in;
 
-	if (AsFloat(fc)<0) return;
+	const float cutoffKnob = m_Cutoff.Read();
+	const float resonanceKnob = m_Resonance.Read();
    
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
@@ -309,7 +288,7 @@ void FilterPlugin::ExecuteLegacy()
 		}
 		else
 		{
-			in = GetInput(0,n);
+			in = ReadCable(GetInput(0, n));
 			
 			// work around denormal calculation CPU spikes where in --> 0
 			if ((in >= 0) && (in < 0.000000001))
@@ -321,8 +300,10 @@ void FilterPlugin::ExecuteLegacy()
 			coef = iir.coef + 1;     /* Skip k, or gain */ 
 			k=0.25;
 	
-			Cutoff = AsFloat(fc) + (AsBoolean(m_RevCutoffMod) ? -GetInput(1,n) : GetInput(1,n)) * 1000;
-			Resonance = AsFloat(Q) + (AsBoolean(m_RevResonanceMod) ? -GetInput(2,n) : GetInput(2,n));
+			const float cutCV = ReadCable(GetInput(1, n));
+			const float resCV = ReadCable(GetInput(2, n));
+			Cutoff = cutoffKnob + (AsBoolean(m_RevCutoffMod) ? -cutCV : cutCV) * 1000;
+			Resonance = resonanceKnob + (AsBoolean(m_RevResonanceMod) ? -resCV : resCV);
 	 	
 			Cutoff/=2;
 	 
@@ -346,10 +327,7 @@ void FilterPlugin::ExecuteLegacy()
 					szxform(&a0, &a1, &a2, &b0, &b1, &b2, Cutoff*(Cutoff/1000.0f), fs, &k, coef); 
 					coef += 4;                       
 
-					iir.coef[0] = k; 
-				
-					m_LastQ=AsFloat(Q);
-					m_LastFC=AsFloat(fc);			
+					iir.coef[0] = k;
 				}
 			}		  
 		 		 

@@ -88,8 +88,8 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 FormantFilterPlugin::FormantFilterPlugin() :
-m_TPTActive(false),
-m_LastVowel(0.0f)
+m_Vowel(0, 0, 4, 0.0001f, 0.001f),
+m_TPTActive(false)
 {
 	Clear();
 
@@ -103,8 +103,6 @@ m_LastVowel(0.0f)
 	m_PluginInfo.PortTips.push_back("Output");	
 	
 	SetUnsigned(DeviceVersion, 1);
-
-	m_Vowel = FloatProperty(DefaultLinearFlags,0, 0, 4, 0.0001, 0.001);
 
 	RegisterSharedProperty(m_Vowel, "Vowel", "Vowel");
 	RegisterSharedProperty(Mode, "Mode", "Mode");
@@ -212,6 +210,8 @@ double TickBand(double in, double a1, double a2, double a3,
 	return v1;
 }
 
+// Inspect binary32 before arithmetic so even signaling NaNs can be silenced safely.
+// The magnitude cutoff is 4096, the same as the Moog and SVFilter cable inputs.
 float ReadCable(float input)
 {
 	uint32_t bits;
@@ -222,15 +222,6 @@ float ReadCable(float input)
 	return input;
 }
 
-float ReadVowelKnob(float &setting, float &lastAccepted)
-{
-	const float value = setting;
-	if (isfinite(value) && value >= 0.0f && value <= 4.0f)
-		lastAccepted = value;
-	else
-		setting = lastAccepted;
-	return lastAccepted;
-}
 }
 
 // Mode 1 is a parallel bank of three TPT/ZDF state-variable band-passes
@@ -258,7 +249,7 @@ void FormantFilterPlugin::Execute()
 
 void FormantFilterPlugin::ExecuteTPT()
 {
-	const float knob = ReadVowelKnob(AsFloat(m_Vowel), m_LastVowel);
+	const float knob = m_Vowel.Read();
 	float vow = knob;
 	double a1[3], a2[3], a3[3], k[3], amp[3];
 	const double fs = m_HostInfo->SAMPLERATE;
@@ -274,15 +265,9 @@ void FormantFilterPlugin::ExecuteTPT()
 
 		if (InputExists(1))
 		{
-			const float control = ReadCable(GetInput(1,n));
-			if (!isfinite(control))
-				vow = knob;
-			else
-			{
-				vow = fabs(control) * 4.0f;
-				if (vow > 4.0f)
-					vow = 4.0f;
-			}
+			vow = fabs(ReadCable(GetInput(1,n))) * 4.0f;
+			if (vow > 4.0f)
+				vow = 4.0f;
 		}
 		else
 			vow = knob;
@@ -319,7 +304,7 @@ void FormantFilterPlugin::ExecuteLegacy()
 	// The vowel played: the knob's setting, or the Vowel CV while one is
 	// wired. The CV used to be written over the setting itself, so a patch
 	// saved whatever the CV happened to be when the audio last ran.
-	float vowel = AsFloat(m_Vowel);
+	float vowel = m_Vowel.Read();
 
 	float res,o[5],out=0, in=0;
 	
@@ -333,7 +318,7 @@ void FormantFilterPlugin::ExecuteLegacy()
 		}
 		else
 		{
-			in = GetInput(0,n);
+			in = ReadCable(GetInput(0,n));
 			
 			// work around denormal calculation CPU spikes where in --> 0
 			if ((in >= 0) && (in < 0.000000001))
@@ -372,7 +357,7 @@ void FormantFilterPlugin::ExecuteLegacy()
 			
 			if (InputExists(1)) 
 			{	
-				vowel=fabs(GetInput(1,n))*4.0f;
+				vowel=fabs(ReadCable(GetInput(1,n)))*4.0f;
 			}
 		
 			// mix between vowel sounds

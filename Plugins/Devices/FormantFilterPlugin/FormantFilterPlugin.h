@@ -42,10 +42,9 @@ private:
 	void ExecuteLegacy();
 	void ExecuteTPT();
 
-	Spiral::Core::FloatProperty m_Vowel;
+	Spiral::Core::RetainedFloatProperty m_Vowel;
 	Spiral::Core::ClassicTPTMode Mode;
 	bool m_TPTActive;
-	float m_LastVowel;
 		
 	double memory[5][10];
 	double m_ic[3][2];

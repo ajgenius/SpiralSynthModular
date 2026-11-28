@@ -38,8 +38,8 @@ public:
 	virtual void Migrate(Spiral::Core::Description &d);
 	void SetupCoeffs();
 
-	double GetCutoff() {return AsFloat(fc);}
-	double GetResonance() {return AsFloat(Q);}
+	double GetCutoff() {return AsFloat(m_Cutoff);}
+	double GetResonance() {return AsFloat(m_Resonance);}
 	bool GetRevCutoffMod() {return AsBoolean(m_RevCutoffMod);}
 	bool GetRevResonanceMod() {return AsBoolean(m_RevResonanceMod);}
 	unsigned GetMode() { return AsUnsigned(Mode); }
@@ -55,12 +55,11 @@ private:
 	// Voice independant
 	float    *coef; 
     float   fs;
-    Spiral::Core::FloatProperty   fc;     // Sampling frequency, cutoff frequency  
-    Spiral::Core::FloatProperty   Q;          // Resonance > 1.0 < 1000  
+	Spiral::Core::RetainedFloatProperty m_Cutoff;
+	Spiral::Core::RetainedFloatProperty m_Resonance;
 	Spiral::Core::ClassicTPTMode Mode;
 	bool m_TPTActive;
-	float   m_LastFC;
-	float   m_LastQ;
+
 	double m_ic[2][2];
     unsigned nInd; 
     double   a0, a1, a2, b0, b1, b2; 

@@ -6,6 +6,9 @@ using Spiral::Core::Property;
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fenv.h>
+#include <stdint.h>
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -277,6 +280,403 @@ static void TestProperties()
 		fromOld.GetMode(), dst.GetMode());
 }
 
+static void TestModeControls()
+{
+	using namespace Spiral::Core;
+	using namespace Spiral::Data;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = 48000;
+	host.BUFSIZE = 32;
+	FilterPlugin filter;
+	filter.Initialise(&host);
+	PropertySource panel(&filter, filter.GetChannelHandler());
+	panel.Collect();
+	const int field = panel.FindField("MODE");
+	assert(field >= 0);
+	const double bad[] = {-1.0, -0.25, 0.25, 0.5, 0.75, 1.25, 2.0, 1e100, -1e100,
+	                      std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+	                      -std::numeric_limits<double>::infinity()};
+	const char *badText[] = {"", "invalid", "1oops", "0oops", "1e-9999"};
+
+	for (unsigned mode = 0; mode <= 1; ++mode)
+	{
+		assert(panel.Set(field, ControlValue(double(mode))));
+		ChannelHandler *channel = filter.GetChannelHandler();
+		const unsigned invalid = 0xffffffffu;
+		if (channel->SetDataAt("Mode", 0, &invalid, 1))
+			Fail("channel accepted a partial invalid selector");
+		channel->Set("Mode", std::numeric_limits<float>::denorm_min());
+		for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+		{
+			channel->Set("Mode", bad[i]);
+			if (panel.Set(field, ControlValue(bad[i])))
+					Fail("panel accepted an invalid mode number");
+		}
+
+		for (unsigned i = 0; i < sizeof(badText) / sizeof(badText[0]); ++i)
+			if (panel.Set(field, ControlValue(std::string(badText[i]))))
+				Fail("panel accepted an invalid mode token");
+
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		if (filter.GetMode() != mode)
+			Fail("panel changed the accepted mode");
+
+		UnsignedProperty saved(DefaultLinearFlags, 1 - mode, 0, 1, 1, 1);
+		std::map<std::string, Property *> props;
+		props["MODE"] = &saved;
+		assert(filter.LoadProperties(props));
+		if (filter.GetMode() != 1 - mode)
+			Fail("old unsigned mode property did not load");
+
+		// Float zero and the least subnormal have the bit patterns of valid mode IDs.
+		const float bits = mode ? std::numeric_limits<float>::denorm_min() : 0.0f;
+		FloatProperty wrongType(DefaultLinearFlags, bits, 0, 1, 1, 1);
+		props["MODE"] = &wrongType;
+		assert(filter.LoadProperties(props));
+		if (filter.GetMode() != 1 - mode)
+			Fail("mistyped mode property changed the selection");
+
+		for (unsigned named = 0; named <= 1; ++named)
+		{
+			const char *tokens[] = {"1.5", "0oops", "-4294967295", "4294967296", "nan", "inf", "1", "0"};
+			unsigned expected = filter.GetMode();
+			for (unsigned i = 0; i < sizeof(tokens) / sizeof(tokens[0]); ++i)
+			{
+				Description savedPatch;
+				savedPatch.Value(2);
+				if (!named)
+				{
+					savedPatch.Value(4500.0f);
+					savedPatch.Value(4.0f);
+					savedPatch.Value(false);
+					savedPatch.Value(false);
+				}
+
+				savedPatch.Value(std::string(tokens[i]));
+				if (named)
+					savedPatch.Key("MODE", "UnsignedProperty");
+
+				Description::Reader reader(savedPatch);
+				filter.Apply(reader);
+				if (std::string(tokens[i]) == "1" || std::string(tokens[i]) == "0")
+					expected = tokens[i][0] - '0';
+
+				if (filter.GetMode() != expected)
+					Fail("saved selector must contain a complete, valid mode number");
+			}
+		}
+	}
+}
+
+static void TestSelectorHistory(unsigned startingMode)
+{
+	using namespace Spiral::Core;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	FilterPlugin filter;
+	filter.Initialise(&host);
+	ControlFloat(filter, "Cutoff", 4500.0f);
+	ControlFloat(filter, "Resonance", 4.0f);
+	Sample audio(BLOCK);
+	assert(filter.SetInput(0, &audio));
+	ChannelHandler *channel = filter.GetChannelHandler();
+
+	for (unsigned epoch = 0; epoch < 3; ++epoch)
+	{
+		const int selected = epoch == 1 ? 1 - startingMode : startingMode;
+		// A fresh filter gives the expected silence floor even with Classic's denormal nudge.
+		FilterPlugin reference;
+		reference.Initialise(&host);
+		ControlFloat(reference, "Cutoff", 4500.0f);
+		ControlFloat(reference, "Resonance", 4.0f);
+		ControlMode(reference, selected);
+		assert(reference.SetInput(0, &audio));
+
+		for (unsigned block = 0; block < 3; ++block)
+		{
+			if (block == 2)
+				channel->Set("Mode", 1 - selected);
+			if (block != 1)
+				channel->Set("Mode", selected);
+
+			channel->Set("Mode", -1);
+			if (block == 0)
+			{
+				// Patch loading flushes the live properties back to the panel after Apply.
+				Description patch;
+				patch.Value(2);
+				patch.Value(std::string("1oops"));
+				patch.Key("MODE", "UnsignedProperty");
+				Description::Reader reader(patch);
+				filter.Apply(reader);
+				channel->FlushChannels();
+			}
+			filter.UpdateChannelHandler();
+
+			audio.Set(0.0f);
+			if ((epoch < 2 && block == 0) || (epoch == 2 && block == 1))
+				audio.Set(BLOCK - 1, 0.5f);
+			filter.Execute();
+			reference.Execute();
+
+			int shown = -1;
+			assert(channel->Peek("Mode", 0, &shown, sizeof(shown)));
+			if (filter.GetMode() != static_cast<unsigned>(selected) || shown != selected)
+				Fail("invalid selector displaced the accepted Filter mode");
+
+			Sample *actual, *wanted;
+			assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+			if (epoch < 2 && block == 1 && MaxAbs(wanted, BLOCK) < 1e-6f)
+				Fail("reference impulse must leave a ringing tail");
+			for (int i = 0; i < BLOCK; ++i)
+				if (std::memcmp(&(*actual)[i], &(*wanted)[i], sizeof(float)) != 0)
+				{
+					Fail("invalid selector or mode re-entry changed Filter history");
+					break;
+				}
+		}
+	}
+}
+
+static void TestKnobHistory(unsigned mode, bool cutoff, float bad)
+{
+	using namespace Spiral::Core;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	FilterPlugin filter, reference;
+	filter.Initialise(&host);
+	reference.Initialise(&host);
+	Sample audio(BLOCK);
+	assert(filter.SetInput(0, &audio) && reference.SetInput(0, &audio));
+	Sample *actual, *wanted;
+	assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+	ChannelHandler *channel = filter.GetChannelHandler();
+	const char *label = cutoff ? "Cutoff" : "Resonance";
+
+	const char *key = cutoff ? "CUTOFF" : "RESONANCE";
+	ControlMode(filter, mode);
+	ControlMode(reference, mode);
+	ControlFloat(filter, "Cutoff", 4500.0f);
+	ControlFloat(reference, "Cutoff", 4500.0f);
+	ControlFloat(filter, "Resonance", 4.0f);
+	ControlFloat(reference, "Resonance", 4.0f);
+	const float cutoffs[] = {4500, 3200, 3200, 6100, 4000};
+	const float resonances[] = {4, 7, 7, 2, 5};
+
+	for (unsigned block = 0; block < 5; ++block)
+	{
+		const float expected = cutoff ? cutoffs[block] : resonances[block];
+		audio.Set(0.0f);
+		if (block == 0)
+			audio.Set(BLOCK - 1, 0.75f);
+		ControlFloat(reference, label, expected);
+		reference.Execute();
+
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		FloatProperty edit(DefaultLinearFlags, expected, 0, 10010, 0.01f, 1.0f);
+		if (block == 3)
+			filter.SynchronizeProperty(key, &edit);
+		else if (block != 2)
+			channel->Set(label, expected);
+		if (block == 1 || block == 2 || block == 3)
+			channel->Set(label, bad);
+		filter.UpdateChannelHandler();
+		filter.Execute();
+		float shown;
+		assert(channel->Peek(label, 0, &shown, sizeof(shown)));
+		if (fetestexcept(FE_INVALID | FE_OVERFLOW))
+			Fail("invalid knob edit raised a floating-point exception");
+		if (shown != expected || (cutoff ? filter.GetCutoff() : filter.GetResonance()) != expected)
+			Fail("invalid knob edit displaced the last accepted setting");
+		if (block == 1 && std::fabs((*wanted)[0u]) < 1e-7f)
+			Fail("expected a ringing Filter reference");
+		for (unsigned j = 0; j < BLOCK; ++j)
+			if (std::memcmp(&(*actual)[j], &(*wanted)[j], sizeof(float)))
+			{
+				Fail("invalid knob edit changed Filter history");
+				break;
+			}
+	}
+}
+
+static void TestKnobFaults()
+{
+	const uint32_t faults[] = {0x7fc00001u, 0x7f800001u, 0x7f800000u, 0x7f7fffffu, 0x60ad78ecu};
+	for (unsigned mode = 0; mode < 2; ++mode)
+		for (unsigned knob = 0; knob < 2; ++knob)
+		{
+			const bool cutoff = knob == 0;
+			for (unsigned j = 0; j < sizeof(faults) / sizeof(faults[0]); ++j)
+				for (unsigned sign = 0; sign < 2; ++sign)
+				{
+					const uint32_t bits = faults[j] | (sign << 31);
+					float bad;
+					std::memcpy(&bad, &bits, sizeof(bad));
+					TestKnobHistory(mode, cutoff, bad);
+				}
+			TestKnobHistory(mode, cutoff, nextafterf(cutoff ? 10.0f : 1.0f, 0.0f));
+			TestKnobHistory(mode, cutoff, nextafterf(cutoff ? 10010.0f : 11.0f, 20000.0f));
+		}
+}
+
+static void TestPendingKnobControls()
+{
+	using namespace Spiral::Core;
+	using namespace Spiral::Data;
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	FilterPlugin filter;
+	filter.Initialise(&host);
+	ChannelHandler *channel = filter.GetChannelHandler();
+	PropertySource panel(&filter, channel);
+	panel.Collect();
+
+	for (unsigned knob = 0; knob < 2; ++knob)
+	{
+		const char *key = knob == 0 ? "CUTOFF" : "RESONANCE";
+		const double low = knob == 0 ? 10.0 : 1.0;
+		const double high = knob == 0 ? 10010.0 : 11.0;
+		const float selected = knob == 0 ? 4900.0f : 5.75f;
+		const int field = panel.FindField(key);
+		assert(field >= 0);
+		const char *label = knob == 0 ? "Cutoff" : "Resonance";
+		assert(panel.Set(field, ControlValue(double(selected))));
+		const double bad[] = {std::numeric_limits<double>::quiet_NaN(),
+		                      std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
+		                      1e300, -1e300, nextafter(low, 0.0), nextafter(high, 20000.0)};
+		for (unsigned j = 0; j < sizeof(bad) / sizeof(bad[0]); ++j)
+		{
+			channel->Set(label, bad[j]);
+			if (panel.Set(field, ControlValue(bad[j])))
+				Fail("panel accepted an out-of-range Filter knob edit");
+		}
+		Description badPatch;
+		badPatch.Value(2).Value(std::string("1oops")).Key(key, "FloatProperty");
+		Description::Reader invalid(badPatch);
+		filter.Apply(invalid);
+		channel->FlushChannels();
+		filter.UpdateChannelHandler();
+		if ((knob == 0 ? filter.GetCutoff() : filter.GetResonance()) != selected)
+			Fail("an invalid patch restore displaced a pending knob edit");
+
+		Description patch;
+		patch.Value(2).Value(selected + 1.0f).Key(key, "FloatProperty");
+		Description::Reader valid(patch);
+		filter.Apply(valid);
+		channel->Set(label, bad[0]);
+		filter.UpdateChannelHandler();
+		if ((knob == 0 ? filter.GetCutoff() : filter.GetResonance()) != selected + 1.0f)
+			Fail("restored knob edit was lost on the next channel update");
+	}
+}
+
+static bool CableFaultAt(unsigned block, unsigned sample)
+{
+	// Hit both Classic coefficient updates and cross the audio block boundary.
+	return (block == 1 && (sample == 0 || sample == FILTERGRAN || sample >= BLOCK - 2))
+	    || (block == 2 && sample < 3);
+}
+
+static void TestCableFault(unsigned mode, unsigned ports, uint32_t bits)
+{
+	HostInfo host = HostInfo();
+	host.SAMPLERATE = RATE;
+	host.BUFSIZE = BLOCK;
+	Sample audio(BLOCK), cutoffCV(BLOCK), resonanceCV(BLOCK);
+	Sample *cables[] = {&audio, &cutoffCV, &resonanceCV};
+	FilterPlugin filter, reference;
+	FilterPlugin *devices[] = {&filter, &reference};
+	for (unsigned d = 0; d < 2; ++d)
+	{
+		FilterPlugin &device = *devices[d];
+		device.Initialise(&host);
+		for (unsigned port = 0; port < 3; ++port)
+			assert(device.SetInput(port, cables[port]));
+		device.GetChannelHandler()->Set("RevC", (bits >> 31) != 0);
+		device.GetChannelHandler()->Set("RevR", (bits >> 31) != 0);
+		ControlMode(device, mode);
+		ControlFloat(device, "Cutoff", 4500.0f);
+		ControlFloat(device, "Resonance", 4.0f);
+	}
+	Sample *actual, *wanted;
+	assert(filter.GetOutput(0, &actual) && reference.GetOutput(0, &wanted));
+
+	float rejected;
+	std::memcpy(&rejected, &bits, sizeof(rejected));
+	unsigned differences = 0;
+	int exceptions = 0;
+	for (unsigned block = 0; block < 8; ++block)
+	{
+		if (block == 4)
+		{
+			// Filter outputs silence and pauses its history while audio is unplugged.
+			assert(filter.SetInput(0, NULL));
+			filter.Execute();
+			for (unsigned j = 0; j < BLOCK; ++j)
+				if ((*actual)[j] != 0.0f)
+					Fail("disconnected Filter must output silence");
+
+			assert(filter.SetInput(0, &audio));
+			continue;
+		}
+
+		for (unsigned j = 0; j < BLOCK; ++j)
+		{
+			float drive = 0.0f;
+			if ((block == 0 || block == 3) && j == BLOCK - 1)
+				drive = 0.75f;
+			if (block == 2 && j >= 3)
+				drive = -0.125f;
+
+			const bool fault = CableFaultAt(block, j);
+			cables[0]->Set(j, fault && (ports & 1) ? 0.0f : drive);
+			cables[1]->Set(j, fault && (ports & 2) ? 0.0f : 0.375f);
+			cables[2]->Set(j, fault && (ports & 4) ? 0.0f : -0.75f);
+		}
+		reference.Execute();
+
+		for (unsigned j = 0; j < BLOCK; ++j)
+			if (CableFaultAt(block, j))
+				for (unsigned port = 0; port < 3; ++port)
+					if (ports & (1u << port))
+						cables[port]->Set(j, rejected);
+
+		feclearexcept(FE_INVALID | FE_OVERFLOW);
+		filter.Execute();
+		exceptions |= fetestexcept(FE_INVALID | FE_OVERFLOW);
+		if ((block == 1 || block == 5) && std::fabs((*wanted)[0u]) < 1e-7f)
+			Fail("expected a ringing Filter reference");
+		for (unsigned j = 0; j < BLOCK; ++j)
+			if (!std::isfinite((*actual)[j]) || std::memcmp(&(*actual)[j], &(*wanted)[j], sizeof(float)))
+				++differences;
+	}
+
+	if (differences || exceptions)
+	{
+		std::fprintf(stderr, "Filter mode %u, port mask %u, bits %08x: %u differences, FP flags %d\n",
+		             mode, ports, bits, differences, exceptions);
+		Fail("bad cable sample changed Filter output or history");
+	}
+}
+
+static void TestCableInputs()
+{
+	// Binary32 magnitudes for quiet/signaling NaN, infinity, 4096, 1e6, 1e7 and larger values.
+	const uint32_t faults[] = {0x7fc00001u, 0x7f800001u, 0x7f800000u, 0x45800000u,
+	                           0x49742400u, 0x4b189680u, 0x60ad78ecu, 0x7f7fffffu};
+	for (unsigned mode = 0; mode < 2; ++mode)
+		for (unsigned ports = 1; ports < 8; ++ports)
+			for (unsigned i = 0; i < sizeof(faults) / sizeof(faults[0]); ++i)
+			{
+				TestCableFault(mode, ports, faults[i]);
+				TestCableFault(mode, ports, faults[i] | 0x80000000u);
+			}
+}
+
 static double MeasureRms(FilterPlugin &plugin, Sample &in, Sample &cvC, Sample &cvR,
                          int sr, int bs, float hz, float knob, int settle, int measure)
 {
@@ -473,7 +873,13 @@ static void TestStabilityAndRates()
 int main()
 {
 	TestMode0BitExact();
+	TestCableInputs();
+	TestKnobFaults();
+	TestPendingKnobControls();
 	TestProperties();
+	TestModeControls();
+	TestSelectorHistory(0);
+	TestSelectorHistory(1);
 	TestFrequencyResponse();
 	TestZipper();
 	TestStabilityAndRates();

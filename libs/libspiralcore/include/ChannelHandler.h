@@ -45,6 +45,10 @@ public:
 	// has its arguments sent as its channels' kinds. A table of doubles is
 	// registered 'd', so it is read back at their width.
     void     RegisterIndexInput(const std::string &ID, unsigned int *data, unsigned int count);
+    void     RegisterBoundedFloatInput(const std::string &ID, float *data, float maximum);
+    // Retained controls also publish accepted patch restores through their input channel.
+    void     RegisterBoundedFloatInput(const std::string &ID, float *data, float minimum, float maximum,
+                                       bool retainPending = false);
     void     RegisterFloatInput(const std::string &ID, float *data, bool (*accepts)(float));
     void     RegisterData(const std::string &ID, Type t, void *pData, int size, char kind=0);
     void     Register(const std::string &ID, bool* pData,  Type t=ChannelHandler::INPUT)    
@@ -101,11 +105,11 @@ public:
     void          SetData(const std::string &ID, void *s);
     void          Set(const std::string &ID, const bool& s)     { SetTypedData(ID, &s, 'i', s); }
     void          Set(const std::string &ID, const char& s)     { SetTypedData(ID, &s, 'i', s); }
-    void          Set(const std::string &ID, const int& s)      { SetData(ID,(void*)&s); }
+    void          Set(const std::string &ID, const int& s)      { SetTypedData(ID, &s, 'i', s); }
     void          Set(const std::string &ID, const long& s)     { SetTypedData(ID, &s, 'i', s); }
     void          Set(const std::string &ID, const short& s)    { SetTypedData(ID, &s, 'i', s); }
     void          Set(const std::string &ID, const float& s)    { SetTypedData(ID, &s, 'f'); }
-    void          Set(const std::string &ID, const double& s)   { SetTypedData(ID, &s, 'f'); }
+    void          Set(const std::string &ID, const double& s)   { SetTypedData(ID, &s, 'd'); }
     void          SetString(const std::string &ID, const char* s);
     void          SetPtr(const std::string &ID, const void* s)   { SetTypedData(ID, &s, 'p'); }
 
@@ -155,10 +159,12 @@ private:
     class Channel
     {
     public:
-        Channel(Type t): indexCount(0), acceptsFloat(NULL), type(t), tableRevision(1), tablePending(false) {}
+        Channel(Type t): indexCount(0), retainPending(false), editPending(false), acceptsFloat(NULL), floatMinimum(0.0f), floatMaximum(-1.0f), type(t), tableRevision(1), tablePending(false) {}
 
 		unsigned int indexCount;
+		bool retainPending, editPending;
 		bool (*acceptsFloat)(float);
+		float floatMinimum, floatMaximum;
 		bool StoreInput(int offset, const void *source, int count);
 
         Type type;
