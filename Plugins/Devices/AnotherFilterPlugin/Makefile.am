@@ -1,5 +1,5 @@
 AM_CPPFLAGS = $(SPIRALGUI_CFLAGS) $(SPIRALCORE_CFLAGS) -I$(top_srcdir)
-EXTRA_DIST = SpiralIcon.xpm
+EXTRA_DIST = SpiralIcon.xpm AnotherFilterTPT.h
 plugindir = @PLUGINDIR@/dsp/AnotherFilterPlugin
 plugin_LTLIBRARIES = AnotherFilterPlugin_DSP.la
 AnotherFilterPlugin_DSP_la_SOURCES = AnotherFilterPlugin.h AnotherFilterPlugin.C

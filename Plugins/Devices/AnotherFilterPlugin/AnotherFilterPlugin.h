@@ -21,6 +21,9 @@
 #ifndef AnotherFilterPLUGIN
 #define AnotherFilterPLUGIN
 
+#include "../ClassicTPTMode.h"
+#include "AnotherFilterTPT.h"
+
 static const int NUM_CHANNELS = 4;
 
 // A State Variable Filter
@@ -41,7 +44,14 @@ public:
 	void Randomise();
 private:
 	// Shared Property Values
-	Spiral::Core::FloatProperty Cutoff, Resonance;
+	Spiral::Core::RetainedFloatProperty Cutoff, Resonance;
+	Spiral::Core::ClassicTPTMode Mode;
+	bool m_TPTActive;
+	AnotherFilterTPT::State m_TPT;
+
+	void ClearFilter();
+	void ExecuteClassic();
+	void ExecuteTPT();
 		
 	// Calculation
 	double w,q,r,c,vibrapos,vibraspeed;

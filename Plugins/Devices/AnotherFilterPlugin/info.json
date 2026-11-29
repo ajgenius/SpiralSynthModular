@@ -67,10 +67,25 @@
           "name": "emphasis-label",
           "text": "Emphasis",
           "type": "Label"
+        },
+        {
+          "bounds": [
+            8,
+            94,
+            100,
+            18
+          ],
+          "items": [
+            "Classic",
+            "TPT"
+          ],
+          "name": "mode-choice",
+          "property": "MODE",
+          "type": "Choice"
         }
       ],
-      "height": 94,
-      "help": "Resonant IIR lowpass (12dB/oct) filter\n",
+      "height": 118,
+      "help": "Resonant IIR lowpass (12dB/oct) filter\nClassic uses the original resonant low-pass. TPT uses a two-pole state-variable low-pass with the same cutoff and resonance controls.",
       "schema_version": 1,
       "width": 116
     },
@@ -116,6 +131,26 @@
         "property": "DEVICEVERSION",
         "read_only": true,
         "step": 0,
+        "type": "integer"
+      },
+      {
+        "choices": [
+          {
+            "display_name": "Classic",
+            "value": 0
+          },
+          {
+            "display_name": "TPT",
+            "value": 1
+          }
+        ],
+        "class": "SetProperty",
+        "default": 0,
+        "display_name": "Mode",
+        "hint": "Filter topology",
+        "internal": false,
+        "property": "MODE",
+        "read_only": false,
         "type": "integer"
       },
       {

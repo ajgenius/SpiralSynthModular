@@ -58,12 +58,15 @@ const char** SpiralPlugin_GetIcon()
 ///////////////////////////////////////////////////////
 
 AnotherFilterPlugin::AnotherFilterPlugin() :
+Cutoff(0, 0, 1, 0.0001f, 0.0001f),
+Resonance(0, 0, 1, 0.00001f, 0.00001f),
+m_TPTActive(false),
 vibrapos(0.0f),
 vibraspeed(0.0f)
 {
 	m_PluginInfo.Name="AnotherLPF";
 	m_PluginInfo.Width=120;
-	m_PluginInfo.Height=110;
+	m_PluginInfo.Height=134;
 	m_PluginInfo.NumInputs=3;
 	m_PluginInfo.NumOutputs=1;
 	m_PluginInfo.PortTips.push_back("Input");	
@@ -73,11 +76,9 @@ vibraspeed(0.0f)
 	
 	SetUnsigned(DeviceVersion, 1);
 
-	Cutoff = FloatProperty(DefaultLinearFlags,0.0, 0.0, 1.0, 0.0001, 0.0001);
-	Resonance = FloatProperty(DefaultLinearFlags,0.0, 0.0, 1.0, 0.00001, 0.00001);
-
 	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
 	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
+	RegisterSharedProperty(Mode, "Mode", "Filter topology");
 }
 
 AnotherFilterPlugin::~AnotherFilterPlugin()
@@ -92,20 +93,42 @@ PluginInfo &AnotherFilterPlugin::Initialise(const HostInfo *Host)
 void AnotherFilterPlugin::Reset()
 {
 	ResetPorts();
+	ClearFilter();
+}
+
+void AnotherFilterPlugin::ClearFilter()
+{
+	m_TPT = AnotherFilterTPT::State();
 	vibrapos = 0.0f;
 	vibraspeed = 0.0f;
 }
 
 void AnotherFilterPlugin::Execute()
 {
-	float in;
+	const bool useTPT = Mode.ReadTPT();
+	if (useTPT != m_TPTActive)
+	{
+		ClearFilter();
+		m_TPTActive = useTPT;
+	}
+
+	if (useTPT)
+		ExecuteTPT();
+	else
+		ExecuteClassic();
+}
+
+void AnotherFilterPlugin::ExecuteClassic()
+{
+	const float cutoff = Cutoff.Read();
+	const float resonance = Resonance.Read();
 					
     for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
 		if (n%GRANULARITY==0)
 		{
-			w = 2.0*PI*((AsFloat(Cutoff)+GetInput(1,n))*10000+1)/m_HostInfo->SAMPLERATE; // Pole angle
-			q = 1.0-w/(2.0*(((AsFloat(Resonance)+GetInput(2,n))*10+1)+0.5/(1.0+w))+w-2.0); // Pole magnitude
+			w = 2.0*PI*((cutoff+GetInput(1,n))*10000+1)/m_HostInfo->SAMPLERATE; // Pole angle
+			q = 1.0-w/(2.0*(((resonance+GetInput(2,n))*10+1)+0.5/(1.0+w))+w-2.0); // Pole magnitude
 			r = q*q;
 			c = r+1.0-2.0*cos(w)*q;
 		}
@@ -131,4 +154,22 @@ void AnotherFilterPlugin::Execute()
 void AnotherFilterPlugin::Randomise()
 {
 }
-	
+
+void AnotherFilterPlugin::ExecuteTPT()
+{
+	const double cutoff = Cutoff.Read();
+	const double resonance = Resonance.Read();
+	AnotherFilterTPT::Coefficients coefficients;
+
+	for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
+	{
+		if (n % GRANULARITY == 0)
+		{
+			const double cut = cutoff + VAFilter::ReadCable(GetInput(1, n));
+			const double res = resonance + VAFilter::ReadCable(GetInput(2, n));
+			coefficients.Set(cut, res, m_HostInfo->SAMPLERATE);
+		}
+
+		SetOutput(0, n, coefficients.Lowpass(GetInput(0, n), m_TPT));
+	}
+}

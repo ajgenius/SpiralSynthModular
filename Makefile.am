@@ -64,6 +64,11 @@ moog_filter_test_SOURCES = tests/moog-filter.cpp Plugins/Devices/MoogFilterPlugi
 moog_filter_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/MoogFilterPlugin
 moog_filter_test_LDADD = $(mixer_signal_test_LDADD)
 
+check_PROGRAMS += anotherfilter-tpt-test
+anotherfilter_tpt_test_SOURCES = tests/anotherfilter-tpt.cpp Plugins/Devices/AnotherFilterPlugin/AnotherFilterPlugin.C
+anotherfilter_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/AnotherFilterPlugin
+anotherfilter_tpt_test_LDADD = $(mixer_signal_test_LDADD)
+
 check_PROGRAMS += svfilter-tpt-test
 svfilter_tpt_test_SOURCES = tests/svfilter-tpt.cpp Plugins/Devices/SVFilterPlugin/SVFilterPlugin.C
 svfilter_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/SVFilterPlugin
