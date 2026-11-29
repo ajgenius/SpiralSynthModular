@@ -25,6 +25,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
+#include <stdint.h>
 
 namespace Spiral
 {
@@ -479,8 +481,24 @@ namespace Spiral
 			Changed(*ValueAttribute());
 		}
 
+		// Inspect the encoding before mapping or formatting can quiet a signaling NaN.
+		const char *PanelControl::NonFiniteText(double value)
+		{
+			uint64_t bits;
+			std::memcpy(&bits, &value, sizeof(bits));
+			const uint64_t infinity = UINT64_C(0x7ff0000000000000);
+			const uint64_t magnitude = bits & UINT64_C(0x7fffffffffffffff);
+			if (magnitude < infinity)
+				return NULL;
+			if (magnitude == infinity)
+				return bits >> 63 ? "-inf" : "inf";
+			return bits >> 63 ? "-nan" : "nan";
+		}
+
 		std::string PanelControl::TextOfNumber(double value)
 		{
+			if (const char *special = NonFiniteText(value))
+				return special;
 			char text[32];
 			snprintf(text, sizeof(text), "%.9g", value);
 			return text;

@@ -112,6 +112,7 @@ namespace Spiral
 			void Fire(const std::string &event, double value, const std::string &text = std::string());
 			void Fire(const std::string &event, const Spiral::Data::Handlers::Arguments &arguments);
 			virtual void Fired(double physical, const std::string &text);
+			static const char *NonFiniteText(double value);
 			static std::string TextOfNumber(double value);
 
 			Panel &m_Panel;

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "AnotherFilterPlugin.h"
 #include "selector-commands.h"
+#include "Controls.h"
+#include "JSON.h"
+#include "../libs/libSpiralPanels/include/Panel.h"
+#include <fenv.h>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -309,7 +313,7 @@ static void TestPanelKnobs(unsigned mode)
 	rig.device.GetChannelHandler()->RegisterCommand("Knobs", 'k', names);
 	Spiral::Panels::DeviceSource panel(&rig.device);
 	panel.Collect();
-	const char *bad[] = {"junk", "", "0.5tail", "nan", "inf", "-inf", "1e300", "-1e300", "-1e-100",
+	const char *bad[] = {"junk", "", "0.5tail", "snan", "-snan", "nan(0x12345)", "nan", "inf", "-inf", "1e300", "-1e300", "-1e-100",
 	                     "1e-9999", "1.00000001", "1.00000000000000000001", "0x1.000000000000000001p0"};
 	const char *good[] = {"0", "-0", "0x1p-149", " 0.25 ", "0.99999999999999999999", "1"};
 	const float expected[] = {0, -0.0f, std::numeric_limits<float>::denorm_min(), 0.25f, 1, 1};
@@ -339,6 +343,101 @@ static void TestPanelKnobs(unsigned mode)
 
 			assert(!panel.Command("Knobs", args));
 			RenderKnobBlock(rig, reference, false);
+			RenderKnobBlock(rig, reference, true);
+		}
+}
+
+// Exercise the widget callbacks and their command handlers without a window.
+class CommandPanelHost : public Spiral::Panels::PanelHost
+{
+public:
+	void Origin(int &x, int &y) const { x = y = 0; }
+	int Width() const { return 100; }
+	int Height() const { return 100; }
+	void Resize(int, int) {}
+	void Redraw() {}
+	void BeginBuild() {}
+	void EndBuild() {}
+	void ClearViews() {}
+};
+
+template<class Control>
+class CommandControl : public Control
+{
+public:
+	CommandControl(Spiral::Panels::Panel &panel, const Spumoni::JSON &node) : Control(panel, node)
+	{
+		this->ReadHandlers();
+		assert(this->Handles("value_changed"));
+	}
+	using Control::Fire;
+};
+
+template<class Control>
+static void CheckSignalingKnob(unsigned mode, unsigned slot)
+{
+	using namespace Spiral::Panels;
+	Rig rig(48000, frames), reference(48000, frames);
+	rig.SetMode(mode);
+	reference.SetMode(mode);
+	Spiral::Core::ChannelHandler &channels = *rig.device.GetChannelHandler();
+	const char *const names[] = {"Cutoff", "Resonance"};
+	const char *name = names[slot];
+	channels.RegisterCommand("Knobs", 'k', std::vector<std::string>(names, names + 2));
+	channels.RegisterCommand(name, 'k', std::vector<std::string>(1, name));
+	CommandPanelHost host;
+	DeviceSource *source = new DeviceSource(&rig.device);
+	Panel panel(host, source);
+	Spumoni::JSONOwner document(Spumoni::ParseJSONText(
+	    "{\"panel\":{},\"properties\":[{\"property\":\"COMMAND\",\"type\":\"string\"}]}"));
+	assert(document.get() && panel.Build(*document));
+	Spumoni::JSONOwner node(Spumoni::ParseJSONText(std::string("{\"on\":{\"value_changed\":[") +
+	    "{\"write\":\"COMMAND\",\"value\":\"" + name + "\",\"with\":[\"value\"]}]}}"));
+	assert(node.get());
+	CommandControl<Control> control(panel, *node);
+	const double signaling = std::numeric_limits<double>::signaling_NaN();
+	const double bad[] = {signaling, -signaling};
+	const float good[] = {0.0f, std::numeric_limits<float>::denorm_min(), 0.25f};
+
+	for (unsigned i = 0; i < 2; ++i)
+		for (unsigned v = 0; v < sizeof(good) / sizeof(good[0]); ++v)
+		{
+			rig.SetKnob("Cutoff", 0.125f);
+			reference.SetKnob("Cutoff", 0.125f);
+			rig.SetKnob("Resonance", 0.875f);
+			reference.SetKnob("Resonance", 0.875f);
+			RenderKnobBlock(rig, reference, true);
+
+			control.Changed(good[v]);
+			assert(channels.CommandsQueued());
+			reference.SetKnob(name, good[v]);
+			feclearexcept(FE_ALL_EXCEPT);
+			assert(!source->Write(slot ? "RESONANCE" : "CUTOFF", bad[i]));
+			assert(!panel.Command(name, std::vector<std::string>(1, i ? "-snan" : "snan")));
+			control.Changed(bad[i]);
+			assert(!fetestexcept(FE_ALL_EXCEPT));
+			// Numeric event arguments can also reach the command formatter directly.
+			control.Fire("value_changed", bad[i]);
+			assert(!fetestexcept(FE_ALL_EXCEPT));
+			RenderKnobBlock(rig, reference, false);
+			assert(!channels.CommandsQueued() && reference.Output(0) != 0.0f);
+			rig.AssertKnob(name, good[v]);
+
+			// A binary command can carry an actual signaling float to the audio thread.
+			rig.SetKnob(name, 0.5f);
+			reference.SetKnob(name, 0.5f);
+			float payload[] = {0.25f, 0.25f};
+			const float signal = std::numeric_limits<float>::signaling_NaN();
+			payload[slot] = i ? -signal : signal;
+			reference.SetKnob(names[1 - slot], 0.25f);
+			feclearexcept(FE_ALL_EXCEPT);
+			assert(channels.SendCommand(CommandRingBuffer::Command("Knobs", "ff",
+			    reinterpret_cast<const char *>(payload), sizeof(payload))));
+			rig.device.UpdateChannelHandler();
+			assert(!fetestexcept(FE_ALL_EXCEPT));
+			RenderKnobBlock(rig, reference, false);
+			rig.AssertKnob(name, 0.5f);
+			rig.AssertKnob(names[1 - slot], 0.25f);
 			RenderKnobBlock(rig, reference, true);
 		}
 }
@@ -478,6 +577,8 @@ int main()
 		TestModeAndTail(mode, false);
 		TestModeAndTail(mode, true);
 		TestPanelKnobs(mode);
+		CheckSignalingKnob<Spiral::Panels::SliderControl>(mode, 0);
+		CheckSignalingKnob<Spiral::Panels::KnobControl>(mode, 1);
 		TestPendingKnob(mode, "Cutoff");
 		TestPendingKnob(mode, "Resonance");
 	}

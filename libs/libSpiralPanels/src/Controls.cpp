@@ -126,6 +126,8 @@ namespace Spiral
 
 		void KnobControl::Changed(double value)
 		{
+			if (NonFiniteText(value))
+				return;
 			Commit(value);
 		}
 
@@ -210,6 +212,8 @@ namespace Spiral
 
 		void SliderControl::Changed(double value)
 		{
+			if (NonFiniteText(value))
+				return;
 			Commit(value);
 			ShowValue(Unmapped(value));
 		}
