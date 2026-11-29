@@ -52,6 +52,7 @@ namespace Spiral
 			virtual bool Seek(long row);
 
 		protected:
+			static bool ParseIndex(const std::string &text, unsigned count, int &index);
 			Core::Device *m_Device;
 			Core::ChannelHandler *m_Channels;
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "FormantFilterPlugin.h"
 #include "PropertySource.h"
+#include "selector-commands.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -608,6 +609,8 @@ static void TestSelectorHistory(unsigned mode)
 	host.BUFSIZE = BLOCK;
 	FormantFilterPlugin filter, reference;
 	filter.Initialise(&host);
+	SelectorCommands commands(filter);
+	commands.Register("Mode");
 	reference.Initialise(&host);
 	Sample input(BLOCK);
 	assert(filter.SetInput(0, &input) && reference.SetInput(0, &input));
@@ -623,8 +626,9 @@ static void TestSelectorHistory(unsigned mode)
 		if (block == 2)
 			channel->Set("Mode", static_cast<int>(1 - mode)); // Reverted before rendering.
 		if (block != 1)
-			channel->Set("Mode", static_cast<int>(selected));
+			commands.Select("Mode", selected ? "1000000000000000000e-18" : "-0.0");
 
+		commands.Reject("Mode", "MODE");
 		channel->Set("Mode", -1);
 		filter.UpdateChannelHandler();
 		input.Set(0.0f);

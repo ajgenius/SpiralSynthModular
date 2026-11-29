@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "VAFilterPlugin.h"
 #include "PropertySource.h"
+#include "selector-commands.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -330,9 +331,21 @@ static void TestSelectorEdits()
 
 	const char *labels[] = {"Type", "Slope"};
 	const char *keys[] = {"TYPE", "SLOPE"};
+	SelectorCommands commands(filter);
 	const unsigned counts[] = {VAFilter::TypeCount, 2};
 	for (unsigned which = 0; which < 2; ++which)
 	{
+		commands.Register(labels[which]);
+		for (unsigned index = 0; index < counts[which]; ++index)
+		{
+			char token[32];
+			std::sprintf(token, "%u000e-3", index);
+			commands.Select(labels[which], token);
+			commands.Reject(labels[which], keys[which]);
+			filter.UpdateChannelHandler();
+			filter.Execute();
+			assert((which ? filter.GetSlope() : filter.GetType()) == index);
+		}
 		const unsigned selected = counts[which] - 1;
 		const int field = panel.FindField(keys[which]);
 		assert(field >= 0);
@@ -393,25 +406,51 @@ static void TestSelectorEdits()
 				Fail("invalid restored selector displaced a pending patch edit");
 		}
 	}
+
+	// Both selectors may arrive in one command. A bad sibling must preserve its pending edit.
+	Spiral::Panels::DeviceSource hostPanel(&filter);
+	std::vector<std::string> arguments(labels, labels + 2);
+	filter.GetChannelHandler()->RegisterCommand("topology", 't', arguments);
+	filter.GetChannelHandler()->Set("Type", int(VAFilter::TypeHP));
+	arguments[0] = "1oops";
+	arguments[1] = "0";
+	assert(hostPanel.Command("topology", arguments));
+	filter.UpdateChannelHandler();
+	filter.Execute();
+	assert(filter.GetType() == VAFilter::TypeHP && filter.GetSlope() == VAFilter::Slope12);
+
+	filter.GetChannelHandler()->Set("Slope", int(VAFilter::Slope24));
+	arguments[0] = "0";
+	arguments[1] = "0.99999999999999999999";
+	assert(hostPanel.Command("topology", arguments));
+	filter.UpdateChannelHandler();
+	filter.Execute();
+	assert(filter.GetType() == VAFilter::TypeLP1 && filter.GetSlope() == VAFilter::Slope24);
 }
 
-static void TestSelectorHistory(bool switchType, bool switchSlope, bool invalidEdits)
+static void TestSelectorHistory(unsigned initialType, bool switchType, bool switchSlope, bool invalidEdits)
 {
 	HostInfo host = HostInfo();
 	host.SAMPLERATE = RATE;
 	host.BUFSIZE = BLOCK;
 	VAFilterPlugin filter;
 	filter.Initialise(&host);
+	SelectorCommands commands(filter);
+	commands.Register("Type");
+	commands.Register("Slope");
 	Sample audio(BLOCK);
 	assert(filter.SetInput(0, &audio));
+	// A non-unity gain leaves an audible tail in the shelf and peak responses.
+	ControlFloat(filter, "Gain", 9.0f);
 
 	for (unsigned epoch = 0; epoch < 3; ++epoch)
 	{
-		const unsigned type = epoch == 1 && switchType ? VAFilter::TypeLP1 : VAFilter::TypeLP;
+		const unsigned type = epoch == 1 && switchType ? (initialType + 1) % VAFilter::TypeCount : initialType;
 		const unsigned slope = epoch == 1 && switchSlope ? VAFilter::Slope24 : VAFilter::Slope12;
 		VAFilterPlugin reference;
 		reference.Initialise(&host);
 		assert(reference.SetInput(0, &audio));
+		ControlFloat(reference, "Gain", 9.0f);
 		ControlU(reference, "Type", type);
 		ControlU(reference, "Slope", slope);
 
@@ -430,6 +469,8 @@ static void TestSelectorHistory(bool switchType, bool switchSlope, bool invalidE
 			}
 			if (invalidEdits)
 			{
+				commands.Reject("Type", "TYPE");
+				commands.Reject("Slope", "SLOPE");
 				channel->Set("Type", -1);
 				channel->Set("Slope", 2);
 				channel->FlushChannels();
@@ -762,9 +803,12 @@ int main()
 	TestSelectorEdits();
 	for (unsigned invalid = 0; invalid < 2; ++invalid)
 	{
-		TestSelectorHistory(true, false, invalid != 0);
-		TestSelectorHistory(false, true, invalid != 0);
-		TestSelectorHistory(true, true, invalid != 0);
+		for (unsigned type = 0; type < VAFilter::TypeCount; ++type)
+		{
+			TestSelectorHistory(type, true, false, invalid != 0);
+			TestSelectorHistory(type, false, true, invalid != 0);
+			TestSelectorHistory(type, true, true, invalid != 0);
+		}
 	}
 	TestDefaultsAndProperties();
 	TestFrequencyResponse();

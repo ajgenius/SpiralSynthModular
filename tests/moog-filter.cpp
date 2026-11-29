@@ -1,5 +1,6 @@
 #include "MoogFilterPlugin.h"
 #include "PropertySource.h"
+#include "selector-commands.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -759,6 +760,8 @@ static void TestInvalidMode(unsigned mode)
 	host.BUFSIZE = frames;
 	MoogFilterPlugin filter, reference;
 	filter.Initialise(&host);
+	SelectorCommands commands(filter);
+	commands.Register("Mode");
 	reference.Initialise(&host);
 	Sample input(frames);
 	assert(filter.SetInput(0, &input) && reference.SetInput(0, &input));
@@ -778,13 +781,15 @@ static void TestInvalidMode(unsigned mode)
 		if (!fault)
 		{
 			// A later rejected edit must leave this block's pending selection intact.
-			filter.GetChannelHandler()->Set("Mode", static_cast<int>(expected));
+			commands.Select("Mode", expected ? "0x1p0" : "-0.0");
 			request = 255;
 		}
 
+		commands.Reject("Mode", "MODE");
 		ControlMode(filter, request);
 		ControlMode(reference, expected);
-		input.Set(mode == 1 && block >= 2 ? 0.0f : 0.25f);
+		// Keep Classic above its exact-zero wipe while the excited ladder decays.
+		input.Set(block < 2 ? 0.25f : mode ? 0.0f : 0.0001f);
 		filter.Execute();
 		reference.Execute();
 
@@ -798,13 +803,13 @@ static void TestInvalidMode(unsigned mode)
 			for (unsigned n = 0; n < frames; ++n)
 			{
 				audioErrors += std::memcmp(&(*actual)[n], &(*wanted)[n], sizeof(float)) != 0;
-				if (block == 2 && port == 0 && (*wanted)[n] != 0.0f)
+				if (block == 2 && port == 0 && std::fabs((*wanted)[n]) > 0.0001f)
 					heardTail = true;
 			}
 		}
 	}
 
-	if (audioErrors || modeErrors || (mode == 1 && !heardTail))
+	if (audioErrors || modeErrors || !heardTail)
 	{
 		std::fprintf(stderr, "Invalid selector in mode %u: %u output mismatches, %u readback errors\n",
 		             mode, audioErrors, modeErrors);

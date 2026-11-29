@@ -108,6 +108,17 @@ namespace Spiral
 			}
 		}
 
+		bool PropertySource::ParseIndex(const std::string &text, unsigned count, int &index)
+		{
+			const double number = NumberOf(ControlValue(text), true);
+			if (!(number >= 0 && number < count) || number > std::numeric_limits<int>::max() ||
+			    std::floor(number) != number || !ExactIntegerChoiceText(text))
+				return false;
+
+			index = static_cast<int>(number);
+			return true;
+		}
+
 		PropertySource::PropertySource(Core::Device *device, Core::ChannelHandler *channels):
 		    m_Device(device),
 		    m_Channels(channels)

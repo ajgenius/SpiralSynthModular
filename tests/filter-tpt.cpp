@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "FilterPlugin.h"
 #include "PropertySource.h"
+#include "selector-commands.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -377,6 +378,8 @@ static void TestSelectorHistory(unsigned startingMode)
 	host.BUFSIZE = BLOCK;
 	FilterPlugin filter;
 	filter.Initialise(&host);
+	SelectorCommands commands(filter);
+	commands.Register("Mode");
 	ControlFloat(filter, "Cutoff", 4500.0f);
 	ControlFloat(filter, "Resonance", 4.0f);
 	Sample audio(BLOCK);
@@ -399,8 +402,9 @@ static void TestSelectorHistory(unsigned startingMode)
 			if (block == 2)
 				channel->Set("Mode", 1 - selected);
 			if (block != 1)
-				channel->Set("Mode", selected);
+				commands.Select("Mode", selected ? "1000000000000000000e-18" : "-0.0");
 
+			commands.Reject("Mode", "MODE");
 			channel->Set("Mode", -1);
 			if (block == 0)
 			{

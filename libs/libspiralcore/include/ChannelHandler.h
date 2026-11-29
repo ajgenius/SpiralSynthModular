@@ -147,6 +147,7 @@ public:
 	// The bytes of a channel in use (SetUsed), and the kind it was registered as.
 	int           ChannelUsed(const std::string &ID);
 	char          ChannelKind(const std::string &ID);
+	unsigned int  IndexCount(const std::string &ID) const;
 	void          ChannelNames(std::vector<std::string> &names) const;
 	bool          Peek(const std::string &ID, int offset, void *dest, int size);
 	void RejectIntEdit(const std::string &ID, int requested, int actual);

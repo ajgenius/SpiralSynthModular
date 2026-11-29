@@ -1,5 +1,6 @@
 #include "SVFilterPlugin.h"
 #include "PropertySource.h"
+#include "selector-commands.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -692,6 +693,8 @@ static void TestModeHistory(unsigned mode, bool inject)
 	host.BUFSIZE = BLOCK;
 	SVFilterPlugin filter, reference;
 	filter.Initialise(&host);
+	SelectorCommands commands(filter);
+	commands.Register("Mode");
 	reference.Initialise(&host);
 	ControlFloat(filter, "Cutoff", 0.375f);
 	ControlFloat(reference, "Cutoff", 0.375f);
@@ -733,10 +736,12 @@ static void TestModeHistory(unsigned mode, bool inject)
 		if (inject && !tail && block > 0)
 		{
 			// A later rejected edit must leave this block's pending selection intact.
-			filter.GetChannelHandler()->Set("Mode", static_cast<int>(expected));
+			commands.Select("Mode", expected ? "0x1p0" : "-0.0");
 			request = 255;
 		}
 
+		if (inject)
+		commands.Reject("Mode", "MODE");
 		ControlMode(filter, request);
 		ControlMode(reference, expected);
 		input.Set(drive);

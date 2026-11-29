@@ -322,6 +322,7 @@ namespace Spiral
 			}
 			std::string types;
 			std::vector<char> data;
+			size_t rejectedIndices = 0;
 			for (size_t i = 0; i < args.size() && i < command->second.Args.size(); ++i)
 			{
 				const int width = ch->ChannelSize(command->second.Args[i]);
@@ -342,10 +343,24 @@ namespace Spiral
 				else
 				{
 					types += 'i';
-					const int value = std::atoi(args[i].c_str());
+					int value;
+					const unsigned count = ch->IndexCount(command->second.Args[i]);
+					if (count)
+					{
+						if (!ParseIndex(args[i], count, value))
+						{
+							// The channel rejects -1 while still applying valid sibling arguments.
+							value = -1;
+							++rejectedIndices;
+						}
+					}
+					else
+						value = std::atoi(args[i].c_str());
 					data.insert(data.end(), (const char *)&value, (const char *)&value + sizeof(value));
 				}
 			}
+			if (rejectedIndices && rejectedIndices == types.size())
+				return false;
 			return ch->SendCommand(CommandRingBuffer::Command(name.c_str(), types.c_str(), data.empty() ? "" : &data[0], (unsigned int)data.size()));
 		}
 

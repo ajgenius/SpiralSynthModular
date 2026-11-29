@@ -59,10 +59,13 @@ mixer_signal_test_SOURCES = tests/mixer-signal.cpp Plugins/Devices/MixerPlugin/M
 mixer_signal_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/MixerPlugin
 mixer_signal_test_LDADD = libs/libspiralcore/libspiralcore.la
 
+check_LIBRARIES = libfilter-selector-tests.a
+libfilter_selector_tests_a_SOURCES = GUI/Panels/DeviceSource.cpp tests/selector-commands.h
+
 check_PROGRAMS += moog-filter-test
 moog_filter_test_SOURCES = tests/moog-filter.cpp Plugins/Devices/MoogFilterPlugin/MoogFilterPlugin.C
 moog_filter_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/MoogFilterPlugin
-moog_filter_test_LDADD = $(mixer_signal_test_LDADD)
+moog_filter_test_LDADD = libfilter-selector-tests.a $(mixer_signal_test_LDADD)
 
 check_PROGRAMS += anotherfilter-tpt-test
 anotherfilter_tpt_test_SOURCES = tests/anotherfilter-tpt.cpp Plugins/Devices/AnotherFilterPlugin/AnotherFilterPlugin.C
@@ -72,22 +75,22 @@ anotherfilter_tpt_test_LDADD = $(mixer_signal_test_LDADD)
 check_PROGRAMS += svfilter-tpt-test
 svfilter_tpt_test_SOURCES = tests/svfilter-tpt.cpp Plugins/Devices/SVFilterPlugin/SVFilterPlugin.C
 svfilter_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/SVFilterPlugin
-svfilter_tpt_test_LDADD = $(mixer_signal_test_LDADD)
+svfilter_tpt_test_LDADD = libfilter-selector-tests.a $(mixer_signal_test_LDADD)
 
 check_PROGRAMS += vafilter-tpt-test
 vafilter_tpt_test_SOURCES = tests/vafilter-tpt.cpp Plugins/Devices/VAFilterPlugin/VAFilterPlugin.C
 vafilter_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/VAFilterPlugin
-vafilter_tpt_test_LDADD = $(mixer_signal_test_LDADD)
+vafilter_tpt_test_LDADD = libfilter-selector-tests.a $(mixer_signal_test_LDADD)
 
 check_PROGRAMS += formant-tpt-test
 formant_tpt_test_SOURCES = tests/formant-tpt.cpp Plugins/Devices/FormantFilterPlugin/FormantFilterPlugin.C
 formant_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/FormantFilterPlugin
-formant_tpt_test_LDADD = $(mixer_signal_test_LDADD)
+formant_tpt_test_LDADD = libfilter-selector-tests.a $(mixer_signal_test_LDADD)
 
 check_PROGRAMS += filter-tpt-test
 filter_tpt_test_SOURCES = tests/filter-tpt.cpp Plugins/Devices/FilterPlugin/FilterPlugin.C Plugins/Devices/FilterPlugin/iir_filter.C
 filter_tpt_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/FilterPlugin
-filter_tpt_test_LDADD = $(mixer_signal_test_LDADD)
+filter_tpt_test_LDADD = libfilter-selector-tests.a $(mixer_signal_test_LDADD)
 stereo_mixer_signal_test_SOURCES = tests/mixer-signal.cpp Plugins/Devices/StereoMixerPlugin/StereoMixerPlugin.C
 stereo_mixer_signal_test_CPPFLAGS = $(AM_CPPFLAGS) -DTEST_STEREO -I$(srcdir)/Plugins/Devices/StereoMixerPlugin
 stereo_mixer_signal_test_LDADD = $(mixer_signal_test_LDADD)

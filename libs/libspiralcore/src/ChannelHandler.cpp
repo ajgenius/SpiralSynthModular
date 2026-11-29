@@ -693,6 +693,12 @@ char ChannelHandler::ChannelKind(const string &ID)
 	return i==m_ChannelMap.end() ? 0 : i->second->kind;
 }
 
+unsigned int ChannelHandler::IndexCount(const string &ID) const
+{
+	map<string,Channel*>::const_iterator i=m_ChannelMap.find(ID);
+	return i==m_ChannelMap.end() ? 0 : i->second->indexCount;
+}
+
 void ChannelHandler::ChannelNames(vector<string> &names) const
 {
 	for (map<string,Channel*>::const_iterator i=m_ChannelMap.begin(); i!=m_ChannelMap.end(); ++i)
