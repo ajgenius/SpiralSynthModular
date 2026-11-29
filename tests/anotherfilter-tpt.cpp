@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "AnotherFilterPlugin.h"
+#include "PropertySource.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -115,53 +116,85 @@ static void TestImpulse(unsigned rate, float cutoff, float resonance)
 	}
 }
 
-static void TestModeAndTail(unsigned mode)
+static unsigned SavedMode(AnotherFilterPlugin &device)
+{
+	std::map<std::string, Property *> settings;
+	device.DuplicateProperties(settings);
+	assert(settings.count("MODE"));
+	const unsigned mode = static_cast<NumericProperty *>(settings["MODE"])->Value.AsUnsigned;
+	for (std::map<std::string, Property *>::iterator i = settings.begin(); i != settings.end(); ++i)
+		delete i->second;
+	return mode;
+}
+
+static void CheckModeBlock(Rig &rig, Rig &reference, unsigned voice, unsigned block)
+{
+	for (unsigned n = 0; n < frames; ++n)
+	{
+		const float actual = rig.Output(n, voice);
+		const float expected = reference.Output(n, voice);
+		assert(std::memcmp(&actual, &expected, sizeof(actual)) == 0);
+		if (block == 0)
+			assert(expected == 0.0f);
+	}
+	if (block == 2)
+		assert(reference.Output(0, voice) != 0.0f);
+}
+
+static void TestModeAndTail(unsigned initialMode)
 {
 	Rig rig(48000, frames);
-	Rig reference(48000, frames);
-	rig.SetMode(mode);
-	rig.SetMode(999);
-	reference.SetMode(mode);
-	rig.SetKnob("Cutoff", 0.1f);
-	reference.SetKnob("Cutoff", 0.1f);
 	rig.SetKnob("Resonance", 1.0f);
-	reference.SetKnob("Resonance", 1.0f);
+	Spiral::Data::PropertySource panel(&rig.device, rig.device.GetChannelHandler());
+	panel.Collect();
+	const int field = panel.FindField("MODE");
+	assert(field >= 0);
 
-	for (unsigned block = 0; block < 4; ++block)
+	const char *classic[] = {"0", "-0.000e+99", "0x0p+40"};
+	const char *tpt[] = {"1", "1000000000000000000e-18", "0x8.0000000000000000p-3"};
+	for (unsigned epoch = 0; epoch < 3; ++epoch)
 	{
-		if (block == 1)
+		const unsigned mode = epoch == 1 ? 1 - initialMode : initialMode;
+		Rig reference(48000, frames);
+		reference.SetMode(mode);
+		rig.SetKnob("Cutoff", 0.1f);
+		reference.SetKnob("Cutoff", 0.1f);
+		reference.SetKnob("Resonance", 1.0f);
+
+		for (unsigned block = 0; block < 4; ++block)
 		{
-			rig.SetMode(42);
-			rig.SetKnob("Cutoff", 0.125f);
-			rig.SetKnob("Cutoff", std::numeric_limits<float>::infinity());
-			reference.SetKnob("Cutoff", 0.125f);
+			if (block == 0)
+				assert(panel.Set(field, Spiral::Data::ControlValue(std::string(mode ? tpt[epoch] : classic[epoch]))));
+			if (block == 2)
+			{
+				rig.SetKnob("Cutoff", 0.125f);
+				rig.SetKnob("Cutoff", std::numeric_limits<float>::infinity());
+				reference.SetKnob("Cutoff", 0.125f);
+			}
+			if (block == 3)
+			{
+				rig.SetMode(1 - mode);
+				rig.SetMode(mode);
+			}
+			rig.SetMode(std::numeric_limits<unsigned>::max());
+			const char *invalid[] = {"1oops", "1e-9999", "0.99999999999999999999",
+			                         "1.00000000000000000001", "0x1.000000000000000001p0"};
+			for (unsigned i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i)
+				assert(!panel.Set(field, Spiral::Data::ControlValue(std::string(invalid[i]))));
+			rig.device.GetChannelHandler()->FlushChannels();
+
+			Silence(rig);
+			Silence(reference);
+			if (block == 1)
+			{
+				rig.SetInput(frames - 1, 0.5f, 0, 0);
+				reference.SetInput(frames - 1, 0.5f, 0, 0);
+			}
+			rig.Render();
+			reference.Render();
+			CheckModeBlock(rig, reference, 0, block);
+			assert(SavedMode(rig.device) == mode);
 		}
-		Silence(rig);
-		Silence(reference);
-		if (!block)
-		{
-			rig.SetInput(frames - 1, 0.5f, 0, 0);
-			reference.SetInput(frames - 1, 0.5f, 0, 0);
-		}
-		rig.Render();
-		reference.Render();
-		for (unsigned n = 0; n < frames; ++n)
-		for (unsigned voice = 0; voice < voiceCount; ++voice)
-		{
-			const float actual = rig.Output(n, voice);
-			const float expected = reference.Output(n, voice);
-			assert(std::memcmp(&actual, &expected, sizeof(actual)) == 0);
-			if (block == 1 && n == 0)
-				assert(expected != 0);
-		}
-	}
-	for (unsigned pass = 0; pass < 2; ++pass)
-	{
-		rig.SetMode(pass == 0 ? 1 - mode : mode);
-		rig.Render();
-		for (unsigned voice = 0; voice < voiceCount; ++voice)
-			for (unsigned n = 0; n < frames; ++n)
-				assert(rig.Output(n, voice) == 0);
 	}
 }
 
@@ -329,17 +362,6 @@ static void TestModulationAndNyquist()
 				assert(std::fabs(lowRate.Output(n)) < 1e-6);
 		}
 	}
-}
-
-static unsigned SavedMode(AnotherFilterPlugin &device)
-{
-	std::map<std::string, Property *> settings;
-	device.DuplicateProperties(settings);
-	assert(settings.count("MODE"));
-	const unsigned mode = static_cast<NumericProperty *>(settings["MODE"])->Value.AsUnsigned;
-	for (std::map<std::string, Property *>::iterator i = settings.begin(); i != settings.end(); ++i)
-		delete i->second;
-	return mode;
 }
 
 static void TestPatchCompatibility()

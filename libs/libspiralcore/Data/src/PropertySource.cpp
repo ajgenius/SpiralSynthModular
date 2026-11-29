@@ -73,6 +73,29 @@ namespace Spiral
 				return number;
 			}
 
+			// strtod has matched a 32-bit integer choice. Its exact spelling can have
+			// at most 10 significant decimal digits, or 9 hex digits with a binary
+			// exponent. At either precision a fraction is distinguishable in a double.
+			bool ExactIntegerChoiceText(const std::string &text)
+			{
+				const char *p = text.c_str();
+				p += std::strspn(p, " \t\r\n\f\v+-");
+				const bool hex = p[0] == '0' && (p[1] == 'x' || p[1] == 'X');
+				if (hex)
+					p += 2;
+				const char *end = p + std::strcspn(p, hex ? "pP" : "eE");
+				const char *nonzero = hex ? "123456789abcdefABCDEF" : "123456789";
+				size_t digits = 0, significant = 0;
+				for (; p != end; ++p)
+				{
+					if (std::strchr(nonzero, *p))
+						significant = ++digits;
+					else if (*p == '0' && digits)
+						++digits;
+				}
+				return significant <= (hex ? 9u : 10u);
+			}
+
 			bool Same(const ControlValue &a, const ControlValue &b)
 			{
 				if (a.type != b.type)
@@ -239,7 +262,8 @@ namespace Spiral
 					const double candidate = v.Type == Core::NumericPropertyValue::Float ? double(v.AsFloat)
 					    : v.Type == Core::NumericPropertyValue::Boolean ? (v.AsBoolean ? 1.0 : 0.0)
 					    : v.Type == Core::NumericPropertyValue::Unsigned ? double(v.AsUnsigned) : double(v.AsSigned);
-					member = candidate == number;
+					member = candidate == number && (value.type != ControlValue::String ||
+					         v.Type == Core::NumericPropertyValue::Float || ExactIntegerChoiceText(value.text));
 				}
 				if (!member)
 					return false;
