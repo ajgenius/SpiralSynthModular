@@ -85,7 +85,8 @@ const char** SpiralPlugin_GetIcon()
 
 ///////////////////////////////////////////////////////
 
-FormantFilterPlugin::FormantFilterPlugin()
+FormantFilterPlugin::FormantFilterPlugin() :
+m_Vowel(0, 0, 4, 0.0001f, 0.001f)
 {
 	Clear();
 
@@ -99,8 +100,6 @@ FormantFilterPlugin::FormantFilterPlugin()
 	m_PluginInfo.PortTips.push_back("Output");	
 	
 	SetUnsigned(DeviceVersion, 1);
-
-	m_Vowel = FloatProperty(DefaultLinearFlags,0, 0, 4, 0.0001, 0.001);
 
 	RegisterSharedProperty(m_Vowel, "Vowel", "Vowel");
 
@@ -127,7 +126,7 @@ void FormantFilterPlugin::Execute()
 	// The vowel played: the knob's setting, or the Vowel CV while one is
 	// wired. The CV used to be written over the setting itself, so a patch
 	// saved whatever the CV happened to be when the audio last ran.
-	float vowel = AsFloat(m_Vowel);
+	float vowel = m_Vowel.Read();
 
 	float res,o[5],out=0, in=0;
 	
