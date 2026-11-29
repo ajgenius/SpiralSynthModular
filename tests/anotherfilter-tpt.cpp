@@ -276,6 +276,73 @@ static void TestPendingKnob(unsigned mode, const char *name)
 	}
 }
 
+static void RenderKnobBlock(Rig &rig, Rig &reference, bool impulse)
+{
+	Silence(rig);
+	Silence(reference);
+	if (impulse)
+	{
+		rig.SetInput(frames - 1, 0.5f, 0, 0);
+		reference.SetInput(frames - 1, 0.5f, 0, 0);
+	}
+
+	rig.Render();
+	reference.Render();
+	for (unsigned voice = 0; voice < voiceCount; ++voice)
+		for (unsigned n = 0; n < frames; ++n)
+		{
+			const float actual = rig.Output(n, voice);
+			const float expected = reference.Output(n, voice);
+			assert(std::isfinite(expected));
+			assert(std::memcmp(&actual, &expected, sizeof(actual)) == 0);
+		}
+}
+
+static void TestPanelKnobs(unsigned mode)
+{
+	Rig rig(48000, frames), reference(48000, frames);
+	rig.SetMode(mode);
+	reference.SetMode(mode);
+	std::vector<std::string> names;
+	names.push_back("Cutoff");
+	names.push_back("Resonance");
+	rig.device.GetChannelHandler()->RegisterCommand("Knobs", 'k', names);
+	Spiral::Panels::DeviceSource panel(&rig.device);
+	panel.Collect();
+	const char *bad[] = {"junk", "", "0.5tail", "nan", "inf", "-inf", "1e300", "-1e300", "-1e-100",
+	                     "1e-9999", "1.00000001", "1.00000000000000000001", "0x1.000000000000000001p0"};
+	const char *good[] = {"0", "-0", "0x1p-149", " 0.25 ", "0.99999999999999999999", "1"};
+	const float expected[] = {0, -0.0f, std::numeric_limits<float>::denorm_min(), 0.25f, 1, 1};
+
+	for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+		for (unsigned k = 0; k < names.size(); ++k)
+		{
+			const unsigned v = i % (sizeof(expected) / sizeof(expected[0]));
+			rig.SetKnob("Cutoff", 0.125f);
+			reference.SetKnob("Cutoff", 0.125f);
+			rig.SetKnob("Resonance", 0.875f);
+			reference.SetKnob("Resonance", 0.875f);
+			RenderKnobBlock(rig, reference, true);
+
+			// One valid sibling in either slot must survive the bad argument.
+			std::vector<std::string> args(2, bad[i]);
+			args[k] = good[v];
+			assert(panel.Command("Knobs", args));
+			reference.SetKnob(names[k].c_str(), expected[v]);
+			args[k] = bad[i];
+			assert(!panel.WriteText(k ? "RESONANCE" : "CUTOFF", bad[i]));
+			assert(!panel.Command("Knobs", args));
+			RenderKnobBlock(rig, reference, false);
+			assert(reference.Output(0) != 0.0f);
+			rig.AssertKnob(names[k].c_str(), expected[v]);
+			rig.AssertKnob(names[1 - k].c_str(), k ? 0.125f : 0.875f);
+
+			assert(!panel.Command("Knobs", args));
+			RenderKnobBlock(rig, reference, false);
+			RenderKnobBlock(rig, reference, true);
+		}
+}
+
 static void TestCables(unsigned mode)
 {
 	Rig rig(44100, frames), reference(44100, frames);
@@ -410,6 +477,7 @@ int main()
 	{
 		TestModeAndTail(mode, false);
 		TestModeAndTail(mode, true);
+		TestPanelKnobs(mode);
 		TestPendingKnob(mode, "Cutoff");
 		TestPendingKnob(mode, "Resonance");
 	}

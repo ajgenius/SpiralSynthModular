@@ -693,6 +693,15 @@ char ChannelHandler::ChannelKind(const string &ID)
 	return i==m_ChannelMap.end() ? 0 : i->second->kind;
 }
 
+bool ChannelHandler::FloatBounds(const string &ID, float &minimum, float &maximum) const
+{
+	map<string,Channel*>::const_iterator i=m_ChannelMap.find(ID);
+	if (i==m_ChannelMap.end() || i->second->floatMaximum < 0.0f) return false;
+	minimum=i->second->floatMinimum;
+	maximum=i->second->floatMaximum;
+	return true;
+}
+
 unsigned int ChannelHandler::IndexCount(const string &ID) const
 {
 	map<string,Channel*>::const_iterator i=m_ChannelMap.find(ID);

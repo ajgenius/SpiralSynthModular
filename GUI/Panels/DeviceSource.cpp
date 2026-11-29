@@ -24,6 +24,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <vector>
 
 namespace Spiral
@@ -322,7 +323,7 @@ namespace Spiral
 			}
 			std::string types;
 			std::vector<char> data;
-			size_t rejectedIndices = 0;
+			size_t rejectedArgs = 0;
 			for (size_t i = 0; i < args.size() && i < command->second.Args.size(); ++i)
 			{
 				const int width = ch->ChannelSize(command->second.Args[i]);
@@ -337,7 +338,21 @@ namespace Spiral
 				else if (kind == PanelProperty::Number)
 				{
 					types += 'f';
-					const float value = (float)std::atof(args[i].c_str());
+					float value, low, high;
+					if (ch->FloatBounds(command->second.Args[i], low, high))
+					{
+						double parsed;
+						if (ParseBoundedFloat(ControlValue(args[i]), low, high, parsed))
+							value = static_cast<float>(parsed);
+						else
+						{
+							// StoreInput ignores this slot while applying valid siblings.
+							value = std::numeric_limits<float>::quiet_NaN();
+							++rejectedArgs;
+						}
+					}
+					else
+						value = (float)std::atof(args[i].c_str());
 					data.insert(data.end(), (const char *)&value, (const char *)&value + sizeof(value));
 				}
 				else
@@ -351,7 +366,7 @@ namespace Spiral
 						{
 							// The channel rejects -1 while still applying valid sibling arguments.
 							value = -1;
-							++rejectedIndices;
+							++rejectedArgs;
 						}
 					}
 					else
@@ -359,7 +374,7 @@ namespace Spiral
 					data.insert(data.end(), (const char *)&value, (const char *)&value + sizeof(value));
 				}
 			}
-			if (rejectedIndices && rejectedIndices == types.size())
+			if (rejectedArgs && rejectedArgs == types.size())
 				return false;
 			return ch->SendCommand(CommandRingBuffer::Command(name.c_str(), types.c_str(), data.empty() ? "" : &data[0], (unsigned int)data.size()));
 		}

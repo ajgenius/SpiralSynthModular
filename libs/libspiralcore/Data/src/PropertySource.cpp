@@ -20,11 +20,13 @@
 #include "ChannelHandler.h"
 #include "Device.h"
 #include "Property.h"
+#include "Finite.h"
 
 #include <cerrno>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <fenv.h>
 #include <limits>
 #include <map>
 
@@ -106,6 +108,29 @@ namespace Spiral
 					return a.boolean == b.boolean;
 				return a.number == b.number;
 			}
+		}
+
+		// A decimal or hex token just outside a float endpoint can round onto
+		// it even in double precision. Round outwards to resolve that tie.
+		static bool WithinTextBound(const std::string &text, double bound, int direction)
+		{
+			const int previous = fegetround();
+			if (previous < 0 || fesetround(direction) != 0)
+				return false;
+			const double outward = std::strtod(text.c_str(), NULL);
+			fesetround(previous);
+			return direction == FE_DOWNWARD ? outward >= bound : outward <= bound;
+		}
+
+		bool PropertySource::ParseBoundedFloat(const ControlValue &input, float low, float high, double &value)
+		{
+			value = NumberOf(input, true);
+			if (!Core::InKnobRange(value, double(low), double(high)))
+				return false;
+			if (input.type != ControlValue::String || value == 0.0)
+				return true;
+			return (value != low || WithinTextBound(input.text, low, FE_DOWNWARD)) &&
+			       (value != high || WithinTextBound(input.text, high, FE_UPWARD));
 		}
 
 		bool PropertySource::ParseIndex(const std::string &text, unsigned count, int &index)
@@ -260,9 +285,18 @@ namespace Spiral
 			Core::Property &property = *slot.Property;
 			const bool choice = property.ClassName() == "SetProperty";
 			const Core::BoundedFloatProperty *bounded = dynamic_cast<const Core::BoundedFloatProperty *>(&property);
-			double number = NumberOf(value, choice || bounded);
-			if (bounded ? !bounded->Contains(number) : !Finite(number))
-				return false;
+			double number;
+			if (bounded)
+			{
+				if (!ParseBoundedFloat(value, bounded->Min.AsFloat, bounded->Max.AsFloat, number))
+					return false;
+			}
+			else
+			{
+				number = NumberOf(value, choice);
+				if (!Finite(number))
+					return false;
+			}
 			if (choice)
 			{
 				Core::PropertySet set = static_cast<Core::SetProperty &>(property).Set();
