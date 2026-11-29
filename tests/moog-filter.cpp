@@ -1,6 +1,7 @@
 #include "MoogFilterPlugin.h"
 #include "PropertySource.h"
 #include "selector-commands.h"
+#include "knob-commands.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -874,6 +875,10 @@ static void TestModeSwitch(unsigned returnMode)
 
 int main()
 {
+	const char *const commandKnobs[] = {"Cutoff", "Resonance"};
+	for (int mode = 0; mode < 2; ++mode)
+		KnobCommandTest::Check<MoogFilterPlugin>(commandKnobs, "Mode", mode, 3);
+
 	TestMode0BitExact();
 	TestProperties();
 	TestMode1Sanity();

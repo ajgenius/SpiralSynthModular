@@ -60,7 +60,7 @@ mixer_signal_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/Plugins/Devices/MixerPlu
 mixer_signal_test_LDADD = libs/libspiralcore/libspiralcore.la
 
 check_LIBRARIES = libfilter-selector-tests.a
-libfilter_selector_tests_a_SOURCES = GUI/Panels/DeviceSource.cpp tests/selector-commands.h
+libfilter_selector_tests_a_SOURCES = GUI/Panels/DeviceSource.cpp tests/selector-commands.h tests/knob-commands.h
 
 check_PROGRAMS += moog-filter-test
 moog_filter_test_SOURCES = tests/moog-filter.cpp Plugins/Devices/MoogFilterPlugin/MoogFilterPlugin.C

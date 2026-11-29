@@ -2,6 +2,7 @@
 #include "VAFilterPlugin.h"
 #include "PropertySource.h"
 #include "selector-commands.h"
+#include "knob-commands.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -795,6 +796,10 @@ static void TestKnobFaults()
 
 int main()
 {
+	const char *const commandKnobs[] = {"Cutoff", "Resonance", "Gain", "Drive"};
+	for (int type = 0; type < VAFilter::TypeCount; ++type)
+		KnobCommandTest::Check<VAFilterPlugin>(commandKnobs, "Type", type, 1);
+
 	TestKnobFaults();
 	TestKnobControls();
 	for (unsigned type = 0; type < VAFilter::TypeCount; ++type)

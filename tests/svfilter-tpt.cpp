@@ -1,6 +1,7 @@
 #include "SVFilterPlugin.h"
 #include "PropertySource.h"
 #include "selector-commands.h"
+#include "knob-commands.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -1121,6 +1122,10 @@ static void TestHighQRingingAndRates()
 
 int main()
 {
+	const char *const commandKnobs[] = {"Cutoff", "Resonance"};
+	for (int mode = 0; mode < 2; ++mode)
+		KnobCommandTest::Check<SVFilterPlugin>(commandKnobs, "Mode", mode, 5);
+
 	TestMode0BitExact();
 	TestKnobFaults();
 	TestSavedKnobs();

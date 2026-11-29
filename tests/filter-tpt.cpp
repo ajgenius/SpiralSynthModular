@@ -2,6 +2,7 @@
 #include "FilterPlugin.h"
 #include "PropertySource.h"
 #include "selector-commands.h"
+#include "knob-commands.h"
 using Spiral::Core::Property;
 #include <cassert>
 #include <cmath>
@@ -876,6 +877,10 @@ static void TestStabilityAndRates()
 
 int main()
 {
+	const char *const commandKnobs[] = {"Cutoff", "Resonance"};
+	for (int mode = 0; mode < 2; ++mode)
+		KnobCommandTest::Check<FilterPlugin>(commandKnobs, "Mode", mode, 1);
+
 	TestMode0BitExact();
 	TestCableInputs();
 	TestKnobFaults();
