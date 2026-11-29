@@ -37,7 +37,7 @@ public:
 	float GetVowel() { return AsFloat(m_Vowel); }
 
 private:
-	Spiral::Core::FloatProperty m_Vowel;
+	Spiral::Core::RetainedFloatProperty m_Vowel;
 		
 	double memory[5][10];
 	
