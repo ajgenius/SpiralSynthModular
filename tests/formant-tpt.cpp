@@ -488,6 +488,7 @@ static void TestPendingVowelControl()
 			Fail("panel accepted a vowel outside [0,4]");
 		channel->Set("Vowel", invalid[i]);
 	}
+	channel->FlushChannels();
 	filter.UpdateChannelHandler();
 	if (filter.GetVowel() != 2.75f)
 		Fail("a panel or double channel edit displaced a pending vowel");
