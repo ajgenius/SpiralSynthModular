@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "AnotherFilterPlugin.h"
-#include "PropertySource.h"
+#include "selector-commands.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -8,6 +8,7 @@
 #include <limits>
 #include <map>
 #include <string>
+#include <vector>
 
 class Rig
 {
@@ -141,14 +142,16 @@ static void CheckModeBlock(Rig &rig, Rig &reference, unsigned voice, unsigned bl
 		assert(reference.Output(0, voice) != 0.0f);
 }
 
-static void TestModeAndTail(unsigned initialMode)
+static void TestModeAndTail(unsigned initialMode, bool viaCommand)
 {
 	Rig rig(48000, frames);
 	rig.SetKnob("Resonance", 1.0f);
-	Spiral::Data::PropertySource panel(&rig.device, rig.device.GetChannelHandler());
+	SelectorCommands commands(rig.device);
+	commands.Register("Mode");
+	const char *channels[] = {"Cutoff", "Mode"};
+	rig.device.GetChannelHandler()->RegisterCommand("cutoff_mode", 'm', std::vector<std::string>(channels, channels + 2));
+	Spiral::Panels::DeviceSource panel(&rig.device);
 	panel.Collect();
-	const int field = panel.FindField("MODE");
-	assert(field >= 0);
 
 	const char *classic[] = {"0", "-0.000e+99", "0x0p+40"};
 	const char *tpt[] = {"1", "1000000000000000000e-18", "0x8.0000000000000000p-3"};
@@ -164,10 +167,23 @@ static void TestModeAndTail(unsigned initialMode)
 		for (unsigned block = 0; block < 4; ++block)
 		{
 			if (block == 0)
-				assert(panel.Set(field, Spiral::Data::ControlValue(std::string(mode ? tpt[epoch] : classic[epoch]))));
+			{
+				const char *token = mode ? tpt[epoch] : classic[epoch];
+				if (viaCommand)
+					commands.Select("Mode", token);
+				else
+					assert(panel.WriteText("MODE", token));
+			}
 			if (block == 2)
 			{
-				rig.SetKnob("Cutoff", 0.125f);
+				if (viaCommand)
+				{
+					// The valid cutoff must reach the ringing filter even with a bad mode in the same command.
+					const char *args[] = {"0.125", "1oops"};
+					assert(panel.Command("cutoff_mode", std::vector<std::string>(args, args + 2)));
+				}
+				else
+					rig.SetKnob("Cutoff", 0.125f);
 				rig.SetKnob("Cutoff", std::numeric_limits<float>::infinity());
 				reference.SetKnob("Cutoff", 0.125f);
 			}
@@ -177,10 +193,7 @@ static void TestModeAndTail(unsigned initialMode)
 				rig.SetMode(mode);
 			}
 			rig.SetMode(std::numeric_limits<unsigned>::max());
-			const char *invalid[] = {"1oops", "1e-9999", "0.99999999999999999999",
-			                         "1.00000000000000000001", "0x1.000000000000000001p0"};
-			for (unsigned i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i)
-				assert(!panel.Set(field, Spiral::Data::ControlValue(std::string(invalid[i]))));
+			commands.Reject("Mode", "MODE");
 			rig.device.GetChannelHandler()->FlushChannels();
 
 			Silence(rig);
@@ -393,10 +406,10 @@ int main()
 		for (unsigned c = 0; c < sizeof(cutoffs) / sizeof(cutoffs[0]); ++c)
 			for (unsigned q = 0; q <= 2; ++q)
 				TestImpulse(rates[r], cutoffs[c], q * 0.5f);
-	TestModeAndTail(0);
-	TestModeAndTail(1);
 	for (unsigned mode = 0; mode < 2; ++mode)
 	{
+		TestModeAndTail(mode, false);
+		TestModeAndTail(mode, true);
 		TestPendingKnob(mode, "Cutoff");
 		TestPendingKnob(mode, "Resonance");
 	}
