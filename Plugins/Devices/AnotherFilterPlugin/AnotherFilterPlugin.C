@@ -127,14 +127,18 @@ void AnotherFilterPlugin::ExecuteClassic()
 	{
 		if (n%GRANULARITY==0)
 		{
-			w = 2.0*PI*((cutoff+GetInput(1,n))*10000+1)/m_HostInfo->SAMPLERATE; // Pole angle
-			q = 1.0-w/(2.0*(((resonance+GetInput(2,n))*10+1)+0.5/(1.0+w))+w-2.0); // Pole magnitude
+			const float cutCV = VAFilter::ReadCable(GetInput(1, n));
+			const float resCV = VAFilter::ReadCable(GetInput(2, n));
+
+			w = 2.0*PI*((cutoff+cutCV)*10000+1)/m_HostInfo->SAMPLERATE; // Pole angle
+			q = 1.0-w/(2.0*(((resonance+resCV)*10+1)+0.5/(1.0+w))+w-2.0); // Pole magnitude
 			r = q*q;
 			c = r+1.0-2.0*cos(w)*q;
 		}
 
 		/* Accelerate vibra by signal-vibra, multiplied by lowpasscutoff */
-  		vibraspeed += (GetInput(0,n)*0.3f - vibrapos) * c;
+		const float in = VAFilter::ReadCable(GetInput(0, n));
+		vibraspeed += (in*0.3f - vibrapos) * c;
 
   		/* Add velocity to vibra's position */
   		vibrapos += vibraspeed;

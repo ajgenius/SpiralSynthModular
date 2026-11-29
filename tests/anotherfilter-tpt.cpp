@@ -38,6 +38,12 @@ public:
 		resonanceCV.Set(n, r);
 	}
 
+	void SetFirstVoiceCable(unsigned port, unsigned n, float value)
+	{
+		Sample *cables[] = {&audio, &cutoffCV, &resonanceCV};
+		cables[port]->Set(n, value);
+	}
+
 	void Render()
 	{
 		device.UpdateChannelHandler();
@@ -153,42 +159,55 @@ static void TestModeAndTail(unsigned mode)
 	}
 }
 
-static void TestTPTCables()
+static void TestCables(unsigned mode)
 {
 	Rig rig(44100, frames), reference(44100, frames);
-	rig.SetMode(1);
-	reference.SetMode(1);
+	rig.SetMode(mode);
+	reference.SetMode(mode);
 	rig.SetKnob("Cutoff", 0.3f);
 	reference.SetKnob("Cutoff", 0.3f);
 	rig.SetKnob("Resonance", 0.9f);
 	reference.SetKnob("Resonance", 0.9f);
-	const float faults[] = {std::numeric_limits<float>::quiet_NaN(),
+
+	const float faults[] = {
+		std::numeric_limits<float>::quiet_NaN(),
 		std::numeric_limits<float>::infinity(), -std::numeric_limits<float>::infinity(),
-		std::numeric_limits<float>::max(), -std::numeric_limits<float>::max()};
-	for (unsigned block = 0; block < 16; ++block)
+		4096.0f, -4096.0f, 1e6f, -1e6f,
+		std::numeric_limits<float>::max(), -std::numeric_limits<float>::max()
+	};
+
+	for (unsigned f = 0; f < sizeof(faults) / sizeof(faults[0]); ++f)
 	{
-		for (unsigned n = 0; n < frames; ++n)
+		for (unsigned block = 0; block < 6; ++block)
 		{
-			const float valid[] = {block == 0 ? 0.5f : 0.0f, 0.1f, -0.05f};
-			float actual[3], expected[3];
-			for (unsigned port = 0; port < 3; ++port)
+			for (unsigned n = 0; n < frames; ++n)
 			{
-				const bool fault = block > 0 && block <= 10 && port == (n + block) % 3;
-				actual[port] = fault ? faults[(block + n) % 5] : valid[port];
-				expected[port] = fault ? 0.0f : valid[port];
+				const float audio = block == 0 && n == frames - 1 ? 0.5f : 0.0f;
+				rig.SetInput(n, audio, 0.1f, -0.05f);
+				reference.SetInput(n, audio, 0.1f, -0.05f);
+
+				if (block == 1 || block == 2)
+				{
+					const unsigned port = (n + block) % 3;
+					rig.SetFirstVoiceCable(port, n, faults[f]);
+					reference.SetFirstVoiceCable(port, n, 0.0f);
+				}
 			}
-			rig.SetInput(n, actual[0], actual[1], actual[2]);
-			reference.SetInput(n, expected[0], expected[1], expected[2]);
-		}
-		rig.Render();
-		reference.Render();
-		for (unsigned n = 0; n < frames; ++n)
-		for (unsigned voice = 0; voice < voiceCount; ++voice)
-		{
-			const float actual = rig.Output(n, voice);
-			const float expected = reference.Output(n, voice);
-			assert(std::isfinite(expected));
-			assert(std::memcmp(&actual, &expected, sizeof(actual)) == 0);
+
+			rig.Render();
+			reference.Render();
+			for (unsigned voice = 0; voice < voiceCount; ++voice)
+			{
+				for (unsigned n = 0; n < frames; ++n)
+				{
+					const float actual = rig.Output(n, voice);
+					const float expected = reference.Output(n, voice);
+					assert(std::isfinite(expected));
+					assert(std::memcmp(&actual, &expected, sizeof(actual)) == 0);
+					if (block == 1 && n == 0)
+						assert(expected != 0);
+				}
+			}
 		}
 	}
 }
@@ -283,7 +302,8 @@ int main()
 				TestImpulse(rates[r], cutoffs[c], q * 0.5f);
 	TestModeAndTail(0);
 	TestModeAndTail(1);
-	TestTPTCables();
+	TestCables(0);
+	TestCables(1);
 	TestModulationAndNyquist();
 	TestPatchCompatibility();
 	std::puts("AnotherFilter impulse, controls, switching, tails and patch compatibility passed.");
