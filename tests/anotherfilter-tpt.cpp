@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "AnotherFilterPlugin.h"
 #include "selector-commands.h"
-#include "Controls.h"
-#include "JSON.h"
-#include "../libs/libSpiralPanels/include/Panel.h"
+#include "knob-command-panel.h"
 #include <fenv.h>
 #include <cassert>
 #include <cmath>
@@ -347,32 +345,6 @@ static void TestPanelKnobs(unsigned mode)
 		}
 }
 
-// Exercise the widget callbacks and their command handlers without a window.
-class CommandPanelHost : public Spiral::Panels::PanelHost
-{
-public:
-	void Origin(int &x, int &y) const { x = y = 0; }
-	int Width() const { return 100; }
-	int Height() const { return 100; }
-	void Resize(int, int) {}
-	void Redraw() {}
-	void BeginBuild() {}
-	void EndBuild() {}
-	void ClearViews() {}
-};
-
-template<class Control>
-class CommandControl : public Control
-{
-public:
-	CommandControl(Spiral::Panels::Panel &panel, const Spumoni::JSON &node) : Control(panel, node)
-	{
-		this->ReadHandlers();
-		assert(this->Handles("value_changed"));
-	}
-	using Control::Fire;
-};
-
 template<class Control>
 static void CheckSignalingKnob(unsigned mode, unsigned slot)
 {
@@ -385,16 +357,12 @@ static void CheckSignalingKnob(unsigned mode, unsigned slot)
 	const char *name = names[slot];
 	channels.RegisterCommand("Knobs", 'k', std::vector<std::string>(names, names + 2));
 	channels.RegisterCommand(name, 'k', std::vector<std::string>(1, name));
-	CommandPanelHost host;
+	KnobCommandTest::CommandPanelHost host;
 	DeviceSource *source = new DeviceSource(&rig.device);
 	Panel panel(host, source);
-	Spumoni::JSONOwner document(Spumoni::ParseJSONText(
-	    "{\"panel\":{},\"properties\":[{\"property\":\"COMMAND\",\"type\":\"string\"}]}"));
-	assert(document.get() && panel.Build(*document));
-	Spumoni::JSONOwner node(Spumoni::ParseJSONText(std::string("{\"on\":{\"value_changed\":[") +
-	    "{\"write\":\"COMMAND\",\"value\":\"" + name + "\",\"with\":[\"value\"]}]}}"));
-	assert(node.get());
-	CommandControl<Control> control(panel, *node);
+	KnobCommandTest::BuildCommandPanel(panel);
+	Spumoni::JSONOwner node(KnobCommandTest::CommandNode(name));
+	KnobCommandTest::CommandControl<Control> control(panel, *node);
 	const double signaling = std::numeric_limits<double>::signaling_NaN();
 	const double bad[] = {signaling, -signaling};
 	const float good[] = {0.0f, std::numeric_limits<float>::denorm_min(), 0.25f};
