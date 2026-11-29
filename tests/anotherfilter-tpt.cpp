@@ -31,6 +31,12 @@ public:
 		device.GetChannelHandler()->Set(name, value);
 	}
 
+	void AssertKnob(const char *name, float expected)
+	{
+		const float value = std::strcmp(name, "Cutoff") == 0 ? device.GetCutoff() : device.GetResonance();
+		assert(std::memcmp(&value, &expected, sizeof(expected)) == 0);
+	}
+
 	void SetInput(unsigned n, float x, float c, float r)
 	{
 		audio.Set(n, x);
@@ -156,6 +162,71 @@ static void TestModeAndTail(unsigned mode)
 		for (unsigned voice = 0; voice < voiceCount; ++voice)
 			for (unsigned n = 0; n < frames; ++n)
 				assert(rig.Output(n, voice) == 0);
+	}
+}
+
+static void TestPendingKnob(unsigned mode, const char *name)
+{
+	Rig rig(48000, frames), reference(48000, frames);
+	rig.SetMode(mode);
+	reference.SetMode(mode);
+
+	const float valid[] = {0.0f, -0.0f, std::numeric_limits<float>::denorm_min(),
+	                       std::numeric_limits<float>::min(), 1e-20f, 0.00001f, 0.25f, 1.0f};
+	const float invalid[] = {std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(),
+	                         -std::numeric_limits<float>::infinity(), std::numeric_limits<float>::max(),
+	                         -std::numeric_limits<float>::max(), 1e20f, -1e20f,
+	                         -std::numeric_limits<float>::denorm_min(), nextafterf(1.0f, 2.0f)};
+
+	for (unsigned v = 0; v < sizeof(valid) / sizeof(valid[0]); ++v)
+	{
+		for (unsigned f = 0; f < sizeof(invalid) / sizeof(invalid[0]); ++f)
+		{
+			rig.SetKnob("Cutoff", 0.125f);
+			reference.SetKnob("Cutoff", 0.125f);
+			rig.SetKnob("Resonance", 0.875f);
+			reference.SetKnob("Resonance", 0.875f);
+			Silence(rig);
+			Silence(reference);
+			rig.SetInput(frames - 1, 0.5f, 0, 0);
+			reference.SetInput(frames - 1, 0.5f, 0, 0);
+			rig.Render();
+			reference.Render();
+
+			rig.SetKnob(name, valid[v]);
+			rig.SetKnob(name, invalid[f]);
+			reference.SetKnob(name, valid[v]);
+
+			for (unsigned block = 0; block < 4; ++block)
+			{
+				Silence(rig);
+				Silence(reference);
+				if (block == 1)
+					rig.SetKnob(name, invalid[f]);
+				if (block == 2)
+				{
+					rig.SetInput(0, -0.25f, 0, 0);
+					reference.SetInput(0, -0.25f, 0, 0);
+				}
+
+				rig.Render();
+				reference.Render();
+				rig.AssertKnob(name, valid[v]);
+				for (unsigned voice = 0; voice < voiceCount; ++voice)
+				{
+					if (block == 0)
+						assert(reference.Output(0, voice) != 0.0f);
+
+					for (unsigned n = 0; n < frames; ++n)
+					{
+						const float actual = rig.Output(n, voice);
+						const float expected = reference.Output(n, voice);
+						assert(std::isfinite(expected));
+						assert(std::memcmp(&actual, &expected, sizeof(actual)) == 0);
+					}
+				}
+			}
+		}
 	}
 }
 
@@ -302,6 +373,11 @@ int main()
 				TestImpulse(rates[r], cutoffs[c], q * 0.5f);
 	TestModeAndTail(0);
 	TestModeAndTail(1);
+	for (unsigned mode = 0; mode < 2; ++mode)
+	{
+		TestPendingKnob(mode, "Cutoff");
+		TestPendingKnob(mode, "Resonance");
+	}
 	TestCables(0);
 	TestCables(1);
 	TestModulationAndNyquist();
