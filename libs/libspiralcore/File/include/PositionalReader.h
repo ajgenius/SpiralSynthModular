@@ -75,6 +75,11 @@ namespace Core
 
 		long LoadAs(long pluginID) const;
 
+		bool Complete() const
+		{
+			return m_Status == "Decoded" || m_Status == "Recovered";
+		}
+
 		const std::string &Status() const { return m_Status; }
 		const std::vector<Device> &Devices() const { return m_Devices; }
 		const std::vector<Diagnostic> &Diagnostics() const { return m_Diagnostics; }

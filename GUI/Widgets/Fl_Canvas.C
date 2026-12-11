@@ -369,7 +369,7 @@ void Fl_Canvas::StreamSelectionWiresIn(istream &s, std::map<int,int> NewDeviceId
 
 void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 {
-	int NumWires;
+	int NumWires = 0, lost = 0;
 	std::vector<CanvasWire> read;
 
 	s>>NumWires;
@@ -431,6 +431,8 @@ void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 			std::cerr << "SSM: Skipping unavailable wire "
 				<< NewWire.OutputID << ":" << NewWire.OutputPort << " -> "
 				<< NewWire.InputID << ":" << NewWire.InputPort << ".\n";
+			if (source && destination)
+				++lost;
 			continue;
 		}
 
@@ -467,6 +469,9 @@ void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 			m_Graph.AddConnection(NewWire.OutputID,NewWire.OutputTerminal,NewWire.InputID,NewWire.InputTerminal);
 		}
 	}
+
+	if (!paste && !merge && (NumWires < 0 || lost))
+		s.setstate(std::ios::failbit);
 }
 
 void Fl_Canvas::StreamSelectionWiresOut(ostream &out)
