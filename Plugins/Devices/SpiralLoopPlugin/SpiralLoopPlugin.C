@@ -216,8 +216,8 @@ static bool KeepToLoop(long length, long &start, long &end)
 		std::swap(start, end);
 
 	start = std::max(0L, std::min(start, length));
-	end = std::max(start, std::min(end, length - 1));
-	return end < length;
+	end = std::max(start, std::min(end, length));
+	return end > start;
 }
 
 void SpiralLoopPlugin::ExecuteCommands()

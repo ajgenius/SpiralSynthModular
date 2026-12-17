@@ -17,6 +17,7 @@
 #include <string.h>
 #include "NETypes.h"
 #include "Sample.h"
+#include <algorithm>
 #include <iostream>
 
 using namespace Spiral::Core;
@@ -173,73 +174,27 @@ void Sample::Mix(const Sample &S, int Pos)
 
 void Sample::Remove(int Start, int End)
 {
-	// do some checking
-	assert(End<GetLength() && Start<GetLength());
-	assert(Start<=End);
-	
-	// check the range
-	if (End>GetLength()) End=GetLength();
-	if (Start<0) Start=0;
-	
-	// calc lengths and allocate memory
-	int CutLen = End - Start;
-	// has to be granulated by the buffer size
-	CutLen-=CutLen % m_DataGranularity;
-	
-	int NewLen = GetLength()-CutLen;
+	assert(0 <= Start && Start <= End && End <= m_Length);
+	if (Start < 0 || End > m_Length || Start >= End)
+		return;
 
-	AudioType *TempBuf = (AudioType*) m_Allocator->New(NewLen*sizeof(AudioType));
-		
-	int ToPos=0;
-	
-	for (int FromPos=0; FromPos<GetLength(); FromPos++)
+	const int count = End - Start;
+	const int removed = count - count % m_DataGranularity;
+
+	if (removed == m_Length)
+		Clear();
+	else if (removed)
 	{
-		// copy the areas outside of the cut range
-		if (FromPos<Start || FromPos>End)
-		{
-			TempBuf[ToPos]=m_Data[FromPos];
-			ToPos++;			
-			// check the position is in range of the calculated length
-			assert(ToPos<=NewLen);
-		}
+		std::copy(m_Data + Start + removed, m_Data + m_Length, m_Data + Start);
+		m_Length -= removed;
 	}
-	
-	Clear();
-	m_Data=TempBuf;
-	m_Length=NewLen;
 }
 
 void Sample::Reverse(int Start, int End)
 {
-	// do some checking
-	assert(End<GetLength() && Start<GetLength());
-	assert(Start<=End);
-	
-	// check the range
-	if (End>GetLength()) End=GetLength();
-	
-	int NewLen = End-Start;
-	AudioType *TempBuf = (AudioType*) m_Allocator->New(NewLen*sizeof(AudioType));
-	int ToPos=0;
-	int FromPos=0;
-	
-	// get the reversed sample
-	for (FromPos=End; FromPos>Start; FromPos--)
-	{
-		TempBuf[ToPos]=m_Data[FromPos];
-		ToPos++;
-		assert(ToPos<=NewLen);
-	}
-	
-	FromPos=0;
-	
-	// overwrite back into place
-	for (ToPos=Start; ToPos<End; ToPos++)
-	{
-		m_Data[ToPos]=TempBuf[FromPos];
-		FromPos++;
-	}
-	
+	assert(0 <= Start && Start <= End && End <= m_Length);
+	if (Start >= 0 && Start < End && End <= m_Length)
+		std::reverse(m_Data + Start, m_Data + End);
 }
 
 void Sample::Move(int Dist)
@@ -267,21 +222,16 @@ void Sample::Move(int Dist)
 
 void Sample::GetRegion(Sample &S, int Start, int End) const
 {
-	// do some checking
-	assert(End<GetLength() && Start<GetLength());
-	assert(Start<=End);
-	
-	int Length=End-Start;
-	Length-=Length % m_DataGranularity;
-	S.Allocate(Length);
-	
-	int FromPos=Start;
-	
-	for (int ToPos=0; ToPos<Length; ToPos++)
-	{
-		S.Set(ToPos,m_Data[FromPos]);
-		FromPos++;
-	}
+	assert(0 <= Start && Start <= End && End <= m_Length);
+	if (Start < 0 || Start > End || End > m_Length)
+		return;
+
+	int length = End - Start;
+	length -= length % m_DataGranularity;
+	S.Allocate(length);
+
+	for (int i = 0; i < length; ++i)
+		S.Set(i, m_Data[Start + i]);
 }
 
 void Sample::CropTo(int NewLength)
