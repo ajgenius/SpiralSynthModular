@@ -18,6 +18,7 @@
 #include "NETypes.h"
 #include "Sample.h"
 #include <algorithm>
+#include <climits>
 #include <iostream>
 
 using namespace Spiral::Core;
@@ -115,40 +116,24 @@ void Sample::Set(AudioType Val)
 
 void Sample::Insert(const Sample &S, int Pos)
 {
-	// do some checking	
-	assert(Pos<=GetLength());
+	assert(Pos >= 0 && Pos <= m_Length);
+	if (!S.m_Length || Pos < 0 || Pos > m_Length || S.m_Length > INT_MAX / (int)sizeof(AudioType) - m_Length)
+		return;
 
-	int NewLen = GetLength()+S.GetLength();
-	AudioType *NewBuf = (AudioType*) m_Allocator->New(NewLen*sizeof(AudioType));
-	int FromPos=0, ToPos=0, TempBufPos=0;
-	
-	while (FromPos<=GetLength())
-	{
-		if (FromPos==Pos)
-		{
-			for (TempBufPos=0; TempBufPos<S.GetLength(); TempBufPos++)
-			{
-				NewBuf[ToPos]=S[TempBufPos];
-				ToPos++;
-			}
-		}
-		else
-		{
-			// this test is needed so the loop can deal
-			// with samples being "inserted" on to the
-			// very end of the buffer
-			if (FromPos<GetLength())
-			{
-				NewBuf[ToPos]=m_Data[FromPos];
-			}
-		}
-		FromPos++;
-		ToPos++;
-	}
-	
+	const int length = m_Length + S.m_Length;
+	AudioType *data = (AudioType *)m_Allocator->New(length * sizeof(AudioType));
+
+	if (Pos)
+		std::copy(m_Data, m_Data + Pos, data);
+	std::copy(S.m_Data, S.m_Data + S.m_Length, data + Pos);
+
+	if (Pos < m_Length)
+		std::copy(m_Data + Pos, m_Data + m_Length, data + Pos + S.m_Length);
+
 	Clear();
-	m_Data=NewBuf;
-	m_Length=NewLen;
+	m_Data = data;
+	m_Length = length;
+	m_IsEmpty = false;
 }
 
 void Sample::Add(const Sample &S)
@@ -167,8 +152,9 @@ void Sample::Mix(const Sample &S, int Pos)
 	{
 		m_Data[ToPos]=m_Data[ToPos]+S[FromPos];
 		
-		if (ToPos>GetLength()) ToPos=0;
 		ToPos++;
+		if (ToPos >= GetLength())
+			ToPos = 0;
 	}
 }
 
