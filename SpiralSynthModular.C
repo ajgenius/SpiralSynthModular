@@ -129,7 +129,7 @@ static Spiral::Core::PositionalReader *ContractReader()
 // in the file's text, applied to the plugin; the stream carries on after
 // the state. False when the state cannot be told apart from what follows
 // it, which ends the load: nothing after it can be placed.
-static bool ApplyDeviceState(iostream &s, const string &text, int PluginID, SpiralPlugin *plugin)
+static bool ApplyDeviceState(iostream &s, const string &text, int PluginID, SpiralPlugin *plugin, bool batch)
 {
 	Spiral::Core::PositionalReader *reader = ContractReader();
 	if (reader)
@@ -142,7 +142,7 @@ static bool ApplyDeviceState(iostream &s, const string &text, int PluginID, Spir
 			Spiral::Core::Description::Reader values(state);
 			plugin->Apply(values);
 			s.seekg(at + consumed);
-			return true;
+			return !s.fail() && (!batch || !values.Failed());
 		}
 		char id[32];
 		sprintf(id, "%d", PluginID);
@@ -173,10 +173,11 @@ DeviceWin::~DeviceWin()
 
 //////////////////////////////////////////////////////////
 
-SynthModular::SynthModular():
+SynthModular::SynthModular(bool offline):
 m_ResetingAudioThread(false),
 m_HostNeedsUpdate(false),
-m_Frozen(false),
+m_Offline(offline),
+m_Frozen(offline),
 m_NextID(0),
 m_MainMenu(NULL),
 m_SysMenu(NULL),
@@ -1374,7 +1375,7 @@ void SynthModular::cb_Update(void* o, bool mode)
 
 //////////////////////////////////////////////////////////
 
-iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars)
+iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars, bool batch)
 {
 	// Paste and merge also publish devices into the live map before Apply
 	// finishes. Keep channel updates out until loaded INPUT buffers agree.
@@ -1415,11 +1416,15 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 	}
 	else
 	{
-		s>>dummy>>dummy>>dummy>>ver;
+		string name, type;
+		s >> name >> type >> dummy >> ver;
+		if (batch && (name != "SpiralSynthModular" || type != "File" || dummy != "Ver"))
+			s.setstate(std::ios::failbit);
 
-		if (ver>FILE_VERSION)
+		if (!s || ver>FILE_VERSION)
 		{
 			SpiralInfo::Alert("Bad file, or more recent version.");
+			s.setstate(std::ios::failbit);
 			ThawAll();
 			return s;
 		}
@@ -1454,6 +1459,12 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 	else
 	{
 		s>>dummy>>Num;
+		if (!s || Num < 0 || (batch && dummy != "SectionList"))
+		{
+			s.setstate(std::ios::failbit);
+			ThawAll();
+			return s;
+		}
 	}
 
 	for(int n=0; n<Num; n++)
@@ -1467,6 +1478,10 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		s>>dummy2; // "Plugin"
 		s>>PluginID;
 		s>>x>>y;
+		if (batch && (dummy != "Device" || dummy2 != "Plugin"))
+			s.setstate(std::ios::failbit);
+		if (!s)
+			break;
 
 		string Name;
 
@@ -1476,9 +1491,19 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 			int size;
 			char Buf[1024];
 			s>>size;
+			if (!s || size < 0 || size >= (int)sizeof(Buf))
+			{
+				s.setstate(std::ios::failbit);
+				break;
+			}
 			s.ignore(1);
 			if (size > 0) {
 				s.get(Buf,size+1);
+				if (s.gcount() != size)
+				{
+					s.setstate(std::ios::failbit);
+					break;
+				}
 				Name=Buf;
 			} else {
 				Name = "";
@@ -1490,6 +1515,8 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		#endif
 
 		if (paste || ver>1) s>>ps>>px>>py;
+		if (!s)
+			break;
 		
 		//if we are merging a patch or pasting we will change duplicate ID's
 		if (!paste && !merge)
@@ -1498,6 +1525,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 			if (m_DeviceWinMap.find(ID)!=m_DeviceWinMap.end())
 			{
 				SpiralInfo::Alert("Duplicate device ID found in file - aborting load");
+				s.setstate(std::ios::failbit);
 				ThawAll();
 				return s;
 			}
@@ -1557,8 +1585,9 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 				temp->m_Device->SetUpdateInfoCallback(ID,cb_UpdatePluginInfo);
 				m_DeviceWinMap[ID]=temp;
-				if (!ApplyDeviceState(s, text, PluginID, m_DeviceWinMap[ID]->m_Device)) // load the plugin
+				if (!ApplyDeviceState(s, text, PluginID, m_DeviceWinMap[ID]->m_Device, batch)) // load the plugin
 				{
+					s.setstate(std::ios::failbit);
 					ThawAll();
 					return s;
 				}
@@ -1606,10 +1635,17 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 			else
 			{
 				SpiralInfo::Alert("Error in stream, can't really recover data from here on.");
+				s.setstate(std::ios::failbit);
 				ThawAll();
 				return s;
 			}
 		}
+	}
+
+	if (!s)
+	{
+		ThawAll();
+		return s;
 	}
 
 	GrowUnavailablePorts(s, paste, merge, m_DeviceWinMap, m_Copied.m_DeviceIds);
@@ -2287,10 +2323,18 @@ void SynthModular::cb_UpdatePluginInfo(int ID, void *PInfo)
 
 //////////////////////////////////////////////////////////
 
-void SynthModular::LoadPatch(const char *fn, const char *branchId)
+static bool PatchError(const string &message, bool batch)
+{
+	if (batch)
+		cerr << message << endl;
+	else
+		fl_message("%s", message.c_str());
+	return false;
+}
+
+bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 {
 	iostream *stream = NULL;
-	ifstream file;
 	fstream inf;
 	std::stringstream packaged;
 	std::string branch;
@@ -2307,13 +2351,11 @@ void SynthModular::LoadPatch(const char *fn, const char *branchId)
 			: project->OpenPackage("", error);
 		if (!opened)
 		{
-			fl_message("%s", error.empty() ? "Error opening SSM Project" : error.c_str());
-			return;
+			return PatchError(error.empty() ? "Error opening SSM Project" : error, batch);
 		}
 		if (project->Source().Empty())
 		{
-			fl_message("This SSM Project has no patch in it.");
-			return;
+			return PatchError("This SSM Project has no patch in it.", batch);
 		}
 		packaged.str(project->Source().Bytes());
 		stream = &packaged;
@@ -2324,10 +2366,10 @@ void SynthModular::LoadPatch(const char *fn, const char *branchId)
 	}
 	else
 	{
-		file.open(fn);
-		if (!file)
-			return;
 		inf.open(fn, std::ios::in);
+		if (!inf)
+			return false;
+
 		stream = &inf;
 		m_SavePointCount = 0;
 	}
@@ -2337,15 +2379,17 @@ void SynthModular::LoadPatch(const char *fn, const char *branchId)
 	ClearUp();
 	m_Document = document;
 	if (m_Drawer) m_Drawer->Refresh();
-	StreamPatchIn(*stream, false, false, sidecars);
-	if (stream == &inf)
-		inf.close();
+	StreamPatchIn(*stream, false, false, sidecars, batch);
+	if (stream->good())
+		*stream >> std::ws;
+	const bool complete = !stream->fail() && stream->eof();
 
 	TITLEBAR=LABEL+" "+fn;
 	m_TopWindow->label(TITLEBAR.c_str());
+	return complete;
 }
 
-void SynthModular::SavePatch(const char *fn)
+bool SynthModular::SavePatch(const char *fn, bool batch)
 {
 	if (Spiral::File::Project::PathLooksLikePackage(fn))
 	{
@@ -2355,8 +2399,7 @@ void SynthModular::SavePatch(const char *fn)
 		std::string error;
 		if (!project.BeginSidecars(error))
 		{
-			fl_message("%s", error.c_str());
-			return;
+			return PatchError(error, batch);
 		}
 
 		std::ostringstream bytes;
@@ -2366,8 +2409,7 @@ void SynthModular::SavePatch(const char *fn)
 		project.SetDocument(m_Document);
 		if (!project.SaveAs(fn, error))
 		{
-			fl_message("%s", error.empty() ? "Error saving SSM Project" : error.c_str());
-			return;
+			return PatchError(error.empty() ? "Error saving SSM Project" : error, batch);
 		}
 	}
 	else
@@ -2375,17 +2417,20 @@ void SynthModular::SavePatch(const char *fn)
 		ofstream of(fn);
 		if (!of)
 		{
-			fl_message("%s", string("Error saving " + string(fn)).c_str());
-			return;
+			return PatchError(string("Error saving " + string(fn)), batch);
 		}
 		Spiral::Core::Description description;
 		Describe(description, *this, string(fn) + "_files/").Write(of);
+		of.close();
+		if (!of)
+			return PatchError(string("Error saving ") + fn, batch);
 	}
 
 	m_FilePath = fn;
 	m_BranchID.clear();
 	TITLEBAR = LABEL + " " + fn;
 	m_TopWindow->label(TITLEBAR.c_str());
+	return true;
 }
 
 

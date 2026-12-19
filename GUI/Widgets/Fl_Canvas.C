@@ -1072,9 +1072,11 @@ void Fl_Canvas::ToBot(Fl_DeviceGUI *o)
 
 void Fl_Canvas::StreamWiresIn(istream &s, bool merge, bool paste)
 {
+	const size_t before = m_WireVec.size();
 	int NumWires;
 
-	s>>NumWires;
+	if (!(s >> NumWires))
+		return;
 
 	// my bad, didn't version this stream - remove one day...
 	if (paste || NumWires==-1)
@@ -1083,8 +1085,8 @@ void Fl_Canvas::StreamWiresIn(istream &s, bool merge, bool paste)
 
 		if (!paste)
 		{
-			s>>version;
-			s>>NumWires;
+			if (!(s >> version >> NumWires))
+				return;
 		}
 
 		for(int n=0; n<NumWires; n++)
@@ -1100,6 +1102,8 @@ void Fl_Canvas::StreamWiresIn(istream &s, bool merge, bool paste)
 			s>>dummy;
 			s>>NewWire.InputPort;
 			s>>NewWire.InputTerminal;
+			if (!s)
+				return;
 
 			if (paste || merge)
 			{
@@ -1147,6 +1151,8 @@ void Fl_Canvas::StreamWiresIn(istream &s, bool merge, bool paste)
 			s>>NewWire.InputID;
 			s>>dummy;
 			s>>NewWire.InputPort;
+			if (!s)
+				return;
 
 			if (paste || merge)
 			{
@@ -1181,6 +1187,9 @@ void Fl_Canvas::StreamWiresIn(istream &s, bool merge, bool paste)
 			}
 		}
 	}
+
+	if (!paste && !merge && (NumWires < 0 || m_WireVec.size() - before != (size_t)NumWires))
+		s.setstate(std::ios::failbit);
 }
 
 
