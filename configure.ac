@@ -304,6 +304,27 @@ AC_ARG_WITH(plugindir,
   plugindir='${libdir}/SpiralPlugins/${PACKAGE_VERSION}')
 AC_SUBST(PLUGINDIR, $plugindir)
 
+ssm_prefix=$prefix
+test "x$ssm_prefix" = xNONE && ssm_prefix=$ac_default_prefix
+ssm_exec_prefix=$exec_prefix
+test "x$ssm_exec_prefix" = xNONE && ssm_exec_prefix=$ssm_prefix
+SSM_PLUGIN_PATH=$plugindir
+for ssm_dir in libdir exec_prefix prefix; do
+  case $SSM_PLUGIN_PATH in
+    '${libdir}'*) SSM_PLUGIN_PATH=$libdir${SSM_PLUGIN_PATH#'${libdir}'} ;;
+    '${exec_prefix}'*) SSM_PLUGIN_PATH=$ssm_exec_prefix${SSM_PLUGIN_PATH#'${exec_prefix}'} ;;
+    '${prefix}'*) SSM_PLUGIN_PATH=$ssm_prefix${SSM_PLUGIN_PATH#'${prefix}'} ;;
+    *) break ;;
+  esac
+done
+case $SSM_PLUGIN_PATH in
+  *'${PACKAGE_VERSION}') SSM_PLUGIN_PATH=${SSM_PLUGIN_PATH%'${PACKAGE_VERSION}'}$PACKAGE_VERSION ;;
+esac
+case $SSM_PLUGIN_PATH in
+  *'$'*) AC_MSG_ERROR([unresolved variable in plugin directory]) ;;
+esac
+AC_SUBST(SSM_PLUGIN_PATH)
+
 dnl Check whether to enable debugging
 AC_ARG_ENABLE(debug,  [  --enable-debug          enable debugging ],
         [ac_arg_debug="$enableval"], [ac_arg_debug="no"])
