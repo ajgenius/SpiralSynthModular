@@ -206,7 +206,7 @@ int Fl_Loop::handle(int event)
 				m_Angle=angle;
 				
 				// snap
-				if (m_Snap)
+				if (m_Snap && m_SnapDegrees > 0)
 				{
 					m_Angle-=(int)m_Angle%m_SnapDegrees;
 				}
@@ -266,7 +266,8 @@ int Fl_Loop::handle(int event)
 							// convert angle to sample data
 							m_LastMove=(int)(m_MoveAngle*(m_Length/360.0f));
 							while (m_LastMove < 0) m_LastMove += m_Length;
-							while (m_LastMove > m_Length) m_Move -= m_Length;
+							while (m_LastMove > m_Length)
+								m_LastMove -= m_Length;
 						}
 						break;
 						
