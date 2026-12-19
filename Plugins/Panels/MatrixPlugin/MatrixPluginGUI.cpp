@@ -119,8 +119,8 @@ void Fl_MatrixButton::cb_Vol(Fl_Slider* o, void* v)
 
 MatrixPluginGUI::MatrixPluginGUI(int w, int h,MatrixPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
 SpiralPluginGUI(w,h,o,ch),
-m_LastLight(0),
-m_LastPatSeqLight(0)
+m_LastLight(-1),
+m_LastPatSeqLight(-1)
 {
 	//size_range(10,10);
 	m_Pattern = new Fl_Counter (5, 20, 40, 20, "View");
@@ -333,7 +333,8 @@ void MatrixPluginGUI::Update()
 	if (Light!=m_LastLight)
 	{
 		m_Flash[Light]->value(1);
-		m_Flash[m_LastLight]->value(0);
+		if (m_LastLight >= 0)
+			m_Flash[m_LastLight]->value(0);
 		m_LastLight=Light;
 
                 m_PlayPattern->value (m_GUICH->GetInt("EchoCur"));
@@ -342,7 +343,8 @@ void MatrixPluginGUI::Update()
 		if (PatSeqLight!=m_LastPatSeqLight)
 		{
 			m_PatSeqFlash[PatSeqLight]->value(1);
-			m_PatSeqFlash[m_LastPatSeqLight]->value(0);
+			if (m_LastPatSeqLight >= 0)
+				m_PatSeqFlash[m_LastPatSeqLight]->value(0);
 			m_LastPatSeqLight=PatSeqLight;
 		}
 	}
