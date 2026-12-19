@@ -387,6 +387,9 @@ const string LADSPAPluginGUI::GetHelpText(const string &loc)
 // Clear plugin selection and all related stuff
 void LADSPAPluginGUI::ClearPlugin(void)
 {
+	if (contains(Fl::focus()))
+		Fl::focus(0);
+
 	m_InputPortCount = 0;
 	m_UnconnectedInputs = 0;
 	m_PortIndex = 0;
