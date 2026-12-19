@@ -189,7 +189,8 @@ public:
 	// only for audio thread
 	bool IsFrozen() { return m_Frozen; }
 
-	iostream &StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars = string(), bool batch = false);
+	iostream &StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars = string(), bool batch = false,
+	                        const Spiral::Core::PositionalReader *preflight = 0);
 	// Menu items that are only worth offering when there is something for
 	// them to act on. Called from the GUI loop on the main thread, and it
 	// compares against what it last set rather than rewriting the menus
