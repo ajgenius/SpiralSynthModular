@@ -276,9 +276,12 @@ void SpiralLoopPlugin::ExecuteCommands()
 			}
 		case UPDATE_TRIGGER	: 
 			{
+				if (m_GUIArgs.Start < 0 || (size_t)m_GUIArgs.Start >= m_TriggerVec.size())
+					break;
+
 				m_TriggerVec[m_GUIArgs.Start].Channel = m_GUIArgs.End;
 				m_TriggerVec[m_GUIArgs.Start].Time    = m_GUIArgs.Length;			
-			}
+			} break;
 		case GETSAMPLE    	: 
 			{
 				m_AudioCH->SetupBulkTransfer((void*)m_StoreBuffer.GetBuffer());
