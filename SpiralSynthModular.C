@@ -1689,7 +1689,8 @@ bool SynthModular::InsertGainAmp(int sourceID, int port, float gain, bool select
 
 //////////////////////////////////////////////////////////
 
-iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars, bool batch)
+iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars, bool batch,
+                                    const Spiral::Core::PositionalReader *preflight)
 {
 	// Paste and merge also publish devices into the live map before Apply
 	// finishes. Keep channel updates out until loaded INPUT buffers agree.
@@ -1732,10 +1733,10 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 	{
 		string name, type;
 		s >> name >> type >> dummy >> ver;
-		if (batch && (name != "SpiralSynthModular" || type != "File" || dummy != "Ver"))
+		if (name != "SpiralSynthModular" || type != "File" || dummy != "Ver")
 			s.setstate(std::ios::failbit);
 
-		if (!s || ver>FILE_VERSION)
+		if (!s || ver < 1 || ver>FILE_VERSION)
 		{
 			SpiralInfo::Alert("Bad file, or more recent version.");
 			s.setstate(std::ios::failbit);
@@ -1761,10 +1762,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 	const string files = sidecars.empty() ?
 		((paste || merge) ? m_FromFilePath : m_FilePath) + "_files/" : sidecars;
-	Spiral::Core::PositionalReader *layout = ContractReader();
-	string unread;
-	const bool sharedSampler = !paste && ver == 4 && layout &&
-		layout->PrepareForLoad(text, unread) && LegacySamplerFiles(*layout, files);
+	const bool sharedSampler = !paste && ver == 4 && preflight && LegacySamplerFiles(*preflight, files);
 
 	//wether pasting or merging we need to clear the current 
 	//selection so we can replace it with the new devices
@@ -1810,15 +1808,10 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		}
 
 		s>>ID;
-		if (ID == INT_MAX)
-		{
-			s.setstate(std::ios::failbit);
-			break;
-		}
 		s>>dummy2; // "Plugin"
 		s>>PluginID;
 		s>>x>>y;
-		if (batch && (dummy != "Device" || dummy2 != "Plugin"))
+		if (!s || ID == INT_MAX || (batch && (dummy != "Device" || dummy2 != "Plugin")))
 			s.setstate(std::ios::failbit);
 		if (!s)
 			break;
@@ -1827,27 +1820,20 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 		if (paste || ver>3)
 		{
-			// load the device name
-			int size;
-			char Buf[1024];
-			s>>size;
-			if (!s || size < 0 || size >= (int)sizeof(Buf))
+			long length;
+			char separator;
+			if (!(s >> length) || length < 0 || !s.get(separator) ||
+			    !isspace(static_cast<unsigned char>(separator)) || s.tellg() < 0 ||
+			    static_cast<size_t>(s.tellg()) > text.size() ||
+			    static_cast<unsigned long>(length) > text.size() - static_cast<size_t>(s.tellg()))
 			{
 				s.setstate(std::ios::failbit);
 				break;
 			}
-			s.ignore(1);
-			if (size > 0) {
-				s.get(Buf,size+1);
-				if (s.gcount() != size)
-				{
-					s.setstate(std::ios::failbit);
-					break;
-				}
-				Name=Buf;
-			} else {
-				Name = "";
-			}
+
+			Name.resize(length);
+			if (length)
+				s.read(&Name[0], length);
 		}
 
 		#ifdef DEBUG_STREAM
@@ -2305,7 +2291,7 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
           packaged.str(source);
           stream = &packaged;
           m_MergeFilePath = fn;
-          StreamPatchIn(*stream, false, true, sidecars);
+          StreamPatchIn(packaged, false, true, sidecars, false, reader);
           if (stream == &inf)
              inf.close();
        }
@@ -2751,9 +2737,9 @@ static bool PatchError(const string &message, bool batch)
 
 bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 {
-	iostream *stream = NULL;
 	fstream inf;
 	std::stringstream packaged;
+	std::string source, readError;
 	std::string branch;
 	Spumoni::Owner<Spiral::File::Project>::Ptr project;
 	std::string sidecars;
@@ -2774,8 +2760,7 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 		{
 			return PatchError("This SSM Project has no patch in it.", batch);
 		}
-		packaged.str(project->Source().Bytes());
-		stream = &packaged;
+		source = project->Source().Bytes();
 		branch = project->GetIdentity().ActiveBranchID;
 		m_SavePointCount = project->GetIdentity().Branches.size();
 		sidecars = project->SidecarDirectory();
@@ -2787,9 +2772,29 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 		if (!inf)
 			return false;
 
-		stream = &inf;
+		source.assign(std::istreambuf_iterator<char>(inf), std::istreambuf_iterator<char>());
 		m_SavePointCount = 0;
 	}
+
+	Spiral::Core::PositionalReader *reader = ContractReader();
+
+	if (!reader || !reader->PrepareForLoad(source, readError))
+		return PatchError(readError.empty() ? "Cannot read the positional file contract" : readError, batch);
+
+	std::string partial;
+	if (!reader->Complete())
+	{
+		ostringstream message;
+		message << "Incomplete positional patch at byte " << reader->Remainder();
+		if (!reader->Diagnostics().empty())
+			message << ": " << reader->Diagnostics().back().message;
+		if (batch)
+			return PatchError(message.str(), batch);
+
+		partial = message.str();
+	}
+
+	packaged.str(source);
 
 	PatchReplacement replacing(m_CycleLock);
 
@@ -2798,13 +2803,14 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 	ClearUp();
 	m_Document = document;
 	if (m_Drawer) m_Drawer->Refresh();
-	StreamPatchIn(*stream, false, false, sidecars, batch);
-	if (stream->good())
-		*stream >> std::ws;
-	const bool complete = !stream->fail() && stream->eof();
+	StreamPatchIn(packaged, false, false, sidecars, batch, reader);
+	const bool complete = !packaged.fail() && partial.empty();
 
 	TITLEBAR=LABEL+" "+fn;
 	m_TopWindow->label(TITLEBAR.c_str());
+	if (!complete && !batch)
+		fl_message("Only part of this patch could be read; what was read is loaded.%s%s",
+			partial.empty() ? "" : "\n", partial.c_str());
 	return complete;
 }
 
