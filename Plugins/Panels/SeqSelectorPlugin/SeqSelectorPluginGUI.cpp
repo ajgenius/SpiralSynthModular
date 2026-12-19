@@ -99,7 +99,8 @@ int CountLine::handle(int event)
 ////////////////////////////////////////////
 
 SeqSelectorPluginGUI::SeqSelectorPluginGUI(int w, int h,SeqSelectorPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
-SpiralPluginGUI(w,h,o,ch)
+SpiralPluginGUI(w,h,o,ch),
+m_LastLight(-1)
 {
         m_Colour = (Fl_Color)Info->GUI_COLOUR;
         //m_Colour2 = (Fl_Color)Info->SCOPE_BG_COLOUR;
@@ -191,6 +192,7 @@ void SeqSelectorPluginGUI::AddLine(int* Val)
 	}
 
 	m_Main->add(NewLine);
+	m_LastLight=-1;
 	m_LineVec.push_front(NewLine);
 	redraw();
 
@@ -205,6 +207,7 @@ void SeqSelectorPluginGUI::RemoveLine()
 		m_Main->remove(*i);
 		delete(*i);
 		m_LineVec.erase(i);
+		m_LastLight=-1;
 		m_Main->redraw();
 		m_Scroll->redraw();
 	}
