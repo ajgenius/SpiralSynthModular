@@ -390,6 +390,13 @@ void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 		CanvasWire NewWire;
 		int dummy;
 
+		if (!paste && !merge && (s >> std::ws).eof())
+		{
+			std::cerr << "SSM: The file counts " << NumWires << " wires and holds " << n << ".\n";
+			s.clear();
+			break;
+		}
+
 		s>>NewWire.OutputID;
 		s>>dummy;
 		s>>NewWire.OutputPort;
