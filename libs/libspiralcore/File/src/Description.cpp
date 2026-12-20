@@ -117,6 +117,24 @@ namespace Core
 		}
 	}
 
+	Description::Reader &Description::Reader::Value(bool &x)
+	{
+		if (More())
+		{
+			std::istringstream text(Next());
+			long v;
+			if (text >> v)
+				x = v != 0;
+			else
+				m_Failed = true;
+		}
+		else
+		{
+			m_Failed = true;
+		}
+		return *this;
+	}
+
 	Description::Reader &Description::Reader::Value(float &x)
 	{
 		double v = x;

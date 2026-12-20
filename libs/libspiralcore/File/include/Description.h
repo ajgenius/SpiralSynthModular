@@ -101,6 +101,7 @@ namespace Core
 				return *this;
 			}
 			Reader &Value(std::string &x);
+			Reader &Value(bool &x);
 			Reader &Value(float &x);
 			Reader &Value(double &x);
 			// What is left of the span, values and the gaps among them, as a
