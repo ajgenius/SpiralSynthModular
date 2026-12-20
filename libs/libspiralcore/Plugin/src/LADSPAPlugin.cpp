@@ -28,6 +28,7 @@
 
 #include "LADSPAIcon.xpm"
 #include "LADSPAPlugin.h"
+#include <algorithm>
 #include "LADSPAInfo.h"
 
 using namespace std;
@@ -359,6 +360,7 @@ void LADSPAPlugin::ExecuteCommands()
 void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 {
 	UnsignedType &m_UnconnectedInputs = AsUnsigned(this->m_UnconnectedInputs);
+	const UnsignedType loaded = m_UnconnectedInputs;
 
 	d.Value(m_Version).Separator(" ");
 
@@ -374,6 +376,9 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 						m_UnconnectedInputs--;
 				}
 			}
+
+			if (!m_PlugDesc)
+				m_UnconnectedInputs = loaded;
 
 			d.Value(AsSigned(m_Page)).Separator(" ");
 			d.Value(AsBoolean(m_UpdateInputs)).Separator(" ");
@@ -905,6 +910,41 @@ bool LADSPAPlugin::SelectPlugin(unsigned long UniqueID)
 	}
 
 	return false;
+}
+
+void LADSPAPlugin::RestoreUnavailablePorts(int inputs, int outputs)
+{
+	if (m_PlugDesc || !m_HostInfo)
+		return;
+
+	inputs = std::min(4096, std::max(inputs, m_PluginInfo.NumInputs));
+	outputs = std::min(4096, std::max(outputs, m_PluginInfo.NumOutputs));
+
+	if (inputs == m_PluginInfo.NumInputs && outputs == m_PluginInfo.NumOutputs)
+		return;
+
+	while (m_PluginInfo.NumInputs < inputs)
+	{
+		AddInput();
+		m_PluginInfo.NumInputs++;
+	}
+
+	while (m_PluginInfo.NumOutputs < outputs)
+	{
+		AddOutput();
+		m_PluginInfo.NumOutputs++;
+	}
+
+	m_PluginInfo.PortTips.clear();
+	m_PluginInfo.PortTypes.clear();
+
+	for (int n = 0; n < m_PluginInfo.NumInputs; n++)
+		m_PluginInfo.PortTips.push_back("Unavailable effect input");
+	for (int n = 0; n < m_PluginInfo.NumOutputs; n++)
+		m_PluginInfo.PortTips.push_back("Unavailable effect output");
+	for (int n = 0; n < m_PluginInfo.NumInputs + m_PluginInfo.NumOutputs; n++)
+		m_PluginInfo.PortTypes.push_back(0);
+	UpdatePluginInfoWithHost();
 }
 
 void LADSPAPlugin::ClearPlugin(void)

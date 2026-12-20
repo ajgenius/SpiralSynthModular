@@ -965,30 +965,15 @@ static int RemapLoadedId(bool remap, map<int,int> &ids, int id)
 
 static void NoteUnavailablePort(map<int,DeviceWin*> &devs, int id, bool input, int port)
 {
-	map<int,DeviceWin*>::iterator found;
-	UnavailablePlugin *missing;
-	int inputs;
-	int outputs;
-
 	if (port < 0)
 		return;
-	found = devs.find(id);
+
+	map<int,DeviceWin*>::iterator found = devs.find(id);
+
 	if (found == devs.end() || !found->second->m_Device)
 		return;
-	missing = dynamic_cast<UnavailablePlugin*>(found->second->m_Device);
-	if (!missing)
-		return;
 
-	inputs = missing->InputCount();
-	outputs = missing->OutputCount();
-	if (input)
-	{
-		if (port + 1 > inputs)
-			inputs = port + 1;
-	}
-	else if (port + 1 > outputs)
-		outputs = port + 1;
-	missing->EnsurePorts(inputs, outputs);
+	found->second->m_Device->RestoreUnavailablePorts(input ? port + 1 : 0, input ? 0 : port + 1);
 }
 
 static void GrowUnavailablePorts(iostream &s, bool paste, bool merge, map<int,DeviceWin*> &devs, map<int,int> &remap)
@@ -2272,6 +2257,12 @@ inline void SynthModular::cb_Connection_i(Fl_Canvas* o, void* v)
 		SpiralInfo::Alert("Warning: Connection problem - can't find source output "+string(num));
 		return;
 	}
+
+#ifdef HAVE_LADSPA
+	LADSPAPlugin *effect = dynamic_cast<LADSPAPlugin*>(si->second->m_Device);
+	if (effect && !effect->HasEffect())
+		sample = NULL;
+#endif
 
 	if (!di->second->m_Device->SetInput(Wire->InputPort,(const Sample*)sample))
 	{
