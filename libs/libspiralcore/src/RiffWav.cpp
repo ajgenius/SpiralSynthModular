@@ -346,6 +346,9 @@ int WavFile::Save(Sample &data)
 		return 0;
 	}
 	
+	if (m_FileInfo.channels==1 && (m_FileInfo.format & SF_FORMAT_SUBMASK)==SF_FORMAT_PCM_16)
+		sf_command(m_FileHandle, SFC_SET_CLIPPING, NULL, SF_TRUE);
+
 	if (sf_writef_float(m_FileHandle, data.GetNonConstBuffer(), data.GetLength()) != data.GetLength())
 	{
 		cerr<<"WavFile: an error occured writing to the file"<<endl;
