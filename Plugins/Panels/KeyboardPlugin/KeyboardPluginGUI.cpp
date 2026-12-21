@@ -23,6 +23,7 @@
 #include <FL/Fl_Hold_Browser.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Scroll.H>
+#include <algorithm>
 
 using namespace std;
 
@@ -31,17 +32,37 @@ static char KEYMAP[30]={'z','s','x','d','c','v','g','b','h','n','j','m','q',
 						'2','w','3','e','r','5','t','6','y','7','u','i','9',
 						'o','0','p','['};
 
+static bool Black(int n)
+{
+	int Note=n%12;
+	return Note==1 || Note==3 || Note==6 || Note==8 || Note==10;
+}
+
+class KeyboardKeys : public Fl_Group
+{
+public:
+	KeyboardKeys(int x, int y, int w, int h) : Fl_Group(x,y,w,h) {}
+	void draw()
+	{
+		clear_damage(FL_DAMAGE_ALL);
+		Fl_Group::draw();
+		((KeyboardPluginGUI*)user_data())->DrawKeyMap();
+	}
+};
+
 ////////////////////////////////////////////////////////////////////////
 
 KeyboardPluginGUI::KeyboardPluginGUI(int w, int h,KeyboardPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
 SpiralPluginGUI(w,h,o,ch),
 m_Last(-1),
-m_Oct(4)
+m_Oct(4),
+m_LitOct(-1)
 {
 	Fl_Scroll *Scroll = new Fl_Scroll(2,20,w-4,h-20);
 	Scroll->hscrollbar.slider(FL_PLASTIC_UP_BOX);
 	Scroll->hscrollbar.color(FL_BACKGROUND_COLOR);
-	Fl_Group *Group = new Fl_Group(0,20,500,h-40);
+	Fl_Group *Group = new KeyboardKeys(0,20,500,h-40);
+	m_Keys = Group;
 	Group->box(FL_FLAT_BOX);
 	Group->user_data(this);
 	Scroll->add(Group);
@@ -165,6 +186,41 @@ void KeyboardPluginGUI::Update()
 		}
 		note++;
 	}
+
+	Fl_Widget *Pointed=Fl::belowmouse();
+	int Lit=Pointed && Pointed->inside(m_Keys) ? m_Oct : -1;
+	if (Lit!=m_LitOct)
+	{
+		m_LitOct=Lit;
+		for (int n=0; n<NUM_KEYS; n++)
+		{
+			Fl_Color Base=Black(n) ? FL_BLACK : FL_WHITE;
+			bool Mapped=Lit>=0 && n>=Lit*12 && n<Lit*12+NKEYS;
+			m_Key[n]->color(Mapped ? fl_color_average(FL_SELECTION_COLOR,Base,0.35f) : Base);
+		}
+
+		m_Keys->redraw();
+	}
+}
+
+void KeyboardPluginGUI::DrawKeyMap()
+{
+	if (m_LitOct < 0)
+		return;
+
+	int First=m_LitOct*12, Last=min(NUM_KEYS-1,First+NKEYS-1);
+	fl_color(FL_SELECTION_COLOR);
+	fl_line_style(FL_SOLID,2);
+	fl_rect(m_Key[First]->x()+1,m_Keys->y()+1,m_Key[Last]->x()+m_Key[Last]->w()-m_Key[First]->x()-2,m_Keys->h()-2);
+	fl_line_style(0);
+	for (int n=First; n<=Last; n++)
+	{
+		bool IsBlack=Black(n);
+		char Letter[2]={KEYMAP[n-First],0};
+		fl_font(FL_HELVETICA,IsBlack ? 8 : 9);
+		fl_color(IsBlack ? FL_WHITE : fl_rgb_color(20,18,15));
+		fl_draw(Letter,m_Key[n]->x(),m_Key[n]->y()+m_Key[n]->h()-(IsBlack ? 14 : 24),m_Key[n]->w(),12,FL_ALIGN_CENTER);
+	}
 }
 
 void KeyboardPluginGUI::UpdateValues(SpiralPlugin *o)
@@ -197,7 +253,9 @@ const string KeyboardPluginGUI::GetHelpText(const string &loc){
 	+ "pick up PC keyboard presses in the ssm window.\n\n"
 	+ "The keyboard map follows the SoundTracker standard - i.e:\n"
 	+ "z=C4 s=C#4 x=D4 ... q=C5 2=C#5 w=D5...\n"
-	+ "The function keys change the octave.";
+	+ "The function keys change the octave.\n"
+	+ "While the pointer is over the keys, the keys the PC keys play\n"
+	+ "are lit and lettered with them.";
 }
 
 #include "SpiralIcon.xpm"
