@@ -43,6 +43,13 @@
 #include "SpiralPlugin.h"
 #include "ChannelHandler.h"
 using Spiral::Core::ChannelHandler;
+namespace Spiral
+{
+	namespace Core
+	{
+		class PositionalReader;
+	}
+}
 #include "SettingsWindow.h"
 #include "config.h"
 
