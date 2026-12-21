@@ -33,6 +33,7 @@ public:
 
 	virtual void UpdateValues(SpiralPlugin *o);
 	virtual void Update();
+	void DrawKeyMap();
 
 protected:
     const std::string GetHelpText(const std::string &loc);
@@ -43,6 +44,8 @@ private:
 	char        m_Label[NUM_KEYS][2];
 	int         m_Last;
 	int         m_Oct;
+	Fl_Group*   m_Keys;
+	int         m_LitOct;
 
 	//// Callbacks ////
 	inline void cb_Key_i(Fl_Button* o, void* v);
