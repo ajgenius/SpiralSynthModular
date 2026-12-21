@@ -263,6 +263,11 @@ m_LastPatSeqLight(0)
 		n++;
 	}
 
+	const int triggers=16;
+	Fl_Box *band = new Fl_Box(92,40+(MATY-triggers)*butsize,13,triggers*butsize+1);
+	band->box(FL_FLAT_BOX);
+	band->color(fl_color_average(Info->GUI_COLOUR,fl_rgb_color(216,216,216),.35f));
+
 	yoff=37;
 	for(int y=0; y<MATY; y++)
 	{
