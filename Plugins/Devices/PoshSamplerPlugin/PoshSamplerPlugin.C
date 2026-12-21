@@ -170,8 +170,10 @@ void PoshSamplerPlugin::Execute() {
                 // Convert the CV input into a useable trigger
                 if (SampleBool(s, SLOT_RETRIG) || (SampleFloat(s, SLOT_SAMPLEPOS) == -1))
 				{
-                   if (GetInput(s * 2 + 1, n) > 0 || feq(Freq, NoteTable[SampleSigned(s, SLOT_NOTE)], 0.01f))
-				   {
+                   const int note = SampleSigned (s, SLOT_NOTE);
+                   if (GetInput (s*2 + 1, n) > 0 ||
+                       (note >= 0 && note < int(sizeof NoteTable / sizeof *NoteTable) &&
+                        feq (Freq, NoteTable[note], 0.01f))) {
                       if (S->TriggerUp) {
                          if (s==0 && InputExists (S1_INPUT))
                             SampleSigned(s, SLOT_PLAYSTART) =
