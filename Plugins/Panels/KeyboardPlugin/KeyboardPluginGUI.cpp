@@ -39,6 +39,8 @@ m_Last(-1),
 m_Oct(4)
 {
 	Fl_Scroll *Scroll = new Fl_Scroll(2,20,w-4,h-20);
+	Scroll->hscrollbar.slider(FL_PLASTIC_UP_BOX);
+	Scroll->hscrollbar.color(FL_BACKGROUND_COLOR);
 	Fl_Group *Group = new Fl_Group(0,20,500,h-40);
 	Group->box(FL_FLAT_BOX);
 	Group->user_data(this);
