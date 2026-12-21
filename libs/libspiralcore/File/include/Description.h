@@ -110,6 +110,16 @@ namespace Core
 			void Rest(Description &out);
 			// Values left in the span.
 			bool More() const { return m_At < m_End; }
+			size_t Remaining() const
+			{
+				return m_End - m_At;
+			}
+
+			void Fail()
+			{
+				m_Failed = true;
+			}
+
 			size_t Position() const { return m_At; }
 			bool Failed() const { return m_Failed; }
 		private:
