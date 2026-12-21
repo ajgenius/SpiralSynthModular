@@ -423,6 +423,38 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 	}
 }
 
+void LADSPAPlugin::Migrate(Spiral::Core::Description &d)
+{
+	const vector<string> v = d.Values();
+	int version = d.Version();
+	if (version < 1 || version > 3 || v.size() < 3 || v[2] != "None")
+		return;
+
+	size_t expected = 3;
+	if (version > 1)
+	{
+		if (v.size() < 4)
+			return;
+
+		int ports = atoi(v[3].c_str());
+		expected = 4 + (version == 3 ? 3 : 2) * (size_t)(ports < 0 ? 0 : ports);
+	}
+
+	if (v.size() != expected)
+		return;
+
+	Description full;
+	full.SavedAs(d.SavedAs());
+	for (size_t i = 0; i < v.size(); i++)
+	{
+		full.Value(v[i]);
+		if (i == 2)
+			full.Value(string());
+	}
+
+	d = full;
+}
+
 void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 {
 	int Version = 0;
