@@ -12,6 +12,7 @@ libSpiralControls_la_SOURCES = \
 	Fl_Knob.cxx \
 	Fl_LED_Button.H \
 	Fl_LED_Button.cxx \
+	Fl_Plastic_Counter.H \
 	Fl_SevenSeg.H \
 	Fl_SevenSeg.cxx \
 	Fl_VU_Meter.h \
