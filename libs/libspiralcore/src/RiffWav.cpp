@@ -592,21 +592,25 @@ int WavFile::Load(Sample &data)
 	}
 	else // it's mono.
 	{
-    	short *TempBuf = new short[GetSize()];
-		int t=(int)fread(TempBuf,1,m_DataHeader.DataLengthBytes,m_Stream);
-		if (m_DataHeader.DataLengthBytes!=t)
-    	{
-    	    cerr<<"WavFile: Read error read "<<t<<" expected "<<m_DataHeader.DataLengthBytes<<endl;
-    		//return 0; 
-    	}
-		
-		for (int n=0; n<GetSize(); n++)
+		const int frames = GetSize();
+		if (frames <= 0)
+			return 0;
+
+		short *TempBuf = new short[frames];
+		const size_t bytes = m_DataHeader.DataLengthBytes;
+		const size_t capacity = sizeof(short) * frames;
+		const size_t read = fread(TempBuf, 1, bytes < capacity ? bytes : capacity, m_Stream);
+
+		if (read != bytes)
+			cerr << "WavFile: read " << read << " bytes, expected " << bytes << endl;
+
+		for (int n=0; n<frames; n++)
 		{
-			short s = TempBuf[n];
+			short s = (size_t)n < read / sizeof(short) ? TempBuf[n] : 0;
 			SWAPSHORT(s);
 			data.Set(n,s/(float)SHRT_MAX);
 		}
-		
+
 		delete[] TempBuf;
 	}
 	
