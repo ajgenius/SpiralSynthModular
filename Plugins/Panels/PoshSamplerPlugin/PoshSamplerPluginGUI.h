@@ -55,6 +55,8 @@ class Fl_WaveDisplay : public Fl_Widget {
            m_IndColour=(Fl_Color)i; m_MrkColour=(Fl_Color)m;
       }
    private:
+      long Edge(int col) const;
+      long SampleAt(int col) const;
       Fl_Color m_BGColour, m_FGColour, m_SelColour, m_IndColour, m_MrkColour;
       Sample *m_Sample;
       long m_StartPos, m_EndPos, m_ViewStart, m_ViewEnd;

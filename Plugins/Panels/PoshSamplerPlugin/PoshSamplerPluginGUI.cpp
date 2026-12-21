@@ -57,6 +57,21 @@ void Fl_WaveDisplay::ClearSample (void) {
      m_Sample = NULL;
 }
 
+long Fl_WaveDisplay::Edge(int col) const
+{
+	return m_ViewStart + (long)((long long)col * (m_ViewEnd - m_ViewStart + 1) / w());
+}
+
+long Fl_WaveDisplay::SampleAt(int col) const
+{
+	if (col <= 0)
+		return m_ViewStart;
+
+	if (col >= w())
+		return m_ViewEnd;
+	return Edge(col);
+}
+
 void Fl_WaveDisplay::draw()
 {
 	int ho=h()/2;
@@ -74,23 +89,23 @@ void Fl_WaveDisplay::draw()
 	if (m_LoopEnd<0) m_LoopEnd=0;
 	if (m_LoopEnd>m_Sample->GetLength()-1) m_LoopEnd=m_Sample->GetLength()-1;
 
-	float Value=0,NextValue=0;
-	int pos=0;
-	int Jump=(m_ViewEnd-m_ViewStart)/w();
-	if (Jump==0) Jump=1;
+	if (w() <= 0 || m_ViewStart > m_ViewEnd)
+		return;
 
-	for(int n=m_ViewStart; n<m_ViewEnd-Jump; n+=Jump)
+	fl_push_clip(x(), y(), w(), h());
+	fl_font(fl_font(),10);
+	for (int pos=0; pos<w(); ++pos)
 	{
-		fl_font(fl_font(),10);
-
-		if (m_PlayPos>=n && m_PlayPos<n+Jump)
+		const unsigned int n=Edge(pos), next=Edge(pos+1);
+		const unsigned int end=next>n ? next : n+1;
+		if (m_PlayPos>=n && m_PlayPos<end)
 		{
 			fl_color (m_IndColour);
 			fl_line(x()+pos, y(),
 				    x()+pos, y()+h());
 		}
 
-		if (m_PlayStart>=n && m_PlayStart<n+Jump)
+		if (m_PlayStart>=n && m_PlayStart<end)
 		{
 			fl_color (m_MrkColour);
 			fl_draw("S",x()+pos+2,y()+h());
@@ -98,7 +113,7 @@ void Fl_WaveDisplay::draw()
 				    x()+pos, y()+h());
 		}
 
-		if (m_LoopStart>=n && m_LoopStart<n+Jump)
+		if (m_LoopStart>=n && m_LoopStart<end)
 		{
 			fl_color (m_MrkColour);
 			fl_draw("LS",x()+pos+2,y()+h());
@@ -106,7 +121,7 @@ void Fl_WaveDisplay::draw()
 				    x()+pos, y()+h());
 		}
 
-		if (m_LoopEnd>=n && m_LoopEnd<n+Jump)
+		if (m_LoopEnd>=n && m_LoopEnd<end)
 		{
 			fl_color (m_MrkColour);
 			fl_draw("LE",x()+pos+2,y()+h());
@@ -117,12 +132,11 @@ void Fl_WaveDisplay::draw()
 		if (n>m_StartPos && n<m_EndPos) fl_color (m_SelColour);
 		else fl_color (m_FGColour);
 
-		Value = NextValue;
-
 		// get max
 		float max=(*m_Sample)[n];
 		float min=(*m_Sample)[n];
-		for (int m=n; m<n+Jump; m++)
+
+		for (unsigned int m=n+1; m<end; m++)
 		{
 			if (max<(*m_Sample)[m]) max=(*m_Sample)[m];
 			if (min>(*m_Sample)[m]) min=(*m_Sample)[m];
@@ -130,10 +144,10 @@ void Fl_WaveDisplay::draw()
 
 		min*=ho; max*=ho;
 
-		fl_line(x()+pos-1, y()+ho-(int)min,
-				x()+pos-1, y()+ho-(int)max);
-		pos++;
+		fl_line(x()+pos, y()+ho-(int)min,
+				x()+pos, y()+ho-(int)max);
 	}
+	fl_pop_clip();
 }
 
 int Fl_WaveDisplay::handle(int event)
@@ -145,7 +159,8 @@ int Fl_WaveDisplay::handle(int event)
 	static int Holding=0;
 	static int GrabDist=10;
 
-	if (!m_Sample || m_Sample->GetLength()==0) return 1;
+	if (!m_Sample || !m_Sample->GetLength() || w() <= 0 || m_ViewStart > m_ViewEnd)
+		return 1;
 
 	if (event==FL_PUSH)
 	{
@@ -156,7 +171,7 @@ int Fl_WaveDisplay::handle(int event)
 
 		if (Mousebutton==1)
 		{
-			int MousePos=(xx-x())*((m_ViewEnd-m_ViewStart)/w())+m_ViewStart;
+			long MousePos=SampleAt(xx-x());
 			Holding=0;
 			if (abs(MousePos-m_StartPos)<GrabDist)    Holding=1;
 			else if (abs(MousePos-m_EndPos)<GrabDist) Holding=2;
@@ -175,7 +190,7 @@ int Fl_WaveDisplay::handle(int event)
 	{
 		if (Mousebutton==1)
 		{	
-			int MousePos=(xx-x())*((m_ViewEnd-m_ViewStart)/w())+m_ViewStart;				
+			long MousePos=SampleAt(xx-x());
 
 			switch (Holding)
 			{
@@ -230,7 +245,7 @@ int Fl_WaveDisplay::handle(int event)
 			// only draw wave at 1 pixel = 1 sample
 			if ((m_ViewEnd-m_ViewStart)/w()==1)
 			{
-				int MousePos=(xx-x())*((m_ViewEnd-m_ViewStart)/w())+m_ViewStart;
+				long MousePos=SampleAt(xx-x());
 				float Value=-(yy-y())/((float)h()/2.0f)+1.0f;
 				m_Sample->Set(MousePos,Value);
 				redraw();
