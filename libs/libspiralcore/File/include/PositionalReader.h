@@ -64,6 +64,8 @@ namespace Core
 		// true with Status() Recovered, Partial or Unreadable.
 		bool Read(const std::string &text, Description &out, std::string &error);
 
+		bool PrepareForLoad(const std::string &text, std::string &error);
+
 		// One device's state alone: decoded under the contract from text at
 		// `at` (the first byte after the device's header), out gets the
 		// state's values and the gaps among them, consumed the bytes they
@@ -89,6 +91,8 @@ namespace Core
 		size_t Remainder() const { return m_Remainder; }   // first undecoded byte
 
 	private:
+		bool Decode(const std::string &text, Description &out, std::string &error,
+		            bool preflight);
 		const Spumoni::JSON &m_Contract;
 		const Spumoni::JSON *m_History;
 		std::string m_Status;

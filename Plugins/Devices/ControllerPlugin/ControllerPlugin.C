@@ -372,23 +372,30 @@ void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
 			Clear();
 
 			r.Value(AsUnsigned(m_NumChannels));
+			if (r.Failed() || GetNum() < 1 || GetNum() > 99)
+				return r.Fail();
 
 			for (int n=0; n<GetNum(); n++)
 			{
 				r.Value(((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat);
 			}
 
-			char Buf[4096];
-			int size,dummy;
-			r.Value(dummy);
-			r.Value(AsUnsigned(m_NumChannels));
-			for (int n=0; n<GetNum(); n++)
+			int rows = 0;
+			if (r.Remaining() == 2 + 5 * (size_t)GetNum())
+				r.Value(rows);
+			r.Value(rows);
+			if (r.Failed() || rows != GetNum())
+				return r.Fail();
+
+			for (int n=0; n<rows; ++n)
 			{
+				int size;
+				float slider;
 				r.Value(size);
 				r.Value(((Spiral::Core::StringProperty *)m_Names[n])->Value);
 				r.Value(((Spiral::Core::FloatProperty *)m_MinVal[n])->Value.AsFloat);
 				r.Value(((Spiral::Core::FloatProperty *)m_MaxVal[n])->Value.AsFloat);
-				r.Value(((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat);
+				r.Value(slider);
 			}
 
 			// add the channels one by one

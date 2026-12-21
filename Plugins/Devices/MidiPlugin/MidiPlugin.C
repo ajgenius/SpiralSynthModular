@@ -154,7 +154,7 @@ void MidiPlugin::Execute()
 
 	for (unsigned int c=0; c<m_Controls.size(); c++)
 	{
-		GetOutputBuf(c+5)->Zero();	
+		GetOutputBuf(c+6)->Zero();
 	}
 
 	bool Triggered=false;
@@ -268,7 +268,7 @@ void MidiPlugin::Execute()
 
 	for (unsigned int c=0; c<m_Controls.size(); c++)
 	{
-		GetOutputBuf(c+5)->Set(m_ControlLevel[AsSigned(Control(c))]);
+		GetOutputBuf(c+6)->Set(m_ControlLevel[AsSigned(Control(c))]);
 	}
 
 	// make sure the trigger is registered if it's 
@@ -325,7 +325,7 @@ void MidiPlugin::Describe(Spiral::Core::Description &d)
 	d.Value(m_Controls.size()).Line();
 	for (unsigned int n=0; n<m_Controls.size(); n++)
 	{
-		const string &tip = m_PluginInfo.PortTips[5+n];
+		const string &tip = ControlName(n).Value;
 		d.Value(AsSigned(Control(n))).Separator(" ").Value(tip.size()).Separator(" ").Value(tip).Line();
 	}
 
@@ -351,13 +351,16 @@ void MidiPlugin::Apply(Spiral::Core::Description::Reader &r)
 
 			for (int n=0; n<Num && r.More(); n++)
 			{
-				AddControl(0, "");
-				int size;
-				r.Value(AsSigned(Control(n)));
-				r.Value(size);
+				int number = 0, size;
+				string name;
+				r.Value(number).Value(size).Value(name);
+				if (r.Failed() || number < 0 || number > 127)
+				{
+					r.Fail();
+					return;
+				}
 
-				r.Value(ControlName(n).Value);
-				m_PluginInfo.PortTips.back() = ControlName(n).Value;
+				AddControl(number, name);
 			}
 		}
 	}

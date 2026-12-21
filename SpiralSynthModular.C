@@ -1591,6 +1591,14 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 					return s;
 				}
 
+				if (!paste && ver < 4 && PluginID == 2 && SavedOutputPorts.empty())
+				{
+					const int outputs = temp->m_Device->GetPluginInfo().NumOutputs;
+					if (outputs > 6)
+						for (int port = 0; port < outputs - 1; ++port)
+							SavedOutputPorts.push_back(port < 5 ? port : port + 1);
+				}
+
 				m_Canvas->NoteLoadedOutputPorts((paste || merge) ? oldID : ID, SavedOutputPorts);
 
 				// load external files
@@ -1904,6 +1912,20 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
              inf.open(fn, ios::in);
              stream = &inf;
           }
+
+          std::string source((std::istreambuf_iterator<char>(*stream)), std::istreambuf_iterator<char>());
+          Spiral::Core::PositionalReader *reader = ContractReader();
+          std::string error;
+
+          if (!reader || !reader->PrepareForLoad(source, error) || !reader->Complete())
+		  {
+             fl_message("%s", error.empty() ? "Cannot merge an incomplete positional patch" : error.c_str());
+             return;
+          }
+
+          packaged.clear();
+          packaged.str(source);
+          stream = &packaged;
           m_MergeFilePath = fn;
           StreamPatchIn(*stream, false, true, sidecars);
           m_Canvas->StreamSelectionWiresIn(*stream, m_Copied.m_DeviceIds, true, false);

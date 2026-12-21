@@ -222,6 +222,8 @@ namespace
 		std::vector<Reader::Diagnostic> &diagnostics;
 		Reader::Span state;
 		const Value *chosen;
+		Scope stateFields;
+		std::string loadError;
 
 		Decoder(const Layouts &l, const std::string &s, std::vector<Reader::Diagnostic> &d):
 		    layouts(l),
@@ -458,7 +460,10 @@ namespace
 				else
 					State(Plugin(definition, scope), object, depth);
 				if (type == "PluginState")
+				{
 					state.end = tokens.size();
+					stateFields.swap(object);
+				}
 				return false;
 			}
 
@@ -599,6 +604,7 @@ namespace
 					{
 						Reader::Device device = { record["ID"], record["PluginID"], { logged, tokens.size() }, state };
 						devices.push_back(device);
+						CheckState(device);
 					}
 					else
 					{
@@ -615,6 +621,76 @@ namespace
 
 			if (declared->second < 0 || static_cast<unsigned long>(declared->second) != count)
 				Warn("CountMismatch", name, "Declared count differs from complete available records");
+		}
+
+		void Refuse(long id, const char *reason)
+		{
+			if (!loadError.empty())
+				return;
+
+			std::ostringstream message;
+			message << "Cannot safely load device " << id << " (" << reason << ").";
+			loadError = message.str();
+		}
+
+		void CheckState(const Reader::Device &device)
+		{
+			long version = stateFields["Version"];
+			if (device.pluginID == 3 && version >= 2)
+			{
+				long count = stateFields["ChannelCount"];
+				if (count < 1 || count > 99 ||
+				    (version <= 3 && stateFields["NameCount"] != count))
+					Refuse(device.id, "invalid Controller channel or name count");
+			}
+		}
+
+		bool Prepare(Spiral::Core::Description &decoded, std::string &error)
+		{
+			std::map<long, long> plugins, midiVersion;
+			for (size_t i = 0; i < devices.size(); ++i)
+			{
+				const Reader::Device &device = devices[i];
+				plugins[device.id] = device.pluginID;
+				if (device.pluginID != 2)
+					continue;
+
+				Spiral::Core::Description::Reader r(decoded, device.state.begin, device.state.end);
+				int number = 0, length = 0;
+				bool cut = false;
+				r.Value(midiVersion[device.id]).Value(number).Value(cut);
+				if (midiVersion[device.id] == 2)
+				{
+					long count = 0;
+					r.Value(count);
+					while (r.More())
+					{
+						std::string name;
+						r.Value(number).Value(length).Value(name);
+						if (number < 0 || number > 127)
+							Refuse(device.id, "invalid MIDI controller number");
+					}
+				}
+
+				if (r.Failed())
+					Refuse(device.id, "invalid MIDI state");
+			}
+
+			for (size_t i = 0; i < wires.size(); ++i)
+			{
+				const Wire &w = wires[i];
+				if (plugins.count(w.inputID) && plugins[w.inputID] == 0 && w.inputPort == 2)
+					Refuse(w.inputID, "Output recording input 2 is no longer available");
+				if (midiVersion[w.outputID] == 1 && w.outputPort == 3)
+					Refuse(w.outputID, "MIDI v1 parameter output 3 is now channel pressure");
+			}
+
+			if (!loadError.empty())
+			{
+				error = loadError;
+				return false;
+			}
+			return true;
 		}
 
 		void Wires()
@@ -692,6 +768,18 @@ namespace Core
 
 	bool PositionalReader::Read(const std::string &text, Description &out, std::string &error)
 	{
+		return Decode(text, out, error, false);
+	}
+
+	bool PositionalReader::PrepareForLoad(const std::string &text, std::string &error)
+	{
+		Description decoded;
+		return Decode(text, decoded, error, true);
+	}
+
+	bool PositionalReader::Decode(const std::string &text, Description &out, std::string &error,
+	                             bool preflight)
+	{
 		out = Description();
 		m_Status.clear();
 		m_Devices.clear();
@@ -758,6 +846,9 @@ namespace Core
 			m_Devices = decoder.devices;
 			m_Status = status;
 			m_Remainder = decoder.at;
+			if (preflight && !decoder.Prepare(out, error))
+				return false;
+
 			error.clear();
 			return true;
 		}
