@@ -71,9 +71,29 @@ void MidiDevice::SetBackendName(const string &name)
 
 void MidiDevice::SetDeviceName(string s)
 {
-	m_DeviceName=s;
-	if (m_Singleton && m_Singleton->m_Backend)
-		m_Singleton->m_Backend->Select(s,s);
+	if (!m_Singleton)
+	{
+		m_DeviceName=s;
+		return;
+	}
+
+	pthread_mutex_lock(m_Singleton->m_Mutex);
+	try
+	{
+		if (m_DeviceName!=s)
+		{
+			if (m_Singleton->m_Backend)
+				m_Singleton->m_Backend->Select(s,s);
+			m_DeviceName.swap(s);
+			m_Singleton->ClearEvents();
+		}
+	}
+	catch (...)
+	{
+		pthread_mutex_unlock(m_Singleton->m_Mutex);
+		throw;
+	}
+	pthread_mutex_unlock(m_Singleton->m_Mutex);
 }
 
 MidiDevice::MidiDevice(Type t) :
@@ -120,6 +140,11 @@ void MidiDevice::CloseBackend()
 {
 	if (m_Backend) MidiBackendRegistry::Get()->Destroy(m_BackendName,m_Backend);
 	m_Backend=NULL;
+	ClearEvents();
+}
+
+void MidiDevice::ClearEvents()
+{
 	for (int n=0; n<16; n++)
 		while (!m_EventVec[n].empty()) m_EventVec[n].pop();
 }
