@@ -562,6 +562,33 @@ static bool InGrid(int x, int y)
 	return x >= 0 && x < MATX && y >= 0 && y < MATY;
 }
 
+void MatrixPlugin::Migrate(Spiral::Core::Description &d)
+{
+	static const int OLDX = 32, OLDY = 16, HEAD = 6, PATTERN = 3;
+
+	const vector<string> v = d.Values();
+	if (d.Version() != 1 || v.size() != (size_t)(HEAD + NUM_PATTERNS * (PATTERN + OLDX * OLDY)))
+		return;
+
+	Description grid;
+	grid.SavedAs(d.SavedAs());
+	size_t at = 0;
+
+	for (; at < (size_t)HEAD; at++)
+		grid.Value(v[at]);
+	for (int n = 0; n < NUM_PATTERNS; n++)
+	{
+		for (int k = 0; k < PATTERN; k++)
+			grid.Value(v[at++]);
+		for (int y = 0; y < MATY; y++)
+			for (int x = 0; x < MATX; x++)
+				grid.Value(x < OLDX && y < OLDY ? v[at + y * OLDX + x] : string("0"));
+		at += OLDX * OLDY;
+	}
+
+	d = grid;
+}
+
 void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
      int version;
      r.Value(version);
