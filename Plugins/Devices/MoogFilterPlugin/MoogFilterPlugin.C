@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 #include <math.h>
+#include "Finite.h"
 #include "MoogFilterPlugin.h"
 #include "SpiralIcon.xpm"
 
@@ -25,6 +26,11 @@ using namespace std;
 using namespace Spiral::Core;
 
 static const int GRANULARITY = 10;
+
+static float FiniteInputOrZero(float value)
+{
+	return IsFinite(value) ? value : 0.0f;
+}
 
 #include <config.h>
 
@@ -156,17 +162,17 @@ void MoogFilterPlugin::Execute()
 	{
 		if (n%GRANULARITY==0)
 		{
-			fc = (AsFloat(Cutoff)+GetInput(1,n))*0.25;
+			fc = (AsFloat(Cutoff)+FiniteInputOrZero(GetInput(1,n)))*0.25;
 			if (fc<0) fc=0;
 			
 			q = 1.0f - fc;
 			p = fc + 0.8f * fc * q;
 			f = p + p - 1.0f;
-			Q = ((AsFloat(Resonance)+GetInput(2,n))*6)-3.0f;
+			Q = ((AsFloat(Resonance)+FiniteInputOrZero(GetInput(2,n)))*6)-3.0f;
 			q = Q + (1.0f + 0.5f * q * (1.0f - q + 5.6f * q * q));
 		}
 
-		in = GetInput(0,n);
+		in = FiniteInputOrZero(GetInput(0,n));
 		
 		if (in == 0)
 		{
@@ -188,9 +194,20 @@ void MoogFilterPlugin::Execute()
 			
 			b0 = in;	
 			 
+			const float difference = in - b4;
+			const float band = 3.0f * (b3 - b4);
+			if (!IsFinite(b1) || !IsFinite(b2) || !IsFinite(b3) ||
+			    !IsFinite(b4) || !IsFinite(difference) || !IsFinite(band))
+			{
+				Clear();
+				SetOutput(0,n,0);
+				SetOutput(1,n,0);
+				SetOutput(2,n,0);
+				continue;
+			}
 			SetOutput(0,n,b4);	 
-			SetOutput(1,n,(in-b4));
-			SetOutput(2,n,3.0f * (b3 - b4));	
+			SetOutput(1,n,difference);
+			SetOutput(2,n,band);
 		}
 	}			
 }
