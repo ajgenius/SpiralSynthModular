@@ -5284,6 +5284,19 @@
               "SHA256": "07b3937cf101bfbeec440c5ac8550d26ac8deda46d456ae76d50942f675cb568",
               "Symbol": "MeterPlugin::StreamOut"
             }
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@vempty": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/MeterPlugin/MeterPlugin.h",
+              "Blob": "fda5619762de3edc3c2b8ab1b2b33cde5b5202a1",
+              "SHA256": "796bb2a0cc1d06df8da7933c7632eca158127c9e6439eafadcb8662c07a4c9f1",
+              "Symbol": "MeterPlugin::StreamOut"
+            },
+            "Notes": "StreamOut was empty until b4af7b798 (January 2003); the state is empty. 0.1.1 writes this."
           }
         },
         "KnownDefects": [
