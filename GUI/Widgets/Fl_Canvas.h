@@ -127,6 +127,12 @@ public:
 	void ClearLoadedOutputPorts()
 	{
 		m_LoadedOutputPorts.clear();
+		m_LoadedAmps.clear();
+	}
+
+	void NoteLoadedAmp(int id, int port, int amp)
+	{
+		m_LoadedAmps[make_pair(id, port)] = amp;
 	}
 
 	void NoteLoadedOutputPorts(int fileID, const std::vector<long> &ports)
@@ -190,6 +196,10 @@ private:
 	void (*cb_MergePatch)(Fl_Widget*, void*);
 	void (*cb_AboutPatch)(Fl_Widget*, void*);
         map<int,int> MapNewDeviceIds;
+	bool HasBothPorts(const CanvasWire &wire);
+	bool LaterWireTakes(const std::vector<CanvasWire> &wires, size_t n);
+	void ConnectLoadedWire(CanvasWire wire, int &lost);
+	std::map<pair<int, int>, int> m_LoadedAmps;
 	static std::map<int, std::vector<long> > m_LoadedOutputPorts;
 	vector<CanvasWire> m_WireVec;
 	CanvasWire m_IncompleteWire;

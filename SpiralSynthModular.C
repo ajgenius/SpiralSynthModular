@@ -58,6 +58,8 @@
 #include "JSON.h"
 #include "PositionalReader.h"
 #include <iterator>
+#include <iomanip>
+#include <climits>
 #include "GUI/SSM.xpm"
 #include "GUI/SpiralIcon.xpm"
 #include "GUI/load.xpm"
@@ -981,6 +983,10 @@ static void NoteUnavailablePort(map<int,DeviceWin*> &devs, int id, bool input, i
 	found->second->m_Device->RestoreUnavailablePorts(input ? port + 1 : 0, input ? 0 : port + 1);
 }
 
+// The outputs of older LADSPA effects that need their saved gain, and are wired.
+typedef map<int, set<int> > GainOutputs;
+static GainOutputs Gains;
+
 static void GrowUnavailablePorts(iostream &s, bool paste, bool merge, map<int,DeviceWin*> &devs, map<int,int> &remap)
 {
 	streampos mark = s.tellg();
@@ -1027,6 +1033,10 @@ static void GrowUnavailablePorts(iostream &s, bool paste, bool merge, map<int,De
 		inId = RemapLoadedId(paste || merge, remap, inId);
 		NoteUnavailablePort(devs, outId, false, outPort);
 		NoteUnavailablePort(devs, inId, true, inPort);
+		GainOutputs::iterator gain = Gains.find(outId);
+		if (gain != Gains.end() && outPort >= 0 &&
+		    outPort < devs.find(outId)->second->m_Device->GetPluginInfo().NumOutputs)
+			gain->second.insert(outPort);
 	}
 
 	s.clear();
@@ -1386,6 +1396,57 @@ void SynthModular::cb_Update(void* o, bool mode)
 	((SynthModular*)o)->Update();
 }
 
+bool SynthModular::InsertGainAmp(int sourceID, int port, float gain, bool select)
+{
+	if (m_NextID == INT_MAX)
+		return false;
+
+	Fl_DeviceGUI *source = m_DeviceWinMap[sourceID]->m_DeviceGUI;
+	int x = source->x() + source->w() + 24;
+	int y = source->y();
+	DeviceWin *amp = NewDeviceWin(9, x, y);
+
+	if (!amp || dynamic_cast<UnavailablePlugin *>(amp->m_Device))
+		return false;
+
+	const int id = m_NextID++;
+	Fl_DeviceGUI *gui = amp->m_DeviceGUI;
+	gui->SetID(id);
+	amp->m_Device->SetUpdateInfoCallback(id, cb_UpdatePluginInfo);
+	m_DeviceWinMap[id] = amp;
+	Spiral::Core::Description state;
+	ostringstream value;
+	value << setprecision(9) << gain;
+	state.Value(1).Value(value.str()).Value(0);
+	Spiral::Core::Description::Reader values(state);
+	amp->m_Device->Apply(values);
+	if (values.Failed())
+		return false;
+
+	amp->m_Device->GetChannelHandler()->FlushChannels();
+	if (gui->GetPluginWindow())
+		static_cast<SpiralPluginGUI*>(gui->GetPluginWindow())->UpdateValues(amp->m_Device);
+	gui->Minimise();
+
+	vector<pair<int, int> > occupied;
+	for (map<int, DeviceWin*>::const_iterator it = m_DeviceWinMap.begin(); it != m_DeviceWinMap.end(); ++it)
+	{
+		Fl_DeviceGUI *other = it->second->m_DeviceGUI;
+		if (other != gui && x + gui->w() + 8 > other->x() && x < other->x() + other->w() + 8)
+			occupied.push_back(make_pair(other->y(), other->y() + other->h() + 8));
+	}
+
+	sort(occupied.begin(), occupied.end());
+	for (size_t i = 0; i < occupied.size() && y + gui->h() + 8 > occupied[i].first; ++i)
+		y = std::max(y, occupied[i].second);
+	gui->position(x, y);
+	if (select)
+		Fl_Canvas::AppendSelection(id, m_Canvas);
+	m_Canvas->NoteLoadedAmp(sourceID, port, id);
+
+	return true;
+}
+
 //////////////////////////////////////////////////////////
 
 iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars)
@@ -1460,6 +1521,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		Fl_Canvas::ClearSelection(m_Canvas);
 	m_Canvas->ClearLoadedOutputPorts();
 	
+	Gains.clear();
 	int Num, ID, PluginID, x,y,ps,px,py;
 	
 	if (paste)
@@ -1491,6 +1553,11 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		}
 
 		s>>ID;
+		if (ID == INT_MAX)
+		{
+			s.setstate(std::ios::failbit);
+			break;
+		}
 		s>>dummy2; // "Plugin"
 		s>>PluginID;
 		s>>x>>y;
@@ -1590,7 +1657,12 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 					ThawAll();
 					return s;
 				}
+#ifdef HAVE_LADSPA
+				LADSPAPlugin *effect = dynamic_cast<LADSPAPlugin*>(temp->m_Device);
 
+				if (effect && effect->HasEffect() && effect->LegacyGain() != 1.0f)
+					Gains.insert(make_pair(ID, set<int>()));
+#endif
 				if (!paste && ver < 4 && PluginID == 2 && SavedOutputPorts.empty())
 				{
 					const int outputs = temp->m_Device->GetPluginInfo().NumOutputs;
@@ -1650,7 +1722,39 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		}
 	}
 
+	if (!s)
+	{
+		ThawAll();
+		return s;
+	}
+
 	GrowUnavailablePorts(s, paste, merge, m_DeviceWinMap, m_Copied.m_DeviceIds);
+
+#ifdef HAVE_LADSPA
+	for (GainOutputs::const_iterator g = Gains.begin(); g != Gains.end(); ++g)
+	{
+		if (g->second.empty())
+			continue;
+
+		DeviceWin *source = m_DeviceWinMap[g->first];
+		long amp = ContractReader()->LoadGainAs(source->m_PluginID);
+		if (amp != 9 || !Spiral::Core::DeviceClassRegistry::Get()->Find(amp))
+			continue;
+
+		LADSPAPlugin *effect = static_cast<LADSPAPlugin*>(source->m_Device);
+		for (set<int>::const_iterator port = g->second.begin(); port != g->second.end(); ++port)
+		{
+			if (!InsertGainAmp(g->first, *port, effect->LegacyGain(), paste || merge))
+			{
+				s.setstate(std::ios::failbit);
+				ThawAll();
+				return s;
+			}
+		}
+
+		effect->GainTransferred();
+	}
+#endif
 
 	if (!paste && !merge)
 	{

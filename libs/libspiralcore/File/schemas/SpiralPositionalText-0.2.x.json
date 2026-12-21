@@ -3851,6 +3851,7 @@
       },
       "LADSPA": {
         "PluginID": 22,
+        "LoadGainAs": 9,
         "BaselineRevision": "63f7f0e8fc68a4f776a4d96337d1e1e6d08ab256",
         "Revisions": {
           "ed107de063d6d4fd66b3c00ea49d617c53843938": {
@@ -7259,6 +7260,7 @@
       "Historical port changes and defects are retained as notes. Decoding a layout does not imply runtime support for its plugin.",
       "Unknown or ambiguous layout selection stops decoding that positional record, with diagnostics, preceding items and an opaque remainder retained. A bare file version or plugin version does not identify a Git commit.",
       "This catalogue is incremental. Missing commits or revisions are not evidence of compatibility. The baseline archive remains the release authority; recovered Git metadata is preserved as recorded without author-alias substitution.",
+      "LoadGainAs names the native Amp device for a historical output gain. On load, a resolved effect with non-unit gain feeds one Amp per wired output. All destinations of that output share the Amp.",
       "A revision whose device numbered its outputs otherwise carries OutputPorts: entry n is the port now of the output the layout saved as n. Wires from that device are read through it."
     ]
   }

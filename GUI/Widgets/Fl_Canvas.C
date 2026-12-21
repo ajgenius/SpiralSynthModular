@@ -21,6 +21,7 @@
 #include "Fl_Canvas.h"
 #include "Fl_DeviceGUI.h"
 #include <algorithm>
+#include <set>
 #include <iostream>
 #include <sstream>
 #include "SpiralInfo.h"
@@ -377,29 +378,76 @@ int Fl_Canvas::LoadedOutputPort(int fileID, int port)
 	return (int)found->second[port];
 }
 
-void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
+bool Fl_Canvas::HasBothPorts(const CanvasWire &wire)
 {
-	int NumWires = 0, lost = 0;
-	std::vector<CanvasWire> read;
+	Fl_DeviceGUI *source = FindDevice(wire.OutputID);
+	Fl_DeviceGUI *destination = FindDevice(wire.InputID);
 
-	s>>NumWires;
+	return source && destination
+		&& wire.OutputPort >= 0 && wire.OutputPort < source->GetInfo()->NumOutputs
+		&& wire.InputPort >= 0 && wire.InputPort < destination->GetInfo()->NumInputs;
+}
 
-	// my bad, didn't version this stream - remove one day...
-	const bool versioned = NumWires==-1;
+// An input takes one wire: of two a file sends there, the later is the one that was played.
+bool Fl_Canvas::LaterWireTakes(const std::vector<CanvasWire> &wires, size_t n)
+{
+	const CanvasWire &wire = wires[n];
 
-	if (versioned)
+	for (size_t m = n + 1; m < wires.size(); ++m)
+		if (wires[m].InputID == wire.InputID && wires[m].InputPort == wire.InputPort && HasBothPorts(wires[m]))
+		{
+			std::cerr << "SSM: Dropping wire "
+				<< wire.OutputID << ":" << wire.OutputPort << " -> "
+				<< wire.InputID << ":" << wire.InputPort
+				<< "; a later wire goes to the same input.\n";
+			return true;
+		}
+
+	return false;
+}
+
+void Fl_Canvas::ConnectLoadedWire(CanvasWire wire, int &lost)
+{
+	Fl_DeviceGUI *source = FindDevice(wire.OutputID);
+	Fl_DeviceGUI *destination = FindDevice(wire.InputID);
+	if (!HasBothPorts(wire))
 	{
-		int version;
-
-		s>>version;
-		s>>NumWires;
+		std::cerr << "SSM: Skipping unavailable wire "
+			<< wire.OutputID << ":" << wire.OutputPort << " -> "
+			<< wire.InputID << ":" << wire.InputPort << ".\n";
+		if (source && destination)
+			++lost;
+		return;
 	}
 
-	for(int n=0; n<NumWires; n++)
+	if (source->AddConnection(wire.OutputPort + source->GetInfo()->NumInputs) &&
+	    destination->AddConnection(wire.InputPort))
 	{
-		CanvasWire NewWire;
-		int dummy;
+		m_WireVec.push_back(wire);
+		cb_Connection(this, (void*)&wire);
+		m_Graph.AddConnection(wire.OutputID, wire.OutputTerminal, wire.InputID, wire.InputTerminal);
+	}
+}
 
+void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
+{
+	int NumWires, lost = 0;
+	if (!(s >> NumWires))
+		return;
+
+	const bool terminals = NumWires == -1;
+	if (terminals)
+	{
+		int version;
+		if (!(s >> version >> NumWires))
+			return;
+	}
+
+	std::vector<CanvasWire> read;
+	for (int n = 0; n < NumWires; ++n)
+	{
+		CanvasWire wire;
+		int dummy;
 		if (!paste && !merge && (s >> std::ws).eof())
 		{
 			std::cerr << "SSM: The file counts " << NumWires << " wires and holds " << n << ".\n";
@@ -407,86 +455,56 @@ void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 			break;
 		}
 
-		s>>NewWire.OutputID;
-		s>>dummy;
-		s>>NewWire.OutputPort;
+		s >> wire.OutputID >> dummy >> wire.OutputPort;
+		if (terminals)
+			s >> wire.OutputTerminal;
+		s >> wire.InputID >> dummy >> wire.InputPort;
+		if (terminals)
+			s >> wire.InputTerminal;
+		if (!s)
+			break;
 
-		if (versioned)
-			s>>NewWire.OutputTerminal;
-		else
-			NewWire.OutputTerminal = false;
-
-		s>>NewWire.InputID;
-		s>>dummy;
-		s>>NewWire.InputPort;
-
-		if (versioned)
-			s>>NewWire.InputTerminal;
-		else
-			NewWire.InputTerminal = false;
-
-		NewWire.OutputPort = LoadedOutputPort(NewWire.OutputID, NewWire.OutputPort);
+		wire.OutputPort = LoadedOutputPort(wire.OutputID, wire.OutputPort);
 
 		if (paste || merge)
 		{
-			std::map<int, int>::iterator inputID = MapNewDeviceIds.find( NewWire.InputID);
-			std::map<int, int>::iterator outputID = MapNewDeviceIds.find(NewWire.OutputID);
-
-			if ((inputID != MapNewDeviceIds.end()) && (outputID != MapNewDeviceIds.end()))
+			map<int, int>::iterator input = MapNewDeviceIds.find(wire.InputID);
+			map<int, int>::iterator output = MapNewDeviceIds.find(wire.OutputID);
+			if (input != MapNewDeviceIds.end() && output != MapNewDeviceIds.end())
 			{
-				NewWire.InputID = inputID->second;
-				NewWire.OutputID = outputID->second;
+				wire.InputID = input->second;
+				wire.OutputID = output->second;
 			}
 		}
 
-		// A missing end, or a port the stand-in does not have, must not
-		// drop the rest of the wires.
-		Fl_DeviceGUI *source = FindDevice(NewWire.OutputID);
-		Fl_DeviceGUI *destination = FindDevice(NewWire.InputID);
-		if (!source || !destination
-			|| NewWire.OutputPort < 0 || NewWire.OutputPort >= source->GetInfo()->NumOutputs
-			|| NewWire.InputPort < 0 || NewWire.InputPort >= destination->GetInfo()->NumInputs)
-		{
-			std::cerr << "SSM: Skipping unavailable wire "
-				<< NewWire.OutputID << ":" << NewWire.OutputPort << " -> "
-				<< NewWire.InputID << ":" << NewWire.InputPort << ".\n";
-			if (source && destination)
-				++lost;
-			continue;
-		}
-
-		read.push_back(NewWire);
+		read.push_back(wire);
 	}
 
-	for (size_t n = 0; n < read.size(); n++)
+	std::set<int> connected;
+	for (size_t n = 0; n < read.size(); ++n)
 	{
-		CanvasWire &NewWire = read[n];
-		bool later = false;
-
-		for (size_t m = n + 1; m < read.size() && !later; m++)
-			later = read[m].InputID == NewWire.InputID && read[m].InputPort == NewWire.InputPort;
-
-		if (later)
-		{
-			std::cerr << "SSM: Dropping wire "
-				<< NewWire.OutputID << ":" << NewWire.OutputPort << " -> "
-				<< NewWire.InputID << ":" << NewWire.InputPort
-				<< "; a later wire goes to the same input.\n";
+		if (LaterWireTakes(read, n))
 			continue;
-		}
 
-		Fl_DeviceGUI *source = FindDevice(NewWire.OutputID);
-		Fl_DeviceGUI *destination = FindDevice(NewWire.InputID);
-
-		if (source->AddConnection(NewWire.OutputPort + source->GetInfo()->NumInputs) &&
-			destination->AddConnection(NewWire.InputPort))
+		CanvasWire wire = read[n];
+		map<pair<int, int>, int>::const_iterator amp = m_LoadedAmps.find(make_pair(wire.OutputID, wire.OutputPort));
+		if (amp != m_LoadedAmps.end())
 		{
-			m_WireVec.push_back(NewWire);
+			if (connected.insert(amp->second).second)
+			{
+				CanvasWire feed = wire;
+				feed.InputID = amp->second;
+				feed.InputPort = 0;
+				feed.InputTerminal = false;
+				ConnectLoadedWire(feed, lost);
+			}
 
-			// Notify connection by callback
-			cb_Connection(this,(void*)&NewWire);
-			m_Graph.AddConnection(NewWire.OutputID,NewWire.OutputTerminal,NewWire.InputID,NewWire.InputTerminal);
+			wire.OutputID = amp->second;
+			wire.OutputPort = 0;
+			wire.OutputTerminal = false;
 		}
+
+		ConnectLoadedWire(wire, lost);
 	}
 
 	if (!paste && !merge && (NumWires < 0 || lost))

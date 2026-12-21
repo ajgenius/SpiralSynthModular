@@ -184,6 +184,7 @@ private:
 
 
 	DeviceWin* NewDeviceWin(int n, int x, int y);
+	bool InsertGainAmp(int sourceID, int port, float gain, bool select);
 	DeviceWin* NewComment(int n, int x, int y);
 
 	void RenderAudio();
