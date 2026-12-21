@@ -56,18 +56,25 @@ KeyboardPluginGUI::KeyboardPluginGUI(int w, int h,KeyboardPlugin *o,ChannelHandl
 SpiralPluginGUI(w,h,o,ch),
 m_Last(-1),
 m_Oct(4),
-m_LitOct(-1)
+m_LitOct(-1),
+m_ShownOct(4)
 {
 	Fl_Scroll *Scroll = new Fl_Scroll(2,20,w-4,h-20);
+	m_Scroll = Scroll;
 	Scroll->hscrollbar.slider(FL_PLASTIC_UP_BOX);
 	Scroll->hscrollbar.color(FL_BACKGROUND_COLOR);
-	Fl_Group *Group = new KeyboardKeys(0,20,500,h-40);
+
+	int KeyWidth=10,Note,Pos=0,Count=0;
+
+	int Whites=0;
+	for (int n = 0; n < NUM_KEYS; n++)
+		if (!Black(n))
+			Whites++;
+	Fl_Group *Group = new KeyboardKeys(0,20,Whites*KeyWidth,h-40);
 	m_Keys = Group;
 	Group->box(FL_FLAT_BOX);
 	Group->user_data(this);
 	Scroll->add(Group);
-
-	int KeyWidth=10,Note,Pos=0,Count=0;
 
 	for (int n=0; n<NUM_KEYS; n++)
 	{
@@ -137,6 +144,11 @@ void KeyboardPluginGUI::Update()
 	if (Fl::event_key(FL_F+9)) m_Oct=8;
 	if (Fl::event_key(FL_F+10)) m_Oct=9;
 	if (Fl::event_key(FL_F+11)) m_Oct=10;
+	if (m_Oct!=m_ShownOct)
+	{
+		m_ShownOct=m_Oct;
+		ShowOctave();
+	}
 
 	int  note=0;
 	char KeyChar=0;
@@ -203,6 +215,16 @@ void KeyboardPluginGUI::Update()
 	}
 }
 
+void KeyboardPluginGUI::ShowOctave()
+{
+	int X=m_Scroll->x()+Fl::box_dx(m_Scroll->box());
+	int W=m_Scroll->w()-Fl::box_dw(m_Scroll->box())-(m_Scroll->scrollbar.visible() ? m_Scroll->scrollbar.w() : 0);
+	int Move=m_Key[m_Oct*12]->x()-X;
+	Move=max(Move,m_Keys->x()-X);
+	Move=min(Move,m_Keys->x()+m_Keys->w()-(X+W));
+	m_Scroll->scroll_to(m_Scroll->xposition()+Move,m_Scroll->yposition());
+}
+
 void KeyboardPluginGUI::DrawKeyMap()
 {
 	if (m_LitOct < 0)
@@ -253,7 +275,7 @@ const string KeyboardPluginGUI::GetHelpText(const string &loc){
 	+ "pick up PC keyboard presses in the ssm window.\n\n"
 	+ "The keyboard map follows the SoundTracker standard - i.e:\n"
 	+ "z=C4 s=C#4 x=D4 ... q=C5 2=C#5 w=D5...\n"
-	+ "The function keys change the octave.\n"
+	+ "The function keys change the octave and scroll it into view.\n"
 	+ "While the pointer is over the keys, the keys the PC keys play\n"
 	+ "are lit and lettered with them.";
 }

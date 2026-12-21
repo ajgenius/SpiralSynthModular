@@ -18,6 +18,7 @@
 
 #include <FL/Fl.H>
 #include <FL/Fl_Button.H>
+#include <FL/Fl_Scroll.H>
 #include "KeyboardPlugin.h"
 #include "SpiralPluginGUI.h"
 
@@ -34,6 +35,7 @@ public:
 	virtual void UpdateValues(SpiralPlugin *o);
 	virtual void Update();
 	void DrawKeyMap();
+	void ShowOctave();
 
 protected:
     const std::string GetHelpText(const std::string &loc);
@@ -45,7 +47,9 @@ private:
 	int         m_Last;
 	int         m_Oct;
 	Fl_Group*   m_Keys;
+	Fl_Scroll*  m_Scroll;
 	int         m_LitOct;
+	int         m_ShownOct;
 
 	//// Callbacks ////
 	inline void cb_Key_i(Fl_Button* o, void* v);
