@@ -72,6 +72,9 @@ namespace Core
 		// whether or not the device's module is there to read it.
 		bool ReadState(long pluginID, const std::string &text, size_t at,
 		               Description &out, size_t &consumed, std::string &error);
+		bool ReadState(long pluginID, const std::string &text, size_t at,
+		               Description &out, size_t &consumed, std::string &error,
+		               std::vector<long> &outputPorts);
 
 		long LoadAs(long pluginID) const;
 

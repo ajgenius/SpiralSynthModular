@@ -131,6 +131,10 @@ static int LoadAs(int PluginID)
 	return reader ? (int)reader->LoadAs(PluginID) : PluginID;
 }
 
+// What the last device state read says of the layout it was saved in.
+static std::vector<long> SavedOutputPorts;
+static int SavedVersion;
+
 // The device line of a patch: the device's state, as the contract finds it
 // in the file's text, applied to the plugin; the stream carries on after
 // the state. False when the state cannot be told apart from what follows
@@ -143,7 +147,8 @@ static bool ApplyDeviceState(iostream &s, const string &text, int PluginID, Spir
 		Spiral::Core::Description state;
 		size_t at = s.tellg(), consumed = 0;
 		string error;
-		if (reader->ReadState(PluginID, text, at, state, consumed, error))
+
+		if (reader->ReadState(PluginID, text, at, state, consumed, error, SavedOutputPorts))
 		{
 			plugin->Migrate(state);
 			Spiral::Core::Description::Reader values(state);
@@ -1017,6 +1022,7 @@ static void GrowUnavailablePorts(iostream &s, bool paste, bool merge, map<int,De
 		if (!s)
 			break;
 
+		outPort = Fl_Canvas::LoadedOutputPort(outId, outPort);
 		outId = RemapLoadedId(paste || merge, remap, outId);
 		inId = RemapLoadedId(paste || merge, remap, inId);
 		NoteUnavailablePort(devs, outId, false, outPort);
@@ -1452,6 +1458,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 	//selection so we can replace it with the new devices
 	if (paste || merge)
 		Fl_Canvas::ClearSelection(m_Canvas);
+	m_Canvas->ClearLoadedOutputPorts();
 	
 	int Num, ID, PluginID, x,y,ps,px,py;
 	
@@ -1583,6 +1590,8 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 					ThawAll();
 					return s;
 				}
+
+				m_Canvas->NoteLoadedOutputPorts((paste || merge) ? oldID : ID, SavedOutputPorts);
 
 				// load external files
 				if (!sidecars.empty())

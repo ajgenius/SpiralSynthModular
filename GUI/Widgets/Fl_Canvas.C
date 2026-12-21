@@ -367,6 +367,16 @@ void Fl_Canvas::StreamSelectionWiresIn(istream &s, std::map<int,int> NewDeviceId
 	ReadWires(s, merge, paste);
 }
 
+std::map<int, std::vector<long> > Fl_Canvas::m_LoadedOutputPorts;
+
+int Fl_Canvas::LoadedOutputPort(int fileID, int port)
+{
+	std::map<int, std::vector<long> >::const_iterator found = m_LoadedOutputPorts.find(fileID);
+	if (found == m_LoadedOutputPorts.end() || port < 0 || (size_t)port >= found->second.size())
+		return port;
+	return (int)found->second[port];
+}
+
 void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 {
 	int NumWires = 0, lost = 0;
@@ -414,6 +424,8 @@ void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 			s>>NewWire.InputTerminal;
 		else
 			NewWire.InputTerminal = false;
+
+		NewWire.OutputPort = LoadedOutputPort(NewWire.OutputID, NewWire.OutputPort);
 
 		if (paste || merge)
 		{
