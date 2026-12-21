@@ -4898,6 +4898,33 @@
               "SHA256": "257a91346c70ed00d9afcb05466bc9cdab5a621cd2a20d0b7869d2a117901629",
               "Symbol": "LogicPlugin::StreamOut"
             }
+          },
+          "303d2af554db8fe9ba1ac8187e83f9516f38a937@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "InputCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Operator",
+                "Type": "Integer"
+              }
+            ],
+            "Source": {
+              "Commit": "303d2af554db8fe9ba1ac8187e83f9516f38a937",
+              "Path": "SpiralSound/Plugins/LogicPlugin/LogicPlugin.C",
+              "Blob": "f1612d09a0ee60faa45688838a617cefa2d28e84",
+              "SHA256": "f19c9988f995ee7875a3299ee8b206f00c59f8536ea0f2d410b653bd4e3feaf9",
+              "Symbol": "LogicPlugin::StreamOut"
+            },
+            "Notes": "Writes the number 1 (m_Version commented out) before version 2's input count and operator, until b1fa20b2f (March 2003). Shares version 1 with the constant layout; the following record tells them apart."
           }
         }
       },

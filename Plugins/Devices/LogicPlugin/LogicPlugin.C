@@ -201,6 +201,11 @@ void LogicPlugin::Describe(Spiral::Core::Description &d)
 	d.Value(m_Version).Separator(" ").Value(m_PluginInfo.NumInputs).Separator(" ").Value(AsUnsigned(m_Operator));
 }
 
+void LogicPlugin::Migrate(Spiral::Core::Description &d) {
+  if (d.Version() == 1 && d.Values().size() == 3)
+    d.SetValue(0, 2);
+}
+
 void LogicPlugin::Apply(Spiral::Core::Description::Reader &r) {
   int version, datum;
   r.Value(version);
