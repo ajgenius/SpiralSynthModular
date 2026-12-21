@@ -127,6 +127,12 @@ public:
 		return m_PlugDesc != NULL;
 	}
 
+	float LegacyGain() const { return m_LegacyGain; }
+	void GainTransferred()
+	{
+		m_LegacyGain = 1.0f;
+	}
+
 	virtual void RestoreUnavailablePorts(int inputs, int outputs);
 	const char    *GetName() { return (const char *)m_Name; }
 	// Virtual, and defined in the module that owns m_LADSPAInfo. An inline body

@@ -79,6 +79,7 @@ namespace Core
 		               std::vector<long> &outputPorts);
 
 		long LoadAs(long pluginID) const;
+		long LoadGainAs(long pluginID) const;
 
 		bool Complete() const
 		{

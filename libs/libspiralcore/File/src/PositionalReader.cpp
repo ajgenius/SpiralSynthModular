@@ -747,23 +747,33 @@ namespace Core
 	{
 	}
 
-	long PositionalReader::LoadAs(long pluginID) const
+	static long LoadDevice(const Value *history, long pluginID, const char *key, long fallback)
 	{
-		const Value *plugins = m_History ? m_History->Get("Plugins") : NULL;
+		const Value *plugins = history ? history->Get("Plugins") : NULL;
 		if (!plugins || plugins->GetType() != Value::Object)
-			return pluginID;
+			return fallback;
 
 		std::vector<std::string> names = plugins->Keys();
 		for (size_t i = 0; i < names.size(); ++i)
 		{
 			const Value *id = plugins->Get(names[i])->Get("PluginID");
-			const Value *as = plugins->Get(names[i])->Get("LoadAs");
+			const Value *as = plugins->Get(names[i])->Get(key);
 			long number, load;
 			if (id && as && Integer(id->Text(), number) && number == pluginID && Integer(as->Text(), load))
 				return load;
 		}
 
-		return pluginID;
+		return fallback;
+	}
+
+	long PositionalReader::LoadAs(long pluginID) const
+	{
+		return LoadDevice(m_History, pluginID, "LoadAs", pluginID);
+	}
+
+	long PositionalReader::LoadGainAs(long pluginID) const
+	{
+		return LoadDevice(m_History, pluginID, "LoadGainAs", -1);
 	}
 
 	bool PositionalReader::Read(const std::string &text, Description &out, std::string &error)
