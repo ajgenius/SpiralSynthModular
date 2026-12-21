@@ -212,6 +212,8 @@ private:
 	PortFloats              m_InputPortDefault;
 
 	int             m_Version;
+	float           m_LegacyGain;
+	Spiral::Core::Description m_Unresolved;
 
 	static LADSPAInfo          *m_LADSPAInfo;
 	static int                  InstanceCount;
