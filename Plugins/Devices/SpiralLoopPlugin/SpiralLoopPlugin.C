@@ -18,6 +18,8 @@
 #include "SpiralLoopPlugin.h"
 #include "SpiralIcon.xpm"
 #include "NoteTable.h"
+#include <stdlib.h>
+#include <math.h>
 
 #include "RiffWav.h"
 
@@ -268,6 +270,53 @@ void SpiralLoopPlugin::Describe(Spiral::Core::Description &d)
 	{
 		d.Value(i->Channel).Separator(" ").Value(i->Time).Separator(" ");
 	}
+}
+
+void SpiralLoopPlugin::Migrate(Spiral::Core::Description &d)
+{
+	static const size_t HEAD = 18, GROUP = 4, TRIGGER = 10;
+	const vector<string> v = d.Values();
+	int version = d.Version();
+
+	if ((version != 1 && version != 2) || v.size() < HEAD + GROUP + 1)
+		return;
+
+	if (version == 2 && v.size() >= 6 && v.size() == 6 + 2 * (size_t)atoi(v[5].c_str()))
+		return;
+
+	size_t count = 0, at = 0;
+	bool found = false;
+	for (size_t n = 0; n * TRIGGER + HEAD + GROUP + 1 <= v.size(); n++)
+	{
+		size_t i = v.size() - 1 - n * TRIGGER;
+		if (atoi(v[i].c_str()) == (int)n && i >= HEAD + GROUP)
+		{
+			count = n;
+			at = i;
+			found = true;
+			break;
+		}
+	}
+
+	size_t sample = at - GROUP - HEAD;
+	if (!found || (version == 2 && sample != 0) || (version == 1 && sample != 1 && sample != 2))
+		return;
+
+	if (version == 1 && sample == 2 && atoi(v[HEAD].c_str()) > 0)
+		LoadWav(v[HEAD + 1].c_str());
+
+	Description now;
+	now.SavedAs(d.SavedAs());
+	now.Value(2).Value(v[7]).Value(v[8]).Value(v[9]).Value(AsSigned(m_TicksPerLoop));
+	now.Value(count);
+	for (size_t n = 0; n < count; n++)
+	{
+		const string *trigger = &v[at + 1 + n * TRIGGER];
+		double angle = atof(trigger[7].c_str());
+		now.Value(trigger[4]).Value(angle > 0 && angle < 360 ? (float)(angle / 360.0) : 2.0f);
+	}
+
+	d = now;
 }
 
 void SpiralLoopPlugin::Apply(Spiral::Core::Description::Reader &r)
