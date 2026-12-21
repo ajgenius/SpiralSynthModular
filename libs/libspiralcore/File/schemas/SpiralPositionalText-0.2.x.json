@@ -6138,7 +6138,18 @@
               "SHA256": "105e971474ae6b926fb5c448e3ad79c2a5246f923876f5696954fdfa2c8f9acc",
               "Symbol": "SpiralLoopPlugin::StreamOut"
             },
-            "Notes": "Version 1: the loop with its sample path, then the editor's loop group and triggers. The sample was saved beside the patch on write."
+            "Notes": "Version 1: the loop with its sample path, then the editor's loop group and triggers. The sample was saved beside the patch on write. The device had nine outputs, the loop and LoopTrigger 0 to 7; a Clock output came second later, so OutputPorts gives each saved output its port now.",
+            "OutputPorts": [
+              0,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
           },
           "76873523ce795435e17cdee51599dc610cc46b74@v2": {
             "Kind": "Legacy",
@@ -6299,7 +6310,18 @@
               "SHA256": "105e971474ae6b926fb5c448e3ad79c2a5246f923876f5696954fdfa2c8f9acc",
               "Symbol": "SpiralLoopPlugin::StreamOut"
             },
-            "Notes": "First version 2: as version 1 without the sample path. Shares version 2 with the later layout; told apart by trial decoding."
+            "Notes": "First version 2: as version 1 without the sample path. Shares version 2 with the later layout; told apart by trial decoding. The device had nine outputs, the loop and LoopTrigger 0 to 7; a Clock output came second later, so OutputPorts gives each saved output its port now.",
+            "OutputPorts": [
+              0,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
           },
           "f0082913090261f16771cc18af02cf2418619e4d@vempty": {
             "Kind": "Legacy",
@@ -7236,7 +7258,8 @@
       "FieldChanges describes the difference for review and provenance; it is not an executable patch. Stable fields have no independent version counter.",
       "Historical port changes and defects are retained as notes. Decoding a layout does not imply runtime support for its plugin.",
       "Unknown or ambiguous layout selection stops decoding that positional record, with diagnostics, preceding items and an opaque remainder retained. A bare file version or plugin version does not identify a Git commit.",
-      "This catalogue is incremental. Missing commits or revisions are not evidence of compatibility. The baseline archive remains the release authority; recovered Git metadata is preserved as recorded without author-alias substitution."
+      "This catalogue is incremental. Missing commits or revisions are not evidence of compatibility. The baseline archive remains the release authority; recovered Git metadata is preserved as recorded without author-alias substitution.",
+      "A revision whose device numbered its outputs otherwise carries OutputPorts: entry n is the port now of the output the layout saved as n. Wires from that device are read through it."
     ]
   }
 }
