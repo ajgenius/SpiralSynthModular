@@ -257,7 +257,12 @@ void StreamPlugin::OpenStream (void) {
      AsFloat(m_GlobalPos) = 0;
 
      if (m_File.IsOpen ()) m_File.Close ();
-     m_File.Open (m_GUIArgs.FileName, WavFile::READ);
+     if (!m_GUIArgs.FileName[0] || !m_File.Open(m_GUIArgs.FileName, WavFile::READ))
+	 {
+        m_SampleSize = 0;
+        m_GUIArgs.MaxTime = 0;
+        return;
+     }
 
      if (m_File.GetSize() < 256)
        m_SampleSize = m_File.GetSize();
