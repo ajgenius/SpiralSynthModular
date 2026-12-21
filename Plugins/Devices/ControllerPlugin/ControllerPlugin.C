@@ -17,6 +17,7 @@
 */ 
 
 #include <stdio.h>
+#include <stdlib.h>
 #include "ControllerPlugin.h"
 #include "SpiralIcon.xpm"
 
@@ -257,6 +258,50 @@ void ControllerPlugin::Describe(Spiral::Core::Description &d)
 			cerr<<"ControllerPlugin - I dont support this streaming version any more"<<endl;
 		break;
 	}
+}
+
+void ControllerPlugin::Migrate(Spiral::Core::Description &d)
+{
+	const vector<string> v = d.Values();
+	Description up;
+	up.SavedAs(d.SavedAs());
+
+	if (d.Version() == 1 && v.size() == 5)
+	{
+		up.Value(4).Value(4);
+		for (int n = 0; n < 4; n++)
+			up.Value("Name").Value(-1).Value(1).Value(v[1 + n]);
+	}
+	else if (d.Version() == 2 && v.size() > 2)
+	{
+		int values = atoi(v[1].c_str());
+		if (values < 0 || (size_t)values + 2 >= v.size())
+			return;
+
+		size_t at = 2 + values;
+		int channels = atoi(v[at].c_str());
+		if (channels < 0 || v.size() != at + 1 + 4 * (size_t)channels)
+			return;
+
+		up.Value(4).Value(channels);
+		for (int n = 0; n < channels; n++)
+		{
+			const string *channel = &v[at + 1 + 4 * n];
+			up.Value(channel[0]).Value(channel[1]).Value(channel[2]);
+			if (n < values)
+				up.Value(v[2 + n]);
+			else
+			{
+				long min = strtol(channel[1].c_str(), NULL, 10);
+				long max = strtol(channel[2].c_str(), NULL, 10);
+				up.Value((float)(atof(channel[3].c_str()) * (min - max) + max));
+			}
+		}
+	}
+	else
+		return;
+
+	d = up;
 }
 
 void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
