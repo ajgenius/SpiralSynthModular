@@ -156,6 +156,9 @@ int main(int argc, char **argv)
 	Fl_Tooltip::size(10);	
 	Fl::visible_focus(false);
 	Fl::visual(FL_DOUBLE|FL_RGB);
+#if FL_API_VERSION >= 10400
+	fl_contrast_mode(FL_CONTRAST_LEGACY);
+#endif
 
 #ifdef __APPLE__
 	// With "Prefer tabs" on, macOS folds every new window into a tab of
