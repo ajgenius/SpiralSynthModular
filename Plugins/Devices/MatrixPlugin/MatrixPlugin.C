@@ -332,8 +332,13 @@ void MatrixPlugin::Execute()
 			{
 				if (m_Matrix[AsSigned(m_Current)].Matrix[AsSigned(m_Step)][i])
 				{
-					m_CurrentNoteCV=NoteTable[i+m_Matrix[AsSigned(m_Current)].Octave*12];
-					m_CurrentTriggerCV=m_Matrix[AsSigned(m_Current)].Volume[AsSigned(m_Step)][i];
+					const long long note=i+12LL*m_Matrix[AsSigned(m_Current)].Octave;
+					if (note >= 0 && note < (long long)(sizeof NoteTable / sizeof *NoteTable))
+					{
+						m_CurrentNoteCV=NoteTable[note];
+						m_CurrentTriggerCV=m_Matrix[AsSigned(m_Current)].Volume[AsSigned(m_Step)][i];
+					}
+
 					m_TriggerLevel[i]=m_Matrix[AsSigned(m_Current)].Volume[AsSigned(m_Step)][i];
 				}
 			}
@@ -559,6 +564,10 @@ void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
 		 .Value(AsSigned(m_Step))
 		 .Value(AsBoolean(m_Loop))
 		 .Value(AsBoolean(m_NoteCut));
+     if (AsSigned(m_Current) < 0 || AsSigned(m_Current) >= NUM_PATTERNS)
+		 AsSigned(m_Current) = 0;
+     if (AsSigned(m_Step) < -1 || AsSigned(m_Step) >= MATX)
+		 AsSigned(m_Step) = -1;
      for (int n=0; n<NUM_PATTERNS; n++) {
          r.Value(AsSigned(PatternLength(n))).Value(AsFloat(PatternSpeed(n))).Value(AsSigned(PatternOctave(n)));
          m_Matrix[n].Length = AsSigned(PatternLength(n));
@@ -598,8 +607,8 @@ void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
      if (version > 3) {
         for (int n=0; n<NUM_PATSEQ; n++) {
             r.Value(AsSigned(PatSeq(n)));
-            if (n == 0 && GetPatSeq(0) < 0)
-				SetPatSeq(0, 0);
+            if (GetPatSeq(n)<(n ? -1 : 0) || GetPatSeq(n)>=NUM_PATTERNS)
+                SetPatSeq(n, n ? -1 : 0);
         }
      }
 }
