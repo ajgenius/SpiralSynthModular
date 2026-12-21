@@ -24,7 +24,7 @@
 #include "Fl_VU_Meter.h"
 #include "Fl_SevenSeg.H"
 #include <FL/Fl_Button.H>
-#include <FL/Fl_Output.H>
+#include "Fl_Readout.H"
 #include "MeterPlugin.h"
 #include "SpiralPluginGUI.h"
 
@@ -44,7 +44,7 @@ class MeterPluginGUI : public SpiralPluginGUI {
     void SetMinMax (float NewMin, float NewMax);
     inline void DoReset (void);
     Fl_SevenSeg *Digits[8];
-    Fl_Output *MaxBox, *MinBox;
+    Fl_Readout *MaxBox, *MinBox;
     Fl_Button *Reset, *Bypass, *VUMode, *MMMode;
     Fl_VU_Meter *Meter;
     inline void cb_Reset_i (Fl_Button* o, void* v);

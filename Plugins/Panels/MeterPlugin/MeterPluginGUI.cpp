@@ -67,7 +67,8 @@ m_Bypass (false)
     Digits[display]->color2 (Info->SCOPE_BG_COLOUR);
     add (Digits[display]);
   }
-  MinBox = new Fl_Output (2, 104, 84, 20);
+
+  MinBox = new Fl_Readout (2, 104, 84, 20);
   MinBox->box (FL_PLASTIC_DOWN_BOX);
   MinBox->set_output();
   add (MinBox);
@@ -79,7 +80,7 @@ m_Bypass (false)
   Reset->selection_color (Info->GUI_COLOUR);
   Reset->callback ((Fl_Callback*)cb_Reset);
   add (Reset);
-  MaxBox = new Fl_Output (144, 104, 84, 20);
+  MaxBox = new Fl_Readout (144, 104, 84, 20);
   MaxBox->set_output();
   MaxBox->box (FL_PLASTIC_DOWN_BOX);
   add (MaxBox);
