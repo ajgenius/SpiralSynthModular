@@ -173,7 +173,9 @@ void MixerPlugin::AddChannel (void) {
 }
 
 void MixerPlugin::RemoveChannel (void) {
-     if (m_NumChannels <= 2) return;
+     if (m_NumChannels <= 2 || InputExists(m_NumChannels - 1))
+		 return;
+
      m_PluginInfo.NumInputs--;
      m_NumChannels--;
      m_PluginInfo.PortTips.pop_back();

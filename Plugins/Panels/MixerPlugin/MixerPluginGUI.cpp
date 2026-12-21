@@ -54,7 +54,7 @@ MixerPluginGUI::ChanGUI::ChanGUI (int ChanNum, MixerPluginGUI *p, Fl_Color SelCo
 ////////////////////////////////////////////
 
 MixerPluginGUI::MixerPluginGUI (int w, int h, MixerPlugin *o, ChannelHandler *ch, const HostInfo *Info) :
-SpiralPluginGUI (w, h, o, ch)
+SpiralPluginGUI (w, h, o, ch), m_Mixer(o)
 {
         m_GUIColour = (Fl_Color)Info->GUI_COLOUR;
         for (int c=0; c<MAX_CHANNELS; c++) Numbers[c]=c;
@@ -108,16 +108,18 @@ void MixerPluginGUI::AddChan (bool SendData, bool ResizeIt) {
 }
 
 void MixerPluginGUI::DeleteChan (bool SendData) {
+     if (SendData) {
+        m_GUICH->SetCommand (MixerPlugin::REMOVECHAN);
+        m_GUICH->Wait ();
+        if (m_Mixer->GetChannels() >= (int)m_GUIVec.size())
+			return;
+     }
      vector<ChanGUI*>::iterator i = m_GUIVec.end();
      i--;
      m_MainPack->remove ((*i)->m_SliderGroup);
      delete *i;
      m_GUIVec.erase (i);
      int num = (int)m_GUIVec.size();
-     if (SendData) {
-        m_GUICH->SetCommand (MixerPlugin::REMOVECHAN);
-        m_GUICH->Wait ();
-     }
      if (num > 2) Resize (w()-20, h());
 }
 
@@ -179,7 +181,7 @@ const string MixerPluginGUI::GetHelpText (const string &loc){
       + "at peak level, click on them, or change appropriate\n"
       + "levels to reset them.\n"
       + "Add up to 16 channels using the '+' button.\n"
-      + "Use the '-' button to remove unwanted channels.\n";
+      + "Use '-' to remove the last channel. Disconnect its cable first.\n";
 }
 
 #include "SpiralIcon.xpm"
