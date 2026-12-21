@@ -130,6 +130,8 @@ SpiralPluginGUI(w,h,o,ch)
 	m_Scroll = new Fl_Scroll(5, 90, w - 10, h - 102);
 	m_Scroll->box(FL_PLASTIC_DOWN_BOX);
 	m_Scroll->type(Fl_Scroll::VERTICAL_ALWAYS);
+	m_Scroll->scrollbar.slider(FL_PLASTIC_UP_BOX);
+	m_Scroll->scrollbar.color(FL_BACKGROUND_COLOR);
         add(m_Scroll);
 
         m_OutputPack = new Fl_Pack(15, 90, 85, h - 102);
