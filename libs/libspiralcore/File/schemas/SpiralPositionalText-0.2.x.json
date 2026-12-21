@@ -2296,15 +2296,29 @@
     "NoPatch": "Empty or unrecognizable input has no loadable patch. Return an unreadable result and preserve source evidence; do not report a fabricated empty patch as a successful recovery."
   },
   "SourceProfiles": {
+    "0.0.8": {
+      "FileVersion": 1,
+      "Archive": "https://ftp.gwdg.de/pub/linux/suse/discontinued/i386/8.0/suse/zq1/SpiralSynthModular-0.0.8-58.src.rpm",
+      "ArchiveMD5": "30bcdcb83d48150965dc1f7626bea325",
+      "SourceArchive": "SpiralSynthModular-0.0.8.tar.bz2",
+      "SourceArchiveSHA256": "9a596e44a83bb858540b7b7b1a58d572309c3ebcb11dca9eeb426e9c5e8baf2e",
+      "Note": "SuSE 8.0 source RPM, checked against the archive MD5SUMS; the source archive is the RPM's unpatched upstream input. All fourteen example patches are file header 1. Revisions keyed release:0.0.8 come from this tree, which predates the repository."
+    },
     "0.0.9": {
       "Evidence": "Contemporary Barry patch, file header 1, classic wires. No release source archive verified.",
       "PatchSHA256": "3ad3b2ba75577a8d625bd16528a29c1e8697151dd8a8afc15ebfd2647009fbf9",
       "Announcement": "https://lalists.stanford.edu/lad/2002/03/0383.html",
-      "Patch": "https://lalists.stanford.edu/lau/2002/04/att-0109/01-barry-barry.ssm"
+      "Patch": "https://lalists.stanford.edu/lau/2002/04/att-0109/01-barry-barry.ssm",
+      "Note": "SuSE's 0.1.0 package changelog records an update to 0.0.9 on 11 April 2002; that source is not recovered."
     },
     "0.1.0": {
-      "Evidence": "Release documented by the Debian ITP, August 2002. No verified release source or example specific to this version.",
-      "Reference": "https://lists.debian.org/debian-wnpp/2002/08/msg00512.html"
+      "FileVersion": 3,
+      "Archive": "https://ftp.gwdg.de/pub/linux/suse/discontinued/i386/8.1/suse/src/SpiralSynthModular-0.1.0-81.src.rpm",
+      "ArchiveMD5": "77077ff30c205a4a9db2adacdb6c43c4",
+      "SourceArchive": "SpiralSynthModular-0.1.0.tar.bz2",
+      "SourceArchiveSHA256": "10af236c14f43e6b78b7e00a502c8815ec7580cac24a472fde5e3f7da69ba4b8",
+      "Reference": "https://lists.debian.org/debian-wnpp/2002/08/msg00512.html",
+      "Note": "SuSE 8.1 source RPM, checked against the archive MD5SUMS. The writer is header 3 and all fifteen example patches match the CVS 0.1.1b1 examples byte for byte; its device writers match 0.1.1b1 except LADSPA, whose layouts are already here. The reader still accepts header 2, whose only addition over header 1 is the editor window state on each device line. No header 2 file is known."
     },
     "0.1.1b1": {
       "Source": "76873523ce795435e17cdee51599dc610cc46b74",
@@ -4668,6 +4682,158 @@
               "Symbol": "LADSPAPlugin::StreamOut"
             },
             "Notes": "49fd90f3 writes non-finite port values as 0; same tokens."
+          },
+          "c586de47fdf2646dd3dd462e418128488d2a9a25@v1-empty": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Gain",
+                "Type": "Number"
+              },
+              {
+                "Name": "Filename",
+                "Type": "Token",
+                "Equals": "None"
+              }
+            ],
+            "Source": {
+              "Commit": "c586de47fdf2646dd3dd462e418128488d2a9a25",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "07a46140ca8cce96962ab9761c19385db6b3375b",
+              "SHA256": "4381847b9661c9e599b908387825b81477599e611b71b1a8960281c3bda85a79",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "Notes": "An empty device: the file name None and an empty label, which wrote no word, so the port count follows the file name. 0.0.8 and 0.1.0 wrote this for a LADSPA device with no effect chosen."
+          },
+          "c586de47fdf2646dd3dd462e418128488d2a9a25@v2-empty": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 2
+              },
+              {
+                "Name": "Gain",
+                "Type": "Number"
+              },
+              {
+                "Name": "Filename",
+                "Type": "Token",
+                "Equals": "None"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "c586de47fdf2646dd3dd462e418128488d2a9a25",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "07a46140ca8cce96962ab9761c19385db6b3375b",
+              "SHA256": "4381847b9661c9e599b908387825b81477599e611b71b1a8960281c3bda85a79",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "Notes": "An empty device: the file name None and an empty label, which wrote no word, so the port count follows the file name. 0.0.8 and 0.1.0 wrote this for a LADSPA device with no effect chosen."
+          },
+          "c586de47fdf2646dd3dd462e418128488d2a9a25@v3-empty": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 3
+              },
+              {
+                "Name": "Gain",
+                "Type": "Number"
+              },
+              {
+                "Name": "Filename",
+                "Type": "Token",
+                "Equals": "None"
+              },
+              {
+                "Name": "PortCount",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Minimum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Maximum",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Number"
+                }
+              },
+              {
+                "Name": "Clamp",
+                "Type": "Array",
+                "Count": {
+                  "Type": "PropertyValue",
+                  "Value": null,
+                  "PropertyName": "PortCount"
+                },
+                "Items": {
+                  "Type": "Boolean"
+                }
+              }
+            ],
+            "Source": {
+              "Commit": "c586de47fdf2646dd3dd462e418128488d2a9a25",
+              "Path": "SpiralSound/Plugins/LADSPAPlugin/LADSPAPlugin.C",
+              "Blob": "07a46140ca8cce96962ab9761c19385db6b3375b",
+              "SHA256": "4381847b9661c9e599b908387825b81477599e611b71b1a8960281c3bda85a79",
+              "Symbol": "LADSPAPlugin::StreamOut"
+            },
+            "Notes": "An empty device: the file name None and an empty label, which wrote no word, so the port count follows the file name. 0.0.8 and 0.1.0 wrote this for a LADSPA device with no effect chosen."
           }
         }
       },
@@ -4955,7 +5121,7 @@
           },
           "76873523ce795435e17cdee51599dc610cc46b74@v1": {
             "Kind": "Legacy",
-            "Notes": "Dense 64 by 32 cells, read row first by the CVS 0.1.1b1 MatrixPlugin::StreamIn.",
+            "Notes": "Dense 64 by 32 cells, as the CVS 0.1.1b1 MatrixPlugin::StreamIn reads version 1 after the grid grew. No writer is known to have saved this: 0.0.8 wrote version 1 at 32 by 16 and 0.1.0 already wrote version 2. 0.0.9 is not recovered.",
             "Fields": [
               {
                 "Name": "Version",
@@ -5021,6 +5187,82 @@
                 }
               }
             ]
+          },
+          "release:0.0.8@v1": {
+            "Kind": "Release",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Current",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Time",
+                "Type": "Number"
+              },
+              {
+                "Name": "Step",
+                "Type": "Integer"
+              },
+              {
+                "Name": "Loop",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "NoteCut",
+                "Type": "Boolean"
+              },
+              {
+                "Name": "Patterns",
+                "Type": "Array",
+                "Count": {
+                  "Type": "FixedValue",
+                  "Value": 16,
+                  "PropertyName": null
+                },
+                "Items": {
+                  "Type": "Object",
+                  "Fields": [
+                    {
+                      "Name": "Length",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Speed",
+                      "Type": "Number"
+                    },
+                    {
+                      "Name": "Octave",
+                      "Type": "Integer"
+                    },
+                    {
+                      "Name": "Cells",
+                      "Type": "Array",
+                      "Count": {
+                        "Type": "FixedValue",
+                        "Value": 512,
+                        "PropertyName": null
+                      },
+                      "Items": {
+                        "Type": "Boolean"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "Source": {
+              "Release": "0.0.8",
+              "Path": "SpiralSound/Plugins/MatrixPlugin/MatrixPlugin.C",
+              "SHA256": "14d9c13a95a5c7779c36c457f083d934b2f9f162cbde216bb066be5770694b9d",
+              "Symbol": "MatrixPlugin::StreamOut"
+            },
+            "Notes": "Dense 32 by 16 cells (MATX 32, MATY 16 in MatrixPlugin.h), row by row. 0.1.0 already wrote version 2 and still read version 1 at 32 by 16; the cell count tells this from the 64 by 32 reading."
           }
         }
       },
@@ -5071,6 +5313,32 @@
               "SHA256": "f4823078f0811968714bf11b1f14e1b57169dc0792cb299fd263215d06b3a91f",
               "Symbol": "MidiPlugin::StreamOut"
             }
+          },
+          "release:0.0.8@v1": {
+            "Kind": "Release",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "DeviceNumber",
+                "Type": "Integer"
+              },
+              {
+                "Name": "NoteCut",
+                "Type": "Boolean"
+              }
+            ],
+            "Source": {
+              "Release": "0.0.8",
+              "Path": "SpiralSound/Plugins/MidiPlugin/MidiPlugin.C",
+              "SHA256": "54bdf177eba5731060e467d4cef2ff76c4ded352926d08c1d4791733ed98a20b",
+              "Symbol": "MidiPlugin::StreamOut"
+            },
+            "Notes": "The 0.0.8 writer: device number and note cut only; controller ports came later."
           }
         }
       },
@@ -5534,6 +5802,33 @@
               "SHA256": "fac9272bfb8646fc68dd70b790cb91014f22f4ef20709c1f79576f60bc3117b8",
               "Symbol": "SVFilterPlugin::StreamOut"
             }
+          },
+          "76873523ce795435e17cdee51599dc610cc46b74@v1": {
+            "Kind": "Legacy",
+            "ParentRevision": null,
+            "Fields": [
+              {
+                "Name": "Version",
+                "Type": "Integer",
+                "Equals": 1
+              },
+              {
+                "Name": "Cutoff",
+                "Type": "Number"
+              },
+              {
+                "Name": "Resonance",
+                "Type": "Number"
+              }
+            ],
+            "Source": {
+              "Commit": "76873523ce795435e17cdee51599dc610cc46b74",
+              "Path": "SpiralSound/Plugins/SVFilterPlugin/SVFilterPlugin.C",
+              "Blob": "58889b61e7e78bf98fe811ee5917fd7a1174c7ad",
+              "SHA256": "17cb8ebcf5b70a47125581ca93d12352089add643efe26aeb34e65f5199717a7",
+              "Symbol": "SVFilterPlugin::StreamOut"
+            },
+            "Notes": "Version 1: the plugin base class supplied the version, so no constant in the plugin named it. 0.0.8 and 0.1.0 write the same."
           }
         }
       },
@@ -6894,7 +7189,7 @@
     },
     "Rules": [
       "This history is only for legacy interpretation. It does not version native plugin identities or the modern savepoint contract.",
-      "Revision keys are full Git commit IDs within each plugin. Serialized Version fields are historical data, not unique revision identifiers.",
+      "Revision keys are full Git commit IDs within each plugin. Serialized Version fields are historical data, not unique revision identifiers. A layout from a release older than the repository is keyed release:<name>, where <name> is its SourceProfiles entry, and its Source names that release.",
       "Observed records prove a layout existed at a commit. Introduced records identify a reviewed layout-changing commit. Neither an author date nor a commit date is implicitly a release date.",
       "ParentRevision links known layout ancestry within one plugin. Null means ancestry is not yet catalogued, not that no older layout existed. Never order revisions by timestamp or combine divergent Git branches.",
       "Definition references select complete layouts from the baseline. Inline Fields are complete alternate layouts using the baseline Types and Rules. Do not mix fields from different revisions.",
