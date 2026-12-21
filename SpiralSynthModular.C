@@ -60,6 +60,7 @@
 #include <iterator>
 #include <iomanip>
 #include <climits>
+#include <cerrno>
 #include "GUI/SSM.xpm"
 #include "GUI/SpiralIcon.xpm"
 #include "GUI/load.xpm"
@@ -133,6 +134,63 @@ static int LoadAs(int PluginID)
 	return reader ? (int)reader->LoadAs(PluginID) : PluginID;
 }
 
+static bool LegacySamplerFiles(const Spiral::Core::PositionalReader &reader, const string &dir)
+{
+	if (!reader.Complete())
+		return false;
+
+	typedef Spiral::Core::PositionalReader::Device Device;
+	const vector<Device> &devices = reader.Devices();
+	bool sampler = false;
+
+	for (size_t i = 0; i < devices.size(); ++i)
+	{
+		if (devices[i].id == 32 && reader.LoadAs(devices[i].pluginID) == 32)
+			return false;
+
+		if (devices[i].pluginID == 32)
+			sampler = true;
+	}
+
+	if (!sampler)
+		return false;
+
+	DIR *files = opendir(dir.c_str());
+	if (!files)
+		return false;
+
+	const string prefix = "PoshSampler";
+	bool found = false;
+	for (;;)
+	{
+		errno = 0;
+		const dirent *entry = readdir(files);
+		if (!entry)
+		{
+			if (errno)
+				found = false;
+			break;
+		}
+		const string name = entry->d_name;
+
+		if (name.compare(0, prefix.size(), prefix))
+			continue;
+
+		const size_t end = name.find_first_not_of("0123456789", prefix.size());
+		if (end == string::npos || end == prefix.size() || name.size() != end + 6 ||
+		    name[end] != '_' || name[end + 1] < '0' || name[end + 1] > '7' ||
+		    name.compare(end + 2, 4, ".wav"))
+			continue;
+
+		found = name.compare(0, end, "PoshSampler32") == 0;
+		if (!found)
+			break;
+	}
+
+	closedir(files);
+	return found;
+}
+
 // What the last device state read says of the layout it was saved in.
 static std::vector<long> SavedOutputPorts;
 static int SavedVersion;
@@ -152,6 +210,7 @@ static bool ApplyDeviceState(iostream &s, const string &text, int PluginID, Spir
 
 		if (reader->ReadState(PluginID, text, at, state, consumed, error, SavedOutputPorts))
 		{
+			SavedVersion = state.Version();
 			plugin->Migrate(state);
 			Spiral::Core::Description::Reader values(state);
 			plugin->Apply(values);
@@ -1515,6 +1574,13 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 			m_FromFilePath = m_MergeFilePath;
 	}
 
+	const string files = sidecars.empty() ?
+		((paste || merge) ? m_FromFilePath : m_FilePath) + "_files/" : sidecars;
+	Spiral::Core::PositionalReader *layout = ContractReader();
+	string unread;
+	const bool sharedSampler = !paste && ver == 4 && layout &&
+		layout->PrepareForLoad(text, unread) && LegacySamplerFiles(*layout, files);
+
 	//wether pasting or merging we need to clear the current 
 	//selection so we can replace it with the new devices
 	if (paste || merge)
@@ -1673,13 +1739,9 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 				m_Canvas->NoteLoadedOutputPorts((paste || merge) ? oldID : ID, SavedOutputPorts);
 
-				// load external files
-				if (!sidecars.empty())
-					m_DeviceWinMap[ID]->m_Device->LoadExternalFiles(sidecars, (paste || merge) ? oldID : -1);
-				else if (paste || merge)
-					m_DeviceWinMap[ID]->m_Device->LoadExternalFiles(m_FromFilePath+"_files/", oldID);
-				else
-					m_DeviceWinMap[ID]->m_Device->LoadExternalFiles(m_FilePath+"_files/");
+				const bool legacyFiles = sharedSampler && PluginID == 32 && SavedVersion == 3;
+				const int filesID = legacyFiles ? 32 : ((paste || merge) ? oldID : -1);
+				temp->m_Device->LoadExternalFiles(files, filesID);
 
 				// Loaded INPUT values must survive the first tick even without an editor.
 				m_DeviceWinMap[ID]->m_Device->GetChannelHandler()->FlushChannels();
