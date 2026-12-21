@@ -102,19 +102,19 @@ SpiralPluginGUI(w, h, o, ch)
   fplot->color (Info->SCOPE_BG_COLOUR);
   fplot->SetColours (Info->SCOPE_IND_COLOUR, Info->SCOPE_MRK_COLOUR, Info->SCOPE_FG_COLOUR);
 
-  radio_polynomial = new Fl_LED_Button(3, 218, 30, 20, "S");
+  radio_polynomial = new Fl_LED_Button(3, 218, 30, 20, "\xce\xa3");
   radio_polynomial->down_box(FL_ROUND_DOWN_BOX);
   radio_polynomial->value(1);
   radio_polynomial->type(102);
-  radio_polynomial->labelfont(12);
+  radio_polynomial->labelfont(FL_HELVETICA);
   radio_polynomial->labelsize(12);
   radio_polynomial->callback((Fl_Callback*)cb_radio);
 
-  radio_sines = new Fl_LED_Button(3, 238, 30, 20, "S");
+  radio_sines = new Fl_LED_Button(3, 238, 30, 20, "\xce\xa3");
   radio_sines->down_box(FL_ROUND_DOWN_BOX);
   radio_sines->value(0);
   radio_sines->type(102);
-  radio_sines->labelfont(12);
+  radio_sines->labelfont(FL_HELVETICA);
   radio_sines->labelsize(12);
   radio_sines->callback((Fl_Callback*)cb_radio);
 
