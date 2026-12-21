@@ -169,7 +169,8 @@ private:
 	
 	bool  m_Triggered;
 	bool  m_ClockHigh;
-	int m_CopyPattern;
+	Pattern m_Clipboard;
+	bool m_Copied;
 	bool  m_PatAdvance;
 	bool  m_PatReset;
 };

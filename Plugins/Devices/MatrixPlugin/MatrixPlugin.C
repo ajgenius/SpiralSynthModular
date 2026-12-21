@@ -78,7 +78,7 @@ m_CurrentNoteCV(0),
 m_CurrentTriggerCV(0),
 m_Triggered(false),
 m_ClockHigh(false),
-m_CopyPattern(0),
+m_Copied(false),
 m_PatAdvance(false),
 m_PatReset(false)
 {
@@ -214,7 +214,6 @@ void MatrixPlugin::Reset()
 	m_CurrentTriggerCV = 0;
 	m_Triggered = false;
 	m_ClockHigh = false;
-	m_CopyPattern = 0;
 	m_PatAdvance = false;
 	m_PatReset = false;
 }
@@ -372,7 +371,8 @@ void MatrixPlugin::ExecuteCommands()
 				m_Matrix[m_GUICurrent].Octave=m_GUIArgs.Octave;
 			break;
 			case COPY :
-                                m_CopyPattern = m_GUICurrent;
+				m_Clipboard = m_Matrix[m_GUICurrent];
+				m_Copied = true;
 			break;
 			case PASTE :
 				PastePattern();
@@ -452,14 +452,8 @@ void MatrixPlugin::ClearNotes(int pattern)
 }
 
 void MatrixPlugin::PastePattern() {
-     m_Matrix[m_GUICurrent].Length = m_Matrix[m_CopyPattern].Length;
-     m_Matrix[m_GUICurrent].Speed = m_Matrix[m_CopyPattern].Speed;
-     m_Matrix[m_GUICurrent].Octave = m_Matrix[m_CopyPattern].Octave;
-     for (int y=0; y<MATY; y++) {
-         for (int x=0; x<MATX; x++) {
-             m_Matrix[m_GUICurrent].Matrix[x][y] = m_Matrix[m_CopyPattern].Matrix[x][y];
-         }
-     }
+     if (m_Copied)
+		 m_Matrix[m_GUICurrent] = m_Clipboard;
 }
 
 void MatrixPlugin::ClearPattern() {
