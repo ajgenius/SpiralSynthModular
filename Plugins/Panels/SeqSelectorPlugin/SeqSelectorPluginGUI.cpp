@@ -52,6 +52,7 @@ Fl_Group(0,0,250,14,"")
 		m_Counter[n]->labelsize(8);
 		m_Counter[n]->textsize(8);
 		m_Counter[n]->type(FL_SIMPLE_COUNTER);
+		m_Counter[n]->range(-1,131);
 		m_Counter[n]->step(1);
 		m_Counter[n]->value(0);
 		add(m_Counter[n]);
@@ -127,6 +128,7 @@ m_LastLight(-1)
 	m_Begin = new Fl_Counter(115,h-28,50,15,"Begin");
 	m_Begin->labelsize(10);
 	m_Begin->type(FL_SIMPLE_COUNTER);
+	m_Begin->minimum(0);
 	m_Begin->step(1);
 	m_Begin->value(0);
 	m_Begin->callback((Fl_Callback*)cb_Begin);
@@ -135,6 +137,7 @@ m_LastLight(-1)
 	m_End = new Fl_Counter(175,h-28,50,15,"End");
 	m_End->labelsize(10);
 	m_End->type(FL_SIMPLE_COUNTER);
+	m_End->minimum(0);
 	m_End->step(1);
 	m_End->value(0);
 	m_End->callback((Fl_Callback*)cb_End);
@@ -300,6 +303,7 @@ const string SeqSelectorPluginGUI::GetHelpText(const string &loc){
 	+ "recieves a trigger (which could come from a master pattern, or a clock\n"
 	+ "oscillator) it will briefly flash the next set of values to its outputs,\n"
 	+ "triggering the next patterns on it's slave sequencers or matrix plugins.\n\n"
+	+ "Use notes 0 to 131, or -1 to leave an output off.\n\n"
 	+ "You can also specify a loop, which will be used if the \"use range\"\n"
 	+ "button is activated. This is useful for auditioning sections of a track.";
 }

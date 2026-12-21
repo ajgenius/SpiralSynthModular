@@ -99,7 +99,7 @@ SeqSelectorPlugin::SeqSelectorPlugin()
 	m_PluginInfo.PortTips.push_back("CV Seven");	
 	m_PluginInfo.PortTips.push_back("CV Eight");	
 
-	m_Pos=0;
+	m_Pos=m_Begin=m_End=0;
 	m_Triggered=false;
 
 	SetString(DeviceName, "SeqSelector");
@@ -127,7 +127,7 @@ PluginInfo &SeqSelectorPlugin::Initialise(const HostInfo *Host)
 void SeqSelectorPlugin::Reset()
 {
 	ResetPorts();
-	m_Pos=0;
+	m_Pos=m_Begin=m_End=0;
 	m_Triggered=false;
 	m_UseRange=false;
 }
@@ -149,21 +149,11 @@ void SeqSelectorPlugin::Execute()
 			{								
 				m_Pos++;
 				
-				if (m_UseRange)
-				{
-					if (m_Pos>=m_End)
-					{
-						m_Pos=m_Begin;
-					}
-				}
-				else
-				{
-					if (m_Pos>=m_Lines.size())
-					{
-						m_Pos=0;
-					}
-				}
-								
+				if (m_UseRange && (m_Pos>=m_End || m_Pos>=m_Lines.size()))
+					m_Pos=m_Begin;
+				if (m_Pos >= m_Lines.size())
+					m_Pos = 0;
+
 				for(int i=0; i<8; i++)
 				{
 					const int value = LineValue(m_Pos, i);
@@ -209,11 +199,14 @@ void SeqSelectorPlugin::ExecuteCommands()
 
 					m_Lines.Add(Added);
 				} break;
-			case REM_LINE:
-				m_Lines.RemoveLast();
+			case REM_LINE  :
+				if (m_Lines.size())
+					m_Lines.RemoveLast();
 				break;
-			case SET_VAL:
-				SetLineValue(m_GUIArgs.Line, m_GUIArgs.Num, m_GUIArgs.Val);
+			case SET_VAL   :
+				if (m_GUIArgs.Line>=0 && (unsigned)m_GUIArgs.Line<m_Lines.size() &&
+				    m_GUIArgs.Num>=0 && m_GUIArgs.Num<NUM_VALUES)
+					SetLineValue(m_GUIArgs.Line, m_GUIArgs.Num, m_GUIArgs.Val);
 				break;
 			default: break;
 		}
