@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 #include <math.h>
+#include <stdlib.h>
 #include "SVFilterPlugin.h"
 #include "SpiralIcon.xpm"
 
@@ -206,8 +207,10 @@ void SVFilterPlugin::Migrate(Spiral::Core::Description &d)
 
 	if (d.Values().size() == 3)
 	{
-		d.SetValue(1, AsFloat(Cutoff));
-		d.SetValue(2, AsFloat(Resonance));
+		double fc = atof(d.Values()[1].c_str());
+		double q = atof(d.Values()[2].c_str());
+		d.SetValue(1, (float)(fc / 4000.0));
+		d.SetValue(2, (float)(1.0 - q));
 	}
 
 	d.SetValue(0, 2);
