@@ -86,6 +86,7 @@ private:
 	MidiDevice(Type t);
 	void OpenBackend();
 	void CloseBackend();
+	void ClearEvents();
 	void CollectEvents();
 	void AddEvent(const MidiPacket &packet);
 
