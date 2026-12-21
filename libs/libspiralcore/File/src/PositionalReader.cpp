@@ -141,6 +141,7 @@ namespace
 	{
 		const Value &contract;
 		std::map<long, std::vector<const Value *> > plugins;
+		std::map<const Value *, const Value *> revisions;
 
 		Layouts(const Value &definition, const Value *history):
 		    contract(definition)
@@ -169,11 +170,11 @@ namespace
 				std::vector<std::string> commits = revisions.Keys();
 				for (size_t j = 0; j < commits.size(); ++j)
 					if (const Value *fields = revisions.Get(commits[j])->Get("Fields"))
-						Add(id, *fields);
+						Add(id, *fields, revisions.Get(commits[j]));
 			}
 		}
 
-		void Add(long id, const Value &fields)
+		void Add(long id, const Value &fields, const Value *revision = NULL)
 		{
 			std::vector<const Value *> &options = plugins[id];
 			for (size_t i = 0; i < options.size(); ++i)
@@ -181,6 +182,23 @@ namespace
 					return;
 
 			options.push_back(&fields);
+			if (revision)
+				revisions[&fields] = revision;
+		}
+
+		void OutputPorts(const Value *fields, std::vector<long> &ports) const
+		{
+			ports.clear();
+			std::map<const Value *, const Value *>::const_iterator found = revisions.find(fields);
+			if (found == revisions.end())
+				return;
+
+			const Value *map = found->second->Get("OutputPorts");
+			if (!map)
+				return;
+
+			for (size_t i = 0; i < map->Size(); ++i)
+				ports.push_back(IntegerValue(*map->At(i)));
 		}
 	};
 
@@ -203,6 +221,7 @@ namespace
 		std::vector<Wire> wires;
 		std::vector<Reader::Diagnostic> &diagnostics;
 		Reader::Span state;
+		const Value *chosen;
 
 		Decoder(const Layouts &l, const std::string &s, std::vector<Reader::Diagnostic> &d):
 		    layouts(l),
@@ -213,7 +232,8 @@ namespace
 		    mark(at),
 		    fileVersion(4),
 		    classicWires(false),
-		    diagnostics(d)
+		    diagnostics(d),
+		    chosen(NULL)
 		{
 			state.begin = state.end = 0;
 		}
@@ -361,6 +381,7 @@ namespace
 			if (candidates.size() == 1)
 			{
 				Fields(*candidates[0], object, depth);
+				chosen = candidates[0];
 				return;
 			}
 
@@ -385,6 +406,7 @@ namespace
 					if (pass == 0 ? RecordFollows() : StateBoundary())
 					{
 						object = trial;
+						chosen = candidates[i];
 						return;
 					}
 
@@ -749,6 +771,15 @@ namespace Core
 	bool PositionalReader::ReadState(long pluginID, const std::string &text, size_t at,
 	                                 Description &out, size_t &consumed, std::string &error)
 	{
+		std::vector<long> ports;
+		return ReadState(pluginID, text, at, out, consumed, error, ports);
+	}
+
+	bool PositionalReader::ReadState(long pluginID, const std::string &text, size_t at,
+	                                 Description &out, size_t &consumed, std::string &error,
+	                                 std::vector<long> &outputPorts)
+	{
+		outputPorts.clear();
 		try
 		{
 			if (text.size() > byteLimit)
@@ -781,6 +812,7 @@ namespace Core
 			decoder.Finish(out);
 			if (LoadAs(pluginID) != pluginID)
 				out.SavedAs(pluginID);
+			layouts.OutputPorts(decoder.chosen, outputPorts);
 			consumed = decoder.at - at;
 			error.clear();
 			return true;
