@@ -338,19 +338,23 @@ void SpiralLoopPlugin::LoadExternalFiles(const string &Dir, int withID)
 {
 	char temp[256];
 	sprintf(temp,"%sSpiralLoopSample%d.wav",Dir.c_str(),withID == -1 ? SpiralPlugin_GetID() : withID);
-	LoadWav(temp);
+	LoadWav(temp, true);
 }
 
 
-void SpiralLoopPlugin::LoadWav(const char *Filename)
+bool SpiralLoopPlugin::LoadWav(const char *Filename, bool sidecar)
 {
 	WavFile wav;
-	if (wav.Open(Filename, WavFile::READ))
+	if (!wav.Open(Filename, WavFile::READ))
+		return false;
+
+	if (!sidecar || wav.GetSize() > 0)
 	{
-		//Clear();
-		AllocateMem(wav.GetSize());		
-		wav.Load(m_StoreBuffer);	
+		AllocateMem(wav.GetSize());
+		wav.Load(m_StoreBuffer);
 	}
+
+	return true;
 }
 
 void SpiralLoopPlugin::SaveWav(const char *Filename)
