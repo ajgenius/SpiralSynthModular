@@ -67,10 +67,10 @@ SpiralPluginGUI(w,h,o,ch),
 m_Bypass(false)
 {
         m_BufSize = Info->BUFSIZE;
-        m_Scope = new ScopeWidget(5, 20, 210, 85, "Scope", m_BufSize);
+        m_Scope = new ScopeWidget(7, 19, 242, 98, "Scope", m_BufSize);
         m_Scope->color (Info->SCOPE_BG_COLOUR);
         m_Scope->SetColours (Info->SCOPE_MRK_COLOUR, Info->SCOPE_FG_COLOUR);
-        m_Attenuation = new Fl_Knob (220, 10, 40, 40, "Attenuation");
+        m_Attenuation = new Fl_Knob (258, 17, 40, 40, "Attenuation");
         m_Attenuation->color(Info->GUI_COLOUR);
         m_Attenuation->type(Fl_Knob::LINELIN);
         m_Attenuation->labelsize (9);
@@ -78,7 +78,7 @@ m_Bypass(false)
         m_Attenuation->step (.001);
         m_Attenuation->value (0);
         m_Attenuation->callback ((Fl_Callback*)cb_Attenuation);
-        m_TimeBase = new Fl_Knob (220, 60, 40, 40, "Time Base");
+        m_TimeBase = new Fl_Knob (258, 69, 40, 40, "Time Base");
         m_TimeBase->color(Info->GUI_COLOUR);
         m_TimeBase->type(Fl_Knob::LINELIN);
         m_TimeBase->labelsize (9);
