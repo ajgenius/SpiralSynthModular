@@ -214,7 +214,7 @@ static bool ApplyDeviceState(iostream &s, const string &text, int PluginID, Spir
 			plugin->Migrate(state);
 			Spiral::Core::Description::Reader values(state);
 			plugin->Apply(values);
-			if (values.Failed() && PluginID == 17)
+			if (values.Failed() && (PluginID == 17 || PluginID == 33))
 				return false;
 			s.seekg(at + consumed);
 			return true;
