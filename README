@@ -159,11 +159,14 @@ Turn any of them off with --disable-NAME: --disable-jack, --disable-ladspa,
 --disable-alsa-output, --disable-oss-output, --disable-coreaudio,
 --disable-rtmidi, --disable-alsa-midi, --disable-jack-midi, --disable-esd.
 
-The default LADSPA build includes CMT 1.18 and swh-plugins in the
+The default LADSPA build includes swh-plugins, CMT 1.18 and BLOP 0.2.8 in the
 application's own plugin directory. SSM searches there first, then in
-the system directories. Use --disable-bundled-ladspa to omit both sets.
+the system directories. Use --disable-bundled-ladspa to omit all three sets.
 Generating the SWH sources from XML needs Perl with XML::Parser and
-List::MoreUtils. If those are unavailable, CMT still builds from C++.
+List::MoreUtils. If those are unavailable, CMT and BLOP can still build.
+BLOP provides 23 modules, excluding the quantisers. Its wavegen tool
+uses getopt_long to generate three wavetable libraries in ladspa/blop_files.
+Cross builds and systems without getopt_long skip BLOP.
 See third-party/cmt/README.ssm.md for the delay and decoder fixes.
 
 --with-plugindir=DIR puts the plugins somewhere other than
