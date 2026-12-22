@@ -85,7 +85,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_WavSize->callback((Fl_Callback*)cb_WavSize);
 	m_LoopGUI->add(m_WavSize);
 
-	m_Ticks = new Fl_Counter(5,h-30,30,14,"Ticks/Loop");
+	m_Ticks = new Fl_Counter(5,h-30,48,14,"Ticks/Loop");
 	m_Ticks->labelsize(8);
 	m_Ticks->textsize(8);
 	m_Ticks->step(1);

@@ -386,7 +386,9 @@ m_UpdateMe(false)
 	m_Note->color (Info->GUI_COLOUR);
 	m_Note->selection_color (Info->GUI_COLOUR);
 	m_Note->step(1);
+	m_Note->bounds(0, 131);
 	m_Note->value(n);
+	m_Note->textsize(10);
 	m_Note->callback((Fl_Callback*)cb_Note);
 	add(m_Note);
 

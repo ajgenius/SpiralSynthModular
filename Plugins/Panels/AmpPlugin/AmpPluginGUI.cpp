@@ -68,6 +68,7 @@ SpiralPluginGUI(w,h,o,ch)
         m_TheTabs->add (m_NumGroup);
 
         m_NumGain = new Fl_Counter (6, 40, 110, 20, "Gain");
+        m_NumGain->textsize (10);
         m_NumGain->user_data ((void*)(this));
         m_NumGain->labelsize (10);
         m_NumGain->box (FL_PLASTIC_UP_BOX);
@@ -81,6 +82,7 @@ SpiralPluginGUI(w,h,o,ch)
         m_NumGroup->add (m_NumGain);
 
 	m_NumDC = new Fl_Counter (6, 78, 110, 20, "DC Offset");
+	m_NumDC->textsize (10);
         m_NumDC->user_data ((void*)(this));
         m_NumDC->labelsize (10);
         m_NumDC->box (FL_PLASTIC_UP_BOX);
