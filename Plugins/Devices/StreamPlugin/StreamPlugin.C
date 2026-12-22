@@ -219,6 +219,7 @@ void StreamPlugin::ExecuteCommands() {
             SetTime (m_GUIArgs.Time);
             break;
           case LOAD:
+            m_FileName.Value = m_GUIArgs.FileName;
             OpenStream();
             break;
 	  case RESTART:
@@ -261,8 +262,9 @@ void StreamPlugin::SetTime (float seconds)
 }
 
 void StreamPlugin::OpenStream (void) {
-	m_FileName.Value = m_GUIArgs.FileName;
-	m_File.Ask (m_GUIArgs.FileName);
+     m_SampleSize = 0;
+     m_GUIArgs.MaxTime = 0;
+     m_File.Ask (m_FileName.Value.c_str());
 }
 
 void StreamPlugin::StreamArrived (void) {
@@ -271,11 +273,7 @@ void StreamPlugin::StreamArrived (void) {
      AsFloat(m_Pos) = 0;
 
      if (!m_File.IsOpen ())
-	 {
-        m_SampleSize = 0;
-        m_GUIArgs.MaxTime = 0;
-        return;
-     }
+         return;
 
      m_SampleRate = m_File.GetSamplerate();
 
