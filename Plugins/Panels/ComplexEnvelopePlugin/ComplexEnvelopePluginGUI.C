@@ -19,6 +19,7 @@
 #include "SpiralPluginGUI.h"
 #include "Fl_Knob.H"
 #include "Fl_LED_Button.H"
+#include "Fl_Plastic_Counter.H"
 #include "SpiralIcon.xpm"
 #include "config.h"
 #include <FL/fl_draw.H>
@@ -161,9 +162,133 @@ class Fl_Envelope : public Fl_Widget
 		fl_color(Ink());
 		fl_draw(text,left+5,top,width-10,height,FL_ALIGN_LEFT);
 	}
+
+	float Span(const Point &a,const Point &b) const {
+		const float dx=(b.x-a.x)*Width(), dy=(b.y-a.y)*Height();
+		return dx*dx+dy*dy;
+	}
+
+	static Point Mid(const Point &a, const Point &b)
+	{
+		return Point((a.x + b.x) / 2, (a.y + b.y) / 2);
+	}
+
 public:
 	EnvelopeShape shape;
-	Fl_Envelope(int x,int y,int w,int h): Fl_Widget(x,y,w,h) {}
+	bool Split() {
+		std::vector<Point> &p = shape.points;
+
+		if (p.empty())
+		{
+			p.push_back(Point());
+			return true;
+		}
+
+		if (p.size() == 1)
+		{
+			p.insert(p[0].x < 1 ? p.end() : p.begin(), Point(p[0].x < 1 ? 1.f : 0.f, p[0].y));
+			return true;
+		}
+
+		const size_t step=shape.bezier && p.size()>=4 ? 3 : 1;
+		size_t at=0;
+		float longest=-1;
+
+		for (size_t i=0;i+step<p.size();i+=step)
+			if ((p[i + step].x - p[i].x) * Width() >= 2 && Span(p[i], p[i + step]) > longest)
+			{
+				longest=Span(p[i],p[i+step]);
+				at=i;
+			}
+
+		if (longest < 0)
+			return false;
+
+		if (step == 1)
+		{
+			p.insert(p.begin()+at+1,Mid(p[at],p[at+1]));
+			return true;
+		}
+
+		const Point a=p[at], b=p[at+1], c=p[at+2], d=p[at+3];
+		const Point ab=Mid(a,b), bc=Mid(b,c), cd=Mid(c,d), abc=Mid(ab,bc), bcd=Mid(bc,cd);
+		p[at+1]=ab;
+		p[at+2]=abc;
+		const Point split[] = { Mid(abc, bcd), bcd, cd };
+		p.insert(p.begin() + at + 3, split, split + 3);
+
+		return true;
+	}
+
+	bool Remove() {
+		std::vector<Point> &p = shape.points;
+		const size_t step=shape.bezier && p.size()>=7 ? 3 : 1;
+		size_t at=0;
+		float least=-1;
+
+		for (size_t i = step; i + step < p.size(); i += step)
+		{
+			Point line;
+			if (step == 3)
+			{
+				Point b,c;
+				Joined(i,b,c);
+				line = Point((p[i-3].x+3*b.x+3*c.x+p[i+3].x)/8,(p[i-3].y+3*b.y+3*c.y+p[i+3].y)/8);
+			} else {
+				const Point &a=p[i-1], &e=p[i+1];
+				const float t=e.x>a.x ? (p[i].x-a.x)/(e.x-a.x) : .5f;
+				line = Point(p[i].x,a.y+t*(e.y-a.y));
+			}
+
+			const float bend=Span(p[i],line);
+			if (least < 0 || bend < least)
+			{
+				least = bend;
+				at = i;
+			}
+		}
+
+		if (least < 0)
+			return false;
+
+		if (step == 1)
+		{
+			p.erase(p.begin()+at);
+			return true;
+		}
+
+		Point b,c;
+		Joined(at,b,c);
+		p[at-2]=b;
+		p[at+2]=c;
+		p.erase(p.begin()+at-1,p.begin()+at+2);
+
+		return true;
+	}
+
+	void Joined(size_t i,Point &b,Point &c) const {
+		const std::vector<Point> &p = shape.points;
+		const Point &a=p[i-3], &d=p[i+3];
+		b = Point(Unit(2*p[i-2].x-a.x),Unit(2*p[i-2].y-a.y));
+		c = Point(Unit(2*p[i+2].x-d.x),Unit(2*p[i+2].y-d.y));
+		b.x=std::min(b.x,d.x);
+		c.x=std::max(c.x,a.x);
+		if (b.x > c.x)
+			b.x = c.x = (b.x + c.x) / 2;
+	}
+
+	void SetCount(size_t count) {
+		if (count > shape.points.size())
+			Split();
+		else if (count < shape.points.size())
+			Remove();
+		m_Drag=m_Hover=m_Selected=-1;
+		redraw();
+	}
+
+	Fl_Envelope(int x,int y,int w,int h) :
+	    Fl_Widget(x,y,w,h), m_Drag(-1), m_Hover(-1), m_Selected(-1), m_Cursor(-1) {}
+
 	void Load(EnvelopeShape s) {
 		shape.Swap(s);
 		m_Drag=m_Hover=m_Selected=m_Cursor=-1;
@@ -296,7 +421,11 @@ class ComplexEnvelopePluginGUI : public SpiralPluginGUI
 	Fl_LED_Button *m_Straight, *m_Bezier;
 	Fl_Knob *m_Length;
 	Fl_Box *m_Time;
+	Fl_Counter *m_Count;
 	void Refresh() {
+		const size_t points=m_Envelope->shape.points.size();
+		m_Count->range(2,points+1);
+		m_Count->value(points);
 		char text[48];
 		snprintf(text,sizeof text,"Length   %.3f s",m_Envelope->shape.length);
 		m_Time->copy_label(text);
@@ -311,13 +440,15 @@ class ComplexEnvelopePluginGUI : public SpiralPluginGUI
 			shape.bezier = self->m_Bezier->value();
 		if (w == self->m_Length)
 			shape.length = self->m_Length->value();
+		if (w == self->m_Count)
+			self->m_Envelope->SetCount(size_t(self->m_Count->value()));
 		shape.Compile();
 		self->m_Plugin->Edit(shape);
 		self->Refresh();
 	}
 
-	Fl_LED_Button *Mode(int y,const char *label,const char *tip) {
-		Fl_LED_Button *light = new Fl_LED_Button(10,y,80,16,label);
+	Fl_LED_Button *Mode(int x,int y,const char *label,const char *tip) {
+		Fl_LED_Button *light = new Fl_LED_Button(x,y,80,16,label);
 		light->type(FL_RADIO_BUTTON);
 		light->down_box(FL_ROUND_DOWN_BOX);
 		light->labelsize(10);
@@ -331,8 +462,15 @@ public:
 	ComplexEnvelopePluginGUI(int w,int h,ComplexEnvelopePlugin *o):
 		SpiralPluginGUI(w,h,o,o->GetChannelHandler()),m_Plugin(o)
 	{
-		m_Straight=Mode(h-41,"Straight","Join the points with straight lines");
-		m_Bezier=Mode(h-25,"Bezier","The gold squares between the round points bend the curve");
+		m_Count=new Fl_Plastic_Counter(10,h-39,58,18,"Points");
+		m_Count->type(FL_SIMPLE_COUNTER);
+		m_Count->color(o->GetHostInfo()->GUI_COLOUR);
+		m_Count->labelsize(10);
+		m_Count->step(1);
+		m_Count->tooltip("How many points the envelope has");
+		m_Count->callback(Changed,this);
+		m_Straight=Mode(74,h-39,"Straight","Join the points with straight lines");
+		m_Bezier=Mode(74,h-23,"Bezier","The gold squares between the round points bend the curve");
 		m_Length=new Fl_Knob(w-49,h-45,40,40);
 		m_Length->color(o->GetHostInfo()->GUI_COLOUR);
 		m_Length->range(.001,5);
@@ -362,7 +500,13 @@ public:
 		       "horizontal axis is time. Alt-click or middle-click in the plot to add a\n"
 		       "point there. Ctrl-click or right-click a point to remove it.\n\n"
 		       "Straight joins the points with lines. Bezier bends the curve with the\n"
-		       "gold squares between the round points: drag a square to pull the curve.\n\n"
+		       "gold squares between the round points. Drag a square to pull the curve.\n"
+		       "The first Bezier segment needs four points. Each further segment needs\n"
+		       "three more. Unfinished segments stay editable and silent.\n\n"
+		       "Points is how many there are. Raising it splits the longest stretch of the\n"
+		       "curve; lowering it removes the point that bends the line least, never an end.\n"
+		       "A Bezier curve goes three at a time, a whole curve section, so splitting one\n"
+		       "leaves its shape as it was.\n\n"
 		       "Hover over a point to read its time and level. Length sets the time for\n"
 		       "the whole envelope, and the line with the arrow at its top is the playhead.";
 	}
