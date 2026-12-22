@@ -18,6 +18,7 @@
 */
 
 #include "PoshSamplerPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_ask.H>
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
@@ -368,7 +369,7 @@ m_UpdateMe(false)
 	m_Octave->callback((Fl_Callback*)cb_Octave);
 	add(m_Octave);
 
-	m_SampleNum = new Fl_Counter (w-60, 15, 45, 20, "Sample");
+	m_SampleNum = new Fl_Plastic_Counter (w-60, 15, 45, 20, "Sample");
         m_SampleNum->labelsize(10);
 	m_SampleNum->type(FL_SIMPLE_COUNTER);
         m_SampleNum->box (FL_PLASTIC_UP_BOX);
@@ -379,7 +380,7 @@ m_UpdateMe(false)
 	m_SampleNum->callback((Fl_Callback*)cb_SampleNum);
 	add(m_SampleNum);
 
-	m_Note = new Fl_Counter (w-60, 50, 45, 20, "Trig Note");
+	m_Note = new Fl_Plastic_Counter (w-60, 50, 45, 20, "Trig Note");
         m_Note->labelsize(10);
 	m_Note->type(FL_SIMPLE_COUNTER);
         m_Note->box (FL_PLASTIC_UP_BOX);

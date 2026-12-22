@@ -18,6 +18,7 @@
 */ 
 
 #include "SplitterPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 
@@ -28,7 +29,7 @@ using namespace std;
 SplitterPluginGUI::SplitterPluginGUI(int w, int h,SplitterPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
 SpiralPluginGUI(w,h,o,ch)
 {	
-	m_Channels = new Fl_Counter (15, 20, 50, 15, "Channels");
+	m_Channels = new Fl_Plastic_Counter (15, 20, 50, 15, "Channels");
 	m_Channels->labelsize (8);
 	m_Channels->textsize (8);
 	m_Channels->type (FL_SIMPLE_COUNTER);

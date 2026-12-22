@@ -18,6 +18,7 @@
 */
 
 #include "WaveTablePluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 #include "WS_Square.h"
@@ -150,7 +151,7 @@ m_FineFreq (0)
 	m_NumGroup->labelsize (10);
         m_Tabs->add (m_NumGroup);
 
-        m_NumFreq = new Fl_Counter (108, 32, 90, 20, "Freq (Hz)");
+        m_NumFreq = new Fl_Plastic_Counter (108, 32, 90, 20, "Freq (Hz)");
         m_NumFreq->user_data ((void*)(this));
         m_NumFreq->box (FL_PLASTIC_UP_BOX);
         m_NumFreq->color (Info->GUI_COLOUR);
@@ -162,7 +163,7 @@ m_FineFreq (0)
         m_NumFreq->callback ((Fl_Callback*)cb_NumFreq);
         m_NumGroup->add (m_NumFreq);
 
-        m_NumOctave = new Fl_Counter (120, 66, 64, 20, "Octave");
+        m_NumOctave = new Fl_Plastic_Counter (120, 66, 64, 20, "Octave");
         m_NumOctave->user_data ((void*)(this));
         m_NumOctave->type (FL_SIMPLE_COUNTER);
         m_NumOctave->box (FL_PLASTIC_UP_BOX);
@@ -176,7 +177,7 @@ m_FineFreq (0)
         m_NumOctave->callback ((Fl_Callback*)cb_NumOctave);
         m_NumGroup->add (m_NumOctave);
 
-        m_NumModAmount = new Fl_Counter (120, 98, 64, 20, "Mod (%)");
+        m_NumModAmount = new Fl_Plastic_Counter (120, 98, 64, 20, "Mod (%)");
         m_NumModAmount->user_data ((void*)(this));
         m_NumModAmount->type (FL_SIMPLE_COUNTER);
         m_NumModAmount->box (FL_PLASTIC_UP_BOX);

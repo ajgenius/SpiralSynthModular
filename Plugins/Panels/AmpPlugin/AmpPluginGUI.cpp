@@ -20,6 +20,7 @@
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 #include "AmpPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 
 using namespace std;
 
@@ -67,7 +68,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_NumGroup->labelsize (10);
         m_TheTabs->add (m_NumGroup);
 
-        m_NumGain = new Fl_Counter (6, 40, 110, 20, "Gain");
+        m_NumGain = new Fl_Plastic_Counter (6, 40, 110, 20, "Gain");
         m_NumGain->textsize (10);
         m_NumGain->user_data ((void*)(this));
         m_NumGain->labelsize (10);
@@ -81,7 +82,7 @@ SpiralPluginGUI(w,h,o,ch)
         m_NumGain->callback ((Fl_Callback*)cb_NumGain);
         m_NumGroup->add (m_NumGain);
 
-	m_NumDC = new Fl_Counter (6, 78, 110, 20, "DC Offset");
+	m_NumDC = new Fl_Plastic_Counter (6, 78, 110, 20, "DC Offset");
 	m_NumDC->textsize (10);
         m_NumDC->user_data ((void*)(this));
         m_NumDC->labelsize (10);

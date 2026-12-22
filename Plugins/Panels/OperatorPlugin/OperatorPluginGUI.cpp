@@ -18,6 +18,7 @@
 */
 
 #include "OperatorPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 //#include <stdio.h>
@@ -29,7 +30,7 @@ using namespace std;
 OperatorPluginGUI::OperatorPluginGUI(int w, int h,OperatorPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
 SpiralPluginGUI(180,h,o,ch)
 {
-	m_Constant = new Fl_Counter (5, 15, 170, 20, "Constant");
+	m_Constant = new Fl_Plastic_Counter (5, 15, 170, 20, "Constant");
         m_Constant->color (Info->GUI_COLOUR);
         m_Constant->box (FL_PLASTIC_UP_BOX);
         m_Constant->labelsize (10);
