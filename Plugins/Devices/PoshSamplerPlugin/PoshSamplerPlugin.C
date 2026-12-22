@@ -104,6 +104,19 @@ m_Loaded(0)
 		m_Samples.Add (NewSampleSettings (n));
 
 	RegisterSharedProperty (m_Samples, "Samples", "Per-sample settings");
+	{
+		static const char *const names[SLOT_COUNT] = {
+                "VOLUME", "PITCHMOD", "LOOP", "PINGPONG", "NOTE", "OCTAVE",
+                "SAMPLEPOS", "PLAYSTART", "LOOPSTART", "LOOPEND", "RETRIG" };
+		for (int n=0; n<NUM_SAMPLES; n++)
+			for (int s = 0; s < SLOT_COUNT; s++)
+			{
+				char key[24], hint[40];
+				snprintf (key, sizeof key, "%s%d", names[s], n);
+				snprintf (hint, sizeof hint, "Sample %d %s", n + 1, names[s]);
+				RegisterSharedProperty (*Slot (n, (SampleSlot)s), key, hint);
+			}
+	}
 
 	for (int n = 0; n < NUM_SAMPLES; n++)
 	{
@@ -480,10 +493,10 @@ VectorProperty *PoshSamplerPlugin::NewSampleSettings (int Note)
 	s->Add (new SignedProperty (DefaultLinearFlags, Note, 0, 131, 1, 1));
 	s->Add (new SignedProperty (DefaultLinearFlags, 0, -6, 6, 1, 1));
 
-	s->Add (new FloatProperty  (Property::WriteOnly, -1, -1, INT_MAX, 1, 1));
-	s->Add (new SignedProperty (Property::WriteOnly, 0, 0, INT_MAX, 1, 1));
-	s->Add (new SignedProperty (Property::WriteOnly, 0, 0, INT_MAX, 1, 1));
-	s->Add (new SignedProperty (Property::WriteOnly, INT_MAX, 0, INT_MAX, 1, 1));
+	s->Add (new FloatProperty  (Property::ReadOnly, -1, -1, INT_MAX, 1, 1));
+	s->Add (new SignedProperty (Property::ReadOnly, 0, 0, INT_MAX, 1, 1));
+	s->Add (new SignedProperty (Property::ReadOnly, 0, 0, INT_MAX, 1, 1));
+	s->Add (new SignedProperty (Property::ReadOnly, INT_MAX, 0, INT_MAX, 1, 1));
 	s->Add (new ToggleProperty (Property::WriteOnly, true));
 
 	return s;

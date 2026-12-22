@@ -17,6 +17,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include <stdio.h>
 #include "StereoMixerPluginGUI.h"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
@@ -69,9 +70,9 @@ void StereoMixerPluginGUI::UpdateValues (SpiralPlugin *o) {
 }
 
 inline void StereoMixerPluginGUI::cb_Chan_i(Fl_Slider* o, void* v) {
-  m_GUICH->Set("Num",*(int*)(v));
-  m_GUICH->Set("Value",(float)(2.0f-o->value()));
-  m_GUICH->SetCommand(StereoMixerPlugin::SETCH);
+  char key[16];
+  snprintf(key, sizeof key, "Volume%d", *(int*)(v));
+  m_GUICH->Set(key,(float)(2.0f-o->value()));
 }
 
 void StereoMixerPluginGUI::cb_Chan(Fl_Slider* o, void* v) {
@@ -79,9 +80,9 @@ void StereoMixerPluginGUI::cb_Chan(Fl_Slider* o, void* v) {
 }
 
 inline void StereoMixerPluginGUI::cb_Pan_i(Fl_Knob* o, void* v) {
-  m_GUICH->Set("Num",*(int*)(v));
-  m_GUICH->Set("Value",(float)(1.0f-o->value()));
-  m_GUICH->SetCommand(StereoMixerPlugin::SETPAN);
+  char key[16];
+  snprintf(key, sizeof key, "Pan%d", *(int*)(v));
+  m_GUICH->Set(key,(float)(1.0f-o->value()));
 }
 
 void StereoMixerPluginGUI::cb_Pan(Fl_Knob* o, void* v) {

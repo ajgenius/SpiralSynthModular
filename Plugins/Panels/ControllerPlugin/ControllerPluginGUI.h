@@ -65,6 +65,7 @@ class ControllerPluginGUI : public SpiralPluginGUI {
       static void cb_Chan(Fl_Slider* o, void* v);
       inline void cb_Min_i(Fl_Input* o, void* v);
       static void cb_Min(Fl_Input* o, void* v);
+      void SetKey(const char *what, int num, float value);
       inline void cb_Add_i(Fl_Button* o, void* v);
       static void cb_Add(Fl_Button* o, void* v);
       inline void cb_Delete_i(Fl_Button* o, void* v);

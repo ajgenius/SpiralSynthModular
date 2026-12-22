@@ -192,11 +192,10 @@ inline void ControllerPluginGUI::cb_Max_i(Fl_Input* o, void* v)
 		m_GUIVec[num]->m_Min->value(t);
 		sprintf(t,"%.6f",max);
 		m_GUIVec[num]->m_Max->value(t);
+		SetKey("Min", num, min);
 	}
 
-	m_GUICH->Set("Number",num);
-	m_GUICH->Set("Max",max);
-	m_GUICH->SetCommand(ControllerPlugin::SETMAX);
+	SetKey("Max",num,max);
 }
 void ControllerPluginGUI::cb_Max(Fl_Input* o, void* v)
 { ((ControllerPluginGUI*)(o->parent()->user_data()))->cb_Max_i(o,v);}
@@ -209,10 +208,7 @@ inline void ControllerPluginGUI::cb_Chan_i(Fl_Slider* o, void* v)
 	float min = atof(m_GUIVec[num]->m_Min->value());
 	float max = atof(m_GUIVec[num]->m_Max->value());
 	float val = (1.0f-o->value())*(max-min)+min;
-	m_GUICH->Set("Number",num);
-	m_GUICH->Set("Value",val);
-
-	m_GUICH->SetCommand(ControllerPlugin::SETCHANNEL);
+	SetKey("Value",num,val);
 }
 void ControllerPluginGUI::cb_Chan(Fl_Slider* o, void* v)
 { ((ControllerPluginGUI*)(o->parent()->user_data()))->cb_Chan_i(o,v);}
@@ -235,14 +231,19 @@ inline void ControllerPluginGUI::cb_Min_i(Fl_Input* o, void* v)
 		m_GUIVec[num]->m_Min->value(t);
 		sprintf(t,"%.6f",max);
 		m_GUIVec[num]->m_Max->value(t);
+		SetKey("Max", num, max);
 	}
 
-	m_GUICH->Set("Number",num);
-	m_GUICH->Set("Min",min);
-	m_GUICH->SetCommand(ControllerPlugin::SETMIN);
+	SetKey("Min",num,min);
 }
 void ControllerPluginGUI::cb_Min(Fl_Input* o, void* v)
 { ((ControllerPluginGUI*)(o->parent()->user_data()))->cb_Min_i(o,v);}
+
+void ControllerPluginGUI::SetKey (const char *what, int num, float value) {
+   char key[16];
+   snprintf (key, sizeof key, "%s%d", what, num);
+   m_GUICH->Set (key, value);
+}
 
 inline void ControllerPluginGUI::cb_Add_i (Fl_Button* o, void* v) {
    if (m_CVCount < MAX_CHANNELS) {
@@ -257,11 +258,11 @@ inline void ControllerPluginGUI::cb_Add_i (Fl_Button* o, void* v) {
       m_GUICH->Wait ();
       m_GUICH->Set ("Number", num - 1);
       m_GUICH->SetData ("Name", (void*)temp);
-      m_GUICH->Set ("Max", max);
-      m_GUICH->Set ("Value", val);
-      m_GUICH->Set ("Min", min);
-      m_GUICH->SetCommand (ControllerPlugin::SETALL);
+      m_GUICH->SetCommand (ControllerPlugin::SETNAME);
       m_GUICH->Wait();
+      SetKey ("Max", num - 1, max);
+      SetKey ("Value", num - 1, val);
+      SetKey ("Min", num - 1, min);
       Resize (w()+60, h());
    }
 }

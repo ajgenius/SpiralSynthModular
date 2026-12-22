@@ -103,6 +103,7 @@ class PoshSamplerPluginGUI : public SpiralPluginGUI {
       static void cb_PosMarker (Fl_Button *o, void *v);
       inline void cb_Retrig_i (Fl_Button *o, void *v);
       static void cb_Retrig (Fl_Button *o, void *v);
+      std::string Key (const char *what);
       inline void cb_Volume_i (Fl_Knob *o, void *v);
       static void cb_Volume (Fl_Knob *o, void *v);
       inline void cb_Pitch_i (Fl_Knob *o, void *v);

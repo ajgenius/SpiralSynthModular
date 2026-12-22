@@ -48,6 +48,7 @@ class MixerPluginGUI : public SpiralPluginGUI
       };
       friend class ChanGUI;
       void AddChan (bool SendData = false, bool ResizeIt = false);
+      void SetVolume (int num, float value);
       void DeleteChan (bool SendData = true);
       std::vector<ChanGUI*> m_GUIVec;
       Fl_Pack *m_MainPack, *m_Buttons;

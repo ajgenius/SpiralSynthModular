@@ -17,6 +17,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include <stdio.h>
 #include "MixerPluginGUI.h"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
@@ -91,6 +92,12 @@ SpiralPluginGUI (w, h, o, ch), m_Mixer(o)
         m_Buttons->add (m_PeakInd);
 }
 
+void MixerPluginGUI::SetVolume (int num, float value) {
+     char key[16];
+     snprintf (key, sizeof key, "Volume%d", num);
+     m_GUICH->Set (key, value);
+}
+
 void MixerPluginGUI::AddChan (bool SendData, bool ResizeIt) {
      int num = (int)m_GUIVec.size();
      ChanGUI *NewChan = new ChanGUI (num, this, m_GUIColour);
@@ -99,10 +106,7 @@ void MixerPluginGUI::AddChan (bool SendData, bool ResizeIt) {
      if (SendData) {
         m_GUICH->SetCommand (MixerPlugin::ADDCHAN);
         m_GUICH->Wait ();
-        m_GUICH->Set ("Num", num);
-        m_GUICH->Set ("Value", (float)(2.0f - default_slider_value));
-        m_GUICH->SetCommand(MixerPlugin::SETMIX);
-        m_GUICH->Wait ();
+        SetVolume (num, 2.0f - default_slider_value);
      }
      if (ResizeIt && m_GUIVec.size() > 3) Resize (w()+20, h());
 }
@@ -163,9 +167,7 @@ inline void MixerPluginGUI::cb_Chan_i (Fl_Slider* o, void* v) {
        int num = (*(int*)(v));
        m_PeakInd->value (false);
        m_GUIVec[num]->m_PeakInd->value (false);
-       m_GUICH->Set("Num", num);
-       m_GUICH->Set("Value", (float)(2.0f-o->value()));
-       m_GUICH->SetCommand (MixerPlugin::SETMIX);
+       SetVolume (num, 2.0f-o->value());
 }
 
 void MixerPluginGUI::cb_Chan(Fl_Slider* o, void* v) {

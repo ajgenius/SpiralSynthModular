@@ -17,6 +17,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include <stdio.h>
 #include "PoshSamplerPluginGUI.h"
 #include "Fl_Plastic_Counter.H"
 #include <FL/fl_ask.H>
@@ -569,10 +570,14 @@ inline void PoshSamplerPluginGUI::cb_Save_i(Fl_Button* o, void* v)
 void PoshSamplerPluginGUI::cb_Save(Fl_Button* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_Save_i(o,v);}
 
+std::string PoshSamplerPluginGUI::Key (const char *what) {
+       char key[24];
+       snprintf (key, sizeof key, "%s%d", what, (int)m_SampleNum->value());
+       return key;
+}
+
 inline void PoshSamplerPluginGUI::cb_Volume_i (Fl_Knob *o, void *v) {
-       m_GUICH->Set ("Value", (float)o->value());
-       m_GUICH->Set ("Num", (int)m_SampleNum->value());
-       m_GUICH->SetCommand (PoshSamplerPlugin::SETVOL);
+       m_GUICH->Set (Key ("VOLUME"), (float)o->value());
 }
 
 void PoshSamplerPluginGUI::cb_Volume (Fl_Knob *o, void *v) {
@@ -581,35 +586,27 @@ void PoshSamplerPluginGUI::cb_Volume (Fl_Knob *o, void *v) {
 
 inline void PoshSamplerPluginGUI::cb_Pitch_i(Fl_Knob* o, void* v)
 {
-	m_GUICH->Set("Value",(float)o->value());
-	m_GUICH->Set("Num",(int)m_SampleNum->value());
-	m_GUICH->SetCommand(PoshSamplerPlugin::SETPITCH);
+	m_GUICH->Set(Key("PITCHMOD"),(float)o->value());
 }
 void PoshSamplerPluginGUI::cb_Pitch(Fl_Knob* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_Pitch_i(o,v);}
 
 inline void PoshSamplerPluginGUI::cb_Octave_i(Fl_Knob* o, void* v)
 {
-	m_GUICH->Set("Int",(int)o->value());
-	m_GUICH->Set("Num",(int)m_SampleNum->value());
-	m_GUICH->SetCommand(PoshSamplerPlugin::SETOCT);
+	m_GUICH->Set(Key("OCTAVE"),(int)o->value()-6);
 }
 void PoshSamplerPluginGUI::cb_Octave(Fl_Knob* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_Octave_i(o,v);}
 
 inline void PoshSamplerPluginGUI::cb_Loop_i(Fl_Button* o, void* v)
 {
-	m_GUICH->Set("Bool",(bool)o->value());
-	m_GUICH->Set("Num",(int)m_SampleNum->value());
-	m_GUICH->SetCommand(PoshSamplerPlugin::SETLOOP);
+	m_GUICH->Set(Key("LOOP"),(bool)o->value());
 }
 void PoshSamplerPluginGUI::cb_Loop(Fl_Button* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_Loop_i(o,v);}
 
 inline void PoshSamplerPluginGUI::cb_Retrig_i (Fl_Button *o, void *v) {
-	m_GUICH->Set("Bool",(bool)o->value());
-	m_GUICH->Set("Num",(int)m_SampleNum->value());
-	m_GUICH->SetCommand(PoshSamplerPlugin::SETRETRIG);
+	m_GUICH->Set(Key("RETRIG"),(bool)o->value());
 }
 void PoshSamplerPluginGUI::cb_Retrig (Fl_Button *o, void *v) {
      ((PoshSamplerPluginGUI*)(o->parent()))->cb_Retrig_i (o, v);
@@ -617,9 +614,7 @@ void PoshSamplerPluginGUI::cb_Retrig (Fl_Button *o, void *v) {
 
 inline void PoshSamplerPluginGUI::cb_PingPong_i(Fl_Button* o, void* v)
 {
-	m_GUICH->Set("Bool",(bool)o->value());
-	m_GUICH->Set("Num",(int)m_SampleNum->value());
-	m_GUICH->SetCommand(PoshSamplerPlugin::SETPING);
+	m_GUICH->Set(Key("PINGPONG"),(bool)o->value());
 }
 void PoshSamplerPluginGUI::cb_PingPong(Fl_Button* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_PingPong_i(o,v);}
@@ -639,9 +634,7 @@ void PoshSamplerPluginGUI::cb_PosMarker(Fl_Button* o, void* v)
 
 inline void PoshSamplerPluginGUI::cb_Note_i(Fl_Counter* o, void* v)
 {
-	m_GUICH->Set("Int",(int)o->value());
-	m_GUICH->Set("Num",(int)m_SampleNum->value());
-	m_GUICH->SetCommand(PoshSamplerPlugin::SETNOTE);
+	m_GUICH->Set(Key("NOTE"),(int)o->value());
 }
 void PoshSamplerPluginGUI::cb_Note(Fl_Counter* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_Note_i(o,v);}
