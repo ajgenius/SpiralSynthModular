@@ -39,7 +39,10 @@ namespace Spiral
 			m_Grid.LowRow = (int)NumberOf(node.Get("low_key"), 48);
 			m_Grid.Rows = (int)NumberOf(node.Get("keys"), 24);
 			m_Grid.Span = NumberOf(node.Get("span"), 4);
-			m_Grid.GridStep = NumberOf(node.Get("grid"), 0.25);
+			const Spumoni::JSON *grid = node.Get("grid");
+			if (grid && grid->GetType() == Spumoni::JSON::Object)
+				m_GridStep = panel.FindProperty(TextOf(grid->Get("property")));
+			m_Grid.GridStep = m_GridStep ? 0.25 : NumberOf(grid, 0.25);
 			m_Grid.Gutter = NumberOf(node.Get("gutter"), 42);
 			m_Grid.Header = NumberOf(node.Get("header"), 20);
 			m_Grid.Snap = !node.Get("snap") || node.Get("snap")->AsBool();
