@@ -3,7 +3,9 @@
 #include "FltkView.h"
 #include "FltkTheme.h"
 #include "JSON.h"
+#include "PianoKeyboard.h"
 #include <FL/Fl.H>
+#include <FL/Fl_Button.H>
 #include <FL/Fl_Group.H>
 #include <FL/Fl_Scrollbar.H>
 #include <FL/fl_draw.H>
@@ -44,12 +46,32 @@ namespace Spiral
 					Keys = 128
 				};
 
-				PianoRollWidget(int x, int y, int w, int h, PianoRollControl &control, const FltkLook &look):
+				PianoRollWidget(int x, int y, int w, int h, PianoRollControl &control, const FltkLook &look,
+						const FltkLook &keys):
 					Fl_Group(x, y, w, h),
 					m_Control(control),
 					m_Look(look)
 				{
 					look.Apply(this);
+					m_Keyboard = new PianoKeyboard(x, y, 1, 1);
+					keys.Apply(m_Keyboard);
+
+					for (int black = 0; black < 2; ++black)
+						for (int note = 0; note < Keys; ++note)
+						{
+							if (NoteGrid::IsAccidental(note) != (black == 1))
+								continue;
+
+							m_Piano[note] = MakePianoKey(x, y, 1, 1, true, black == 1, keys);
+
+							if (note % 12 == 0)
+							{
+								m_Piano[note]->copy_label(NoteGrid::NoteName(note).c_str());
+								m_Piano[note]->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+							}
+						}
+
+					m_Keyboard->end();
 					m_Time = new RollBar(control);
 					m_Time->type(FL_HORIZONTAL);
 					m_Time->callback(&TimeMoved, this);
@@ -82,9 +104,15 @@ namespace Spiral
 					const int top = y() + (int)grid.Header;
 					const double rowHeight = grid.RowHeight();
 					SyncBars(grid);
+					PlaceBars();
+					PlaceKeys(grid);
 					fl_color(m_Look.Colour("face"));
 					fl_rectf(x(), y(), w(), h());
-					draw_children();
+					draw_child(*m_Time);
+					draw_child(*m_Keys);
+					fl_push_clip(x(), top, (int)grid.Gutter, RollH() - (int)grid.Header);
+					draw_child(*m_Keyboard);
+					fl_pop_clip();
 					fl_push_clip(x(), y(), RollW(), RollH());
 
 					for (int row = grid.LowRow + grid.Rows - 1; row >= grid.LowRow; --row)
@@ -94,10 +122,6 @@ namespace Spiral
 						fl_rectf(left, ry, RollW() - (int)grid.Gutter, (int)rowHeight + 1);
 						fl_color(m_Look.Colour("row_line"));
 						fl_line(left, ry, x() + RollW(), ry);
-						fl_color(m_Look.Colour("text"));
-						fl_font(m_Look.Font("text_font"), m_Look.Size("row_text_size"));
-						fl_draw(NoteGrid::NoteName(row).c_str(), x(), ry, (int)grid.Gutter - 3, (int)rowHeight,
-							FL_ALIGN_RIGHT);
 					}
 
 					const std::vector<double> lines = grid.GridLines(256);
@@ -254,6 +278,23 @@ namespace Spiral
 						m_Keys->value(Keys - grid.Rows - grid.LowRow, grid.Rows, 0, Keys);
 				}
 
+				void PlaceKeys(const NoteGrid &grid)
+				{
+					const int gutter = (int)grid.Gutter, black = PianoKeyboard::BlackLength(gutter);
+					m_Keyboard->Fl_Widget::resize(x(), y() + (int)grid.Header, gutter, RollH() - (int)grid.Header);
+
+					for (int note = 0; note < Keys; ++note)
+					{
+						double from, to;
+						grid.KeySpan(note, from, to);
+
+						if (NoteGrid::IsAccidental(note))
+							m_Piano[note]->resize(x() + gutter - black, y() + (int)from, black, (int)(to - from));
+						else
+							m_Piano[note]->resize(x(), y() + (int)from, gutter, (int)(to - from));
+					}
+				}
+
 				void DrawNote(const NoteGrid &grid, const GridNote &note, bool marked)
 				{
 					if (!grid.Visible(note))
@@ -273,6 +314,8 @@ namespace Spiral
 
 				PianoRollControl &m_Control;
 				FltkLook m_Look;
+				PianoKeyboard *m_Keyboard;
+				Fl_Button *m_Piano[Keys];
 				Fl_Scrollbar *m_Time, *m_Keys;
 			};
 
@@ -299,7 +342,8 @@ namespace Spiral
 			ControlView *MakePianoRoll(PanelControl &control, const Spumoni::JSON &node)
 			{
 				return new FltkRoll(new PianoRollWidget(control.X(), control.Y(), control.W(), control.H(),
-					static_cast<PianoRollControl &>(control), FltkTheme::For(control, "PianoRoll", node)));
+					static_cast<PianoRollControl &>(control), FltkTheme::For(control, "PianoRoll", node),
+					FltkTheme::For(control, "PianoKeys", node)));
 			}
 
 			ViewRegistry::Entry s_PianoRoll("PianoRoll", &MakePianoRoll);

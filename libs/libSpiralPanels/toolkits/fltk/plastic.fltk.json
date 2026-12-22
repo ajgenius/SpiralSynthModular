@@ -267,7 +267,6 @@
       "grid_line": "black",
       "text": "black",
       "text_font": "helvetica",
-      "row_text_size": 9,
       "header_text_size": 10,
       "playhead": "white",
       "note_loud": "white",

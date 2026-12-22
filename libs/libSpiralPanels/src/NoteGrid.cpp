@@ -117,6 +117,22 @@ namespace Spiral
 			return lines;
 		}
 
+		void NoteGrid::KeySpan(int row, double &top, double &bottom) const
+		{
+			const double height = RowHeight();
+			top = RowY(row);
+			bottom = top + height;
+
+			if (IsAccidental(row))
+				return;
+
+			if (row < 127 && IsAccidental(row + 1))
+				top -= height / 2;
+
+			if (row > 0 && IsAccidental(row - 1))
+				bottom += height / 2;
+		}
+
 		bool NoteGrid::Press(double x, double y)
 		{
 			m_Drag = None;

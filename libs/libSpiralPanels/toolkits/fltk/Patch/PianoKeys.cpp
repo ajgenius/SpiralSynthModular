@@ -4,6 +4,7 @@
 #include "FltkView.h"
 #include "Fl_VirtualScrollArea.H"
 #include "JSON.h"
+#include "PianoKeyboard.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Group.H>
@@ -17,14 +18,55 @@ namespace Spiral
 {
 	namespace Panels
 	{
+		void PianoKeyboard::draw()
+		{
+			if (!(damage() & ~FL_DAMAGE_CHILD))
+			{
+				for (int i = 0; i < children(); ++i)
+				{
+					const Fl_Widget *white = child(i);
+
+					if (!white->damage())
+						continue;
+
+					for (int j = i + 1; j < children(); ++j)
+					{
+						Fl_Widget *black = child(j);
+
+						if (black->x() < white->x() + white->w() && white->x() < black->x() + black->w() &&
+						    black->y() < white->y() + white->h() && white->y() < black->y() + black->h())
+							black->clear_damage(black->damage() | FL_DAMAGE_ALL);
+					}
+				}
+			}
+
+			Fl_Group::draw();
+		}
+
+		Fl_Button *MakePianoKey(int x, int y, int w, int h, bool toggle, bool black, const FltkLook &look)
+		{
+			Fl_Button *key = new Fl_Button(x, y, w, h, "");
+			const Fl_Color colour = look.Colour(black ? "black" : "white");
+			key->box(look.Box("key_box"));
+			key->labelsize(look.Size("key_label_size"));
+			key->when(FL_WHEN_CHANGED);
+			key->color(colour);
+			key->selection_color(toggle ? look.Colour("pressed") : colour);
+
+			if (toggle)
+				key->type(FL_TOGGLE_BUTTON);
+
+			return key;
+		}
+
 		namespace
 		{
 			class FltkKeys;
 
-			class PianoKeysGroup: public Fl_Group
+			class PianoKeysGroup: public PianoKeyboard
 			{
 			public:
-				PianoKeysGroup(int x, int y, int w, int h): Fl_Group(x, y, w, h), Keys(NULL) {}
+				PianoKeysGroup(int x, int y, int w, int h): PianoKeyboard(x, y, w, h), Keys(NULL) {}
 
 				int handle(int event);
 				void draw();
@@ -204,27 +246,7 @@ namespace Spiral
 
 			void PianoKeysGroup::draw()
 			{
-				if (!(damage() & ~FL_DAMAGE_CHILD))
-				{
-					for (int i = 0; i < children(); ++i)
-					{
-						const Fl_Widget *white = child(i);
-
-						if (!white->damage())
-							continue;
-
-						for (int j = i + 1; j < children(); ++j)
-						{
-							Fl_Widget *black = child(j);
-
-							if (black->x() < white->x() + white->w() && white->x() < black->x() + black->w() &&
-							    black->y() < white->y() + white->h() && white->y() < black->y() + black->h())
-								black->clear_damage(black->damage() | FL_DAMAGE_ALL);
-						}
-					}
-				}
-
-				Fl_Group::draw();
+				PianoKeyboard::draw();
 
 				if (Keys)
 					Keys->DrawOverlay();
@@ -241,17 +263,7 @@ namespace Spiral
 			Fl_Button *MakeKey(int x, int y, int w, int h, bool toggle, bool black, const FltkLook &look,
 					PianoKeysGroup *group)
 			{
-				Fl_Button *key = new Fl_Button(x, y, w, h, "");
-				const Fl_Color colour = look.Colour(black ? "black" : "white");
-				key->box(look.Box("key_box"));
-				key->labelsize(look.Size("key_label_size"));
-				key->when(FL_WHEN_CHANGED);
-				key->color(colour);
-				key->selection_color(toggle ? look.Colour("pressed") : colour);
-
-				if (toggle)
-					key->type(FL_TOGGLE_BUTTON);
-
+				Fl_Button *key = MakePianoKey(x, y, w, h, toggle, black, look);
 				key->callback(KeyChanged, group);
 
 				return key;
@@ -265,7 +277,8 @@ namespace Spiral
 				const bool toggle = piano.Toggles();
 				const int keyWidth = (int)PanelControl::NumberOf(node.Get("white_key_width"), 10);
 				const int blackWidth = (int)PanelControl::NumberOf(node.Get("black_key_width"), keyWidth);
-				const int blackHeight = (int)PanelControl::NumberOf(node.Get("black_key_height"), control.H() * 3 / 5);
+				const int blackHeight = (int)PanelControl::NumberOf(node.Get("black_key_height"),
+					PianoKeyboard::BlackLength(control.H()));
 				const int blackOffset = (int)PanelControl::NumberOf(node.Get("black_key_offset"), keyWidth / 2);
 				const bool labels = !node.Get("labels") || node.Get("labels")->AsBool();
 				int whites = 0;

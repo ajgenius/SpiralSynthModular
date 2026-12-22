@@ -58,6 +58,7 @@ namespace Spiral
 			int HitNote(double x, double y) const;
 			bool Visible(const GridNote &note) const;
 			std::vector<double> GridLines(int most) const;
+			void KeySpan(int row, double &top, double &bottom) const;
 
 			bool Press(double x, double y);
 			void MoveTo(double x, double y);

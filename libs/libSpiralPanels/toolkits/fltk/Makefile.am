@@ -34,6 +34,7 @@ libSpiralPanelsFltk_la_SOURCES = \
 	Meters/TimingNotation.cpp Meters/TimingNotationDrawing.h \
 	Meters/SevenSegment.cpp \
 	Patch/MatrixGrid.cpp \
+	Patch/PianoKeyboard.h \
 	Patch/PianoKeys.cpp \
 	Patch/PianoRoll.cpp \
 	Patch/PortList.cpp

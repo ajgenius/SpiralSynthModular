@@ -5,6 +5,7 @@
 #include "PanelControlRegistry.h"
 #include "PanelProperty.h"
 #include "RowSource.h"
+#include <algorithm>
 #include <cmath>
 
 namespace Spiral
@@ -31,20 +32,22 @@ namespace Spiral
 			m_Notes(TextOf(node.Get("notes"))),
 			m_Playhead(panel.FindProperty(TextOf(node.Get("playhead")))),
 			m_Sequence(panel.FindProperty(TextOf(node.Get("sequence")))),
-			m_ShownSequence(0), m_ShownCount(-1), m_ShownRevision(0),
+			m_ShownSequence(0), m_Rows((int)NumberOf(node.Get("keys"), 24)),
+			m_ShownCount(-1), m_KeysCount(-1), m_ShownRevision(0), m_KeysRevision(0),
+			m_Header(NumberOf(node.Get("header"), 20)),
 			m_Held(false),
 			m_Marks(node.Get("on") && node.Get("on")->Get("position_moved")),
 			m_Marking(false)
 		{
 			m_Grid.LowRow = (int)NumberOf(node.Get("low_key"), 48);
-			m_Grid.Rows = (int)NumberOf(node.Get("keys"), 24);
+			m_Grid.Rows = m_Rows;
 			m_Grid.Span = NumberOf(node.Get("span"), 4);
 			const Spumoni::JSON *grid = node.Get("grid");
 			if (grid && grid->GetType() == Spumoni::JSON::Object)
 				m_GridStep = panel.FindProperty(TextOf(grid->Get("property")));
 			m_Grid.GridStep = m_GridStep ? 0.25 : NumberOf(grid, 0.25);
 			m_Grid.Gutter = NumberOf(node.Get("gutter"), 42);
-			m_Grid.Header = NumberOf(node.Get("header"), 20);
+			m_Grid.Header = m_Header;
 			m_Grid.Snap = !node.Get("snap") || node.Get("snap")->AsBool();
 			m_Grid.Width = m_W;
 			m_Grid.Height = m_H;
@@ -63,8 +66,15 @@ namespace Spiral
 
 		void PianoRollControl::Fit()
 		{
-			if (m_Roll)
-				m_Roll->Size(m_Grid.Width, m_Grid.Height);
+			if (!m_Roll)
+				return;
+
+			m_Roll->Size(m_Grid.Width, m_Grid.Height);
+			const double space = std::max(0.0, m_Grid.Height - m_Header);
+			const int row = std::max(2, (int)(space / std::max(1, m_Rows)) / 2 * 2);
+			m_Grid.Rows = std::max(1, std::min(128, (int)(space / row)));
+			m_Grid.Header = m_Grid.Height - m_Grid.Rows * row;
+			m_Grid.LowRow = std::max(0, std::min(128 - m_Grid.Rows, m_Grid.LowRow));
 		}
 
 		void PianoRollControl::Load()
