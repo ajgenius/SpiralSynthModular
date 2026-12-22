@@ -63,6 +63,8 @@ m_FirstBlock(false),
 m_CurrentPlayPos(0),
 m_Loaded(0)
 {
+	for (int n = 0; n < NUM_SAMPLES; n++)
+		m_InitialPitch[n] = 1.0f;
 	m_PluginInfo.Name = "PoshSampler";
 	m_PluginInfo.Width = 400;
 	m_PluginInfo.Height = 215;
@@ -504,7 +506,6 @@ VectorProperty *PoshSamplerPlugin::NewSampleSettings (int Note)
 
 void PoshSamplerPlugin::InitializeSampleDescription (SampleDesc* NewDesc, int num, int Note) {
        if (NewDesc) {
-          m_InitialPitch[num] = 1.0f;
           NewDesc->Position = -1;
           NewDesc->Velocity = 1.0f;
           NewDesc->Pitch = 1.0f;
