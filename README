@@ -159,10 +159,12 @@ Turn any of them off with --disable-NAME: --disable-jack, --disable-ladspa,
 --disable-alsa-output, --disable-oss-output, --disable-coreaudio,
 --disable-rtmidi, --disable-alsa-midi, --disable-jack-midi, --disable-esd.
 
---disable-bundled-ladspa leaves out the vendored swh-plugins, for packagers
-who would rather depend on their distribution's copy. With them in, they are
-found ahead of any system copy of the same plugin, and the system LADSPA
-directories stay on the search path behind them.
+The default LADSPA build includes CMT 1.18 and swh-plugins in the
+application's own plugin directory. SSM searches there first, then in
+the system directories. Use --disable-bundled-ladspa to omit both sets.
+Generating the SWH sources from XML needs Perl with XML::Parser and
+List::MoreUtils. If those are unavailable, CMT still builds from C++.
+See third-party/cmt/README.ssm.md for the delay and decoder fixes.
 
 --with-plugindir=DIR puts the plugins somewhere other than
 $libdir/SpiralPlugins/$VERSION. They install as dsp/, panels/, audio/, midi/
