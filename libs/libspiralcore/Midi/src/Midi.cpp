@@ -57,10 +57,20 @@ void MidiDevice::Init(const string &name, Type t)
 	}
 }
 
+static string HostMidiBackend(const string &requested)
+{
+	MidiBackendRegistry *registry = MidiBackendRegistry::Get();
+	if (!requested.empty() && registry->Find(requested))
+		return requested;
+
+	const vector<string> names = registry->Names();
+	return names.empty() ? string() : names.front();
+}
+
 void MidiDevice::SetBackendName(const string &name)
 {
-	m_WantedBackend=name;
-	if (m_Singleton && m_Singleton->m_BackendName!=name)
+	m_WantedBackend = name;
+	if (m_Singleton && (!m_Singleton->m_Backend || m_Singleton->m_BackendName != HostMidiBackend(name)))
 	{
 		pthread_mutex_lock(m_Singleton->m_Mutex);
 		m_Singleton->CloseBackend();
@@ -120,12 +130,7 @@ MidiDevice::~MidiDevice() {
 void MidiDevice::OpenBackend()
 {
 	MidiBackendRegistry *registry=MidiBackendRegistry::Get();
-	m_BackendName=m_WantedBackend;
-	if (m_BackendName.empty() || !registry->Find(m_BackendName))
-	{
-		vector<string> names=registry->Names();
-		m_BackendName=names.empty() ? "" : names.front();
-	}
+	m_BackendName = HostMidiBackend(m_WantedBackend);
 	m_Backend=registry->Create(m_BackendName);
 	if (!m_Backend)
 	{
