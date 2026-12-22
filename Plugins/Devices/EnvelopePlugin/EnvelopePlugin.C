@@ -21,7 +21,7 @@
 using namespace std;
 using namespace Spiral::Core;
 
-static const FloatType TIMED_SLIDER_MAX = 3.0f;
+static const FloatType TIMED_SLIDER_MAX = 9.0f;
 
 // a bit of a crap filter to smooth clicks
 static float SMOOTH = 0.99;

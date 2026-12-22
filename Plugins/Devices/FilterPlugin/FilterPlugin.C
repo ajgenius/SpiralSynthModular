@@ -72,8 +72,8 @@ k(1.0)               // Set overall filter gain
 	fc = FloatProperty(DefaultLinearFlags, 100, 10, 10010, 0.01,  1);
 	Q = FloatProperty(DefaultLinearFlags, 1, 1, 11, 0.01, 0.1);
 
-	RegisterSharedProperty(fc, "Cutoff", "Cutoff");
-	RegisterSharedProperty(Q, "Resonance", "Resonance");
+	RegisterSharedProperty(fc, "Cutoff", "Cutoff in Hz, 10 to 10010");
+	RegisterSharedProperty(Q, "Resonance", "Resonance, 1 to 11");
 
 
 	m_RevCutoffMod = ToggleProperty(Property::WriteOnly, false);
