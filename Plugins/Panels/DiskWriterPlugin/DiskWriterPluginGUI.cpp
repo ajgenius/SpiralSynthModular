@@ -82,6 +82,7 @@ void DiskWriterPluginGUI::Update()
 {
      float t=m_GUICH->GetFloat ("TimeRecorded");
      bool recording=m_GUICH->GetBool ("Recording");
+     const bool changed = recording == (m_Stereo->active () != 0);
 
      if (recording)
      {
@@ -103,7 +104,8 @@ void DiskWriterPluginGUI::Update()
      m_Display[1]->value ((int)(t/60) % 10);
      m_Display[0]->value ((int)(t/600) % 10);
 
-     redraw();
+     if (changed)
+		 redraw();
 }
 
 void DiskWriterPluginGUI::UpdateValues (SpiralPlugin *o) 
