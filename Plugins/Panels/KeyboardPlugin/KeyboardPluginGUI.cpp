@@ -21,6 +21,7 @@
 #include <FL/fl_draw.H>
 #include <FL/Fl_File_Chooser.H>
 #include <FL/Fl_Hold_Browser.H>
+#include <FL/Fl_Input_.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Scroll.H>
 #include <algorithm>
@@ -130,9 +131,44 @@ m_ShownOct(4)
 	Scroll->end();
 }
 
+void KeyboardPluginGUI::Hold(int source, bool down)
+{
+	std::vector<int>::iterator key = std::find(m_Held.begin(),m_Held.end(),source);
+	if (down && key == m_Held.end())
+		m_Held.push_back(source);
+	else if (!down && key != m_Held.end())
+		m_Held.erase(key);
+}
+
+void KeyboardPluginGUI::SelectNote()
+{
+	int note=-1;
+	for (std::vector<int>::reverse_iterator it = m_Held.rbegin(); it != m_Held.rend(); ++it)
+	{
+		const int candidate=*it<0 ? -1-*it : m_Oct*12+*it;
+		if (candidate < 128)
+		{
+			note = candidate;
+			break;
+		}
+	}
+
+	if (note == m_Last)
+		return;
+
+	if (note < 0)
+		m_GUICH->SetCommand(KeyboardPlugin::NOTE_OFF);
+	else {
+		m_GUICH->Set("Note",note);
+		m_GUICH->SetCommand(KeyboardPlugin::NOTE_ON);
+	}
+
+	m_Last=note;
+	m_LitOct=-2;
+}
+
 void KeyboardPluginGUI::Update()
 {
-	int Volume=0,Note=0,EventDevice=0;
 	if (Fl::event_key(FL_F+1)) m_Oct=0;
 	if (Fl::event_key(FL_F+2)) m_Oct=1;
 	if (Fl::event_key(FL_F+3)) m_Oct=2;
@@ -150,56 +186,10 @@ void KeyboardPluginGUI::Update()
 		ShowOctave();
 	}
 
-	int  note=0;
-	char KeyChar=0;
-	bool KeyPressed=false;
-
-	for (int key=0; key<NKEYS; key++)
-	{
-		KeyChar=KEYMAP[key];
-		if ((m_Oct * 12) + note >= NUM_KEYS)
-			break;
-
-		// check if a key's been pressed
-		if (Fl::event_key(KeyChar))
-		{
-			KeyPressed=true;
-
-			Volume = 127;
-			Note=(m_Oct*12)+note;
-			if (m_Last!=Note)
-			{
-				if (m_Last!=-1)
-				{
-					// turn off the old one
-					m_Key[m_Last]->value(0);
-					m_Key[m_Last]->parent()->redraw();
-					m_GUICH->SetCommand(KeyboardPlugin::NOTE_OFF);
-					m_GUICH->Wait();
-				}
-
-				m_Last = Note;
-				m_GUICH->Set("Note",Note);
-				m_GUICH->SetCommand(KeyboardPlugin::NOTE_ON);
-				m_Key[Note]->value(1);
-				m_Key[m_Last]->parent()->redraw();
-			}
-		}
-		else // it's not pressed down
-		{
-			//see if the note was pressed down last time
-			Note=(m_Oct*12)+note;
-
-			if (m_Last==Note)
-			{
-				m_Key[m_Last]->value(0);
-				m_Key[m_Last]->parent()->redraw();
-				m_GUICH->SetCommand(KeyboardPlugin::NOTE_OFF);
-				m_Last=-1;
-			}
-		}
-		note++;
-	}
+	const bool typing = dynamic_cast<Fl_Input_*>(Fl::focus()) != NULL;
+	for (int key = 0; key < NKEYS; ++key)
+		Hold(key, !typing && Fl::event_key(KEYMAP[key]));
+	SelectNote();
 
 	Fl_Widget *Pointed=Fl::belowmouse();
 	int Lit=Pointed && Pointed->inside(m_Keys) ? m_Oct : -1;
@@ -209,8 +199,8 @@ void KeyboardPluginGUI::Update()
 		for (int n=0; n<NUM_KEYS; n++)
 		{
 			Fl_Color Base=Black(n) ? FL_BLACK : FL_WHITE;
-			bool Mapped=Lit>=0 && n>=Lit*12 && n<Lit*12+NKEYS;
-			m_Key[n]->color(Mapped ? fl_color_average(FL_SELECTION_COLOR,Base,0.35f) : Base);
+			bool Mapped=n<128 && Lit>=0 && n>=Lit*12 && n<Lit*12+NKEYS;
+			m_Key[n]->color(n==m_Last ? FL_RED : Mapped ? fl_color_average(FL_SELECTION_COLOR,Base,0.35f) : Base);
 		}
 
 		m_Keys->redraw();
@@ -232,7 +222,7 @@ void KeyboardPluginGUI::DrawKeyMap()
 	if (m_LitOct < 0)
 		return;
 
-	int First=m_LitOct*12, Last=min(NUM_KEYS-1,First+NKEYS-1);
+	int First=m_LitOct*12, Last=min(127,First+NKEYS-1);
 	fl_color(FL_SELECTION_COLOR);
 	fl_line_style(FL_SOLID,2);
 	fl_rect(m_Key[First]->x()+1,m_Keys->y()+1,m_Key[Last]->x()+m_Key[Last]->w()-m_Key[First]->x()-2,m_Keys->h()-2);
@@ -256,16 +246,8 @@ void KeyboardPluginGUI::UpdateValues(SpiralPlugin *o)
 inline void KeyboardPluginGUI::cb_Key_i(Fl_Button* o, void* v) 
 { 
 	int k=*(int*)(v);
-	if (o->value()) 
-	{
-		m_GUICH->Set("Note",k);
-		m_GUICH->SetCommand(KeyboardPlugin::NOTE_ON); 
-	}
-	else
-	{
-		m_GUICH->SetCommand(KeyboardPlugin::NOTE_OFF); 
-	}
-	parent()->redraw();
+	Hold(-1-k,o->value());
+	SelectNote();
 }
 void KeyboardPluginGUI::cb_Key(Fl_Button* o, void* v) 
 { ((KeyboardPluginGUI*)(o->parent()->user_data()))->cb_Key_i(o,v);}
@@ -277,6 +259,7 @@ const string KeyboardPluginGUI::GetHelpText(const string &loc){
 	+ "pick up PC keyboard presses in the ssm window.\n\n"
 	+ "The keyboard map follows the SoundTracker standard - i.e:\n"
 	+ "z=C4 s=C#4 x=D4 ... q=C5 2=C#5 w=D5...\n"
+	+ "Release the newest key to return to the previous held note.\n"
 	+ "The function keys change the octave and scroll it into view.\n"
 	+ "While the pointer is over the keys, the keys the PC keys play\n"
 	+ "are lit and lettered with them.";

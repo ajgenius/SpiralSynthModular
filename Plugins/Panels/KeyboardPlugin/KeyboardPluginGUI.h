@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include <vector>
 #include <FL/Fl.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Scroll.H>
@@ -44,6 +45,9 @@ private:
 	int         m_Num[NUM_KEYS];
 	Fl_Button*  m_Key[NUM_KEYS];
 	char        m_Label[NUM_KEYS][3];
+	std::vector<int> m_Held;
+	void Hold(int source, bool down);
+	void SelectNote();
 	int         m_Last;
 	int         m_Oct;
 	Fl_Group*   m_Keys;
