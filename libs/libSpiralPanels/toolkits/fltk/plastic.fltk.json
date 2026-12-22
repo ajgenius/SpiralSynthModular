@@ -248,11 +248,7 @@
     },
     "PianoRoll": {
       "box": "flat",
-      "face": [
-        236,
-        236,
-        236
-      ],
+      "face": "background",
       "natural": [
         216,
         216,
@@ -263,8 +259,11 @@
         170,
         170
       ],
-      "row_line": "black",
-      "grid_line": "black",
+      "row_line": "dark3",
+      "grid_line": "dark3",
+      "octave_line": "black",
+      "full_grid_line": "black",
+      "end_line": "red",
       "text": "black",
       "text_font": "helvetica",
       "header_text_size": 10,

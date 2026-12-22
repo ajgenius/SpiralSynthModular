@@ -52,6 +52,19 @@ namespace Spiral
 			m_Grid.Snap = !node.Get("snap") || node.Get("snap")->AsBool();
 			m_Grid.Width = m_W;
 			m_Grid.Height = m_H;
+			m_End = panel.FindProperty(TextOf(node.Get("end")));
+			m_Cursor = panel.FindProperty(TextOf(node.Get("cursor")));
+			m_Scale = panel.FindProperty(TextOf(node.Get("pixels_per_second")));
+			m_RowHeight = NumberOf(node.Get("row_height"), 0);
+			m_EndTime = -1;
+			m_Tick = 0;
+			m_Extent = 0;
+			m_Ruler = node.Get("ruler") && node.Get("ruler")->AsBool();
+			m_FullGrid = node.Get("full_grid") && node.Get("full_grid")->AsBool();
+			m_CursorShown = true;
+			m_AutoGrid = node.Get("auto_grid") && node.Get("auto_grid")->AsBool();
+			m_Centre = node.Get("centre_notes") && node.Get("centre_notes")->AsBool();
+			m_Centred = false;
 			m_Roll = dynamic_cast<RollView *>(ViewRegistry::Get().Create("PianoRoll", *this, node));
 
 			if (m_Roll)
@@ -72,6 +85,16 @@ namespace Spiral
 
 			m_Roll->Size(m_Grid.Width, m_Grid.Height);
 			const double space = std::max(0.0, m_Grid.Height - m_Header);
+
+			if (m_RowHeight > 0)
+			{
+				m_Grid.Rows = std::max(1, std::min(128, (int)std::ceil(space / m_RowHeight)));
+				m_Grid.Header = m_Header;
+				m_Grid.Height = m_Header + m_Grid.Rows * m_RowHeight;
+				m_Grid.LowRow = std::max(0, std::min(128 - m_Grid.Rows, m_Grid.LowRow));
+				return;
+			}
+
 			const int row = std::max(2, (int)(space / std::max(1, m_Rows)) / 2 * 2);
 			m_Grid.Rows = std::max(1, std::min(128, (int)(space / row)));
 			m_Grid.Header = m_Grid.Height - m_Grid.Rows * row;
@@ -89,6 +112,49 @@ namespace Spiral
 				m_Marking = false;
 				m_ShownCount = -1;
 				m_ShownSequence = sequence;
+				m_Centred = false;
+				changed = true;
+			}
+
+			const double scale = m_Scale ? m_Panel.Read(*m_Scale) : 0;
+
+			if (scale >= 1)
+			{
+				Fit();
+				const double span = std::max(1.0, m_Grid.Width - m_Grid.Gutter) / scale;
+				int tick = (int)scale;
+
+				while (tick < 52)
+					tick *= 2;
+
+				while (tick > 110)
+					tick /= 2;
+
+				int step = std::max(1, tick / 4);
+
+				while (step < 6)
+					step *= 2;
+
+				if (span != m_Grid.Span || tick / scale != m_Tick)
+				{
+					m_Grid.Span = span;
+					m_Tick = tick / scale;
+					m_Extent = 1000 / scale;
+
+					if (m_AutoGrid)
+						m_Grid.GridStep = step / scale;
+
+					changed = true;
+				}
+			}
+
+			const double end = m_End ? m_Panel.Read(*m_End) : -1;
+			const bool cursor = !m_Cursor || m_Panel.Read(*m_Cursor) != 0;
+
+			if (end != m_EndTime || cursor != m_CursorShown)
+			{
+				m_EndTime = end;
+				m_CursorShown = cursor;
 				changed = true;
 			}
 
@@ -137,6 +203,22 @@ namespace Spiral
 					note.Velocity = (float)values[Velocity];
 					note.Start = values[Start];
 					note.End = values[End];
+				}
+
+				if (m_Centre && !m_Centred)
+				{
+					int low = 127, high = 0;
+
+					for (size_t n = 0; n < m_Grid.Notes.size(); ++n)
+					{
+						low = std::min(low, m_Grid.Notes[n].Row);
+						high = std::max(high, m_Grid.Notes[n].Row);
+					}
+
+					Fit();
+					const int middle = m_Grid.Notes.empty() ? 60 : (low + high) / 2;
+					m_Grid.LowRow = std::max(0, std::min(128 - m_Grid.Rows, middle - m_Grid.Rows / 2));
+					m_Centred = !m_Grid.Notes.empty();
 				}
 
 				changed = true;
@@ -216,6 +298,7 @@ namespace Spiral
 		bool PianoRollControl::Press(double x, double y)
 		{
 			Fit();
+			m_Centred = true;
 
 			if (m_Marks && y >= 0 && y < m_Grid.Header && x >= m_Grid.Gutter && x < m_Grid.Width)
 			{
@@ -308,6 +391,9 @@ namespace Spiral
 
 		double PianoRollControl::TimeEnd() const
 		{
+			if (m_Extent > 0)
+				return std::max(std::max(m_Extent, m_EndTime), m_Grid.First + m_Grid.Span);
+
 			double last = std::max(0.0, m_Grid.Playhead);
 
 			for (size_t i = 0; i < m_Grid.Notes.size(); ++i)
@@ -318,6 +404,7 @@ namespace Spiral
 
 		void PianoRollControl::Scroll(int rows, double time)
 		{
+			m_Centred = true;
 			m_Grid.LowRow = std::max(0, std::min(128 - m_Grid.Rows, m_Grid.LowRow + rows));
 			m_Grid.First = std::max(0.0, m_Grid.First + time * m_Grid.Span);
 			m_Roll->Redraw();

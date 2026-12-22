@@ -38,6 +38,11 @@
     "PianoRoll": {
       "extends": "Controls::Control",
       "attributes": {
+        "auto_grid": ["boolean"],
+        "centre_notes": ["boolean"],
+        "cursor": ["string"],
+        "end": ["string"],
+        "full_grid": ["boolean"],
         "grid": ["number"],
         "gutter": ["integer"],
         "header": ["integer"],
@@ -45,7 +50,10 @@
         "keys_down": ["string"],
         "low_key": ["integer"],
         "notes": ["string"],
+        "pixels_per_second": ["string"],
         "playhead": ["string"],
+        "row_height": ["integer"],
+        "ruler": ["boolean"],
         "sequence": ["string"],
         "snap": ["boolean"],
         "span": ["number"]

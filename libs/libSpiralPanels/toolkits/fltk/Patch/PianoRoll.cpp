@@ -7,9 +7,11 @@
 #include <FL/Fl.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Group.H>
+#include <FL/Fl_Menu_Item.H>
 #include <FL/Fl_Scrollbar.H>
 #include <FL/fl_draw.H>
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 namespace Spiral
@@ -24,6 +26,7 @@ namespace Spiral
 				RollBar(PianoRollControl &control) : Fl_Scrollbar(0, 0, 1, 1), m_Control(control)
 				{
 					slider(FL_PLASTIC_UP_BOX);
+					color(FL_BACKGROUND_COLOR);
 				}
 
 				int handle(int event)
@@ -45,7 +48,7 @@ namespace Spiral
 			public:
 				enum
 				{
-					Bar = 14,
+					Bar = 16,
 					Keys = 128
 				};
 
@@ -131,7 +134,7 @@ namespace Spiral
 						const int ry = y() + (int)grid.RowY(row);
 						fl_color(m_Look.Colour(NoteGrid::IsAccidental(row) ? "accidental" : "natural"));
 						fl_rectf(left, ry, RollW() - (int)grid.Gutter, (int)rowHeight + 1);
-						fl_color(m_Look.Colour("row_line"));
+						fl_color(m_Look.Colour(m_Control.FullGrid() ? "full_grid_line" : "row_line"));
 						fl_line(left, ry, x() + RollW(), ry);
 					}
 
@@ -140,23 +143,57 @@ namespace Spiral
 					for (size_t i = 0; i < lines.size(); ++i)
 					{
 						const int lx = x() + (int)grid.X(lines[i]);
-						fl_color(m_Look.Colour("grid_line"));
+						fl_color(m_Look.Colour(m_Control.FullGrid() ? "full_grid_line" : "grid_line"));
 						fl_line(lx, top, lx, y() + RollH());
+					}
+
+					fl_color(m_Look.Colour("octave_line"));
+
+					for (int row = grid.LowRow + grid.Rows - 1; row >= grid.LowRow; --row)
+					{
+						const int under = y() + (int)(grid.RowY(row) + rowHeight);
+
+						if (row % 12 == 0)
+							fl_line(left, under, x() + RollW(), under);
 					}
 
 					char range[192];
 					const GridNote *note = grid.Selection();
 
-					if (note)
+					if (m_Control.Ruler())
+					{
+						fl_color(m_Look.Colour("text"));
+						fl_font(m_Look.Font("text_font"), m_Look.Size("header_text_size"));
+						std::snprintf(range, sizeof(range), "%.3f s", std::max(0.0, grid.Playhead));
+						fl_draw(range, x() + 2, y(), (int)grid.Gutter - 2, (int)grid.Header, FL_ALIGN_LEFT | FL_ALIGN_CLIP);
+						fl_push_clip(left, y(), RollW() - (int)grid.Gutter, (int)grid.Header);
+						const double tick = m_Control.Tick();
+
+						for (double at = tick > 0 ? std::floor(grid.First / tick) * tick : grid.First + grid.Span + 1;
+							at <= grid.First + grid.Span; at += tick)
+						{
+							const int lx = x() + (int)grid.X(at);
+							std::snprintf(range, sizeof(range), "%.3g s", at);
+							fl_draw(range, lx + 3, y() + 14);
+							fl_yxline(lx, y() + 14, y() + (int)grid.Header);
+						}
+
+						fl_pop_clip();
+					}
+					else if (note)
 						std::snprintf(range, sizeof(range),
 							"%.3f - %.3f s | %s (key %d) | %.3f - %.3f s | velocity %.2f%s",
 							grid.First, grid.First + grid.Span, NoteGrid::NoteName(note->Row).c_str(), note->Row,
 							note->Start, note->End, note->Velocity, note->Closed ? "" : " | missing release");
 					else
 						std::snprintf(range, sizeof(range), "%.3f - %.3f s", grid.First, grid.First + grid.Span);
-					fl_color(m_Look.Colour("text"));
-					fl_font(m_Look.Font("text_font"), m_Look.Size("header_text_size"));
-					fl_draw(range, left + 2, y(), RollW() - (int)grid.Gutter - 4, (int)grid.Header, FL_ALIGN_LEFT);
+					if (!m_Control.Ruler())
+					{
+						fl_color(m_Look.Colour("text"));
+						fl_font(m_Look.Font("text_font"), m_Look.Size("header_text_size"));
+						fl_draw(range, left + 2, y(), RollW() - (int)grid.Gutter - 4, (int)grid.Header, FL_ALIGN_LEFT);
+					}
+
 					fl_pop_clip();
 					fl_push_clip(left, top, RollW() - (int)grid.Gutter, RollH() - (int)grid.Header);
 
@@ -173,7 +210,16 @@ namespace Spiral
 					if (grid.Dragging())
 						DrawNote(grid, grid.Draft(), true);
 
-					const bool marked = grid.Playhead >= grid.First && grid.Playhead <= grid.First + grid.Span;
+					const double end = m_Control.End();
+
+					if (end >= grid.First && end <= grid.First + grid.Span)
+					{
+						fl_color(m_Look.Colour("end_line"));
+						fl_yxline(x() + (int)grid.X(end), top, y() + RollH());
+					}
+
+					const bool marked = m_Control.CursorShown() && grid.Playhead >= grid.First &&
+						grid.Playhead <= grid.First + grid.Span;
 					const int px = x() + (int)grid.X(grid.Playhead);
 
 					if (marked)
@@ -184,10 +230,10 @@ namespace Spiral
 
 					fl_pop_clip();
 
-					if (marked && m_Control.Marks())
+					if (marked && (m_Control.Marks() || m_Control.Ruler()))
 					{
 						fl_push_clip(left, y(), RollW() - (int)grid.Gutter, (int)grid.Header);
-						fl_color(m_Look.Colour("playhead"));
+						fl_color(m_Look.Colour(m_Control.Ruler() ? "text" : "playhead"));
 						fl_polygon(px - 4, top - 8, px + 4, top - 8, px, top);
 						fl_pop_clip();
 					}
@@ -203,6 +249,25 @@ namespace Spiral
 						case FL_PUSH:
 							if (lx >= RollW() || ly >= RollH())
 								return Fl_Group::handle(event);
+
+							if (Fl::event_button() == FL_RIGHT_MOUSE)
+							{
+								NoteGrid &grid = m_Control.Grid();
+								const int hit = grid.Editable ? grid.HitNote(lx, ly) : -1;
+
+								if (hit >= 0)
+								{
+									static const Fl_Menu_Item menu[] = {{"delete", 0, 0, 0, 0, FL_NORMAL_LABEL, FL_HELVETICA, 8, FL_BLACK},
+										{0}};
+									grid.Selected = grid.Notes[hit].Id;
+									redraw();
+
+									if (menu->popup(Fl::event_x(), Fl::event_y()))
+										m_Control.RemoveSelected();
+								}
+
+								return 1;
+							}
 
 							if (Fl::event_button() != FL_LEFT_MOUSE)
 								return 1;
@@ -281,7 +346,7 @@ namespace Spiral
 					if (Fl::pushed() != m_Time)
 					{
 						m_Time->value((int)(grid.First * 1000), (int)(grid.Span * 1000), 0,
-							(int)((m_Control.TimeEnd() + grid.Span) * 1000));
+							(int)((m_Control.TimeEnd() + (m_Control.FixedExtent() ? 0 : grid.Span)) * 1000));
 						m_Time->linesize(std::max(1, (int)(grid.Span * 1000 / 16)));
 					}
 
@@ -313,14 +378,14 @@ namespace Spiral
 
 					const int nx = x() + (int)grid.X(note.Start);
 					const int ny = y() + (int)grid.RowY(note.Row);
-					const int width = std::max(3, (int)(grid.X(note.End) - grid.X(note.Start)));
-					const int height = std::max(2, (int)grid.RowHeight() - 2);
+					const int width = std::max(5, (int)(grid.X(note.End) - grid.X(note.Start)));
+					const int height = std::max(2, (int)grid.RowHeight());
 					fl_color(fl_color_average(m_Look.Colour("note_loud"), m_Look.Colour("note_quiet"), note.Velocity));
-					fl_rectf(nx, ny + 1, width, height);
+					fl_rectf(nx + 1, ny + 1, width - 1, height - 1);
 					fl_color(m_Look.Colour(marked ? "note_selected" : "note_edge"));
-					fl_rect(nx, ny + 1, width, height);
+					fl_rect(nx, ny, width + 1, height + 1);
 					if (marked && width > 2 && height > 2)
-						fl_rect(nx + 1, ny + 2, width - 2, height - 2);
+						fl_rect(nx + 1, ny + 1, width - 1, height - 1);
 				}
 
 				PianoRollControl &m_Control;
