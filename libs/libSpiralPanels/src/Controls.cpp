@@ -53,6 +53,41 @@ namespace Spiral
 			return NULL;
 		}
 
+		static PanelControlRegistry::Entry s_ColorPicker("ColorPicker", &ColorPickerControl::Create);
+
+		PanelControl *ColorPickerControl::Create(Panel &panel, const Spumoni::JSON &node)
+		{
+			return Viewed(new ColorPickerControl(panel, node));
+		}
+
+		ColorPickerControl::ColorPickerControl(Panel &panel, const Spumoni::JSON &node):
+			PanelControl(panel, node),
+			m_RGB(NULL),
+			m_Swatch(MakeView<ColorView>("ColorPicker", *this, node))
+		{
+			const Spumoni::JSON *rgb = node.Get("rgb");
+			if (rgb)
+				m_RGB = panel.FindProperty(TextOf(rgb->Get("property")));
+
+			if (m_Swatch)
+				Adopt(m_Swatch);
+		}
+
+		void ColorPickerControl::Load()
+		{
+			if (m_RGB)
+			{
+				const double value = m_Panel.Read(*m_RGB);
+				m_Swatch->SetRGB(value >= 0 && value <= 0xffffff ? int(value) : -1);
+			}
+		}
+
+		void ColorPickerControl::Changed(int rgb)
+		{
+			if (m_RGB && m_Panel.Write(*m_RGB, rgb))
+				Load();
+		}
+
 		class EtchedFrameControl: public PanelControl
 		{
 		public:

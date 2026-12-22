@@ -2,6 +2,12 @@
   "namespace": "Input",
   "version": 1,
   "controls": {
+    "ColorPicker": {
+      "extends": "Controls::Control",
+      "attributes": {
+        "rgb": ["object"]
+      }
+    },
     "EnvelopeCurve": {
       "extends": "Controls::Control",
       "attributes": {

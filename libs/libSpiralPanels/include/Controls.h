@@ -50,6 +50,30 @@ namespace Spiral
 			virtual void SetValueLabel(const std::string &text, bool left) = 0;
 		};
 
+		class ColorView: public virtual ControlView
+		{
+		public:
+			virtual void SetRGB(int rgb) = 0;
+		};
+
+		class ColorPickerControl: public PanelControl
+		{
+		public:
+			static PanelControl *Create(Panel &panel, const Spumoni::JSON &node);
+			void Load() override;
+			void Refresh() override
+			{
+				Load();
+			}
+
+			void Changed(int rgb);
+
+		private:
+			ColorPickerControl(Panel &panel, const Spumoni::JSON &node);
+			const PanelProperty *m_RGB;
+			ColorView *m_Swatch;
+		};
+
 		class CheckView: public virtual ControlView
 		{
 		public:

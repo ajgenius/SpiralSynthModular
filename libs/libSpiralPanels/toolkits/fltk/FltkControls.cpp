@@ -23,6 +23,7 @@
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Choice.H>
+#include <FL/Fl_Color_Chooser.H>
 #include <FL/Fl_Counter.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_File_Chooser.H>
@@ -444,6 +445,43 @@ namespace Spiral
 				Fl_Box *m_Box;
 			};
 
+			class FltkColorPicker: public FltkView, public virtual ColorView
+			{
+			public:
+				FltkColorPicker(Fl_Button *button): FltkView(button), m_Button(button) {}
+
+				void SetRGB(int rgb) override
+				{
+					const Fl_Color color = rgb < 0 ? FL_FOREGROUND_COLOR : fl_rgb_color(rgb >> 16, rgb >> 8, rgb);
+					if (m_Button->color() != color)
+					{
+						m_Button->color(color);
+						m_Button->redraw();
+					}
+				}
+
+			private:
+				Fl_Button *m_Button;
+			};
+
+			void ChooseColor(Fl_Widget *widget, void *data)
+			{
+				unsigned char r, g, b;
+				Fl::get_color(widget->color(), r, g, b);
+				Fl_Widget_Tracker tracker(widget);
+
+				if (fl_color_chooser("Choose color", r, g, b) && !tracker.deleted())
+					static_cast<ColorPickerControl *>(data)->Changed((r << 16) | (g << 8) | b);
+			}
+
+			ControlView *MakeColorPicker(PanelControl &control, const Spumoni::JSON &)
+			{
+				Fl_Button *button = new Fl_Button(control.X(), control.Y(), control.W(), control.H());
+				button->box(FL_BORDER_BOX);
+				button->callback(ChooseColor, static_cast<ColorPickerControl *>(&control));
+				return new FltkColorPicker(button);
+			}
+
 			void KnobChanged(Fl_Widget *widget, void *data)
 			{
 				static_cast<KnobControl *>(data)->Changed(static_cast<Fl_Valuator *>(widget)->value());
@@ -811,6 +849,7 @@ namespace Spiral
 				return new FltkScrollArea(area);
 			}
 
+			ViewRegistry::Entry s_ColorPicker("ColorPicker", &MakeColorPicker);
 			ViewRegistry::Entry s_Knob("Knob", &MakeKnob);
 			ViewRegistry::Entry s_Slider("Slider", &MakeSlider);
 			ViewRegistry::Entry s_CheckBox("CheckBox", &MakeCheckBox);
