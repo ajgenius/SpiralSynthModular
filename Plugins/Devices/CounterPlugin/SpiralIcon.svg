@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Counter</title>
+<use href="../../../GUI/Art/gear-base.svg#base" xlink:href="../../../GUI/Art/gear-base.svg#base"/>
+<g id="glyph" fill="black">
+    <path d="M10 14h15v1H10z M10 18h15v1H10z M10 22h15v1H10z"/>
+    <path d="M11 13h2v3h-2z M14 13h2v3h-2z M22 13h2v3h-2z              M19 17h2v3h-2z M22 17h2v3h-2z M14 21h2v3h-2z M19 21h2v3h-2z M22 21h2v3h-2z"/>
+    </g>
+</svg>
