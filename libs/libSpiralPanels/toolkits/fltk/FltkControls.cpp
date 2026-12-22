@@ -192,6 +192,11 @@ namespace Spiral
 					m_Input->value(text.c_str());
 				}
 
+				std::string Text() const
+				{
+					return m_Input->value();
+				}
+
 			private:
 				Fl_Input *m_Input;
 			};

@@ -528,6 +528,19 @@ namespace Spiral
 				Load();
 		}
 
+		void TextEntryControl::ExchangeShown(PanelControl &with)
+		{
+			TextEntryControl *other = dynamic_cast<TextEntryControl *>(&with);
+
+			if (!other || other == this)
+				return;
+
+			const std::string shown = m_Entry->Text();
+			m_Entry->SetText(other->m_Entry->Text());
+			other->m_Entry->SetText(shown);
+			m_Typed.swap(other->m_Typed);
+		}
+
 		void TextEntryControl::Changed(const std::string &entered)
 		{
 			if (!Property())

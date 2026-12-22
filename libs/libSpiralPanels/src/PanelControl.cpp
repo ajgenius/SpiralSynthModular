@@ -318,7 +318,8 @@ namespace Spiral
 
 		bool PanelControl::DependsOn(const PanelProperty &property) const
 		{
-			return m_ScalePower == &property || (!m_Binding && m_Property == &property);
+			return m_ScalePower == &property || m_MinProperty == &property || m_MaxProperty == &property
+				|| (!m_Binding && m_Property == &property);
 		}
 
 		void PanelControl::Reload()
@@ -471,6 +472,9 @@ namespace Spiral
 				return;
 
 			double physical = Unmapped(value);
+
+			if (m_Property && m_Panel.Constrain(*this, *m_Property, physical))
+				return;
 
 			if (m_Property && !m_Property->IsReadOnly())
 			{
@@ -678,6 +682,15 @@ namespace Spiral
 			m_Handlers.Fire(event, arguments, sink);
 			if (sink.Wrote())
 				m_Panel.Load();
+		}
+
+		void PanelControl::Send(const Spiral::Data::Handlers &writes, double value)
+		{
+			Spiral::Data::Handlers::Arguments arguments;
+			arguments["value"] = Spiral::Data::ControlValue(value);
+			arguments["text"] = Spiral::Data::ControlValue(TextOfNumber(value));
+			HandlerSink sink(*this);
+			writes.Fire("value_changed", arguments, sink);
 		}
 
 		void PanelControl::Fired(double physical, const std::string &text)

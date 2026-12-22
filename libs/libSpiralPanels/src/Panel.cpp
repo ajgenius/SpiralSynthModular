@@ -44,6 +44,43 @@ namespace Spiral
 			view->SetBounds(x + dx, y + dy, w, h);
 		}
 
+		using Spiral::Data::RangeConstraint;
+
+		class ConstraintScope: public Spiral::Data::Handlers::Scope
+		{
+		public:
+			explicit ConstraintScope(const Panel &panel): m_Panel(panel) {}
+			bool HasField(const std::string &name) const
+			{
+				return m_Panel.FindProperty(name) != NULL;
+			}
+
+			bool HasControl(const std::string &) const { return false; }
+			bool HasAttribute(const std::string &, const std::string &) const
+			{
+				return false;
+			}
+
+			bool CanSetAttribute(const std::string &, const std::string &) const
+			{
+				return false;
+			}
+
+			bool Event(const std::string &name, std::vector<std::string> &arguments) const
+			{
+				if (name != "value_changed")
+					return false;
+
+				arguments.clear();
+				arguments.push_back("value");
+				arguments.push_back("text");
+
+				return true;
+			}
+		private:
+			const Panel &m_Panel;
+		};
+
 		Panel::Panel(PanelHost &host, PanelSource *source):
 			m_Sources(NULL),
 			m_Host(host),
@@ -90,6 +127,7 @@ namespace Spiral
 				delete i->second;
 			m_Properties.clear();
 			m_Repeats.clear();
+			m_Ranges.clear();
 			for (size_t i = 0; i < m_Owned.size(); ++i)
 				delete m_Owned[i];
 			m_Owned.clear();
@@ -204,6 +242,8 @@ namespace Spiral
 					&& !m_Source->AddElement(*i->second))
 					m_Unbound.push_back(i->first + ": no property named like it");
 			}
+
+			ReadConstraints(document.Get("constraints"));
 
 			const int width = (int)PanelControl::NumberOf(panel->Get("width"), 100);
 			const int height = (int)PanelControl::NumberOf(panel->Get("height"), 100);
@@ -398,6 +438,96 @@ namespace Spiral
 
 				m_Loading = loading;
 			}
+		}
+
+		void Panel::ReadConstraints(const Spumoni::JSON *constraints)
+		{
+			if (!constraints || constraints->GetType() != Spumoni::JSON::Array)
+				return;
+
+			const ConstraintScope scope(*this);
+
+			for (size_t i = 0; i < constraints->Size(); ++i)
+			{
+				const Spumoni::JSON *node = constraints->At(i)->Get("range");
+				Range range;
+				std::string problem = "a constraint is a range";
+				bool read = node && RangeConstraint::Parse(*node, scope, range.Rule, problem);
+
+				for (int p = 0; read && p < RangeConstraint::Parts; ++p)
+				{
+					const RangeConstraint::Part part = (RangeConstraint::Part)p;
+					range.Property[p] = range.Rule.Has(part) ? FindProperty(range.Rule.Property(part)) : NULL;
+					read = range.Writes[p].Add("value_changed", range.Rule.Writes(part), scope, problem);
+				}
+
+				if (read)
+					m_Ranges.push_back(range);
+				else
+					Report("constraints: " + problem);
+			}
+		}
+
+		void Panel::Send(PanelControl &control, const Range &range, RangeConstraint::Part part, double value)
+		{
+			if (range.Writes[part].Empty())
+				Write(*range.Property[part], value);
+			else
+				control.Send(range.Writes[part], value);
+		}
+
+		bool Panel::Constrain(PanelControl &control, const PanelProperty &property, double value)
+		{
+			for (size_t i = 0; i < m_Ranges.size(); ++i)
+			{
+				const Range &range = m_Ranges[i];
+				RangeConstraint::Part part;
+
+				if (!range.Rule.Names(property.Name(), part))
+					continue;
+
+				double held[RangeConstraint::Parts], values[RangeConstraint::Parts];
+
+				for (int p = 0; p < RangeConstraint::Parts; ++p)
+					held[p] = values[p] = range.Property[p] ? Read(*range.Property[p]) : 0;
+
+				bool swapped;
+				range.Rule.Apply(part, value, values, swapped);
+
+				if (swapped)
+				{
+					std::vector<PanelControl *> low, high;
+
+					for (size_t c = 0; c < m_Controls.size(); ++c)
+					{
+						if (m_Controls[c]->Property() == range.Property[RangeConstraint::Minimum])
+							low.push_back(m_Controls[c]);
+						else if (m_Controls[c]->Property() == range.Property[RangeConstraint::Maximum])
+							high.push_back(m_Controls[c]);
+					}
+
+					for (size_t c = 0; c < low.size() && c < high.size(); ++c)
+						low[c]->ExchangeShown(*high[c]);
+				}
+
+				static const RangeConstraint::Part limits[] = {RangeConstraint::Minimum, RangeConstraint::Maximum};
+
+				for (int l = 0; l < 2; ++l)
+				{
+					if (limits[l] != part && values[limits[l]] != held[limits[l]])
+						Send(control, range, limits[l], values[limits[l]]);
+				}
+
+				Send(control, range, part, values[part]);
+
+				if (part != RangeConstraint::Value && range.Property[RangeConstraint::Value]
+					&& values[RangeConstraint::Value] != held[RangeConstraint::Value])
+					Send(control, range, RangeConstraint::Value, values[RangeConstraint::Value]);
+
+				return true;
+			}
+
+			return false;
 		}
 
 		void Panel::Bind()

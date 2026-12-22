@@ -67,6 +67,8 @@ namespace Spiral
 			virtual void Refresh();
 			virtual void Tick();
 			virtual void CopyShown(bool) {}
+			void Send(const Spiral::Data::Handlers &writes, double value);
+			virtual void ExchangeShown(PanelControl &) {}
 			void ReadHandlers();
 			void VerifyBindings();
 			virtual void SetAttribute(const std::string &attribute, double value);

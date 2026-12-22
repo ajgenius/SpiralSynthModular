@@ -72,6 +72,7 @@ namespace Spiral
 		{
 		public:
 			virtual void SetText(const std::string &text) = 0;
+			virtual std::string Text() const = 0;
 		};
 
 		class ChoiceView: public virtual ControlView
@@ -233,6 +234,7 @@ namespace Spiral
 
 			virtual void Load();
 			virtual void CopyShown(bool shown);
+			virtual void ExchangeShown(PanelControl &with);
 			void Changed(const std::string &text);
 
 		protected:

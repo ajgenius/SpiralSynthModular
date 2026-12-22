@@ -23,6 +23,7 @@
 #include "MemorySource.h"
 #include "RowSource.h"
 #include "Handlers.h"
+#include "RangeConstraint.h"
 #include "ValueRule.h"
 #include "ControlView.h"
 #include <map>
@@ -75,6 +76,7 @@ namespace Spiral
 			bool Write(const PanelProperty &property, double value);
 			void WriteText(const PanelProperty &property, const std::string &text);
 			bool Command(const std::string &name, const std::vector<std::string> &args = std::vector<std::string>());
+			bool Constrain(PanelControl &control, const PanelProperty &property, double value);
 			double Read(const PanelProperty &property) const;
 			std::string ReadText(const PanelProperty &property) const;
 			PanelSource *Source() const { return m_Source; }
@@ -202,6 +204,17 @@ namespace Spiral
 			void ReadModes(const Spumoni::JSON &panel);
 			std::vector<PanelMode> m_Modes;
 			size_t m_Mode;
+
+			struct Range
+			{
+				Spiral::Data::RangeConstraint Rule;
+				const PanelProperty *Property[Spiral::Data::RangeConstraint::Parts];
+				Spiral::Data::Handlers Writes[Spiral::Data::RangeConstraint::Parts];
+			};
+			void ReadConstraints(const Spumoni::JSON *constraints);
+			void Send(PanelControl &control, const Range &range, Spiral::Data::RangeConstraint::Part part,
+				double value);
+			std::vector<Range> m_Ranges;
 
 			void Bind();
 			void BuildSources(const Spumoni::JSON &panel);

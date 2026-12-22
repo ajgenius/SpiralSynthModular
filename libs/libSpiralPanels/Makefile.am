@@ -10,6 +10,7 @@ libSpiralPanels_la_SOURCES = \
 	include/RowSource.h src/RowSource.cpp \
 	include/ValueRule.h src/ValueRule.cpp \
 	include/Handlers.h src/Handlers.cpp \
+	include/RangeConstraint.h src/RangeConstraint.cpp \
 	include/PanelNode.h src/PanelNode.cpp \
 	include/PanelDocument.h src/PanelDocument.cpp \
 	include/PanelContracts.h src/PanelContracts.cpp \
