@@ -1,3 +1,6 @@
+/* Changed for SpiralSynthModular, December 2026: each load closes its
+   folder and any library it does not use. */
+
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <dirent.h>
@@ -98,12 +101,17 @@ wavedata_load (Wavedata * w,
 										desc_func = dlsym (handle, wdat_descriptor_name);
 
 										if (desc_func) {
+											closedir (dp);
 											free (filename);
 											free (path);
 											retval = desc_func (w, sample_rate);
-											w->data_handle = handle;
+											if (retval == 0)
+												w->data_handle = handle;
+											else
+												dlclose (handle);
 											return retval;
 										}
+										dlclose (handle);
 									}
 								}
 							}
