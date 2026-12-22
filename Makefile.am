@@ -1,4 +1,4 @@
-AUTOMAKE_OPTIONS = foreign
+AUTOMAKE_OPTIONS = foreign subdir-objects
 SUBDIRS = libs/libSpumoni libs/libspiralcore GUI src Plugins third-party/swh-plugins third-party/cmt third-party/blop
 
 AM_CPPFLAGS =                                              \

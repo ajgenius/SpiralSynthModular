@@ -24,7 +24,7 @@ AC_PROG_CXX
 AC_C_BIGENDIAN
 AC_PROG_INSTALL
 
-AM_PROG_LIBTOOL
+LT_INIT
 
 AC_PATH_TOOL([PKG_CONFIG], [pkg-config], [no])
 
@@ -413,7 +413,6 @@ fi
 
 
 dnl Checks for header files.
-AC_HEADER_STDC
 
 dnl Checks for typedefs, structures, and compiler characteristics.
 AC_C_CONST
@@ -882,7 +881,7 @@ AM_CONDITIONAL([HAVE_ICON_TOOLS],
 	[test -n "$XSLTPROC" && test -n "$RSVG_CONVERT" && test -n "$MAGICK"])
 
 dnl Modify the output files.
-AC_OUTPUT(
+AC_CONFIG_FILES([
 libs/libSpumoni/Makefile
 src/SpiralSynthPluginLocation.h
 src/Makefile
@@ -1015,7 +1014,8 @@ Plugins/Devices/TrigPlugin/Makefile
 Plugins/Devices/WaveShaperPlugin/Makefile
 Plugins/Devices/WaveTablePlugin/Makefile
 Plugins/Devices/XFadePlugin/Makefile
-)
+])
+AC_OUTPUT
 
 printf '\nConfig options:\n'
 printf '%35s - ' "libsndfile support for wave loading"
