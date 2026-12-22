@@ -966,6 +966,7 @@ Plugins/Panels/TrigPlugin/Makefile
 Plugins/Panels/WaveShaperPlugin/Makefile
 Plugins/Panels/WaveTablePlugin/Makefile
 Plugins/Panels/XFadePlugin/Makefile
+tools/embed-manifest/Makefile
 Plugins/Devices/AmpPlugin/Makefile
 Plugins/Devices/AnotherFilterPlugin/Makefile
 Plugins/Devices/BeatMatchPlugin/Makefile

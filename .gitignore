@@ -32,3 +32,6 @@ spiralsynthmodular
 /SpiralSynthModular.app/
 /.ssm-bundle-*/
 
+.build/
+/third-party/swh-plugins/*_[0-9]*.c
+tools/embed-manifest/embed-manifest
