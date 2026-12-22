@@ -25,8 +25,10 @@ static const int NUM_SAMPLES = 8;
 static const int TRANSBUF_SIZE = 0x10000;
 
 struct SampleDesc {
+       float Position;
        float Velocity, Pitch;
        bool TriggerUp;
+       bool Backwards;
        int SampleRate;
        bool Stereo;
 };
@@ -150,22 +152,24 @@ class PoshSamplerPlugin : public Spiral::Core::Device {
 		  return ((Spiral::Core::ToggleProperty *)Slot(n, s))->Value.AsBoolean;
 	  }
 
-   private:
-      void InitializeSampleDescription (SampleDesc* NewDesc, int num, int Note);
-      void Cut (int n, long s, long e);
-      void Copy (int n, long s, long e);
-      void Paste (int n, long s, long e);
-      void Mix (int n, long s, long e);
-      void Crop (int n, long s, long e);
-      void Reverse (int n, long s, long e);
-      void Amp (int n, long s, long e);
-      int m_Current;
-      GUIArgs m_GUIArgs;
-      Sample m_CopyBuffer;
-      bool m_Recording;
-      char m_SampleBuffer[TRANSBUF_SIZE];
-      long m_SampleSize, m_CurrentPlayPos;
-      float m_InitialPitch[NUM_SAMPLES];
+private:
+	struct PlaybackRange;
+	void UpdateTrigger(int slot, int frame, float notePitch, const PlaybackRange &range);
+	void InitializeSampleDescription (SampleDesc* NewDesc, int num, int Note);
+	void Cut (int n, long s, long e);
+	void Copy (int n, long s, long e);
+	void Paste (int n, long s, long e);
+	void Mix (int n, long s, long e);
+	void Crop (int n, long s, long e);
+	void Reverse (int n, long s, long e);
+	void Amp (int n, long s, long e);
+	int m_Current;
+	GUIArgs m_GUIArgs;
+	Sample m_CopyBuffer;
+	bool m_Recording;
+	char m_SampleBuffer[TRANSBUF_SIZE];
+	long m_SampleSize, m_CurrentPlayPos;
+	float m_InitialPitch[NUM_SAMPLES];
 };
 
 #endif
