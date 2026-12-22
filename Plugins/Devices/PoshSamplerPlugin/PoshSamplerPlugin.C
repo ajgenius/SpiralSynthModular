@@ -67,73 +67,75 @@ int SpiralPlugin_GetType()
 
 PoshSamplerPlugin::PoshSamplerPlugin() :
 m_Recording(false),
+m_LastRecording(false),
 m_CurrentPlayPos(0)
 {
-        m_PluginInfo.Name = "PoshSampler";
-        m_PluginInfo.Width = 400;
-        m_PluginInfo.Height = 215;
-        m_PluginInfo.NumInputs = 21;
-        m_PluginInfo.NumOutputs = 9;
-        m_PluginInfo.PortTips.push_back ("Sample 1 Pitch");
+	m_PluginInfo.Name = "PoshSampler";
+	m_PluginInfo.Width = 400;
+	m_PluginInfo.Height = 215;
+	m_PluginInfo.NumInputs = 21;
+	m_PluginInfo.NumOutputs = 9;
+	m_PluginInfo.PortTips.push_back ("Sample 1 Pitch");
 	m_PluginInfo.PortTips.push_back ("Sample 1 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 2 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 2 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 3 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 3 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 4 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 4 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 5 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 5 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 6 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 6 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 7 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 7 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 8 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 8 Trigger");
-        m_PluginInfo.PortTips.push_back ("Input");
-        m_PluginInfo.PortTips.push_back ("Sample trigger pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 1 Start Pos");
-        m_PluginInfo.PortTips.push_back ("Sample 2 Start Pos");
-        m_PluginInfo.PortTips.push_back ("Sample 3 Start Pos");
-        m_PluginInfo.PortTips.push_back ("Mixed Output");
-        m_PluginInfo.PortTips.push_back ("Sample 1 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 2 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 3 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 4 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 5 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 6 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 7 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 8 Output");
-        m_Samples = VectorProperty (Property::WriteOnly);
+	m_PluginInfo.PortTips.push_back ("Sample 2 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 2 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 3 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 3 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 4 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 4 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 5 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 5 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 6 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 6 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 7 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 7 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 8 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 8 Trigger");
+	m_PluginInfo.PortTips.push_back ("Input");
+	m_PluginInfo.PortTips.push_back ("Sample trigger pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 1 Start Pos");
+	m_PluginInfo.PortTips.push_back ("Sample 2 Start Pos");
+	m_PluginInfo.PortTips.push_back ("Sample 3 Start Pos");
+	m_PluginInfo.PortTips.push_back ("Mixed Output");
+	m_PluginInfo.PortTips.push_back ("Sample 1 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 2 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 3 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 4 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 5 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 6 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 7 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 8 Output");
+	m_Samples = VectorProperty (Property::WriteOnly);
 
-        for (int n=0; n<NUM_SAMPLES; n++)
-            m_Samples.Add (NewSampleSettings (n));
+	for (int n=0; n<NUM_SAMPLES; n++)
+		m_Samples.Add (NewSampleSettings (n));
 
-        RegisterSharedProperty (m_Samples, "Samples", "Per-sample settings");
+	RegisterSharedProperty (m_Samples, "Samples", "Per-sample settings");
 
-        for (int n=0; n<NUM_SAMPLES; n++) {
-            Sample* NewSample = new Sample;
-            m_SampleVec.push_back (NewSample);
-            SampleDesc* NewDesc = new SampleDesc;
-            InitializeSampleDescription (NewDesc, n, n);
-            m_SampleDescVec.push_back (NewDesc);
-        }
-        m_Version = 4;
-        m_Current = 0;
-        m_AudioCH->Register ("Num", &m_GUIArgs.Num);
-        m_AudioCH->Register ("Value", &m_GUIArgs.Value);
-        m_AudioCH->Register ("Bool", &m_GUIArgs.Boole);
-        m_AudioCH->Register ("Int", &m_GUIArgs.Int);
-        m_AudioCH->Register ("Start", &m_GUIArgs.Start);
-        m_AudioCH->Register ("End", &m_GUIArgs.End);
-        m_AudioCH->Register ("LoopStart", &m_GUIArgs.LoopStart);
-        m_AudioCH->RegisterData ("Name", ChannelHandler::INPUT, &m_GUIArgs.Name, sizeof (m_GUIArgs.Name));
-        m_AudioCH->Register ("PlayPos", &m_CurrentPlayPos, ChannelHandler::OUTPUT);
-        m_AudioCH->RegisterData ("SampleBuffer", ChannelHandler::OUTPUT_REQUEST, &m_SampleBuffer, TRANSBUF_SIZE);
-        m_AudioCH->Register ("SampleSize", &m_SampleSize, ChannelHandler::OUTPUT_REQUEST);
-        m_AudioCH->Register ("BoolEcho", &m_GUIArgs.BoolEcho, ChannelHandler::OUTPUT);
-        m_AudioCH->Register ("ValEcho", &m_GUIArgs.ValEcho, ChannelHandler::OUTPUT);
-        m_AudioCH->Register ("IntEcho", &m_GUIArgs.IntEcho, ChannelHandler::OUTPUT);
+	for (int n = 0; n < NUM_SAMPLES; n++)
+	{
+		Sample* NewSample = new Sample;
+		m_SampleVec.push_back (NewSample);
+		SampleDesc* NewDesc = new SampleDesc;
+		InitializeSampleDescription (NewDesc, n, n);
+		m_SampleDescVec.push_back (NewDesc);
+	}
+	m_Version = 4;
+	m_Current = 0;
+	m_AudioCH->Register ("Num", &m_GUIArgs.Num);
+	m_AudioCH->Register ("Value", &m_GUIArgs.Value);
+	m_AudioCH->Register ("Bool", &m_GUIArgs.Boole);
+	m_AudioCH->Register ("Int", &m_GUIArgs.Int);
+	m_AudioCH->Register ("Start", &m_GUIArgs.Start);
+	m_AudioCH->Register ("End", &m_GUIArgs.End);
+	m_AudioCH->Register ("LoopStart", &m_GUIArgs.LoopStart);
+	m_AudioCH->RegisterData ("Name", ChannelHandler::INPUT, &m_GUIArgs.Name, sizeof (m_GUIArgs.Name));
+	m_AudioCH->Register ("PlayPos", &m_CurrentPlayPos, ChannelHandler::OUTPUT);
+	m_AudioCH->RegisterData ("SampleBuffer", ChannelHandler::OUTPUT_REQUEST, &m_SampleBuffer, TRANSBUF_SIZE);
+	m_AudioCH->Register ("SampleSize", &m_SampleSize, ChannelHandler::OUTPUT_REQUEST);
+	m_AudioCH->Register ("BoolEcho", &m_GUIArgs.BoolEcho, ChannelHandler::OUTPUT);
+	m_AudioCH->Register ("ValEcho", &m_GUIArgs.ValEcho, ChannelHandler::OUTPUT);
+	m_AudioCH->Register ("IntEcho", &m_GUIArgs.IntEcho, ChannelHandler::OUTPUT);
 }
 
 PoshSamplerPlugin::~PoshSamplerPlugin() {
@@ -337,11 +339,11 @@ void PoshSamplerPlugin::Execute()
 			SampleFloat(s, SLOT_SAMPLEPOS) = m_SampleDescVec[s]->Position;
 
 	// record
-	static int LastRecording = false;
 	if (m_Recording && InputExists(REC_INPUT))
 	{
 		int s = 0; //GUI->GetCurrentSample();
-		if (!LastRecording)
+
+		if (!m_LastRecording)
 			m_SampleVec[s]->Clear();
 		// new sample
 		if (m_SampleVec[s]->GetLength() == 0)
@@ -359,7 +361,8 @@ void PoshSamplerPlugin::Execute()
 			SampleSigned (s, SLOT_LOOPEND) = m_SampleVec[s]->GetLength();
 		}
 	}
-	LastRecording = m_Recording;
+
+	m_LastRecording = m_Recording;
 	if (SampleFloat(m_Current, SLOT_SAMPLEPOS) >= 0)
 	{
 		m_CurrentPlayPos = (long)SampleFloat (m_Current, SLOT_SAMPLEPOS);
