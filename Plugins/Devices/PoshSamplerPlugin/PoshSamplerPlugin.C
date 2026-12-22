@@ -16,12 +16,13 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 #include "PoshSamplerPlugin.h"
+#include "Finite.h"
+#include <cmath>
+#include <algorithm>
 #include "SpiralIcon.xpm"
 #include "NoteTable.h"
 #include "RiffWav.h"
 #include "Folder.h"
-#include <algorithm>
-#include <cmath>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sstream>
@@ -585,6 +586,7 @@ void PoshSamplerPlugin::Apply(Spiral::Core::Description::Reader &r) {
               .Value(SlotSigned (n, SLOT_LOOPSTART))
               .Value(SlotSigned (n, SLOT_LOOPEND))
               .Value(SlotSigned (n, SLOT_NOTE));
+		SampleSigned (n, SLOT_NOTE) = std::max(0L, std::min(131L, (long)SampleSigned (n, SLOT_NOTE)));
          if (version < 3 && !r.Named()) {
             int size;
             std::string Buf;
