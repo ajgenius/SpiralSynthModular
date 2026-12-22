@@ -347,14 +347,10 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 	{
 		case 9:
 		{
-			m_UnconnectedInputs = m_PluginInfo.NumInputs;
-			if (m_OutData.InputPortValues) {
-				for (int p = 0; p < m_PluginInfo.NumInputs; p++) {
-					if (p < (int)m_MaxInputPortCount &&
-					    m_OutData.InputPortValues[p].Connected)
-						m_UnconnectedInputs--;
-				}
-			}
+			m_UnconnectedInputs = 0;
+			for (int p = 0; p < m_PluginInfo.NumInputs; p++)
+				if (!GetInput(p))
+					m_UnconnectedInputs++;
 
 			d.Value(m_Page).Separator(" ");
 			d.Value(m_UpdateInputs).Separator(" ");
