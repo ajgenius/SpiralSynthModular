@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Controller</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="none" stroke="#fef100" stroke-width="1.09" stroke-linecap="round" stroke-linejoin="round"><path d="M17.66 15.54A2.73 2.73 0 1 0 17.66 19.4M19.01 14.74L21.08 20.2L23.16 14.74"/></g>
+</svg>

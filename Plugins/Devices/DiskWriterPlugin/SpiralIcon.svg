@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>DiskWriter</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="#fef100"><path d="M23.44 13.89 C17.57 14.38 11.94 16.67 11.94 19.37 C11.94 21.12 16.07 21.81 22.89 21.27 L23.8 17.3 C21.9 17.53 20.74 17.32 20.75 16.88 C20.75 16.38 22.17 15.9 23.44 15.71Z"/>
+<path d="M11.94 19.78 C12.66 21.68 16.61 22.28 22.89 21.79 L22.89 22.36 C16.32 22.92 11.94 22.17 11.94 19.78Z"/>
+<path fill="#0b0b12" d="M17.17 14.4 L19.69 13.62 19.5 17.87 18.38 19.75 17.11 17.93Z"/>
+<path d="M17.87 11.73 H18.93 V17.64 L18.36 18.66 17.87 17.64Z"/></g>
+</svg>

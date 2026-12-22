@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Output</title>
+<use href="../../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="none" stroke="#fef100" stroke-width="1.09" stroke-linecap="round" stroke-linejoin="round"><rect x="12.6" y="15.4" width="2.6" height="4.2"/><path d="M15.2 15.4L18.6 12.7L18.6 22.3L15.2 19.6Z"/><path d="M20.21 15.72A2.4 2.4 0 0 1 20.21 19.28"/><path d="M21.54 14.23A4.4 4.4 0 0 1 21.54 20.77"/></g>
+</svg>
