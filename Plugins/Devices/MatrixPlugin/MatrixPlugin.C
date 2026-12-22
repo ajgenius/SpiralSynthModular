@@ -78,6 +78,7 @@ m_CurrentNoteCV(0),
 m_CurrentTriggerCV(0),
 m_Triggered(false),
 m_ClockHigh(false),
+m_FirstClockStep(true),
 m_Copied(false),
 m_PatAdvance(false),
 m_PatReset(false)
@@ -214,6 +215,7 @@ void MatrixPlugin::Reset()
 	m_CurrentTriggerCV = 0;
 	m_Triggered = false;
 	m_ClockHigh = false;
+	m_FirstClockStep = true;
 	m_PatAdvance = false;
 	m_PatReset = false;
 }
@@ -304,6 +306,9 @@ void MatrixPlugin::Execute()
 		if ((!ExternalClock && AsFloat(m_Time)>=m_StepTime*(1/m_Matrix[AsSigned(m_Current)].Speed)) ||
 			(ExternalClock && ExternalClockTriggered))
 		{
+			if (ExternalClock && m_FirstClockStep)
+				AsSigned(m_Step) = -1;
+			m_FirstClockStep = false;
 			AsFloat(m_Time)=0;
 			AsSigned(m_Step)++;
 
@@ -614,4 +619,7 @@ void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
                 SetPatSeq(n, n ? -1 : 0);
         }
      }
+
+     if (AsSigned(m_Step) > 0)
+        m_FirstClockStep = false;
 }
