@@ -322,7 +322,7 @@ dnl (i.e. Jack, and LADSPA)
 PLUGINLIST="AmpPlugin AnotherFilterPlugin BeatMatchPlugin ComplexEnvelopePlugin ControllerPlugin \
 CounterPlugin DelayPlugin DiskWriterPlugin DistributorPlugin EchoPlugin \
 EnvFollowerPlugin EnvelopePlugin FilterPlugin FlipflopPlugin FormantFilterPlugin \
-KeyboardPlugin LFOPlugin LogicPlugin MasherPlugin MatrixPlugin \
+JoystickPlugin KeyboardPlugin LFOPlugin LogicPlugin MasherPlugin MatrixPlugin \
 MeterPlugin MidiPlugin MixSwitchPlugin MixerPlugin MoogFilterPlugin NoisePlugin \
 NoteSnapPlugin OperatorPlugin OscillatorPlugin PoshSamplerPlugin \
 RingModPlugin SVFilterPlugin SampleHoldPlugin ScopePlugin SeqPlugin SeqSelectorPlugin \
@@ -671,6 +671,7 @@ Plugins/Panels/FilterPlugin/Makefile
 Plugins/Panels/FlipflopPlugin/Makefile
 Plugins/Panels/FormantFilterPlugin/Makefile
 Plugins/Panels/JackPlugin/Makefile
+Plugins/Panels/JoystickPlugin/Makefile
 Plugins/Panels/KeyboardPlugin/Makefile
 Plugins/Panels/LADSPAPlugin/Makefile
 Plugins/Panels/LFOPlugin/Makefile
@@ -721,6 +722,7 @@ Plugins/Devices/FilterPlugin/Makefile
 Plugins/Devices/FlipflopPlugin/Makefile
 Plugins/Devices/FormantFilterPlugin/Makefile
 Plugins/Devices/JackPlugin/Makefile
+Plugins/Devices/JoystickPlugin/Makefile
 Plugins/Devices/KeyboardPlugin/Makefile
 Plugins/Devices/LFOPlugin/Makefile
 Plugins/Devices/LogicPlugin/Makefile

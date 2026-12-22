@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": 112,
+  "name": "Joystick",
+  "type": "dsp",
+  "category": "Control",
+  "authors": [
+    "William Bland"
+  ],
+  "version": "1",
+  "host": {
+    "name": "SpiralSynthModular",
+    "version": "0.3.1",
+    "abi": "0.3.1"
+  },
+  "registration": "module",
+  "module": "JoystickPlugin_DSP.so"
+}
