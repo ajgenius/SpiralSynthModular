@@ -228,7 +228,7 @@ void DistributorPlugin::Apply(Spiral::Core::Description::Reader &r)
 	{
 		case 2:
 		{
-			r.Value(AsSigned(m_ChannelCount));
+			r.Value(m_ChannelCount);
 			m_ChannelCount.Clamp();
 			SetChannelCount (AsSigned(m_ChannelCount));
 		}
