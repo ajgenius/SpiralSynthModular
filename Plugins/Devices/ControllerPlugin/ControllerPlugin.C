@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
+#include <algorithm>
 #include <stdio.h>
 #include <stdlib.h>
 #include "ControllerPlugin.h"
@@ -49,8 +50,8 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 ControllerPlugin::ControllerPlugin()
 {
-	SetString(DeviceName, "CV");
-	SetUnsigned(DeviceVersion, 5);
+	SetString(DeviceName, Descriptor.Name);
+	SetUnsigned(DeviceVersion, 6);
 
 	m_NumChannels = UnsignedProperty(DefaultLinearFlags, 4, 1, MAX_CHANNELS, 1, 1);
 	RegisterSharedProperty(m_NumChannels, "Channels", "Number of channels");
@@ -71,7 +72,7 @@ ControllerPlugin::ControllerPlugin()
 	RegisterSharedProperty(m_MaxVal, "MaxVal", "Upper bounds");
 	RegisterSharedProperty(m_Names, "Names", "Channel names");
 
-	m_Version=5;
+	m_Version=6;
 
 	m_PluginInfo.Name="CV";
 	m_PluginInfo.Width=240;
@@ -190,9 +191,9 @@ void ControllerPlugin::Describe(Spiral::Core::Description &d)
 
 	switch (m_Version)
 	{
-		case 5:
+		case 6:
 		{
-			d.Value(AsUnsigned(m_NumChannels)).Line();
+			d.Value(m_NumChannels).Line();
 			for (int n=0; n<GetNum(); n++)
 			{
 				d.Value(GetName(n).size()).Separator(" ");
@@ -204,7 +205,7 @@ void ControllerPlugin::Describe(Spiral::Core::Description &d)
 		} break;
 		case 4:
 		{
-			d.Value(AsUnsigned(m_NumChannels)).Line();
+			d.Value(m_NumChannels).Line();
 			for (int n=0; n<GetNum(); n++)
 			{
 				d.Value(Name(n)).Separator(" ");
@@ -215,14 +216,16 @@ void ControllerPlugin::Describe(Spiral::Core::Description &d)
 		} break;
 		case 3:
 		{
-			d.Value(AsUnsigned(m_NumChannels)).Separator(" ");
+			d.Value(m_NumChannels).Separator(" ");
+
 			for (int n=0; n<GetNum(); n++)
 			{
 				d.Value(Val(n)).Separator(" ");
 			}
 
 			d.Value(1).Line();
-			d.Value(AsUnsigned(m_NumChannels)).Separator(" ");
+			d.Value(m_NumChannels).Separator(" ");
+
 			for (int n=0; n<GetNum(); n++)
 			{
 				d.Value(GetName(n).size()).Separator(" ");
@@ -278,10 +281,31 @@ void ControllerPlugin::Migrate(Spiral::Core::Description &d)
 			}
 		}
 	}
-	else
+
+	if (!up.Values().empty())
+		d = up;
+
+	int version = d.Version();
+	if (version < 3 || version > 5)
 		return;
 
-	d = up;
+	int count = d.Field(1, "Channels");
+	if (count < 0)
+		return;
+
+	int written = atoi(d.Values()[count].c_str());
+	d.SetValue(count, std::min(std::max(written, 1), MAX_CHANNELS));
+	if (version == 3)
+	{
+		size_t again = 2U + (size_t)std::max(written, 0);
+		if (written > 0 && d.Values().size() == 4 + 6 * (size_t)written)
+			++again;
+		if (again < d.Values().size())
+			d.SetValue(again, std::min(std::max(atoi(d.Values()[again].c_str()), 1), MAX_CHANNELS));
+	}
+
+	if (version == 5)
+		d.SetValue(0, 6);
 }
 
 void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
@@ -291,7 +315,7 @@ void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
 
 	switch (version)
 	{
-		case 5:
+		case 6:
 		{
 			Clear();
 
