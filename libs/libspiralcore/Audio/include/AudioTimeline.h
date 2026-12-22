@@ -20,6 +20,11 @@ public:
 	void Register(AudioStream *stream);
 	void Unregister(AudioStream *stream);
 	void Reset();
+	bool HasStreamClock() const
+	{
+		return m_Master != NULL;
+	}
+
 	bool Prepare(unsigned frames, double rate, double now, AudioStream *preferred = NULL);
 	unsigned SleepMicroseconds() const;
 	void Begin();

@@ -17,6 +17,11 @@
 */
 
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <mach/thread_policy.h>
+#endif
 #include <string>
 #include <iostream>
 #include <fstream>
@@ -194,8 +199,10 @@ m_MenuPackage(false)
 {
 	pthread_mutex_init(&m_CycleLock, NULL);
 	/* Shared Audio State Information  */
-	m_Info.BUFSIZE = SpiralInfo::BUFSIZE;
-	m_Info.SAMPLERATE = SpiralInfo::SAMPLERATE;
+	ApplyEngineSettings();
+	m_DriverFrames = m_DriverRate = 0;
+	m_Info.BUFSIZE = m_SavedFrames;
+	m_Info.SAMPLERATE = m_SavedRate;
 	m_Info.PAUSED = false;
 	m_Info.FRAME = 0;
 	m_Info.ROLLING = true;
@@ -294,6 +301,46 @@ void SynthModular::ClearUp(bool synchronize)
 }
 
 //////////////////////////////////////////////////////////
+#ifdef __APPLE__
+static void SetRenderPeriod(unsigned frames, unsigned rate)
+{
+	static __thread uint64_t lastPeriod;
+	const uint64_t period = rate ? uint64_t(frames) * NSEC_PER_SEC / rate : 0;
+
+	if (period == lastPeriod || pthread_main_np())
+		return;
+
+	if (!lastPeriod)
+	{
+		int policy;
+		sched_param params;
+		if (pthread_getschedparam(pthread_self(), &policy, &params) || policy != SCHED_OTHER)
+			return;
+	}
+
+	lastPeriod = period;
+	const thread_t worker = pthread_mach_thread_np(pthread_self());
+	if (period)
+	{
+		mach_timebase_info_data_t timebase;
+		mach_timebase_info(&timebase);
+		const double ticks = double(timebase.denom) / timebase.numer;
+
+		thread_time_constraint_policy_data_t policy;
+		policy.period = uint32_t(std::min(double(UINT32_MAX), period * ticks));
+		policy.constraint = std::min(policy.period, uint32_t(10 * NSEC_PER_MSEC * ticks));
+		policy.computation = policy.constraint / 2;
+		policy.preemptible = TRUE;
+		if (thread_policy_set(worker, THREAD_TIME_CONSTRAINT_POLICY,
+			(thread_policy_t)&policy, THREAD_TIME_CONSTRAINT_POLICY_COUNT) == KERN_SUCCESS)
+			return;
+	}
+
+	thread_extended_policy_data_t normal = { TRUE };
+	thread_policy_set(worker, THREAD_EXTENDED_POLICY, (thread_policy_t)&normal, THREAD_EXTENDED_POLICY_COUNT);
+}
+#endif
+
 // One engine period: wait for the transport to want the next block,
 // run control work and the graph under the gate, hand the block over.
 // This is the only thread that runs the graph; device callbacks and the
@@ -319,6 +366,7 @@ void SynthModular::Update()
 		return;
 	}
 
+	m_DriverFrames = m_DriverRate = 0;
 	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); )
 	{
 		SpiralPlugin *plugin = i->second->m_Device;
@@ -342,15 +390,27 @@ void SynthModular::Update()
 		++i;
 	}
 
-	if (m_HostNeedsUpdate)
+	int frames = m_SavedFrames;
+	int rate = m_SavedRate;
+	if (m_DriverFrames > 0)
 	{
-		m_Info.BUFSIZE = SpiralInfo::BUFSIZE;
-		m_Info.SAMPLERATE = SpiralInfo::SAMPLERATE;
+		frames = m_DriverFrames;
+		rate = m_DriverRate;
+	}
+
+	hub->EngineFormat(true, frames, rate);
+	if (frames != m_Info.BUFSIZE || rate != m_Info.SAMPLERATE)
+	{
+		m_Info.BUFSIZE = frames;
+		m_Info.SAMPLERATE = rate;
 		m_ResetingAudioThread = true;
-		m_HostNeedsUpdate = false;
 	}
 
 	const bool render = hub->PreparePeriod();
+#ifdef __APPLE__
+	SetRenderPeriod(hub->HasStreamClock() ? frames : 0, rate);
+#endif
+
 	if (render)
 	{
 		hub->BeginPeriod();
@@ -434,6 +494,7 @@ void SynthModular::RenderAudio()
 
 void SynthModular::UpdatePluginGUIs()
 {
+	AudioTransportHub::ServiceConnections();
 	// see if any need deleting
 	for (map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin();
 		 i!=m_DeviceWinMap.end(); )
@@ -491,13 +552,6 @@ void SynthModular::UpdatePluginGUIs()
 	}
 
 	m_Canvas->Poll();
-
-	if (m_HostNeedsUpdate)
-	{
-		cout << "Updating SampleRate to: " << SpiralInfo::SAMPLERATE << " and Buffer Size to: " << SpiralInfo::BUFSIZE << " to match current Audio Driver." << endl;
-		UpdateHostInfo();
-		m_HostNeedsUpdate = false;
-	}
 }
 
 //////////////////////////////////////////////////////////
@@ -1160,29 +1214,44 @@ void SynthModular::AddComment(int n)
 
 void SynthModular::cb_ChangeBufferAndSampleRate_i(long int NewBufferSize, long int NewSamplerate)
 {
-	if (SpiralInfo::BUFSIZE != NewBufferSize)
+	if (NewBufferSize > 0 && NewBufferSize <= 65536 && NewSamplerate >= 8000 && NewSamplerate <= 384000)
 	{
-		// update the settings
-		SpiralInfo::BUFSIZE    = NewBufferSize;
-		m_HostNeedsUpdate = true;
-	}
-
-	if (SpiralInfo::SAMPLERATE != NewSamplerate)
-	{
-		SpiralInfo::SAMPLERATE = NewSamplerate;
-		m_HostNeedsUpdate = true;
+		m_DriverFrames = NewBufferSize;
+		m_DriverRate = NewSamplerate;
 	}
 }
 
+void SynthModular::ApplyEngineSettings()
+{
+	m_SavedFrames = SpiralInfo::BUFSIZE > 0 && SpiralInfo::BUFSIZE <= 65536 ? SpiralInfo::BUFSIZE : 512;
+	m_SavedRate = SpiralInfo::SAMPLERATE >= 8000 && SpiralInfo::SAMPLERATE <= 384000 ? SpiralInfo::SAMPLERATE : 44100;
+	m_AppliedMidiBackend = SpiralInfo::MIDIBACKEND;
+}
 
 void SynthModular::UpdateHostInfo()
 {
+	pthread_mutex_lock(&m_CycleLock);
+	const bool sameDevices =
+		m_Info.AUDIOCLIENT == SpiralInfo::AUDIOCLIENT && m_Info.OUTPUTFILE == SpiralInfo::OUTPUTFILE
+		&&
+		m_Info.FRAGSIZE == SpiralInfo::FRAGSIZE && m_Info.FRAGCOUNT == SpiralInfo::FRAGCOUNT &&
+		m_Info.MIDIFILE == SpiralInfo::MIDIFILE && m_AppliedMidiBackend == SpiralInfo::MIDIBACKEND
+		&& m_Info.POLY == SpiralInfo::POLY;
+	if (sameDevices)
+		ApplyEngineSettings();
+	pthread_mutex_unlock(&m_CycleLock);
+	if (sameDevices)
+		return;
+
 	/* Pause Audio */
 	FreezeAll();
 
 	/* update the settings */
-	m_Info.BUFSIZE    = SpiralInfo::BUFSIZE;
-	m_Info.SAMPLERATE = SpiralInfo::SAMPLERATE;
+	ApplyEngineSettings();
+	m_Info.BUFSIZE = m_SavedFrames;
+	m_Info.SAMPLERATE = m_SavedRate;
+	if (m_Info.AUDIOCLIENT == SpiralInfo::AUDIOCLIENT && m_Info.OUTPUTFILE == SpiralInfo::OUTPUTFILE)
+		AudioTransportHub::Get()->EngineFormat(true, m_Info.BUFSIZE, m_Info.SAMPLERATE);
 
 	/* obsolete - REMOVE SOON  */
 	m_Info.FRAGSIZE   = SpiralInfo::FRAGSIZE;
@@ -1193,8 +1262,8 @@ void SynthModular::UpdateHostInfo()
 	m_Info.POLY       = SpiralInfo::POLY;
 	Spiral::Core::MidiDevice::SetBackendName(SpiralInfo::MIDIBACKEND);
 
-	/* Reset all plugin ports/buffers befure Resuming */
-	ResetAudio();
+	m_ResetingAudioThread = true;
+	ThawAll();
 }
 
 //////////////////////////////////////////////////////////
