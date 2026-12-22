@@ -407,22 +407,27 @@ bool SpiralLoopPlugin::GetOutput(Sample &data)
 		}	
 	}
 
-	int Pos;
-	bool ret=false;
-	
-	for (int n=0; n<data.GetLength(); n++)
-	{		
-		Pos=static_cast<int>(m_Pos);
-				
-		// brute force fix
-		if (Pos>0 && Pos<m_LoopPoint)
+	bool ret = false;
+
+	for (int n = 0; n < data.GetLength(); ++n)
+	{
+		const float position = m_Pos;
+		const float speed = AsFloat(m_Speed);
+		const int index = static_cast<int>(position);
+		const bool heldAtStart = index == 0 && speed == 0.0f;
+
+		if (position >= 0.0f && index < m_LoopPoint && !heldAtStart)
 		{
-			data.Set(n,(m_StoreBuffer[m_Pos]+m_DubBuffer[m_Pos])*AsFloat(m_Volume));
+			const float sample = m_StoreBuffer[position] + m_DubBuffer[position];
+			data.Set(n, sample * AsFloat(m_Volume));
 		}
-		else data.Set(n,0);
-		
-		m_Pos+=AsFloat(m_Speed);
-		
+		else
+		{
+			data.Set(n, 0);
+		}
+
+		m_Pos += speed;
+
 		if (static_cast<int>(m_Pos)>=m_LoopPoint)
 		{
 			ret=true;
