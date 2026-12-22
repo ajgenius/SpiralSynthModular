@@ -329,7 +329,14 @@ void StreamPluginGUI::cb_Div (Fl_Button* o, void* v) {
 // mul 2
 
 inline void StreamPluginGUI::cb_Dbl_i (Fl_Button* o, void* v) {
-       m_PitchValue *= 2.0f;
+       if (m_PitchValue >= -10 && m_PitchValue <= 10)
+	   {
+          m_PitchValue *= 2.0f;
+          if (m_PitchValue > 10)
+			  m_PitchValue = 10;
+          if (m_PitchValue < -10)
+			  m_PitchValue = -10;
+       }
        UpdatePitch ();
 }
 
