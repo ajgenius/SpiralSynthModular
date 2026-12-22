@@ -173,19 +173,22 @@ void JackPluginGUI::Update()
 	for (unsigned int n = 0; n < m_OutputButton.size(); ++n)
 	{
 		std::string name = client ? client->GetOutputConnection(n) : "";
+		std::string label = name.empty() ? "None" : name;
 		m_OutputButton[n]->value(!name.empty());
-		m_OutputButton[n]->copy_label(name.empty() ? "None" : name.c_str());
+		if (label != m_OutputButton[n]->label())
+			m_OutputButton[n]->copy_label(label.c_str());
 	}
 
 	for (unsigned int n = 0; n < m_InputButton.size(); ++n)
 	{
 		std::string name = client ? client->GetInputConnection(n) : "";
+		std::string label = name.empty() ? "None" : name;
 		m_InputButton[n]->value(!name.empty());
-		m_InputButton[n]->copy_label(name.empty() ? "None" : name.c_str());
+		if (label != m_InputButton[n]->label())
+			m_InputButton[n]->copy_label(label.c_str());
 	}
 
 	m_Indicator->value(client && client->IsAttached());
-	redraw();
 }
 
 //// Callbacks ////
