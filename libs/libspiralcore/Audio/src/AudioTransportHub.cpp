@@ -44,6 +44,7 @@ AudioTransportHub *AudioTransportHub::Get()
 AudioTransportHub::AudioTransportHub() :
 m_Host(NULL),
 m_Configured(false),
+m_FragmentSize(0), m_FragmentCount(0),
 m_Replacing(false),
 m_ReplacementRate(0), m_ReplacementFrames(0), m_ReplacementFragmentSize(0), m_ReplacementFragmentCount(0),
 m_Mode(NO_MODE),
@@ -62,6 +63,16 @@ void AudioTransportHub::SetHost(const HostInfo *host)
 	m_Timeline.Reset();
 }
 
+bool AudioTransportHub::ConfigureTransport()
+{
+	if (!m_Host) return false;
+
+	m_ConfiguredDriver = m_Host->AUDIOCLIENT;
+	m_FragmentSize = m_Host->FRAGSIZE;
+	m_FragmentCount = m_Host->FRAGCOUNT;
+	return Transport()->Configure(m_ConfiguredDriver, m_Host->OUTPUTFILE);
+}
+
 void AudioTransportHub::Attach(AudioEndpoint *endpoint, const HostInfo *host)
 {
 	if (find(m_Members.begin(),m_Members.end(),endpoint)==m_Members.end())
@@ -70,8 +81,7 @@ void AudioTransportHub::Attach(AudioEndpoint *endpoint, const HostInfo *host)
 	m_Host=host;
 	OUTPUTCLIENT::host = host;
 	if (!m_Configured) {
-		m_ConfiguredDriver = host->AUDIOCLIENT;
-		m_Configured = OUTPUTCLIENT::Get()->Configure(host->AUDIOCLIENT, host->OUTPUTFILE);
+		m_Configured = ConfigureTransport();
 		if (!m_Configured) m_Mode=CLOSED;
 	}
 	OUTPUTCLIENT::Get()->AllocateBuffer();
@@ -177,6 +187,16 @@ void AudioTransportHub::Reconfigure()
 		return;
 
 	const std::string destination = m_Host && !m_Host->OUTPUTFILE.empty() ? m_Host->OUTPUTFILE : "default";
+	if (m_Host && m_Configured && m_ConfiguredDriver == m_Host->AUDIOCLIENT &&
+	    m_Mode == OUTPUT && m_RequestedMode == OUTPUT && Streaming() &&
+	    m_FragmentSize == m_Host->FRAGSIZE && m_FragmentCount == m_Host->FRAGCOUNT &&
+	    Transport()->Destination() == destination && Transport()->ClientName() == "coreaudio" &&
+	    Transport()->Stream()->AdoptNativeOutput(m_Host->BUFSIZE, m_Host->SAMPLERATE))
+	{
+		Transport()->AllocateBuffer();
+		return;
+	}
+
 	if (m_Host && m_Host->AUDIOCLIENT == "jack" && Transport()->ClientName() == "jack"
 		&& Transport()->Destination() == destination && Streaming())
 	{
@@ -186,10 +206,7 @@ void AudioTransportHub::Reconfigure()
 
 	m_Replacing = false;
 	const Mode previous=m_RequestedMode;
-	if (m_Host) m_ConfiguredDriver = m_Host->AUDIOCLIENT;
-	m_Configured=m_Host && OUTPUTCLIENT::Get()->Configure(
-		m_Host->AUDIOCLIENT,
-		m_Host->OUTPUTFILE);
+	m_Configured=ConfigureTransport();
 	OUTPUTCLIENT::Get()->AllocateBuffer();
 	OpenMode(previous==NO_MODE ? OUTPUT : previous);
 }

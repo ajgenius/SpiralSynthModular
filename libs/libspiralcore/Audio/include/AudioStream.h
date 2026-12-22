@@ -20,6 +20,7 @@ public:
 	~AudioStream();
 	bool Configure(AudioClient *client, unsigned inputs, unsigned outputs,
 		unsigned engineFrames, double engineRate);
+	bool AdoptNativeOutput(unsigned frames, double rate);
 	bool Start();
 	void Stop();
 	void BeginPatchReplacement();

@@ -111,8 +111,10 @@ private:
 	std::vector<AudioEndpoint *> m_Members;
 	const HostInfo *m_Host;
 	void ReleaseTransport();
+	bool ConfigureTransport();
 	bool m_Configured;
 	std::string m_ConfiguredDriver;
+	int m_FragmentSize, m_FragmentCount;
 	bool m_Replacing;
 	std::string m_ReplacementDriver;
 	int m_ReplacementRate, m_ReplacementFrames, m_ReplacementFragmentSize, m_ReplacementFragmentCount;
