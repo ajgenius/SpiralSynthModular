@@ -94,7 +94,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_Ticks->callback((Fl_Callback*)cb_Ticks);
 	m_LoopGUI->add(m_Ticks);
 
-	int X=w/2-30,Y=60,WIDTH=60,HEIGHT=12;
+	int X=w/2-30,Y=61,WIDTH=60,HEIGHT=12;
 	int ycount=0;
 
 	float phase=0.19f;
