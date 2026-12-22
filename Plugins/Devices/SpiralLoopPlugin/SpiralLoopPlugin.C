@@ -248,7 +248,10 @@ void SpiralLoopPlugin::ExecuteCommands()
 			    m_CopyBuffer.GetLength() <= m_StoreBuffer.GetLength() - m_GUIArgs.Start)
 				PasteMix(m_GUIArgs.Start);
 			break;
-		case ZERO_RANGE		: ZeroRange(m_GUIArgs.Start, m_GUIArgs.End); break;
+		case ZERO_RANGE:
+			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
+				ZeroRange(m_GUIArgs.Start, m_GUIArgs.End);
+			break;
 		case REVERSE_RANGE:
 			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
 				ReverseRange(m_GUIArgs.Start, m_GUIArgs.End);
