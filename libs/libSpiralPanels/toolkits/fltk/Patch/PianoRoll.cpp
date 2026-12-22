@@ -21,7 +21,10 @@ namespace Spiral
 			class RollBar: public Fl_Scrollbar
 			{
 			public:
-				RollBar(PianoRollControl &control): Fl_Scrollbar(0, 0, 1, 1), m_Control(control) {}
+				RollBar(PianoRollControl &control) : Fl_Scrollbar(0, 0, 1, 1), m_Control(control)
+				{
+					slider(FL_PLASTIC_UP_BOX);
+				}
 
 				int handle(int event)
 				{

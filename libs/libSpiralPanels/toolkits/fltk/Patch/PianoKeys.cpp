@@ -347,6 +347,8 @@ namespace Spiral
 				if (scroll)
 				{
 					group->position(gx - (int)PanelControl::NumberOf(node.Get("view_x"), 0), gy);
+					scroll->hscrollbar.slider(FL_PLASTIC_UP_BOX);
+					scroll->hscrollbar.color(FL_BACKGROUND_COLOR);
 					scroll->end();
 				}
 
