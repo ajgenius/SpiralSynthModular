@@ -294,6 +294,72 @@ void VectorProperty::CopyValue(const Property &CopyFrom)
 	CopyContents(*Source);
 }
 
+bool VectorProperty::Describe(Description &d) const
+{
+	d.Shaped(GetKey(), const_cast<VectorProperty *>(this)->ClassName(), GetLabel());
+	for (size_t i = 0; i < Values.size(); ++i)
+	{
+		Property *item = Values[i];
+		if (!item)
+			return false;
+
+		if (!item->AsComplex() && !item->GetLabel().empty())
+			d.Shaped(item->GetKey(), "", item->GetLabel());
+		if (i)
+			d.Separator(" ");
+		if (!item->Describe(d))
+			return false;
+	}
+	return true;
+}
+
+bool VectorProperty::Restore(Description::Reader &r)
+{
+	for (size_t i = 0; i < Values.size(); ++i)
+		if (!Values[i] || !Values[i]->Restore(r) || r.Failed())
+			return false;
+	return true;
+}
+
+bool UnsignedProperty::Restore(Description::Reader &reader)
+{
+	if (!reader.Named())
+		return !reader.Value(*this).Failed();
+
+	std::string text;
+	const int at = reader.Find(GetKey());
+	if (at < 0)
+		return true;
+
+	UnsignedType value;
+	if (!reader.At(at, text) || text.empty() || text.find_first_not_of("9876543210") != std::string::npos
+	    || !reader.At(at, value))
+	{
+		reader.Fail();
+		return false;
+	}
+
+	Value.AsUnsigned = value;
+	return true;
+}
+
+bool ListProperty::ResizeFor(Description::Reader &reader, Property &item, unsigned limit)
+{
+	int count = 0;
+	reader.Count(*this, count);
+	if (reader.Failed() || count < 0 || unsigned(count) > limit)
+	{
+		reader.Fail();
+		return false;
+	}
+
+	while (size() > unsigned(count))
+		RemoveLast();
+	while (size() < unsigned(count))
+		Adopt(item.Duplicate());
+	return true;
+}
+
 void VectorProperty::Release()
 {
 	for (vector<Property*>::iterator i=Values.begin(); i!=Values.end(); i++)
@@ -332,7 +398,7 @@ void VectorProperty::CopyContents(ComplexProperty &Source)
 		Property *Theirs = Source[i];
 
 		if (Theirs)
-			Add(Theirs->Duplicate());
+			Adopt(Theirs->Duplicate());
 	}
 }
 

@@ -4,6 +4,7 @@
 #ifndef SPIRALCORE_DESCRIPTION_H
 #define SPIRALCORE_DESCRIPTION_H
 
+#include "PropertyDescription.h"
 #include <iosfwd>
 #include <sstream>
 #include <string>
@@ -45,6 +46,14 @@ namespace Core
 		Description &Value(const NoteProperty &p);
 
 		Description &Key(const std::string &key, const std::string &propertyClass);
+		PropertyDescription &AddTree(const std::string &key, const std::string &type, const std::string &kind);
+		const PropertyDescription *Tree(size_t index) const;
+		struct Shape
+		{
+			std::string Key, Class, Name;
+		};
+		Description &Shaped(const std::string &key, const std::string &propertyClass, const std::string &name);
+		const std::vector<Shape> &Shapes() const { return m_Shapes; }
 
 		Description &Separator(const char *text);
 
@@ -136,6 +145,9 @@ namespace Core
 				return m_Description.Find(key);
 			}
 
+			const PropertyDescription *Tree(const std::string &key) const;
+			bool HasShape(const std::string &key) const;
+
 			template <class T> bool At(size_t index, T &x)
 			{
 				if (index >= m_End)
@@ -191,7 +203,10 @@ namespace Core
 		void AddValue(const std::string &text);
 
 		std::vector<std::string> m_Values;
+		std::map<size_t, PropertyDescription> m_Trees;
+		std::vector<Shape> m_Shapes;
 		std::vector<std::string> m_Between;
+		std::map<std::string, int> m_Index;
 		std::vector<std::string> m_Keys;
 		std::vector<std::string> m_Classes;
 		bool m_Named;

@@ -87,21 +87,35 @@ namespace Spiral
 				if (propertyClass == "NoteProperty")
 					return "note";
 
-				if (propertyClass == "VectorProperty" || propertyClass == "ComplexProperty")
-					return "complex";
+				if (propertyClass == "VectorProperty" || propertyClass == "ComplexProperty"
+				    || propertyClass == "ListProperty") return "complex";
 				return "numeric";
 			}
 
 			void Flatten(const PropertyDescription &property, const std::string &path, Description &out)
 			{
+				if (!path.empty() && !property.Values.empty() && (property.Type == "complex" || !property.HasValue()))
+				{
+					out.AddTree(path, property.Type, property.PropertyClassName) = property;
+					return;
+				}
+
 				if (property.Type == "complex" || !property.Children.empty())
 				{
 					for (size_t i = 0; i < property.Children.size(); ++i)
 					{
 						char index[32];
 						std::snprintf(index, sizeof index, "[%u]", (unsigned)i);
-						Flatten(property.Children[i], path + index, out);
+						const PropertyDescription &child = property.Children[i];
+						const bool holds = child.Type == "complex" || !child.Children.empty();
+
+						if (!path.empty())
+							out.Shaped(path + index, holds ? child.PropertyClassName : std::string(), child.Name);
+						Flatten(child, path + index, out);
 					}
+
+					if (!path.empty() && path.find('[') == std::string::npos)
+						out.Shaped(path, property.PropertyClassName, std::string());
 					return;
 				}
 
@@ -151,6 +165,14 @@ namespace Spiral
 					node = &out.AddProperty(name, "numeric", "");
 				for (size_t d = 0; d < indices.size(); ++d)
 					node = &ChildAt(*node, indices[d]);
+				if (const PropertyDescription *tree = described.Tree(i))
+				{
+					*node = *tree;
+					if (!indices.empty())
+						node->Name.clear();
+					continue;
+				}
+
 				node->PropertyClassName = classes[i];
 				node->Type = TypeOf(classes[i]);
 
@@ -158,6 +180,35 @@ namespace Spiral
 					node->SetValue(classes[i] == "ToggleProperty" ? OnOff(values[i]) : values[i]);
 				else
 					node->SetValue(field, values[i]);
+			}
+
+			const std::vector<Description::Shape> &shapes = described.Shapes();
+			for (size_t s = 0; s < shapes.size(); ++s)
+			{
+				std::string name, field;
+				std::vector<size_t> indices;
+				SplitPath(shapes[s].Key, name, indices, field);
+				PropertyDescription *node = out.FindProperty(name);
+
+				if (!node && indices.empty() && field.empty() && TypeOf(shapes[s].Class) == "complex")
+					node = &out.AddProperty(name, "complex", shapes[s].Class);
+				for (size_t d = 0; node && d < indices.size(); ++d)
+					node = indices[d] < node->Children.size() ? &node->Children[indices[d]] :
+						(indices[d] == node->Children.size() && TypeOf(shapes[s].Class) == "complex"
+										 ? &ChildAt(*node, indices[d])
+										 : NULL);
+				if (!node || !field.empty())
+					continue;
+
+				if (!shapes[s].Class.empty())
+				{
+					node->PropertyClassName = shapes[s].Class;
+					if (TypeOf(shapes[s].Class) == "complex")
+						node->Type = "complex";
+				}
+
+				if (!indices.empty())
+					node->Name = shapes[s].Name;
 			}
 		}
 
@@ -169,5 +220,6 @@ namespace Spiral
 			for (size_t i = 0; i < device.Properties.size(); ++i)
 				Flatten(device.Properties[i], device.Properties[i].Name, out);
 		}
+
 	}
 }

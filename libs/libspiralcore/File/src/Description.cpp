@@ -27,17 +27,6 @@ namespace Core
 		m_Classes.push_back("");
 	}
 
-	Description &Description::Key(const std::string &key, const std::string &propertyClass)
-	{
-		if (!m_Values.empty() && !key.empty())
-		{
-			m_Keys.back() = key;
-			m_Classes.back() = propertyClass;
-			m_Named = true;
-		}
-		return *this;
-	}
-
 	static std::string Folded(const std::string &text)
 	{
 		std::string out(text);
@@ -46,13 +35,74 @@ namespace Core
 		return out;
 	}
 
+	Description &Description::Key(const std::string &key, const std::string &propertyClass)
+	{
+		if (!m_Values.empty() && !key.empty())
+		{
+			if (!m_Keys.back().empty() && Find(m_Keys.back()) == int(m_Keys.size() - 1))
+				m_Index.erase(Folded(m_Keys.back()));
+			m_Index.insert(std::make_pair(Folded(key), int(m_Keys.size() - 1)));
+			m_Keys.back() = key;
+			m_Classes.back() = propertyClass;
+			m_Named = true;
+		}
+		return *this;
+	}
+
+	PropertyDescription &Description::AddTree(const std::string &key, const std::string &type, const std::string &kind)
+	{
+		const size_t index = m_Values.size();
+		AddValue("");
+		Key(key, kind);
+		PropertyDescription &node = m_Trees[index];
+		node.Name = key;
+		node.Type = type;
+		node.PropertyClassName = kind;
+
+		return node;
+	}
+
+	const PropertyDescription *Description::Tree(size_t index) const
+	{
+		std::map<size_t, PropertyDescription>::const_iterator it = m_Trees.find(index);
+		return it == m_Trees.end() ? NULL : &it->second;
+	}
+
+	const PropertyDescription *Description::Reader::Tree(const std::string &key) const
+	{
+		const int index = Find(key);
+		return index < 0 || size_t(index) >= m_End ? NULL : m_Description.Tree(index);
+	}
+
+	Description &Description::Shaped(const std::string &key, const std::string &propertyClass,
+		const std::string &name)
+	{
+		if (key.empty() || (propertyClass.empty() && name.empty()))
+			return *this;
+
+		Shape shape;
+		shape.Key = key;
+		shape.Class = propertyClass;
+		shape.Name = name;
+		m_Shapes.push_back(shape);
+
+		return *this;
+	}
+
 	int Description::Find(const std::string &key) const
 	{
+		std::map<std::string, int>::const_iterator at = m_Index.find(Folded(key));
+		return at == m_Index.end() ? -1 : at->second;
+	}
+
+	bool Description::Reader::HasShape(const std::string &key) const
+	{
 		const std::string wanted = Folded(key);
-		for (size_t i = 0; i < m_Keys.size(); ++i)
-			if (!m_Keys[i].empty() && Folded(m_Keys[i]) == wanted)
-				return (int)i;
-		return -1;
+		const std::vector<Shape> &shapes = m_Description.Shapes();
+		for (size_t i = 0; i < shapes.size(); ++i)
+			if (Folded(shapes[i].Key) == wanted)
+				return true;
+		return false;
 	}
 
 	int Description::Version() const
@@ -152,7 +202,7 @@ namespace Core
 
 	bool Description::Reader::At(size_t index, std::string &x)
 	{
-		if (index >= m_End)
+		if (index >= m_End || m_Description.Tree(index))
 			return false;
 
 		x = m_Description.Values()[index];
@@ -179,11 +229,16 @@ namespace Core
 	{
 		out = Description();
 		out.m_Named = m_Description.m_Named;
+		out.m_Shapes = m_Description.m_Shapes;
 		out.m_Between[0] = m_Description.m_Between[m_At];
 		for (; m_At < m_End; ++m_At)
 		{
+			if (const PropertyDescription *tree = m_Description.Tree(m_At))
+				out.m_Trees[out.m_Values.size()] = *tree;
 			out.m_Values.push_back(m_Description.m_Values[m_At]);
 			out.m_Between.push_back(m_Description.m_Between[m_At + 1]);
+			if (!m_Description.m_Keys[m_At].empty())
+				out.m_Index.insert(std::make_pair(Folded(m_Description.m_Keys[m_At]), int(out.m_Keys.size())));
 			out.m_Keys.push_back(m_Description.m_Keys[m_At]);
 			out.m_Classes.push_back(m_Description.m_Classes[m_At]);
 		}

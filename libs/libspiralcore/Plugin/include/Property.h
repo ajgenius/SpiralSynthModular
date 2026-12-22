@@ -218,7 +218,7 @@ namespace Core
 		inline void UnReference() { m_References--; }
 
 		inline std::string GetKey() const { return m_Name; }
-		inline std::string GetLabel() { return m_Label; }
+		inline std::string GetLabel() const { return m_Label; }
 		inline std::string GetHint() { return m_Hint; }
 
 		virtual void SetKey(std::string Key)
@@ -497,11 +497,7 @@ namespace Core
 			return true;
 		}
 
-		virtual bool Restore(Description::Reader &r)
-		{
-			r.Value(*this);
-			return true;
-		}
+		virtual bool Restore(Description::Reader &r);
 
 		virtual std::string ClassName()
 		{
@@ -695,6 +691,18 @@ namespace Core
 
 		virtual void CopyValue(const Property &CopyFrom);
 
+		virtual bool Describe(Description &d) const
+		{
+			d.Value(*this);
+			return true;
+		}
+
+		virtual bool Restore(Description::Reader &r)
+		{
+			r.Value(*this);
+			return !r.Failed();
+		}
+
 		UnsignedType Note; /* 1-12, "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" */
 		UnsignedType Octave; /* 0-6 */
 
@@ -759,7 +767,9 @@ namespace Core
 	class VectorProperty : public ComplexProperty
 	{
 	public:
-		VectorProperty() {}
+		virtual bool Describe(Description &d) const;
+		virtual bool Restore(Description::Reader &r);
+		VectorProperty(): ComplexProperty(WriteOnly) {}
 		virtual ~VectorProperty()
 		{
 			Release();
@@ -787,6 +797,14 @@ namespace Core
 		virtual UnsignedType size()
 		{
 			return Values.size();
+		}
+
+		void Adopt(Property *item)
+		{
+			if (!item)
+				return;
+
+			Add(item);
 		}
 
 		virtual void Add(Property *New)
@@ -842,6 +860,25 @@ namespace Core
 
 		void CopyContents(ComplexProperty &Source);
 		void Release();
+	};
+
+	class ListProperty : public VectorProperty
+	{
+	public:
+		bool ResizeFor(Description::Reader &reader, Property &item, unsigned limit);
+		ListProperty() {}
+		ListProperty(SignedType Flags): VectorProperty(Flags) {}
+		ListProperty(const ListProperty &Copy): VectorProperty(Copy) {}
+
+		virtual Property *Duplicate()
+		{
+			return new ListProperty(*this);
+		}
+
+		virtual std::string ClassName()
+		{
+			return "ListProperty";
+		}
 	};
 }
 }
