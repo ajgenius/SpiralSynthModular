@@ -2254,6 +2254,18 @@ void SynthModular::Apply(
 		}
 	}
 
+	for (size_t w = 0; w < patch.Wires.size(); ++w)
+	{
+		std::map<std::string, int>::const_iterator from = ids.find(patch.Wires[w].FromDevice);
+		std::map<std::string, int>::const_iterator to = ids.find(patch.Wires[w].ToDevice);
+
+		if (from != ids.end())
+			NoteUnavailablePort(m_DeviceWinMap, from->second, false, atoi(patch.Wires[w].FromPort.c_str()));
+
+		if (to != ids.end())
+			NoteUnavailablePort(m_DeviceWinMap, to->second, true, atoi(patch.Wires[w].ToPort.c_str()));
+	}
+
 	::Apply(patch, *m_Canvas, ids);
 	if (!merge)
 		m_Canvas->CenterPatch();
