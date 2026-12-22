@@ -326,7 +326,8 @@ void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
 			for (int n=0; n<GetNum(); n++)
 			{
 				int size;
-				r.Value(size);
+				if (!r.Named())
+					r.Value(size);
 				r.Value(Name(n));
 				r.Value(Min(n));
 				r.Value(Max(n));
@@ -395,7 +396,8 @@ void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
 			{
 				int size;
 				float slider;
-				r.Value(size);
+				if (!r.Named())
+					r.Value(size);
 				r.Value(Name(n));
 				r.Value(Min(n));
 				r.Value(Max(n));

@@ -330,21 +330,32 @@ void MidiPlugin::Apply(Spiral::Core::Description::Reader &r)
 		{
 			r.Value(m_DeviceNum).Value(m_NoteCut);
 
-			int Num;
-			r.Value(Num);
+			int Num = 0;
+			r.Count(m_Controls, Num);
 
-			for (int n=0; n<Num && r.More(); n++)
+			if (r.Failed() || Num < 0 || (!r.Named() && (size_t)Num > r.Remaining() / 3))
 			{
-				int number = 0, size;
-				string name;
-				r.Value(number).Value(size).Value(name);
-				if (r.Failed() || number < 0 || number > 127)
+				r.Fail();
+				return;
+			}
+
+			for (int n=0; n<Num; n++)
+			{
+				AddControl(0, "");
+				int size;
+				r.Value(Control(n));
+				if (r.Failed() || AsSigned(Control(n)) < 0 || AsSigned(Control(n)) > 127)
 				{
+					DeleteControl();
 					r.Fail();
 					return;
 				}
 
-				AddControl(number, name);
+				if (!r.Named())
+					r.Value(size);
+
+				r.Value(ControlName(n));
+				m_PluginInfo.PortTips.back() = ControlName(n).Value;
 			}
 		}
 	}

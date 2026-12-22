@@ -54,8 +54,10 @@ m_NumChannels(4)
 	for (int n = 0; n < MAX_CHANNELS; n++)
 		m_ChannelVal.Add(new FloatProperty(DefaultLinearFlags, 1.0f, 0.0f, 2.0f, 0.001f, 0.01f));
 	RegisterSharedProperty(m_ChannelVal, "ChannelVal", "Channel volumes");
+	m_Channels = UnsignedProperty(DefaultLinearFlags, m_NumChannels, 2, MAX_CHANNELS, 1, 1);
+	RegisterSharedProperty(m_Channels, "Channels", "Number of channels");
 
-        int c;
+	int c;
 
 	SetString(DeviceName, "Mixer");
 	SetUnsigned(DeviceVersion, 2);
@@ -178,15 +180,27 @@ void MixerPlugin::RemoveChannel (void) {
 
 void MixerPlugin::Describe(Spiral::Core::Description &d) {
      d.Value(DeviceVersion).Separator(" ");
-     d.Value(m_NumChannels).Separator(" ");
-     for (int n = 0; n < m_NumChannels; n++)
+	AsUnsigned(m_Channels) = m_NumChannels;
+	d.Value(m_Channels).Separator(" ");
+     for (int n = 0; n < MAX_CHANNELS; n++)
 		 d.Value(Channel(n)).Separator(" ");
 }
 
 void MixerPlugin::Apply(Spiral::Core::Description::Reader &r) {
      int version = 0, chans = m_NumChannels;
      r.Value(version);
-     switch (version) {
+
+	if (r.Find("CHANNELS") >= 0)
+	{
+		r.Value(m_Channels);
+		SetChannels (AsUnsigned(m_Channels));
+
+		for (int n = 0; n < MAX_CHANNELS; n++)
+			r.Value(Channel(n));
+		AsUnsigned(m_Channels) = m_NumChannels;
+		return;
+	}
+	switch (version) {
        case 1: // needs default number of channels
                break;
        case 2:
