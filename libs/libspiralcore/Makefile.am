@@ -81,11 +81,16 @@ noinst_PROGRAMS = positional-tokens
 positional_tokens_SOURCES = File/tools/positional-tokens.cpp
 positional_tokens_LDADD = libspiralcore.la
 
-libspiralcore_la_SOURCES += Audio/include/AtomicClock.h
+libspiralcore_la_SOURCES += Audio/include/AtomicClock.h Audio/src/AtomicClock.cpp
 if ATOMIC_CLOCK_MACH
 libspiralcore_la_SOURCES += Audio/src/MachAtomicClock.cpp
 endif
-EXTRA_DIST += Audio/src/MachAtomicClock.cpp
+if ATOMIC_CLOCK_WINDOWS
+libspiralcore_la_SOURCES += Audio/src/WinAtomicClock.cpp
+endif
+if ATOMIC_CLOCK_POSIX
+libspiralcore_la_SOURCES += Audio/src/PosixAtomicClock.cpp
+endif
 
 if HAVE_JACK_CLIENT
 libspiralcore_la_SOURCES += Audio/src/JackClient.cpp Audio/include/JackClient.h

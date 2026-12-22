@@ -611,7 +611,6 @@ case "$host_os" in
 esac
 AC_SUBST([plugin_module_ext])
 AC_DEFINE_UNQUOTED([PLUGIN_MODULE_EXT], ["$plugin_module_ext"], [Loadable plugin module extension])
-AS_CASE([$host_os], [darwin*|mingw*], [], [AC_SEARCH_LIBS([clock_gettime], [rt])])
 AC_SEARCH_LIBS([pthread_create], [pthread], [],
     [AC_MSG_ERROR([POSIX threads are required])])
 
@@ -629,17 +628,22 @@ esac
 AC_SUBST([MIDI_LIBS])
 AM_CONDITIONAL([MACOS_BUNDLE], [test "x$MIDI_LIBS" != x])
 
-dnl The legacy ALSA timer is supplied by its module, Mach remains in core.
-atomic_clock="none"
 case "$host_os" in
-    darwin*) atomic_clock="mach" ;;
-    *) if test "x$have_output_alsa" = "xyes"; then atomic_clock="alsa"; fi ;;
+    darwin*) atomic_clock=mach ;;
+    mingw*) atomic_clock=windows ;;
+    *)
+        atomic_clock=posix
+        AC_SEARCH_LIBS([clock_gettime], [rt], [],
+            [AC_MSG_ERROR([A monotonic clock is required])])
+        AC_SEARCH_LIBS([clock_nanosleep], [rt],
+            [AC_DEFINE([HAVE_CLOCK_NANOSLEEP], [1], [Support absolute monotonic waits])])
+        ;;
 esac
 AM_CONDITIONAL([ATOMIC_CLOCK_MACH], [test "$atomic_clock" = mach])
-AM_CONDITIONAL([HAVE_ATOMIC_CLOCK], [test "$atomic_clock" = mach])
-if test "$atomic_clock" = mach; then
-    AC_DEFINE([HAVE_ATOMIC_CLOCK], [1], [The core provides a platform AtomicClock])
-fi
+AM_CONDITIONAL([ATOMIC_CLOCK_WINDOWS], [test "$atomic_clock" = windows])
+AM_CONDITIONAL([ATOMIC_CLOCK_POSIX], [test "$atomic_clock" = posix])
+AM_CONDITIONAL([HAVE_ATOMIC_CLOCK], [true])
+AC_DEFINE([HAVE_ATOMIC_CLOCK], [1], [The core provides a platform AtomicClock])
 AC_MSG_NOTICE([AtomicClock: $atomic_clock])
 
 dnl Do we need png?????
