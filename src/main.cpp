@@ -41,6 +41,8 @@
 #ifdef __APPLE__
 #include <objc/message.h>
 #include <objc/runtime.h>
+#include <FL/x.H>
+#include <vector>
 #endif
 
 pthread_t loopthread,watchdogthread;
@@ -122,6 +124,36 @@ void *audioloop(void* o)
 
 //////////////////////////////////////////////////////
 #include "GraphSort.h"
+
+#ifdef __APPLE__
+static vector<string> s_Handed;
+
+static void OpenHanded(void *)
+{
+	static bool opening = false;
+	if (opening || !synth)
+		return;
+
+	opening = true;
+	while (!s_Handed.empty())
+	{
+		const string path = s_Handed.front();
+		s_Handed.erase(s_Handed.begin());
+		synth->OpenDropped(path);
+	}
+
+	opening = false;
+}
+
+static void Handed(const char *path)
+{
+	if (!path || !*path)
+		return;
+
+	s_Handed.push_back(path);
+	Fl::add_timeout(0.0, OpenHanded);
+}
+#endif
 
 int main(int argc, char **argv)
 {
@@ -230,6 +262,10 @@ int main(int argc, char **argv)
 	Fl_Window* win = synth->CreateMainWindow();
 	
 	synth->LoadPlugins(cmd_pluginPath);
+#ifdef __APPLE__
+	if (GUI)
+		fl_open_callback(Handed);
+#endif
 #ifndef _WIN32
 	// Windows makes no window whose class has no name.
 	win->xclass("");

@@ -144,6 +144,7 @@ public:
 	void LayoutChrome();
 	void UpdateStatus();
 	void MergePatch(const char *fn);
+	void OpenDropped(const string &path);
 	bool LoadPatch(const char *fn, const char *branchId = NULL, bool batch = false);
 	void Apply(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge = false);
 	bool ApplyPage(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge, int page,
@@ -315,6 +316,7 @@ private:
 	static void cb_SavePoints (Fl_Widget *o, void *v);
 	inline void cb_Merge_i (Fl_Widget *o, void *v);
 	static void cb_Merge (Fl_Widget *o, void *v);
+	static void cb_MergeAsSubPatch (Fl_Widget *o, void *v);
 	inline void cb_ImportBranch_i (Fl_Widget *o, void *v);
 	static void cb_ImportBranch (Fl_Widget *o, void *v);
 	inline void cb_Close_i (Fl_Widget *o, void *v);
@@ -367,6 +369,7 @@ private:
 	static void cb_Connection(Fl_Canvas* o, void* v);
 	inline void cb_Unconnect_i(Fl_Canvas* o, void* v);
 	static void cb_Unconnect(Fl_Canvas* o, void* v);
+	static void cb_DropFile(Fl_Canvas* o, void* v);
 	inline void cb_GroupTab_i(Fl_Tabs* o, void* v);
 	static void cb_GroupTab(Fl_Tabs* o, void* v);
 	static void cb_Update(void* o, bool Mode);

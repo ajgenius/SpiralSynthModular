@@ -117,6 +117,13 @@ public:
 		cb_PageChanged = s;
 	}
 
+	void SetDropFileCallback(Fl_Callback *s)
+	{
+		cb_DropFile = s;
+	}
+
+	const string &DroppedFile() const { return m_DroppedFile; }
+
 	int Page() const { return m_Page; }
 	void ShowPage(int box);
 	void DeviceMenu(Fl_DeviceGUI *device);
@@ -266,6 +273,10 @@ private:
 	void (*cb_GroupDevices)(Fl_Widget*, void*);
 	void (*cb_UngroupDevices)(Fl_Widget*, void*);
 	void (*cb_PageChanged)(Fl_Widget*, void*);
+	void (*cb_DropFile)(Fl_Widget*, void*);
+	static void cb_Dropped(void *data);
+	bool m_Dropping;
+	string m_DroppedFile;
 	void DrawStrips();
 	void StripPoint(bool input, int index, int &x, int &y) const;
 	bool StripAt(int x, int y, bool &input, int &port);
