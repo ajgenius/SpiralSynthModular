@@ -889,6 +889,7 @@ Makefile
 GUI/Makefile
 GUI/Controls/Makefile
 GUI/Widgets/Makefile
+libs/libSpiralPanels/Makefile
 libs/libspiralcore/Makefile
 Plugins/Makefile
 Plugins/Audio/Makefile
