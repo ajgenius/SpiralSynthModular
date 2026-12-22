@@ -8,6 +8,7 @@
     <meta name="copyright" value="GPL"/>
     <meta name="properties" value="HARD_RT_CAPABLE"/>
     <code><![CDATA[
+      #include <float.h>
       #include <math.h>
       #include "ladspa-util.h"
 
@@ -58,7 +59,11 @@ distortion.</p>
 	} else {
 	  env = fabs(input[pos]) * env_tr + env * (1.0f - env_tr);
 	}
-	if (env <= knee) {
+	/* DB_CO(-90) is zero. Silence and the end of a quiet decay
+           can otherwise produce an infinite gain, even with valid audio. */
+	if (knee == 0.0f && env <= 1.0f / FLT_MAX) {
+	  env_sc = 0.0f;
+	} else if (env <= knee) {
 	  env_sc = 1.0f / knee;
 	} else {
 	  env_sc = 1.0f / env;

@@ -24,7 +24,12 @@ with `--disable-bundled-ladspa`.
 
 ## What was changed
 
-Nothing in the sources. Upstream's `configure.ac`, `Makefile.am` and `autogen.sh`
+SSM guards the gain calculation in `satan_maximiser_1408.xml`. The minimum
+knee setting (−90 dB) maps to zero. On silence or at the end of a decay the
+reciprocal gain can then overflow, sending invalid samples into downstream
+effects. The bundled plugin uses zero gain when the reciprocal would overflow.
+
+Upstream's `configure.ac`, `Makefile.am` and `autogen.sh`
 are not vendored, because SSM builds these with its own build system; `config.h`
 here replaces the one upstream's configure would have generated, and is described
 in its own comment.
