@@ -22,8 +22,21 @@
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 #include <FL/Fl_Box.H>
+#include "Fl_Plastic_Counter.H"
 
 using namespace std;
+
+static Fl_Color Blue()
+{
+	return fl_rgb_color(0,109,191);
+}
+
+static void MakePlastic(Fl_Button *Button)
+{
+	Button->box(FL_PLASTIC_UP_BOX);
+	Button->color(Blue());
+	Button->selection_color(Blue());
+}
 
 ////////////////////////////////////////////
 
@@ -48,7 +61,8 @@ Fl_Group(0,0,250,14,"")
 
 	for (int n=0; n<NUM_VALUES; n++)
 	{
-		m_Counter[n] = new Fl_Counter(30+n*25, 2, 25, 12, "");
+		m_Counter[n] = new Fl_Plastic_Counter(30+n*25, 2, 25, 12, "");
+		m_Counter[n]->color(Blue());
 		m_Counter[n]->labelsize(8);
 		m_Counter[n]->textsize(8);
 		m_Counter[n]->type(FL_SIMPLE_COUNTER);
@@ -107,6 +121,8 @@ SpiralPluginGUI(w,h,o,ch)
         m_Scroll = new Fl_Scroll(10, 20, w-10, h-50, "");
 	m_Scroll->type(Fl_Scroll::VERTICAL_ALWAYS);
 	m_Scroll->box(FL_NO_BOX);
+	m_Scroll->scrollbar.slider(FL_PLASTIC_UP_BOX);
+	m_Scroll->scrollbar.color(FL_BACKGROUND_COLOR);
 	add(m_Scroll);
 
 	m_Main = new Fl_Pack(0,20,w,h-50,"");
@@ -115,15 +131,18 @@ SpiralPluginGUI(w,h,o,ch)
 
 	m_New = new Fl_Button(5,h-25,50,20,"New");
 	m_New->labelsize(10);
+	MakePlastic(m_New);
 	m_New->callback((Fl_Callback*)cb_New);
 	add(m_New);
 
 	m_Delete = new Fl_Button(60,h-25,50,20,"Delete");
 	m_Delete->labelsize(10);
+	MakePlastic(m_Delete);
 	m_Delete->callback((Fl_Callback*)cb_Delete);
 	add(m_Delete);
 
-	m_Begin = new Fl_Counter(115,h-28,50,15,"Begin");
+	m_Begin = new Fl_Plastic_Counter(115,h-28,50,15,"Begin");
+	m_Begin->color(Blue());
 	m_Begin->labelsize(10);
 	m_Begin->type(FL_SIMPLE_COUNTER);
 	m_Begin->step(1);
@@ -131,7 +150,8 @@ SpiralPluginGUI(w,h,o,ch)
 	m_Begin->callback((Fl_Callback*)cb_Begin);
 	add(m_Begin);
 
-	m_End = new Fl_Counter(175,h-28,50,15,"End");
+	m_End = new Fl_Plastic_Counter(175,h-28,50,15,"End");
+	m_End->color(Blue());
 	m_End->labelsize(10);
 	m_End->type(FL_SIMPLE_COUNTER);
 	m_End->step(1);
@@ -141,6 +161,7 @@ SpiralPluginGUI(w,h,o,ch)
 
 	m_UseRange = new Fl_Button(230,h-25,55,20,"UseRange");
 	m_UseRange->labelsize(10);
+	MakePlastic(m_UseRange);
 	m_UseRange->type(1);
 	m_UseRange->value(0);
 	m_UseRange->callback((Fl_Callback*)cb_UseRange);
