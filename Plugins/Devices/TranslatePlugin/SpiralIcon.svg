@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Translate</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="none" stroke="#fef100" stroke-width="1.09" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17.5L14.6 17.5"/><rect x="14.6" y="14.6" width="5.8" height="5.8" rx="0.5"/><path d="M14.6 20.4L20.4 14.6" stroke-width="0.7"/><path d="M20.4 17.5L23.7 17.5"/><path d="M22.2 16L23.7 17.5L22.2 19"/></g>
+</svg>
