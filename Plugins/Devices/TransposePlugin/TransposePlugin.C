@@ -76,6 +76,12 @@ m_BufferInitialized(false)
 TransposePlugin::~TransposePlugin () {
 }
 
+void TransposePlugin::Migrate(Spiral::Core::Description &d)
+{
+	if (!d.Named() && d.Version() == 1 && d.Values().size() == 2)
+		d.Value(true);
+}
+
 PluginInfo &TransposePlugin::Initialise (const HostInfo *Host) {
     return SpiralPlugin::Initialise (Host);
 }

@@ -27,7 +27,7 @@ public:
 	virtual ~TransposePlugin ();
 	virtual PluginInfo& Initialise (const HostInfo *Host);
 	virtual void Execute ();
-	//virtual void ExecuteCommands ();
+	void Migrate(Spiral::Core::Description &d) override;
 	int GetAmount()
 	{
 		return AsSigned(m_Amount);
