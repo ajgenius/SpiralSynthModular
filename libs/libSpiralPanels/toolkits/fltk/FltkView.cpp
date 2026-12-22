@@ -139,7 +139,7 @@ namespace Spiral
 
 		FltkPanel::FltkPanel(int x, int y, PanelSource *source):
 			Fl_Group(x, y, 1, 1),
-			m_Panel(NULL)
+			m_Panel(NULL), m_Settings(NULL)
 		{
 			end();
 			m_Panel = new Panel(*this, source);
@@ -148,6 +148,39 @@ namespace Spiral
 		FltkPanel::~FltkPanel()
 		{
 			delete m_Panel;
+		}
+
+		void FltkPanel::ClearViews()
+		{
+			delete m_Settings;
+			m_Settings = NULL;
+			clear();
+		}
+
+		bool FltkPanel::BeginSettings(const std::string &title, int width, int height)
+		{
+			if (m_Settings || width < 1 || height < 1)
+				return false;
+
+			Fl_Group::current(NULL);
+			m_Settings = new Fl_Double_Window(width, height);
+			m_Settings->copy_label(title.c_str());
+			m_Settings->set_non_modal();
+			m_Settings->begin();
+			Fl_Button *close = new Fl_Button(width - 66, height - 28, 58, 20, "Close");
+			close->labelsize(11);
+			close->callback(
+				[](Fl_Widget *button, void *)
+				{
+					button->window()->hide();
+				});
+			return true;
+		}
+
+		void FltkPanel::EndSettings()
+		{
+			m_Settings->end();
+			begin();
 		}
 
 		void FltkPanel::Origin(int &x, int &y) const

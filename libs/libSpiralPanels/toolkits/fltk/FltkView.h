@@ -4,6 +4,7 @@
 
 #include "ControlView.h"
 #include <FL/Fl_Group.H>
+#include <FL/Fl_Double_Window.H>
 
 class Fl_Widget;
 
@@ -65,13 +66,14 @@ namespace Spiral
 				end();
 			}
 
-			void ClearViews()
-			{
-				clear();
-			}
+			void ClearViews();
+			bool BeginSettings(const std::string &title, int width, int height);
+			void EndSettings();
+			Fl_Double_Window *Settings() const { return m_Settings; }
 
 		private:
 			Panel *m_Panel;
+			Fl_Double_Window *m_Settings;
 		};
 	}
 }

@@ -109,6 +109,12 @@
         "step_y": ["integer"]
       }
     },
+    "Settings": {
+      "extends": "Controls::Container",
+      "attributes": {
+        "text": ["text"]
+      }
+    },
     "Slider": {
       "extends": "Controls::ValueControl",
       "attributes": {

@@ -36,6 +36,8 @@ namespace Spiral
 			virtual void Redraw() = 0;
 			virtual void BeginBuild() = 0;
 			virtual void EndBuild() = 0;
+			virtual bool BeginSettings(const std::string &, int, int) { return false; }
+			virtual void EndSettings() {}
 			virtual void ClearViews() = 0;
 		};
 	}

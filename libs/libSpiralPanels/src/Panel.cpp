@@ -620,6 +620,20 @@ namespace Spiral
 				if (node.Number("expand_width", expand) && (int)expand > m_Host.Width())
 					m_Host.Resize((int)expand, m_Host.Height());
 
+				if (node.ShortType() == "Settings" && node.HasBounds())
+				{
+					std::string title;
+					node.String("text", title);
+					if (m_Host.BeginSettings(title, node.GetBounds().W, node.GetBounds().H))
+					{
+						BuildNodes(node.Children(), 0, 0);
+						m_Host.EndSettings();
+					}
+					else
+						m_Unsupported.push_back(node.Type());
+					continue;
+				}
+
 				if (Spiral::Panels::Repeat::Is(node))
 				{
 					BuildRepeat(node, originX, originY);
