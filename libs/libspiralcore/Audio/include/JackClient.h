@@ -103,6 +103,8 @@ public:
 
 	std::string GetOutputName(int id) const;
 
+	std::vector<std::string> Peers(bool input, int id) const;
+	bool SetPeerConnected(bool input, int id, const std::string &peer, bool connected);
 	std::string GetInputConnection(int id) const;
 
 	std::string GetOutputConnection(int id) const;
