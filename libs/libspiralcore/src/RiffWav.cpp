@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <limits.h>
+#include <stdint.h>
 #include "RiffWav.h"
 //#include "SpiralInfo.h"
 #include <sys/types.h>
@@ -32,7 +33,9 @@
 using namespace std;
 
 #ifndef USE_LIBSNDFILE
-const int HEADERLEN = (4+24+8);
+const long WAV_HEADER_BYTES = sizeof(CanonicalWavHeader) + sizeof(DataHeader);
+const long RIFF_HEADER_BYTES = 8;
+const long WRITING = -1;
 
 #if __BYTE_ORDER == BIG_ENDIAN
 #define SWAPSHORT(a) (a)=(((a)<<8)|(((a)>>8)&0xff))
@@ -43,6 +46,33 @@ const int HEADERLEN = (4+24+8);
 #define SWAPINT(a)
 #define SWAPFLOAT(a)
 #endif
+
+static bool write_chunk_size(FILE *stream, long offset, uint32_t bytes)
+{
+	SWAPINT(bytes);
+	return fseek(stream, offset, SEEK_SET) == 0 &&
+	       fwrite(&bytes, sizeof(bytes), 1, stream) == 1;
+}
+
+static bool finish_wave(FILE *stream)
+{
+	const long end = ftell(stream);
+	if (end < WAV_HEADER_BYTES || ferror(stream))
+		return false;
+
+	const unsigned long dataBytes = end - WAV_HEADER_BYTES;
+	const unsigned long padding = dataBytes & 1;
+	const unsigned long riffBytes = end - RIFF_HEADER_BYTES + padding;
+	if (riffBytes > 0xffffffffUL)
+		return false;
+
+	// RIFF includes the word-alignment byte, the data chunk excludes it.
+	if (padding && fputc(0, stream) == EOF)
+		return false;
+
+	return write_chunk_size(stream, 4, riffBytes) &&
+	       write_chunk_size(stream, WAV_HEADER_BYTES - 4, dataBytes);
+}
 
 static void swap_be_to_le_float(float *a)
 {
@@ -156,8 +186,7 @@ int WavFile::Open(string FileName, Mode mode, Channels channels)
 		return 0;
 	}
 
-	//Write the header
-
+	m_DataStart = mode == WRITE ? WRITING : 0;
 	if (mode==WRITE)
 	{
 		m_Header.RiffName[0]='R';
@@ -165,7 +194,7 @@ int WavFile::Open(string FileName, Mode mode, Channels channels)
 		m_Header.RiffName[2]='F';
 		m_Header.RiffName[3]='F';
 
-		m_Header.RiffFileLength= 4 + 24 + (8 + m_Header.FmtChannels*m_Header.FmtBitsPerSample/8 * 1 + 1); // bzzt - wrong "1" should be total number of samples
+		m_Header.RiffFileLength = WAV_HEADER_BYTES - RIFF_HEADER_BYTES;
 
 		m_Header.RiffTypeName[0]='W';
 		m_Header.RiffTypeName[1]='A';
@@ -212,9 +241,13 @@ int WavFile::Open(string FileName, Mode mode, Channels channels)
 		SWAPSHORT(m_Header.FmtBitsPerSample);
 		SWAPINT(m_DataHeader.DataLengthBytes);
 
-		fwrite(&m_Header,1,sizeof(CanonicalWavHeader),m_Stream);
-
-		fwrite(&m_DataHeader,1,sizeof(DataHeader),m_Stream);
+		if (fwrite(&m_Header, sizeof(m_Header), 1, m_Stream) != 1 ||
+		    fwrite(&m_DataHeader, sizeof(m_DataHeader), 1, m_Stream) != 1)
+		{
+			fclose(m_Stream);
+			m_Stream = NULL;
+			return 0;
+		}
 
 		return 1;
 	}
@@ -303,6 +336,7 @@ int WavFile::Open(string FileName, Mode mode, Channels channels)
 		}
 
 		fclose(m_Stream);
+		m_Stream = NULL;
 		cerr<<"WavFile: File open error, wrong format ["<<FileName<<"]"<<endl;
 		return 0;
 	}
@@ -328,13 +362,10 @@ int WavFile::Close()
 		return 0;
 	}
 
-	// write the total length in
-	fseek(m_Stream, 40, SEEK_SET);
-	fwrite(&m_DataHeader.DataLengthBytes,4,1,m_Stream);
-	fclose(m_Stream);
-
-	m_Stream=NULL;
-	return 1;
+	const bool complete = m_DataStart != WRITING || finish_wave(m_Stream);
+	const int result = fclose(m_Stream);
+	m_Stream = NULL;
+	return complete && result == 0;
 #endif
 }
 
