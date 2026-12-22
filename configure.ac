@@ -319,7 +319,7 @@ fi
 dnl build plugin list - plugins that do not require an optional component
 dnl (i.e. Jack, and LADSPA)
 
-PLUGINLIST="AmpPlugin AnotherFilterPlugin BeatMatchPlugin ControllerPlugin \
+PLUGINLIST="AmpPlugin AnotherFilterPlugin BeatMatchPlugin ComplexEnvelopePlugin ControllerPlugin \
 CounterPlugin DelayPlugin DiskWriterPlugin DistributorPlugin EchoPlugin \
 EnvFollowerPlugin EnvelopePlugin FilterPlugin FlipflopPlugin FormantFilterPlugin \
 KeyboardPlugin LFOPlugin LogicPlugin MasherPlugin MatrixPlugin \
@@ -658,6 +658,7 @@ third-party/swh-plugins/Makefile
 Plugins/Panels/AmpPlugin/Makefile
 Plugins/Panels/AnotherFilterPlugin/Makefile
 Plugins/Panels/BeatMatchPlugin/Makefile
+Plugins/Panels/ComplexEnvelopePlugin/Makefile
 Plugins/Panels/ControllerPlugin/Makefile
 Plugins/Panels/CounterPlugin/Makefile
 Plugins/Panels/DelayPlugin/Makefile
@@ -707,6 +708,7 @@ Plugins/Panels/XFadePlugin/Makefile
 Plugins/Devices/AmpPlugin/Makefile
 Plugins/Devices/AnotherFilterPlugin/Makefile
 Plugins/Devices/BeatMatchPlugin/Makefile
+Plugins/Devices/ComplexEnvelopePlugin/Makefile
 Plugins/Devices/ControllerPlugin/Makefile
 Plugins/Devices/CounterPlugin/Makefile
 Plugins/Devices/DelayPlugin/Makefile
