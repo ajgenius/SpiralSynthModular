@@ -36,9 +36,9 @@
 #include <FL/Fl_Sys_Menu_Bar.H>
 #include <sstream>
 #include <iostream>
-#include <set>
 #include <fstream>
 #include <map>
+#include <set>
 #include "Fl_DeviceGUI.h"
 #include "Fl_CommentGUI.h"
 #include "Fl_Canvas.h"
@@ -113,10 +113,6 @@ public:
 class DeviceGroup
 {
 public:
-	DeviceGroup() { devicecount = 0; }
-
-	int devicecount;
-	stringstream devices;
 	map<int,int> m_DeviceIds;//old ID, new ID
 };
 
@@ -155,6 +151,7 @@ public:
 		const Spiral::Core::SubPatchConfig &config);
 	void GroupSelection(const string &title);
 	void UngroupSelection();
+	void PasteCopied(bool grouped);
 	void SyncSubPatches();
 	bool SavePatch(const char *fn, bool batch = false);
 
@@ -215,7 +212,7 @@ public:
 	// only for audio thread
 	bool IsFrozen() { return m_Frozen; }
 
-	iostream &StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars = string(), bool batch = false,
+	iostream &StreamPatchIn(iostream &s, bool merge, const string &sidecars = string(), bool batch = false,
 	                        const Spiral::Core::PositionalReader *preflight = 0);
 	// Menu items that are only worth offering when there is something for
 	// them to act on. Called from the GUI loop on the main thread, and it
@@ -296,6 +293,8 @@ private:
 	vector<Fl_Button*> m_DeviceVec;
 	ChannelHandler m_CH; // used for threadsafe communication
 	DeviceGroup	m_Copied;
+	Spiral::Core::PatchDescription m_CopiedPatch;
+	string m_CopiedFrom;
 
 	inline void cb_NewComment_i(Fl_Button* o, void* v);
 	static void cb_NewComment(Fl_Button* o, void* v);
@@ -326,6 +325,7 @@ private:
 	static void cb_Copy (Fl_Widget *o, void *v);
 	inline void cb_Paste_i (Fl_Widget *o, void *v);
 	static void cb_Paste (Fl_Widget *o, void *v);
+	static void cb_PasteAsSubPatch (Fl_Widget *o, void *v);
 	inline void cb_Delete_i (Fl_Widget *o, void *v);
 	static void cb_Delete (Fl_Widget *o, void *v);
         inline void cb_Options_i (Fl_Widget *o, void *v);

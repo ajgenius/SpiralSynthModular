@@ -724,6 +724,7 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	MenuAdd ("Edit/Cut", cb_Cut, (void*)(this), 0);
 	MenuAdd ("Edit/Copy", cb_Copy, (void*)(this), 0);
 	MenuAdd ("Edit/Paste", cb_Paste, (void*)(this), 0);
+	MenuAdd ("Edit/Paste as Subpatch", cb_PasteAsSubPatch, (void*)(this), 0);
 	MenuAdd ("Edit/Delete", cb_Delete, (void*)(this), FL_MENU_DIVIDER);
         //MenuAdd ("Edit/Toolbars/Plugins", cb_Undefined, (void*)(this), 0);
         //MenuAdd ("Edit/Toolbars/Function", cb_Undefined, (void*)(this), 0);
@@ -899,7 +900,8 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	m_Canvas->SetCutDeviceGroupCallback((Fl_Callback*)cb_Cut);
 	m_Canvas->SetCopyDeviceGroupCallback((Fl_Callback*)cb_Copy);
 	m_Canvas->SetPasteDeviceGroupCallback((Fl_Callback*)cb_Paste);
-        m_Canvas->SetMergePatchCallback((Fl_Callback*)cb_Merge);
+	m_Canvas->SetPasteAsSubPatchCallback((Fl_Callback*)cb_PasteAsSubPatch);
+	m_Canvas->SetMergePatchCallback((Fl_Callback*)cb_Merge);
 	m_Canvas->SetAboutPatchCallback((Fl_Callback*)cb_AboutPatch);
 	m_Canvas->SetGroupCallback((Fl_Callback*)cb_Group);
 	m_Canvas->SetUngroupCallback((Fl_Callback*)cb_Ungroup);
@@ -1232,7 +1234,7 @@ static void NoteUnavailablePort(map<int,DeviceWin*> &devs, int id, bool input, i
 
 typedef map<int, set<int> > GainOutputs;
 
-static void PrepareLoadedWires(iostream &s, bool paste, bool merge, map<int,DeviceWin*> &devs, map<int,int> &remap,
+static void PrepareLoadedWires(iostream &s, bool merge, map<int,DeviceWin*> &devs, map<int,int> &remap,
                                const Fl_Canvas *canvas, GainOutputs &gains)
 {
 	streampos mark = s.tellg();
@@ -1280,8 +1282,8 @@ static void PrepareLoadedWires(iostream &s, bool paste, bool merge, map<int,Devi
 			break;
 
 		outPort = canvas->LoadedOutputPort(outId, outPort);
-		outId = RemapLoadedId(paste || merge, remap, outId);
-		inId = RemapLoadedId(paste || merge, remap, inId);
+		outId = RemapLoadedId(merge, remap, outId);
+		inId = RemapLoadedId(merge, remap, inId);
 		NoteUnavailablePort(devs, outId, false, outPort);
 		NoteUnavailablePort(devs, inId, true, inPort);
 		GainOutputs::iterator gain = gains.find(outId);
@@ -1931,6 +1933,7 @@ void SynthModular::RefreshMenuState()
 	MenuEnable("Copy", selection);
 	MenuEnable("Delete", selection);
 	MenuEnable("Paste", paste);
+	MenuEnable("Paste as Subpatch", paste);
 	MenuEnable("Save Points", points);
 	MenuEnable("Import as Branch", package);
 }
@@ -2073,20 +2076,12 @@ bool SynthModular::InsertGainAmp(int sourceID, int port, float gain, bool select
 	return true;
 }
 
-iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars, bool batch,
+iostream &SynthModular::StreamPatchIn(iostream &s, bool merge, const string &sidecars, bool batch,
                                     const Spiral::Core::PositionalReader *preflight)
 {
 	// Paste and merge also publish devices into the live map before Apply
 	// finishes. Keep channel updates out until loaded INPUT buffers agree.
 	FreezeAll();
-
-	//if we are pasting we don't have any of the file version
-	//or saving information. since its internal we didn't
-	//need it, but we do have other things we might need to load
-
-	bool has_file_path;
-	char file_path[1024];
-	string m_FromFilePath;
 
 	string dummy,dummy2;
 	int ver;
@@ -2102,19 +2097,6 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		s.seekg(here);
 	}
 
-	if (paste)
-	{
-		m_Copied.devices>>has_file_path;
-
-		if (has_file_path)
-		{
-   		  m_Copied.devices.getline(file_path, 1024);
-   		  m_FromFilePath = file_path;
-   		  cerr << file_path << endl;
-   		}
-
-	}
-	else
 	{
 		string name, type;
 		s >> name >> type >> dummy >> ver;
@@ -2141,28 +2123,21 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 			//o.m_EditorWindow->resize(EditWinX,EditWinY,EditWinW,EditWinH);
 		}
 
-		if (merge)
-			m_FromFilePath = m_MergeFilePath;
 	}
 
 	const string files = sidecars.empty() ?
-		((paste || merge) ? m_FromFilePath : m_FilePath) + "_files/" : sidecars;
-	const bool sharedSampler = !paste && ver == 4 && preflight && LegacySamplerFiles(*preflight, files);
+		(merge ? m_MergeFilePath : m_FilePath) + "_files/" : sidecars;
+	const bool sharedSampler = ver == 4 && preflight && LegacySamplerFiles(*preflight, files);
 
 	//wether pasting or merging we need to clear the current
 	//selection so we can replace it with the new devices
-	if (paste || merge)
+	if (merge)
 		Fl_Canvas::ClearSelection(m_Canvas);
 	m_Canvas->ClearLoadedOutputPorts();
 
 	GainOutputs gains;
 	int Num;
 
-	if (paste)
-	{
-		Num = m_Copied.devicecount;
-	}
-	else
 	{
 		s>>dummy>>Num;
 		if (!s || Num < 0 || (batch && dummy != "SectionList"))
@@ -2206,7 +2181,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 		string Name;
 
-		if (paste || ver>3)
+		if (ver>3)
 		{
 			long length;
 			char separator;
@@ -2228,12 +2203,12 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		cerr<<dummy<<" "<<ID<<" "<<dummy2<<" "<<PluginID<<" "<<x<<" "<<y<<endl;
 		#endif
 
-		if (paste || ver>1) s>>ps>>px>>py;
+		if (ver>1) s>>ps>>px>>py;
 		if (!s)
 			break;
 
 		//if we are merging a patch or pasting we will change duplicate ID's
-		if (!paste && !merge)
+		if (!merge)
 		{
 			// Check we're not duplicating an ID
 			if (m_DeviceWinMap.find(ID)!=m_DeviceWinMap.end())
@@ -2252,7 +2227,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 			if (temp)
 			{
-				if (paste || merge)
+				if (merge)
 				{
 					m_Copied.m_DeviceIds[ID] = m_NextID++;
 
@@ -2263,7 +2238,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 				m_DeviceWinMap[ID]=temp;
 				((Fl_CommentGUI*)(m_DeviceWinMap[ID]->m_DeviceGUI))->StreamIn(s); // load the plugin
 
-				if (paste || merge)
+				if (merge)
 					Fl_Canvas::AppendSelection(ID, m_Canvas);
 				else if (m_NextID<=ID) m_NextID=ID+1;
 			}
@@ -2288,7 +2263,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 			{
 				int oldID=ID;
 
-				if (paste || merge)
+				if (merge)
 				{
 					m_Copied.m_DeviceIds[ID] = m_NextID++;
 
@@ -2305,7 +2280,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 					cerr << "SSM: Missing plugin " << label << " (" << PluginID
 						<< "); preserving its state and wires.\n";
 				}
-				else if (paste || ver > 3)
+				else if (ver > 3)
 				{
 					const bool placeholder = Name == "Unavailable" && ps == 0 && px == 0 && py == 0;
 					if (!placeholder)
@@ -2331,7 +2306,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 				if (effect && effect->HasEffect() && effect->LegacyGain() != 1.0f)
 					gains.insert(make_pair(ID, set<int>()));
 #endif
-				if (!paste && ver < 4 && PluginID == 2 && outputPorts.empty())
+				if (ver < 4 && PluginID == 2 && outputPorts.empty())
 				{
 					const int outputs = temp->m_Device->GetPluginInfo().NumOutputs;
 					if (outputs > 6)
@@ -2339,15 +2314,15 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 							outputPorts.push_back(port < 5 ? port : port + 1);
 				}
 
-				m_Canvas->NoteLoadedOutputPorts((paste || merge) ? oldID : ID, outputPorts);
+				m_Canvas->NoteLoadedOutputPorts(merge ? oldID : ID, outputPorts);
 
-				const int filesID = legacyFiles ? 32 : ((paste || merge) ? oldID : -1);
+				const int filesID = legacyFiles ? 32 : (merge ? oldID : -1);
 				temp->m_Device->LoadExternalFiles(files, filesID);
 
 				// Loaded INPUT values must survive the first tick even without an editor.
 				m_DeviceWinMap[ID]->m_Device->GetChannelHandler()->FlushChannels();
 
-				if ((paste || ver>1) && m_DeviceWinMap[ID]->m_DeviceGUI->GetPluginWindow())
+				if ((ver>1) && m_DeviceWinMap[ID]->m_DeviceGUI->GetPluginWindow())
 				{
 					// set the GUI up with the loaded values
 					// looks messy, but if we do it here, the plugin and it's gui can remain
@@ -2368,13 +2343,13 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 					else
 						m_DeviceWinMap[ID]->m_DeviceGUI->Minimise();
 
-					if (paste || merge)
+					if (merge)
 						Fl_Canvas::AppendSelection(ID, m_Canvas);
 				}
-				else if (paste || merge)
+				else if (merge)
 					Fl_Canvas::AppendSelection(ID, m_Canvas);
 
-				if (!paste && !merge)
+				if (!merge)
 					if (m_NextID<=ID) m_NextID=ID+1;
 			}
 			else
@@ -2394,7 +2369,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		return s;
 	}
 
-	PrepareLoadedWires(s, paste, merge, m_DeviceWinMap, m_Copied.m_DeviceIds, m_Canvas, gains);
+	PrepareLoadedWires(s, merge, m_DeviceWinMap, m_Copied.m_DeviceIds, m_Canvas, gains);
 
 #ifdef HAVE_LADSPA
 	for (GainOutputs::const_iterator g = gains.begin(); g != gains.end(); ++g)
@@ -2410,7 +2385,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		LADSPAPlugin *effect = static_cast<LADSPAPlugin*>(source->m_Device);
 		for (set<int>::const_iterator port = g->second.begin(); port != g->second.end(); ++port)
 		{
-			if (!InsertGainAmp(g->first, *port, effect->LegacyGain(), paste || merge))
+			if (!InsertGainAmp(g->first, *port, effect->LegacyGain(), merge))
 			{
 				s.setstate(std::ios::failbit);
 				ThawAll();
@@ -2422,7 +2397,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 	}
 #endif
 
-	if (!paste && !merge)
+	if (!merge)
 	{
 		s>>*m_Canvas;
 		// The devices are wherever the file says, which is where the view
@@ -2430,7 +2405,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		m_Canvas->CenterPatch();
 	}
 	else
-		m_Canvas->StreamSelectionWiresIn(s, m_Copied.m_DeviceIds, merge, paste);
+		m_Canvas->StreamSelectionWiresIn(s, m_Copied.m_DeviceIds, merge);
 
 	ThawAll();
 
@@ -2439,7 +2414,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 iostream &operator>>(iostream &s, SynthModular &o)
 {
-	return o.StreamPatchIn(s, false, false);
+	return o.StreamPatchIn(s, false);
 }
 
 //////////////////////////////////////////////////////////
@@ -2454,13 +2429,22 @@ static string BindPath(Fl_Canvas &canvas, int id, bool input, int port)
 	return text;
 }
 
-void DescribePage(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars, int page,
-	bool &external, const std::set<int> *only)
+void DescribePage(
+		Spiral::Core::PatchDescription &patch,
+		SynthModular &o,
+		const string &sidecars,
+		int page,
+		bool &external,
+		const std::set<int> *only
+	)
 {
-	(void)only;
 	std::set<string> described;
 
-	for (map<int,DeviceWin*>::iterator i = o.m_DeviceWinMap.begin(); i != o.m_DeviceWinMap.end(); i++)
+	for (
+			map<int,DeviceWin*>::iterator i = o.m_DeviceWinMap.begin();
+			i != o.m_DeviceWinMap.end();
+			i++
+		)
 	{
 		if (!i->second->m_DeviceGUI)
 			continue;
@@ -2468,12 +2452,17 @@ void DescribePage(Spiral::Core::PatchDescription &patch, SynthModular &o, const 
 		if (o.m_Canvas->PageOf(i->first) != page)
 			continue;
 
+		if (only && !only->count(i->first))
+			continue;
+
 		const bool box = o.m_Canvas->IsBox(i->first);
+
 		if (!i->second->m_Device && i->second->m_PluginID != COMMENT_ID)
 			continue;
 
 		char text[32];
 		Spiral::Core::ObjectDescription &object = patch.AddObject();
+
 		snprintf(text, sizeof text, "%d", i->second->m_DeviceGUI->x());
 		object.SetValue("x", text);
 		snprintf(text, sizeof text, "%d", i->second->m_DeviceGUI->y());
@@ -2484,12 +2473,14 @@ void DescribePage(Spiral::Core::PatchDescription &patch, SynthModular &o, const 
 		if (i->second->m_PluginID == COMMENT_ID)
 		{
 			object.SetValue("text", ((Fl_CommentGUI*)(i->second->m_DeviceGUI))->GetComment());
+
 			continue;
 		}
 
 		Spiral::Core::DeviceDescription &device = object.AddDevice();
 		snprintf(text, sizeof text, "%d", i->first);
 		device.SetValue("patch_id", text);
+		described.insert(text);
 
 		if (box)
 		{
@@ -2500,18 +2491,22 @@ void DescribePage(Spiral::Core::PatchDescription &patch, SynthModular &o, const 
 			if (const SubPatchDevice *described = o.m_Canvas->Box(i->first))
 			{
 				device.Config = described->Config();
+
 				for (int input = 1; input >= 0; --input)
 				{
 					const vector<BoundaryPort> &ports = input ? described->Inputs : described->Outputs;
+
 					for (size_t k = 0; k < ports.size(); ++k)
 					{
 						(input ? device.Inputs : device.Outputs).push_back(Spiral::Core::PortName(ports[k].Name));
+
 						if (ports[k].InnerID >= 0)
 							device.Binds.push_back(Spiral::Core::PortBind(input != 0, (unsigned)k,
 								BindPath(*o.m_Canvas, ports[k].InnerID, input != 0, ports[k].InnerPort)));
 					}
 				}
 			}
+
 			continue;
 		}
 
@@ -2525,13 +2520,17 @@ void DescribePage(Spiral::Core::PatchDescription &patch, SynthModular &o, const 
 		Spiral::File::PatchFile::Properties(described, device);
 
 		// save external files
-		if (i->second->m_Device->SaveExternalFiles(sidecars))
+		if (!sidecars.empty() && i->second->m_Device->SaveExternalFiles(sidecars))
 		{
 			external=true;
 		}
 	}
 
 	::Describe(patch, *o.m_Canvas, page);
+
+	for (size_t w = patch.Wires.size(); only && w-- > 0; )
+		if (!described.count(patch.Wires[w].FromDevice) || !described.count(patch.Wires[w].ToDevice))
+			patch.Wires.erase(patch.Wires.begin() + w);
 }
 
 void Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars)
@@ -2768,7 +2767,8 @@ bool SynthModular::ApplyPage(
 			Spiral::Core::Description::Reader values(state);
 			temp->m_Device->Apply(values);
 
-			temp->m_Device->LoadExternalFiles(sidecars.empty() ? m_FilePath + "_files/" : sidecars);
+			const int savedID = merge && !PatchID.empty() && !*end ? (int)strtol(PatchID.c_str(), NULL, 10) : -1;
+			temp->m_Device->LoadExternalFiles(sidecars.empty() ? m_FilePath + "_files/" : sidecars, savedID);
 
 			temp->m_Device->GetChannelHandler()->FlushChannels();
 
@@ -2975,7 +2975,7 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v)
 
           packaged.str(source);
           m_MergeFilePath = fn;
-          StreamPatchIn(packaged, false, true, sidecars, false, reader);
+          StreamPatchIn(packaged, true, sidecars, false, reader);
        }
 }
 
@@ -3039,48 +3039,16 @@ inline void SynthModular::cb_Copy_i (Fl_Widget *o, void *v)
 {
 	if (! m_Canvas->HaveSelection())
 		return;
-       m_Copied.devices.str ("");
-       m_Copied.devices.clear ();
-       m_Copied.devicecount = 0;
-       m_Copied.m_DeviceIds.clear();
-       if (m_FilePath != "") {
-           m_Copied.devices << true << " "  << m_FilePath << endl;
-       }
-       else m_Copied.devices << false << endl;
-       for (unsigned int i=0; i<m_Canvas->Selection().m_DeviceIds.size(); i++) {
-           int ID = m_Canvas->Selection().m_DeviceIds[i];
-           std::map<int,DeviceWin*>::iterator j = m_DeviceWinMap.find(ID);
-           if (j == m_DeviceWinMap.end() || !j->second || !j->second->m_DeviceGUI)
-              continue;
-           if (j->second->m_PluginID != COMMENT_ID && !j->second->m_Device)
-              continue;
-           m_Copied.m_DeviceIds[ID] = ID;
-           m_Copied.devicecount += 1;
-           m_Copied.devices << "Device " << j->first << " " ; // save the id
-           m_Copied.devices << "Plugin " <<j->second->m_PluginID << endl;
-           m_Copied.devices << j->second->m_DeviceGUI->x() << " ";
-           m_Copied.devices << j->second->m_DeviceGUI->y() << " ";
-           string savedName = SavedDeviceName(j->second);
-           m_Copied.devices << savedName.size() << " ";
-           m_Copied.devices << savedName << " ";
-           if (j->second->m_DeviceGUI->GetPluginWindow()) {
-              m_Copied.devices << j->second->m_DeviceGUI->GetPluginWindow()->visible() << " ";
-              m_Copied.devices << j->second->m_DeviceGUI->GetPluginWindow()->x() << " ";
-              m_Copied.devices << j->second->m_DeviceGUI->GetPluginWindow()->y() << " ";
-           }
-           else m_Copied.devices << 0 << " " << 0 << " " << 0;
-           m_Copied.devices << endl;
-           if (j->second->m_PluginID == COMMENT_ID) {
-              // save the comment gui
-              ((Fl_CommentGUI*)(j->second->m_DeviceGUI))->StreamOut (m_Copied.devices);
-           }
-           else {
-              // save the plugin
-              j->second->m_Device->StreamOut (m_Copied.devices);
-           }
-           m_Copied.devices<<endl;
-       }
-       m_Canvas->StreamSelectionWiresOut(m_Copied.devices);
+
+	const CanvasGroup selection = m_Canvas->Selection();
+	const std::set<int> only(selection.m_DeviceIds.begin(), selection.m_DeviceIds.end());
+	bool external = false;
+	FinishLoading();
+	FreezeAll();
+	m_CopiedPatch.Clear();
+	DescribePage(m_CopiedPatch, *this, string(), m_Canvas->Page(), external, &only);
+	ThawAll();
+	m_CopiedFrom = m_FilePath;
 	Fl_Canvas::EnablePaste (m_Canvas);
 }
 
@@ -3096,10 +3064,7 @@ void SynthModular::cb_Copy (Fl_Widget *o, void *v)
 
 inline void SynthModular::cb_Paste_i (Fl_Widget *o, void *v)
 {
-       if (m_Copied.devicecount <= 0) return;
-       m_Copied.devices.clear ();
-       m_Copied.devices.seekg (0);
-       StreamPatchIn(m_Copied.devices, true, false);
+	PasteCopied(false);
 }
 
 void SynthModular::cb_Paste (Fl_Widget *o, void *v)
@@ -3108,6 +3073,88 @@ void SynthModular::cb_Paste (Fl_Widget *o, void *v)
 		return;
 
 	((SynthModular*)v)->cb_Paste_i (o, v);
+}
+
+void SynthModular::cb_PasteAsSubPatch (Fl_Widget *o, void *v)
+{
+	if (!v)
+		return;
+
+	((SynthModular*)v)->PasteCopied(true);
+}
+
+static const int PASTE_OFFSET = 20;
+
+static unsigned OmitHostIO(Spiral::Core::PatchDescription &patch)
+{
+	std::set<string> gone;
+
+	for (size_t n = patch.Objects.size(); n-- > 0; )
+	{
+		vector<Spiral::Core::DeviceDescription> &devices = patch.Objects[n].Devices;
+
+		for (size_t d = devices.size(); d-- > 0; )
+			if (HostIO(atoi(devices[d].Value("id").c_str())))
+			{
+				gone.insert(devices[d].Value("patch_id"));
+				devices.erase(devices.begin() + d);
+				if (devices.empty())
+					patch.Objects.erase(patch.Objects.begin() + n);
+			}
+	}
+
+	for (size_t w = patch.Wires.size(); w-- > 0; )
+		if (gone.count(patch.Wires[w].FromDevice) || gone.count(patch.Wires[w].ToDevice))
+			patch.Wires.erase(patch.Wires.begin() + w);
+
+	return (unsigned)gone.size();
+}
+
+void SynthModular::PasteCopied(bool grouped)
+{
+	if (m_CopiedPatch.Objects.empty())
+		return;
+
+	string title;
+
+	if (grouped)
+	{
+		const char *name = fl_input("Group name:", "Group");
+		if (!name)
+			return;
+
+		title = name;
+	}
+
+	Spiral::Core::PatchDescription pasted(m_CopiedPatch);
+
+	for (size_t n = 0; n < pasted.Objects.size(); ++n)
+	{
+		Spiral::Core::ObjectDescription &object = pasted.Objects[n];
+		char at[32];
+
+		snprintf(at, sizeof at, "%d", atoi(object.Value("x").c_str()) + PASTE_OFFSET);
+		object.SetValue("x", at);
+		snprintf(at, sizeof at, "%d", atoi(object.Value("y").c_str()) + PASTE_OFFSET);
+		object.SetValue("y", at);
+	}
+
+	if (m_Canvas->Page() != -1 && OmitHostIO(pasted))
+	{
+		if (pasted.Objects.empty())
+		{
+			fl_message("Jack, Output, MIDI and Keyboard can't be pasted into a SubPatch.");
+
+			return;
+		}
+
+		fl_message("Jack, Output, MIDI and Keyboard were not pasted into the SubPatch.");
+	}
+
+	Apply(pasted, m_CopiedFrom.empty() ? string() : m_CopiedFrom + "_files/", true);
+
+	if (grouped)
+		GroupSelection(title);
 }
 
 // Delete
@@ -3557,7 +3604,7 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 	ClearUp();
 	m_Document = document;
 	if (m_Drawer) m_Drawer->Refresh();
-	StreamPatchIn(packaged, false, false, sidecars, batch, reader);
+	StreamPatchIn(packaged, false, sidecars, batch, reader);
 
 	pthread_mutex_lock(&m_CycleLock);
 	hub->EndPatchReplacement();

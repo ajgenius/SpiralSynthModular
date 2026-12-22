@@ -57,6 +57,7 @@ cb_Rename(NULL),
 cb_CutDeviceGroup(NULL),
 cb_CopyDeviceGroup(NULL),
 cb_PasteDeviceGroup(NULL),
+cb_PasteAsSubPatch(NULL),
 cb_MergePatch(NULL),
 cb_AboutPatch(NULL),
 cb_GroupDevices(NULL),
@@ -362,8 +363,10 @@ void Fl_Canvas::PopupEditMenu (Fl_Group *group) {
 	Fl_Menu_Item *cut=(Fl_Menu_Item*)&(m_Menu->menu()[1]);
 	Fl_Menu_Item *copy=(Fl_Menu_Item*)&(m_Menu->menu()[2]);
 	Fl_Menu_Item *paste=(Fl_Menu_Item*)&(m_Menu->menu()[3]);
-	Fl_Menu_Item *merge=(Fl_Menu_Item*)&(m_Menu->menu()[4]);
-	Fl_Menu_Item *deleteitems=(Fl_Menu_Item*)&(m_Menu->menu()[5]);
+	Fl_Menu_Item *pasteGrouped=(Fl_Menu_Item*)&(m_Menu->menu()[4]);
+	Fl_Menu_Item *merge=(Fl_Menu_Item*)&(m_Menu->menu()[5]);
+	Fl_Menu_Item *deleteitems=(Fl_Menu_Item*)&(m_Menu->menu()[6]);
+
 	if ((cb_CopyDeviceGroup) && (m_HaveSelection))
 		copy->activate();
 	else
@@ -376,6 +379,10 @@ void Fl_Canvas::PopupEditMenu (Fl_Group *group) {
 		paste->activate();
 	else
 		paste->deactivate();
+	if ((cb_PasteAsSubPatch) && (m_CanPaste))
+		pasteGrouped->activate();
+	else
+		pasteGrouped->deactivate();
 	if (m_HaveSelection)
 		deleteitems->activate();
 	else
@@ -415,7 +422,8 @@ void Fl_Canvas::AddPluginName (const string &s, int ID) {
 		m_Menu->textsize (10);
 		m_Menu->add ("Edit/Cut Currently Selected Devices", 0, (Fl_Callback*)cb_CutDeviceGroup, user_data());
 		m_Menu->add ("Edit/Copy Currently Selected Devices", 0, (Fl_Callback*)cb_CopyDeviceGroup, user_data());
-		m_Menu->add("Edit/Paste Previously Copied Devices", 0, (Fl_Callback *)cb_PasteDeviceGroup, user_data(),
+		m_Menu->add ("Edit/Paste Previously Copied Devices", 0, (Fl_Callback*)cb_PasteDeviceGroup, user_data());
+		m_Menu->add("Edit/Paste Them as a SubPatch", 0, (Fl_Callback *)cb_PasteAsSubPatch, user_data(),
 		    FL_MENU_DIVIDER);
 		m_Menu->add ("Edit/Merge Existing Patch", 0, (Fl_Callback*)cb_MergePatch, user_data(), FL_MENU_DIVIDER);
 		m_Menu->add("Edit/Delete Currently Selected Devices", 0, (Fl_Callback *)cb_DeleteDeviceGroup, this,
@@ -445,10 +453,10 @@ void Fl_Canvas::AddAboutPatch () {
      m_Menu->add ("About Patch", 0, (Fl_Callback*)cb_AboutPatch, user_data());
 }
 
-void Fl_Canvas::StreamSelectionWiresIn(istream &s, std::map<int,int> NewDeviceIds, bool merge, bool paste)
+void Fl_Canvas::StreamSelectionWiresIn(istream &s, std::map<int,int> NewDeviceIds, bool merge)
 {
 	MapNewDeviceIds = NewDeviceIds;
-	ReadWires(s, merge, paste);
+	ReadWires(s, merge);
 }
 
 int Fl_Canvas::LoadedOutputPort(int fileID, int port) const
@@ -513,7 +521,7 @@ void Fl_Canvas::ConnectLoadedWire(CanvasWire wire, int &lost)
 	}
 }
 
-void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
+void Fl_Canvas::ReadWires(istream &s, bool merge)
 {
 	int NumWires, lost = 0;
 	if (!(s >> NumWires))
@@ -532,7 +540,7 @@ void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 	{
 		CanvasWire wire;
 		int dummy;
-		if (!paste && !merge && (s >> std::ws).eof())
+		if (!merge && (s >> std::ws).eof())
 		{
 			std::cerr << "SSM: The file counts " << NumWires << " wires and holds " << n << ".\n";
 			s.clear();
@@ -550,7 +558,7 @@ void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 
 		wire.OutputPort = LoadedOutputPort(wire.OutputID, wire.OutputPort);
 
-		if (paste || merge)
+		if (merge)
 		{
 			map<int, int>::iterator input = MapNewDeviceIds.find(wire.InputID);
 			map<int, int>::iterator output = MapNewDeviceIds.find(wire.OutputID);
@@ -591,39 +599,8 @@ void Fl_Canvas::ReadWires(istream &s, bool merge, bool paste)
 		ConnectLoadedWire(wire, lost);
 	}
 
-	if (!paste && !merge && (NumWires < 0 || lost))
+	if (!merge && (NumWires < 0 || lost))
 		s.setstate(std::ios::failbit);
-}
-
-void Fl_Canvas::StreamSelectionWiresOut(ostream &out)
-{
-	int total_wires = 0;
-	ostringstream s;
-
-	if (m_WireVec.size()>0)
-		for(vector<CanvasWire>::iterator i=m_WireVec.begin();
-			i!=m_WireVec.end(); i++)
-		{
-			std::vector<int>::iterator output = std::find( m_Selection.m_DeviceIds.begin(), m_Selection.m_DeviceIds.end(), i->OutputID );
-			std::vector<int>::iterator input = std::find( m_Selection.m_DeviceIds.begin(), m_Selection.m_DeviceIds.end(), i->InputID );
-
-			if ((input != m_Selection.m_DeviceIds.end()) && (output != m_Selection.m_DeviceIds.end()))
-			{
-				s<<i->OutputID<<" ";
-				s<<0<<" ";
-				s<<i->OutputPort<<" ";
-				s<<i->OutputTerminal<<" ";
-				s<<i->InputID<<" ";
-				s<<0<<" ";
-				s<<i->InputPort<<" ";
-					s<<i->InputTerminal<<endl;
-
-				total_wires += 1;
-			}
-		}
-
-	// What is copied ends as a patch does, so it is read back by the same contract.
-	out<<-1<<" "<<0<<" "<<total_wires<<endl<<s.str();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -2241,7 +2218,7 @@ inline void Fl_Canvas::cb_AddDeviceFromMenu_i (Fl_Widget* widget, void* data) {
 
 istream &operator>>(istream &s, Fl_Canvas &o)
 {
-	o.ReadWires(s, false, false);
+	o.ReadWires(s, false);
 	return s;
 }
 
