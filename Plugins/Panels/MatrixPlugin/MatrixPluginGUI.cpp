@@ -244,6 +244,8 @@ m_LastPatSeqLight(0)
 	fl_color(170,170,170);
 	int blcolour=fl_color();
 
+	const Fl_Color light=fl_rgb_color(216,216,216);
+
 	for(int x=0; x<MATX; x++)
 	for(int y=0; y<MATY; y++)
 	{
@@ -254,7 +256,8 @@ m_LastPatSeqLight(0)
                 m_Matrix[x][y]->SetSelColour (Info->GUI_COLOUR);
 		if ((x%8)==0) m_Matrix[x][y]->color(markercol);
 		else if ((y%12)==1 || (y%12)==3 || (y%12)==6 || (y%12)==8 || (y%12)==10) m_Matrix[x][y]->color(blcolour);
-		else m_Matrix[x][y]->color(FL_GRAY);
+		else
+			m_Matrix[x][y]->color(light);
 
 		m_Matrix[x][y]->selection_color(FL_WHITE);
 		m_Matrix[x][y]->callback((Fl_Callback*)cb_Matrix,(void*)&Numbers[n]);
