@@ -36,12 +36,14 @@
 #include <FL/Fl_Sys_Menu_Bar.H>
 #include <sstream>
 #include <iostream>
+#include <set>
 #include <fstream>
 #include <map>
 #include "Fl_DeviceGUI.h"
 #include "Fl_CommentGUI.h"
 #include "Fl_Canvas.h"
 #include "Fl_BoundaryDrawer.h"
+#include "Fl_Breadcrumb.h"
 #include "SpiralPlugin.h"
 #include "PatchDescription.h"
 #include "ChannelHandler.h"
@@ -147,6 +149,13 @@ public:
 	void UpdateStatus();
 	bool LoadPatch(const char *fn, const char *branchId = NULL, bool batch = false);
 	void Apply(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge = false);
+	bool ApplyPage(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge, int page,
+		std::map<std::string, int> &ids);
+	DeviceWin* NewSubPatch(int x, int y, const string &name, SubPatchDevice *device,
+		const Spiral::Core::SubPatchConfig &config);
+	void GroupSelection(const string &title);
+	void UngroupSelection();
+	void SyncSubPatches();
 	bool SavePatch(const char *fn, bool batch = false);
 
 	void StopAudioForExit();
@@ -222,6 +231,8 @@ private:
 	DeviceWin* NewComment(int n, int x, int y);
 
 	void RenderAudio();
+	void RunDevice(int id);
+	static void cb_RunDevice(int id, void *host);
 	pthread_mutex_t m_CycleLock;
 	AtomicClock::Waiter m_RenderWait;
 	HostInfo m_Info;
@@ -278,6 +289,7 @@ private:
 	// what the drawer leaves.
 	Fl_BoundaryDrawer *m_Drawer;
 	Fl_Box          *m_Status;
+	Fl_Breadcrumb *m_Breadcrumb;
 	map<string,Fl_Pack*> m_PluginGroupMap;
 	SettingsWindow  *m_SettingsWindow;
 	SpiralWindowType* m_TopWindow;
@@ -327,6 +339,9 @@ private:
 	// Canvas popup: open the drawer on the patch's own entry.
 	inline void cb_AboutPatch_i (Fl_Widget *o, void *v);
 	static void cb_AboutPatch (Fl_Widget *o, void *v);
+	static void cb_Group (Fl_Widget *o, void *v);
+	static void cb_Ungroup (Fl_Widget *o, void *v);
+	static void cb_PageShown (Fl_Widget *o, void *v);
         // Help menu
         inline void cb_About_i (Fl_Widget *o, void *v);
 	static void cb_About (Fl_Widget *o, void *v);
@@ -362,6 +377,8 @@ private:
 	}
 	friend istream &operator>>(istream &s, SynthModular &o);
 	friend void Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars);
+	friend void DescribePage(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars, int page,
+		bool &external, const std::set<int> *only);
 };
 
 iostream &operator>>(iostream &s, SynthModular &o);

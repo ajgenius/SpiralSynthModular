@@ -193,6 +193,7 @@ m_Minimised (true)
 
 	m_Menu->add("rename", 0, (Fl_Callback*)cb_Rename,this);
 	m_Menu->add("delete", 0, (Fl_Callback*)cb_Delete,this);
+	m_Menu->hide();
 
 	m_IconButton = NULL;
 	if (Icon)
@@ -232,7 +233,47 @@ void Fl_DeviceGUI::cb_Resize (Fl_DeviceGUI *o) {
 
 
 int Fl_DeviceGUI::handle (int event) {
+    Fl_Canvas *canvas = dynamic_cast<Fl_Canvas*>(parent());
+    const bool menu = canvas && event == FL_PUSH && Fl::event_button() == FL_RIGHT_MOUSE;
+
+    if (menu && ((m_DragBar && Fl::event_inside(m_DragBar)) ||
+                 (m_IconButton && m_IconButton->visible() && Fl::event_inside(m_IconButton))))
+    {
+       canvas->DeviceMenu(this);
+       return 1;
+    }
+
+    if (event == FL_PUSH && canvas && m_PluginWindow && m_PluginWindow->visible()
+        && Fl::event_inside(m_PluginWindow) && canvas->HaveSelection())
+    {
+       const vector<int> selected = canvas->Selection().m_DeviceIds;
+       if (std::find(selected.begin(), selected.end(), GetID()) != selected.end())
+       {
+          if (menu)
+          {
+             canvas->DeviceMenu(this);
+             return 1;
+          }
+          Fl_Widget *drag = m_DragBar;
+          Fl::pushed(drag);
+
+          return drag->handle(event);
+       }
+    }
+
     int t=Fl_Group::handle(event);
+    if (menu && !t)
+    {
+       canvas->DeviceMenu(this);
+       return 1;
+    }
+
+    if (event == FL_PUSH && !t && Fl::event_button() == FL_LEFT_MOUSE && m_Minimised && m_PluginWindow
+        && !m_IconButton && !(m_DragBar && Fl::event_inside(m_DragBar)))
+    {
+       Maximise();
+       return 1;
+    }
 
     // IF we are starting a drag in select mode, don't change state
     if (event == FL_PUSH && Fl::event_button() && ((Fl_Canvas*)parent())->HaveSelection())
@@ -506,6 +547,11 @@ inline void Fl_DeviceGUI::cb_Rename_i(Fl_Menu_Button* o, void* v)
 }
 void Fl_DeviceGUI::cb_Rename(Fl_Menu_Button* o, void* v)
 {((Fl_DeviceGUI*)(o->parent()))->cb_Rename_i(o,v);}
+
+void Fl_DeviceGUI::Rename()
+{
+	cb_Rename_i(m_Menu, NULL);
+}
 
 inline void Fl_DeviceGUI::cb_Delete_i(Fl_Menu_Button* o, void* v)
 {
