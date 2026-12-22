@@ -157,6 +157,8 @@ void KeyboardPluginGUI::Update()
 	for (int key=0; key<NKEYS; key++)
 	{
 		KeyChar=KEYMAP[key];
+		if ((m_Oct * 12) + note >= NUM_KEYS)
+			break;
 
 		// check if a key's been pressed
 		if (Fl::event_key(KeyChar))
