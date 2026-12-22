@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Noise</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="none" stroke="#fef100" stroke-width="1.09" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 18L13.3 14.6L14.1 19.6L15 15.8L15.9 20.6L16.7 13.2L17.6 18.8L18.4 15L19.3 21L20.1 14L21 19L21.8 16L22.7 19.8L23.5 17" stroke-width="0.85"/></g>
+</svg>
