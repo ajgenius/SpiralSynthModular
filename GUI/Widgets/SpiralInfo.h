@@ -35,35 +35,36 @@ float RandFloat (float s=0.0f, float e=1.0f);
 
 // Loads info from the resource file
 
-class SpiralInfo {
-   public:
-      SpiralInfo();
-      ~SpiralInfo() {}
-      void LoadPrefs();
-      void SavePrefs();
-      static void Alert (string Text);
-      static void Log (string Text);
-      static int    BUFSIZE;
-      static int    FRAGSIZE;
-      static int    FRAGCOUNT;
-      static int    SAMPLERATE;
-      static long   MAXSAMPLE;
-      static float  VALUECONV;
-      static bool   WANTMIDI;
-      static int    FILTERGRAN;
-      static string AUDIOCLIENT;
-      static string OUTPUTFILE;
-      static string MIDIFILE;
-      static string MIDIBACKEND;
-      static bool   USEPLUGINLIST;
-      static int    POLY;
-      static string LOCALE;
-      static unsigned GUI_COLOUR;
-      static unsigned SCOPE_BG_COLOUR;
-      static unsigned SCOPE_FG_COLOUR;
-      static unsigned SCOPE_SEL_COLOUR;
-      static unsigned SCOPE_IND_COLOUR;
-      static unsigned SCOPE_MRK_COLOUR;
+class SpiralInfo
+{
+public:
+	SpiralInfo();
+	~SpiralInfo() {}
+	void LoadPrefs();
+	void SavePrefs();
+	static void Alert (string Text);
+	static void Log (string Text);
+	static int    BUFSIZE;
+	static int    FRAGSIZE;
+	static int    FRAGCOUNT;
+	static int    SAMPLERATE;
+	static long   MAXSAMPLE;
+	static float  VALUECONV;
+	static bool   WANTMIDI;
+	static int    FILTERGRAN;
+	static string AUDIOCLIENT;
+	static string OUTPUTFILE;
+	static string MIDIFILE;
+	static string MIDIBACKEND;
+	static bool   USEPLUGINLIST;
+	static int    POLY;
+	static string LOCALE;
+	static unsigned GUI_COLOUR;
+	static unsigned SCOPE_BG_COLOUR;
+	static unsigned SCOPE_FG_COLOUR;
+	static unsigned SCOPE_SEL_COLOUR;
+	static unsigned SCOPE_IND_COLOUR;
+	static unsigned SCOPE_MRK_COLOUR;
 
       // View options, held for the session only: LoadPrefs and SavePrefs do
       // not carry them yet, so they are back at their default each launch.
@@ -72,35 +73,35 @@ class SpiralInfo {
       // in the system menu bar either way, so the strip starts hidden there.
       static bool   SHOWMENUBAR;
 
-      static SpiralInfo* Get();
-      void SetColours();
-      static string PLUGIN_PATH;
-      static vector<string> PLUGINVEC;
-      static int GUICOL_Tool;
-      static int GUICOL_Button;
-      static int GUICOL_Canvas;
-      static int GUICOL_Device;
-      static int GUIDEVICE_Box;
-   private:
-      string m_ResFileName;
-      int m_Version;
-      static SpiralInfo *m_SpiralInfo;
+	static SpiralInfo* Get();
+	void SetColours();
+	static string PLUGIN_PATH;
+	static vector<string> PLUGINVEC;
+	static int GUICOL_Tool;
+	static int GUICOL_Button;
+	static int GUICOL_Canvas;
+	static int GUICOL_Device;
+	static int GUIDEVICE_Box;
 
-      void StreamOutMainColourPrefs (ostream &s);
-      bool StreamInMainColourPrefs (istream &s, string &section, string &ident);
-      
-      void StreamOutDeviceColourPrefs (ostream &s);
-      bool StreamInDeviceColourPrefs (istream &s, string &section, string &ident);
-      
-      void StreamOutAudioSettingsPrefs (ostream &s);
-      bool StreamInAudioSettingsPrefs (istream &s, string &section, string &ident);
+private:
+	string m_ResFileName;
+	int m_Version;
+	static SpiralInfo *m_SpiralInfo;
 
-      void StreamOutPathPrefs (ostream &s);
-      bool StreamInPathPrefs (istream &s, string &section, string &ident);
+	void StreamOutMainColourPrefs (ostream &s);
+	bool StreamInMainColourPrefs (istream &s, string &section, string &ident);
 
-      void StreamInPrefs (istream &s);
-      void StreamOutPrefs (ostream &s);
+	void StreamOutDeviceColourPrefs (ostream &s);
+	bool StreamInDeviceColourPrefs (istream &s, string &section, string &ident);
+
+	void StreamOutAudioSettingsPrefs (ostream &s);
+	bool StreamInAudioSettingsPrefs (istream &s, string &section, string &ident);
+
+	void StreamOutPathPrefs (ostream &s);
+	bool StreamInPathPrefs (istream &s, string &section, string &ident);
+
+	void StreamInPrefs (istream &s);
+	void StreamOutPrefs (ostream &s);
 };
 
 #endif
-

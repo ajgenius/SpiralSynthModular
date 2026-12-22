@@ -91,22 +91,20 @@ m_ShowMenuBar(NULL)
 	Fl_Pack *Line;
 
 	char BufferSize[256];
-	sprintf(BufferSize,"%d",SpiralInfo::BUFSIZE);
+	snprintf(BufferSize, sizeof(BufferSize), "%d",SpiralInfo::BUFSIZE);
 
 	char FragmentSize[256];
-	sprintf(FragmentSize,"%d",SpiralInfo::FRAGSIZE);
+	snprintf(FragmentSize, sizeof(FragmentSize), "%d",SpiralInfo::FRAGSIZE);
 
 	char FragmentCount[256];
-	sprintf(FragmentCount,"%d",SpiralInfo::FRAGCOUNT);
+	snprintf(FragmentCount, sizeof(FragmentCount), "%d",SpiralInfo::FRAGCOUNT);
 
 	char Samplerate[256];
-	sprintf(Samplerate,"%d",SpiralInfo::SAMPLERATE);
+	snprintf(Samplerate, sizeof(Samplerate), "%d",SpiralInfo::SAMPLERATE);
 
 	char OutputDevice[256];
-	sprintf(OutputDevice,"%s",SpiralInfo::OUTPUTFILE.c_str());
+	snprintf(OutputDevice, sizeof(OutputDevice), "%s",SpiralInfo::OUTPUTFILE.c_str());
 
-	char MidiDevice[256];
-	sprintf(MidiDevice,"%s",SpiralInfo::MIDIFILE.c_str());
 
 	Line = new Fl_Pack(0,0,100,20,"");
 	Line->type(FL_HORIZONTAL);
@@ -203,7 +201,7 @@ m_ShowMenuBar(NULL)
 	Name->labelsize(10);
 	Line->add(Name);
 	m_MidiDevice = new Fl_Input(0,0,80,20,"");
-	m_MidiDevice->value(MidiDevice);
+	m_MidiDevice->value(SpiralInfo::MIDIFILE.c_str());
 	Line->add(m_MidiDevice);
 	Line->end();
 	m_Options->add(Line);
@@ -251,10 +249,10 @@ m_ShowMenuBar(NULL)
 	const int ButtonY = 115 + OptionsHeight() + 15;
 
 	m_Save = new Fl_Button(140,ButtonY,50,20,"Save");
- 	m_Save->labelsize(10);
- 	m_Save->tooltip("Save these settings");
+	m_Save->labelsize(10);
+	m_Save->tooltip("Save these settings");
 	m_Save->callback((Fl_Callback*)cb_Save);
- 	add(m_Save);
+	add(m_Save);
 
 	m_Apply = new Fl_Button(195,ButtonY,50,20,"Apply");
 	m_Apply->labelsize(10);
@@ -270,7 +268,10 @@ void SettingsWindow::show()
 	ListAudioClients();
 	ListMidiBackends();
 	m_CurvedWires->value(SpiralInfo::CURVEDWIRES ? 1 : 0);
-	if (m_ShowMenuBar) m_ShowMenuBar->value(SpiralInfo::SHOWMENUBAR ? 1 : 0);
+
+	if (m_ShowMenuBar)
+		m_ShowMenuBar->value(SpiralInfo::SHOWMENUBAR ? 1 : 0);
+
 	Fl_Double_Window::show();
 }
 
@@ -281,12 +282,18 @@ void SettingsWindow::ListAudioClients()
 	m_AudioClient->clear();
 	const std::vector<std::string> names = Spiral::Core::AudioBackendRegistry::Get()->Names();
 	int active = 0;
+
 	for (size_t n = 0; n < names.size(); ++n)
 	{
 		m_AudioClient->add(names[n].c_str());
-		if (SpiralInfo::AUDIOCLIENT == names[n]) active = n;
+
+		if (SpiralInfo::AUDIOCLIENT == names[n])
+			active = n;
 	}
-	if (names.empty()) m_AudioClient->add("none");
+
+	if (names.empty())
+		m_AudioClient->add("none");
+
 	m_AudioClient->value(active);
 }
 
@@ -298,11 +305,15 @@ void SettingsWindow::ListMidiBackends()
 	m_MidiBackend->add("auto");
 	const std::vector<std::string> names = Spiral::Core::MidiBackendRegistry::Get()->Names();
 	int active = 0;
+
 	for (size_t n = 0; n < names.size(); ++n)
 	{
 		m_MidiBackend->add(names[n].c_str());
-		if (SpiralInfo::MIDIBACKEND == names[n]) active = n+1;
+
+		if (SpiralInfo::MIDIBACKEND == names[n])
+			active = n+1;
 	}
+
 	m_MidiBackend->value(active);
 }
 
@@ -316,38 +327,58 @@ inline void SettingsWindow::cb_Apply_i(Fl_Button* o, void* v)
 	SpiralInfo::FRAGSIZE=(int)atof(m_FragmentSize->value());
 	SpiralInfo::FRAGCOUNT=(int)atof(m_FragmentCount->value());
 	SpiralInfo::SAMPLERATE=(int)atof(m_Samplerate->value());
-	if (m_AudioClient->text()) SpiralInfo::AUDIOCLIENT=m_AudioClient->text();
+
+	if (m_AudioClient->text())
+		SpiralInfo::AUDIOCLIENT=m_AudioClient->text();
+
 	SpiralInfo::OUTPUTFILE=m_OutputDevice->value();
 	SpiralInfo::MIDIBACKEND=m_MidiBackend->value() ? m_MidiBackend->text() : "";
 	SpiralInfo::MIDIFILE=m_MidiDevice->value();
 	SpiralInfo::CURVEDWIRES=m_CurvedWires->value()!=0;
-	if (m_ShowMenuBar) SpiralInfo::SHOWMENUBAR=m_ShowMenuBar->value()!=0;
+
+	if (m_ShowMenuBar)
+		SpiralInfo::SHOWMENUBAR=m_ShowMenuBar->value()!=0;
 
 	assert(m_App);
+
 	if (m_App)
 	{
 		m_App->UpdateHostInfo();
 		m_App->ApplyViewOptions();
 	}
 }
+
 void SettingsWindow::cb_Apply(Fl_Button* o, void* v)
-{ ((SettingsWindow*)(o->parent()))->cb_Apply_i(o,v); }
+{
+	((SettingsWindow*)(o->parent()))->cb_Apply_i(o,v);
+}
 
 inline void SettingsWindow::cb_Save_i(Fl_Button* o, void* v)
 {
- 	SpiralInfo::BUFSIZE=(int)atof(m_BufferSize->value());
- 	SpiralInfo::FRAGSIZE=(int)atof(m_FragmentSize->value());
- 	SpiralInfo::FRAGCOUNT=(int)atof(m_FragmentCount->value());
- 	SpiralInfo::SAMPLERATE=(int)atof(m_Samplerate->value());
-	if (m_AudioClient->text()) SpiralInfo::AUDIOCLIENT=m_AudioClient->text();
+	SpiralInfo::BUFSIZE=(int)atof(m_BufferSize->value());
+	SpiralInfo::FRAGSIZE=(int)atof(m_FragmentSize->value());
+	SpiralInfo::FRAGCOUNT=(int)atof(m_FragmentCount->value());
+	SpiralInfo::SAMPLERATE=(int)atof(m_Samplerate->value());
+
+	if (m_AudioClient->text())
+		SpiralInfo::AUDIOCLIENT=m_AudioClient->text();
+
 	SpiralInfo::OUTPUTFILE=m_OutputDevice->value();
 	SpiralInfo::MIDIBACKEND=m_MidiBackend->value() ? m_MidiBackend->text() : "";
- 	SpiralInfo::MIDIFILE=m_MidiDevice->value();
+	SpiralInfo::MIDIFILE=m_MidiDevice->value();
 	// SavePrefs does not carry the view options yet; Save still applies them.
 	SpiralInfo::CURVEDWIRES=m_CurvedWires->value()!=0;
-	if (m_ShowMenuBar) SpiralInfo::SHOWMENUBAR=m_ShowMenuBar->value()!=0;
-	if (m_App) m_App->ApplyViewOptions();
- 	SpiralInfo::Get()->SavePrefs();
+
+	if (m_ShowMenuBar)
+		SpiralInfo::SHOWMENUBAR=m_ShowMenuBar->value()!=0;
+
+	if (m_App)
+		m_App->ApplyViewOptions();
+
+	SpiralInfo::Get()->SavePrefs();
 }
+
 void SettingsWindow::cb_Save(Fl_Button* o, void* v)
-{ ((SettingsWindow*)(o->parent()))->cb_Save_i(o,v); }
+{
+	((SettingsWindow*)(o->parent()))->cb_Save_i(o,v);
+}

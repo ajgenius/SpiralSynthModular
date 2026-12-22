@@ -33,6 +33,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <dirent.h>
+#include <cerrno>
 #include <string.h>
 #include <FL/Fl.H>
 #include <FL/Enumerations.H>
@@ -65,7 +66,6 @@
 #include <iterator>
 #include <iomanip>
 #include <climits>
-#include <cerrno>
 #include "GUI/SSM.xpm"
 #include "GUI/SpiralIcon.xpm"
 #include "GUI/load.xpm"
@@ -88,6 +88,7 @@ static Spiral::Core::PositionalReader *ContractReader()
 	static bool tried = false;
 	static Spumoni::Owner<Spumoni::JSON>::Ptr contract;
 	static Spumoni::Owner<Spiral::Core::PositionalReader>::Ptr reader;
+
 	if (!tried)
 	{
 		tried = true;
@@ -116,6 +117,7 @@ static Spiral::Core::PositionalReader *ContractReader()
 static int LoadAs(int PluginID)
 {
 	Spiral::Core::PositionalReader *reader = ContractReader();
+
 	return reader ? (int)reader->LoadAs(PluginID) : PluginID;
 }
 
@@ -176,42 +178,36 @@ static bool LegacySamplerFiles(const Spiral::Core::PositionalReader &reader, con
 	return found;
 }
 
-// What the last device state read says of the layout it was saved in.
-static std::vector<long> SavedOutputPorts;
-static int SavedVersion;
-
 // The device line of a patch: the device's state, as the contract finds it
-// in the file's text, applied to the plugin; the stream carries on after
 // the state. False when the state cannot be told apart from what follows
 // it, which ends the load: nothing after it can be placed.
-static bool ApplyDeviceState(iostream &s, const string &text, int PluginID, SpiralPlugin *plugin, bool batch)
+static bool ReadDeviceState(iostream &s, const string &text, int PluginID, Spiral::Core::Description &state,
+                            std::vector<long> &outputPorts)
 {
 	Spiral::Core::PositionalReader *reader = ContractReader();
+
 	if (reader)
 	{
-		Spiral::Core::Description state;
 		size_t at = s.tellg(), consumed = 0;
 		string error;
-
-		if (reader->ReadState(PluginID, text, at, state, consumed, error, SavedOutputPorts))
+		if (reader->ReadState(PluginID, text, at, state, consumed, error, outputPorts))
 		{
-			SavedVersion = state.Version();
-			plugin->Migrate(state);
-			Spiral::Core::Description::Reader values(state);
-			plugin->Apply(values);
-			if (values.Failed() && (PluginID == 17 || PluginID == 33))
-				return false;
 			s.seekg(at + consumed);
-			return !s.fail() && (!batch || !values.Failed());
+			return !s.fail();
 		}
+
 		char id[32];
-		sprintf(id, "%d", PluginID);
+		snprintf(id, sizeof(id), "%d", PluginID);
 		SpiralInfo::Alert("Plugin "+string(id)+" state is not under the file contract ("+error+") - aborting load");
+
 		return false;
 	}
+
 	SpiralInfo::Alert("No file contract - cannot load a patch");
+
 	return false;
 }
+
 static int Numbers[512];
 
 static const int MAIN_WIDTH     = 700;
@@ -235,7 +231,8 @@ DeviceWin::~DeviceWin()
 
 SynthModular::SynthModular(bool offline):
 m_ResetingAudioThread(false),
-m_HostNeedsUpdate(false),
+m_DriverFrames(0),
+m_DriverRate(0),
 m_Offline(offline),
 m_Frozen(offline),
 m_NextID(0),
@@ -263,7 +260,6 @@ m_MenuPackage(false)
 	pthread_mutexattr_destroy(&recursive);
 	/* Shared Audio State Information  */
 	ApplyEngineSettings();
-	m_DriverFrames = m_DriverRate = 0;
 	m_Info.BUFSIZE = m_SavedFrames;
 	m_Info.SAMPLERATE = m_SavedRate;
 	m_Info.PAUSED = false;
@@ -279,16 +275,17 @@ m_MenuPackage(false)
 	m_Info.POLY = SpiralInfo::POLY;
 
 	/* Shared GUI Preferences Information  */
-        m_Info.GUI_COLOUR = SpiralInfo::GUI_COLOUR;
-        m_Info.SCOPE_BG_COLOUR = SpiralInfo::SCOPE_BG_COLOUR;
-        m_Info.SCOPE_FG_COLOUR = SpiralInfo::SCOPE_FG_COLOUR;
-        m_Info.SCOPE_SEL_COLOUR = SpiralInfo::SCOPE_SEL_COLOUR;
-        m_Info.SCOPE_IND_COLOUR = SpiralInfo::SCOPE_IND_COLOUR;
-        m_Info.SCOPE_MRK_COLOUR = SpiralInfo::SCOPE_MRK_COLOUR;
-        m_Info.GUICOL_Device = SpiralInfo::GUICOL_Device;
-        m_Info.GUIDEVICE_Box = SpiralInfo::GUIDEVICE_Box;
+	m_Info.GUI_COLOUR = SpiralInfo::GUI_COLOUR;
+	m_Info.SCOPE_BG_COLOUR = SpiralInfo::SCOPE_BG_COLOUR;
+	m_Info.SCOPE_FG_COLOUR = SpiralInfo::SCOPE_FG_COLOUR;
+	m_Info.SCOPE_SEL_COLOUR = SpiralInfo::SCOPE_SEL_COLOUR;
+	m_Info.SCOPE_IND_COLOUR = SpiralInfo::SCOPE_IND_COLOUR;
+	m_Info.SCOPE_MRK_COLOUR = SpiralInfo::SCOPE_MRK_COLOUR;
+	m_Info.GUICOL_Device = SpiralInfo::GUICOL_Device;
+	m_Info.GUIDEVICE_Box = SpiralInfo::GUIDEVICE_Box;
 
-        for (int n=0; n<512; n++) Numbers[n]=n;
+	for (int n=0; n<512; n++)
+		Numbers[n]=n;
 
 	m_CH.Register("Frozen",&m_Frozen);
 	AudioTransportHub::Get()->SetHost(&m_Info);
@@ -327,12 +324,12 @@ void SynthModular::StopAudioForExit()
 
 void SynthModular::ClearUp(bool synchronize)
 {
-	if (synchronize) FreezeAll();
+	if (synchronize)
+		FreezeAll();
 
 	m_Canvas->Clear();
 
-	for(map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin();
-		i!=m_DeviceWinMap.end(); i++)
+	for (map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin(); i!=m_DeviceWinMap.end(); i++)
 	{
 		//Stop processing of audio if any
 		if (i->second->m_Device)
@@ -351,7 +348,9 @@ void SynthModular::ClearUp(bool synchronize)
 
 		delete i->second->m_Device;
 		i->second->m_Device=NULL;
-		if (!synchronize) delete i->second;
+
+		if (!synchronize)
+			delete i->second;
 	}
 
 	// The next patch is placed at its saved window coordinates: from the
@@ -360,7 +359,8 @@ void SynthModular::ClearUp(bool synchronize)
 	m_DeviceWinMap.clear();
 	m_NextID=0;
 
-	if (synchronize) ThawAll();
+	if (synchronize)
+		ThawAll();
 }
 
 //////////////////////////////////////////////////////////
@@ -411,6 +411,7 @@ static void SetRenderPeriod(unsigned frames, unsigned rate)
 void SynthModular::Update()
 {
 	AudioTransportHub *hub=AudioTransportHub::Get();
+
 	if (m_Frozen)
 	{
 		// Control owns the devices while frozen: only watch for the thaw.
@@ -419,14 +420,17 @@ void SynthModular::Update()
 		pthread_mutex_unlock(&m_CycleLock);
 		if (!m_RenderWait.Until(AtomicClock::Platform().Now() + 0.001))
 		usleep(1000);
+
 		return;
 	}
 
 	pthread_mutex_lock(&m_CycleLock);
 	m_CH.UpdateDataNow(m_Info.FRAME);
+
 	if (m_Frozen)
 	{
 		pthread_mutex_unlock(&m_CycleLock);
+
 		return;
 	}
 
@@ -434,11 +438,13 @@ void SynthModular::Update()
 	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); )
 	{
 		SpiralPlugin *plugin = i->second->m_Device;
+
 		if (plugin && plugin->IsDead())
 		{
 			delete plugin;
 			i->second->m_Device = NULL;
 			m_DeviceWinMap.erase(i++);
+
 			continue;
 		}
 
@@ -446,9 +452,9 @@ void SynthModular::Update()
 		{
 			plugin->UpdateChannelHandler();
 			plugin->ExecuteCommands();
+
 			if (plugin->IsAudioDriver())
 				static_cast<AudioDriver *>(plugin)->ServiceAudio();
-
 		}
 
 		++i;
@@ -486,33 +492,37 @@ void SynthModular::Update()
 
 	const double wake = hub->WakeTime();
 	pthread_mutex_unlock(&m_CycleLock);
+
 	if (!render && !m_RenderWait.Until(hub->Clock(), wake))
 		usleep(1000);
-
 }
 
 void SynthModular::RenderAudio()
 {
 	if (!m_ResetingAudioThread)
 	{
-		for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
+		for (
+				map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin();
+				i != m_DeviceWinMap.end();
+				++i
+			)
 		{
 			SpiralPlugin *plugin = i->second->m_Device;
+
 			if (plugin && !plugin->IsDead() && plugin->IsAudioDriver())
 			{
 				AudioDriver *driver = static_cast<AudioDriver *>(plugin);
+
 				if (driver->ProcessType() == AudioDriver::ALWAYS)
 					driver->ProcessAudio();
-
 			}
-
 		}
 	}
 
 	// run the plugins (only ones connected to anything)
 	const list<int> &ExecutionOrder = m_Canvas->GetGraph()->GetSortedList();
-	for (list<int>::const_reverse_iterator i=ExecutionOrder.rbegin();
-		 i!=ExecutionOrder.rend(); i++)
+
+	for (list<int>::const_reverse_iterator i=ExecutionOrder.rbegin(); i!=ExecutionOrder.rend(); i++)
 	{
 		// use the graphsort order to remove internal latency
 		map<int,DeviceWin*>::iterator di=m_DeviceWinMap.find(*i);
@@ -559,8 +569,7 @@ void SynthModular::UpdatePluginGUIs()
 {
 	AudioTransportHub::ServiceConnections();
 	// see if any need deleting
-	for (map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin();
-		 i!=m_DeviceWinMap.end(); )
+	for (map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin(); i!=m_DeviceWinMap.end(); )
 	{
 		if (i->second->m_DeviceGUI && i->second->m_DeviceGUI->GetPluginWindow())
 		{
@@ -599,6 +608,7 @@ void SynthModular::UpdatePluginGUIs()
 
 			Fl_DeviceGUI *gui = i->second->m_DeviceGUI;
 			i->second->m_DeviceGUI = NULL;
+
 			if (erase)
 				m_DeviceWinMap.erase(i++);
 			else
@@ -608,6 +618,7 @@ void SynthModular::UpdatePluginGUIs()
 
 			//Delete Device GUI - must delete here or sometimes plugin will randomly crash
 			delete gui;
+
 			continue;
 		}
 
@@ -633,135 +644,137 @@ void SynthModular::UpdateStatus()
 		m_Status->copy_label(text);
 }
 
-//////////////////////////////////////////////////////////
-
 SpiralWindowType *SynthModular::CreateMainWindow()
 {
 	m_TopWindow = new SpiralWindowType(MAIN_WIDTH, MAIN_HEIGHT, LABEL.c_str());
-        m_TopWindow->user_data((void*)(this));
-        m_TopWindow->callback(cb_Close, this);
+	m_TopWindow->user_data((void*)(this));
+	m_TopWindow->callback(cb_Close, this);
 	//m_TopWindow->resizable(m_TopWindow);
-        m_MainMenu = new Fl_Menu_Bar (0, 0, MAIN_WIDTH, 20, "");
-        m_MainMenu->user_data((void*)(this));
-        m_MainMenu->box(FL_PLASTIC_UP_BOX);
-        m_MainMenu->textsize (10);
-        m_TopWindow->add (m_MainMenu);
+
+	m_MainMenu = new Fl_Menu_Bar (0, 0, MAIN_WIDTH, 20, "");
+	m_MainMenu->user_data((void*)(this));
+	m_MainMenu->box(FL_PLASTIC_UP_BOX);
+	m_MainMenu->textsize (10);
+	m_TopWindow->add (m_MainMenu);
 
         // The macOS system menu bar always carries the menu; the strip inside
         // the window is a second copy of it, shown or not by the option. The
         // two keep their own items: FLTK inserts its own Window menu into the
         // system bar's array, so neither can be handed the other's.
 #ifdef __APPLE__
-        if (m_WantChrome)
-        {
-                m_SysMenu = new Fl_Sys_Menu_Bar (0, 0, MAIN_WIDTH, 1, "");
-                m_SysMenu->user_data((void*)(this));
-        }
+	if (m_WantChrome)
+	{
+		m_SysMenu = new Fl_Sys_Menu_Bar (0, 0, MAIN_WIDTH, 1, "");
+		m_SysMenu->user_data((void*)(this));
+	}
 #endif
-        MenuAdd ("File/New", cb_New, (void*)(this), FL_MENU_DIVIDER);
-        MenuAdd ("File/Load", cb_Load, (void*)(this), 0);
-        MenuAdd ("File/Save", cb_Save, (void*)(this), 0);
-        MenuAdd ("File/Save As", cb_SaveAs, (void*)(this), FL_MENU_DIVIDER);
-        MenuAdd ("File/Merge", cb_Merge, (void*)(this), 0);
-        MenuAdd ("File/Import as Branch", cb_ImportBranch, (void*)(this), FL_MENU_DIVIDER);
-        MenuAdd ("File/Save Points", cb_SavePoints, (void*)(this), 0);
-        MenuAdd ("File/Examples", cb_Examples, (void*)(this), FL_MENU_DIVIDER);
-        MenuAdd ("File/Exit", cb_Close, (void*)(this), 0);
-        MenuAdd ("Edit/Cut", cb_Cut, (void*)(this), 0);
-        MenuAdd ("Edit/Copy", cb_Copy, (void*)(this), 0);
-        MenuAdd ("Edit/Paste", cb_Paste, (void*)(this), 0);
-        MenuAdd ("Edit/Delete", cb_Delete, (void*)(this), FL_MENU_DIVIDER);
+
+	MenuAdd ("File/New", cb_New, (void*)(this), FL_MENU_DIVIDER);
+	MenuAdd ("File/Load", cb_Load, (void*)(this), 0);
+	MenuAdd ("File/Save", cb_Save, (void*)(this), 0);
+	MenuAdd ("File/Save As", cb_SaveAs, (void*)(this), FL_MENU_DIVIDER);
+	MenuAdd ("File/Merge", cb_Merge, (void*)(this), 0);
+	MenuAdd ("File/Import as Branch", cb_ImportBranch, (void*)(this), FL_MENU_DIVIDER);
+	MenuAdd ("File/Save Points", cb_SavePoints, (void*)(this), 0);
+	MenuAdd ("File/Examples", cb_Examples, (void*)(this), FL_MENU_DIVIDER);
+	MenuAdd ("File/Exit", cb_Close, (void*)(this), 0);
+	MenuAdd ("Edit/Cut", cb_Cut, (void*)(this), 0);
+	MenuAdd ("Edit/Copy", cb_Copy, (void*)(this), 0);
+	MenuAdd ("Edit/Paste", cb_Paste, (void*)(this), 0);
+	MenuAdd ("Edit/Delete", cb_Delete, (void*)(this), FL_MENU_DIVIDER);
         //MenuAdd ("Edit/Toolbars/Plugins", cb_Undefined, (void*)(this), 0);
         //MenuAdd ("Edit/Toolbars/Function", cb_Undefined, (void*)(this), 0);
         MenuAdd ("Edit/Options", cb_Options, (void*)(this), 0);
-        MenuAdd ("View/Center Patch", cb_CenterPatch, (void*)(this), 0);
+	MenuAdd ("View/Center Patch", cb_CenterPatch, (void*)(this), 0);
         // Holds the Plugins menu's place in the order until the plugins load.
         MenuAdd ("Plugins/dummy", NULL, NULL, 0);
-        MenuAdd ("Audio/Pause", cb_PlayPause, NULL, 0);
-        MenuAdd ("Audio/Reset", cb_Reset, NULL, 0);
+	MenuAdd ("Audio/Pause", cb_PlayPause, NULL, 0);
+	MenuAdd ("Audio/Reset", cb_Reset, NULL, 0);
         //MenuAdd ("Help/Plugins/dummy", NULL, NULL, 0);
         //MenuAdd ("Help/Credits", NULL, (void*)(this), 0);
         // About lives where each platform expects it: the application menu
         // on macOS, which FLTK already provides and only needs a callback,
         // and a Help menu everywhere else.
 #ifdef __APPLE__
-        Fl_Sys_Menu_Bar::about (cb_About, (void*)(this));
+	Fl_Sys_Menu_Bar::about (cb_About, (void*)(this));
 #else
-        MenuAdd ("Help/About", cb_About, (void*)(this), 0);
+	MenuAdd ("Help/About", cb_About, (void*)(this), 0);
 #endif
+
 	int but = 50;
-        int ToolbarHeight = but + 0;
-        m_Topbar = new Fl_Pack (0, 20, MAIN_WIDTH, ToolbarHeight, "");
-        m_Topbar->user_data((void*)(this));
-       	m_Topbar->type(FL_HORIZONTAL);
+	int ToolbarHeight = but + 0;
+
+	m_Topbar = new Fl_Pack (0, 20, MAIN_WIDTH, ToolbarHeight, "");
+	m_Topbar->user_data((void*)(this));
+	m_Topbar->type(FL_HORIZONTAL);
 	m_Topbar->color(SpiralInfo::GUICOL_Button);
-        m_TopWindow->add(m_Topbar);
+	m_TopWindow->add(m_Topbar);
 
-        m_ToolbarPanel = new Fl_Pack (0, 20, but*6, ToolbarHeight, "");
-        m_ToolbarPanel->user_data((void*)(this));
-       	m_ToolbarPanel->type(FL_VERTICAL);
+	m_ToolbarPanel = new Fl_Pack (0, 20, but*6, ToolbarHeight, "");
+	m_ToolbarPanel->user_data((void*)(this));
+	m_ToolbarPanel->type(FL_VERTICAL);
 	m_ToolbarPanel->color(SpiralInfo::GUICOL_Button);
-        m_Topbar->add(m_ToolbarPanel);
+	m_Topbar->add(m_ToolbarPanel);
 
-        m_Toolbar = new Fl_Pack (0, 20, but*6, but, "");
-        m_Toolbar->user_data((void*)(this));
-       	m_Toolbar->type(FL_HORIZONTAL);
+	m_Toolbar = new Fl_Pack (0, 20, but*6, but, "");
+	m_Toolbar->user_data((void*)(this));
+	m_Toolbar->type(FL_HORIZONTAL);
 	m_Toolbar->color(SpiralInfo::GUICOL_Button);
-        m_ToolbarPanel->add(m_Toolbar);
+	m_ToolbarPanel->add(m_Toolbar);
 
-        m_Load = new Fl_Button (0, 0, but, but, "");
-        m_Load->user_data ((void*)(this));
+	m_Load = new Fl_Button (0, 0, but, but, "");
+	m_Load->user_data ((void*)(this));
 	Fl_Pixmap *tPix = new Fl_Pixmap(load_xpm);
 	m_Load->image(tPix->copy());
 	delete tPix;
-        m_Load->type(0);
+	m_Load->type(0);
 	m_Load->box(FL_PLASTIC_UP_BOX);
 	m_Load->color(SpiralInfo::GUICOL_Button);
 	m_Load->selection_color(SpiralInfo::GUICOL_Tool);
-        m_Load->labelsize (1);
-        m_Load->tooltip("Load a patch file");
+	m_Load->labelsize (1);
+	m_Load->tooltip("Load a patch file");
 	m_Load->callback((Fl_Callback*)cb_Load);
 	m_Toolbar->add(m_Load);
 
 	m_Save = new Fl_Button(0, 0, but, but, "");
-        m_Save->user_data ((void*)(this));
+	m_Save->user_data ((void*)(this));
 	tPix = new Fl_Pixmap(save_xpm);
 	m_Save->image(tPix->copy());
 	delete tPix;
-        m_Save->type(0);
+	m_Save->type(0);
 	m_Save->box(FL_PLASTIC_UP_BOX);
 	m_Save->color(SpiralInfo::GUICOL_Button);
 	m_Save->selection_color(SpiralInfo::GUICOL_Tool);
-        m_Save->labelsize (1);
- 	m_Save->tooltip("Save a patch file");
+	m_Save->labelsize (1);
+	m_Save->tooltip("Save a patch file");
 	m_Save->callback((Fl_Callback*)cb_Save);
 	m_Toolbar->add(m_Save);
 
 	m_New = new Fl_Button(0, 0, but, but, "");
-        m_New->user_data ((void*)(this));
+	m_New->user_data ((void*)(this));
 	tPix = new Fl_Pixmap(new_xpm);
 	m_New->image(tPix->copy());
 	delete tPix;
-        m_New->type(0);
+	m_New->type(0);
 	m_New->box(FL_PLASTIC_UP_BOX);
 	m_New->color(SpiralInfo::GUICOL_Button);
 	m_New->selection_color(SpiralInfo::GUICOL_Tool);
-  	m_New->labelsize (1);
-        m_New->tooltip("New patch");
+	m_New->labelsize (1);
+	m_New->tooltip("New patch");
 	m_New->callback((Fl_Callback*)cb_New);
 	m_Toolbar->add(m_New);
 
 	m_Options = new Fl_Button(0, 0, but, but, "");
-        m_Options->user_data ((void*)(this));
+	m_Options->user_data ((void*)(this));
 	tPix = new Fl_Pixmap(options_xpm);
 	m_Options->image(tPix->copy());
 	delete tPix;
-        m_Options->type(0);
+	m_Options->type(0);
 	m_Options->box(FL_PLASTIC_UP_BOX);
 	m_Options->color(SpiralInfo::GUICOL_Button);
 	m_Options->selection_color(SpiralInfo::GUICOL_Tool);
- 	m_Options->labelsize (1);
-        m_Options->tooltip("Options");
+	m_Options->labelsize (1);
+	m_Options->tooltip("Options");
 	m_Options->callback((Fl_Callback*)cb_Options);
 	m_Toolbar->add(m_Options);
 
@@ -769,46 +782,46 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	tPix = new Fl_Pixmap(comment_xpm);
 	m_NewComment->image(tPix->copy());
 	delete tPix;
-        m_NewComment->type(0);
+	m_NewComment->type(0);
 	m_NewComment->box(FL_PLASTIC_UP_BOX);
 	m_NewComment->color(SpiralInfo::GUICOL_Button);
 	m_NewComment->selection_color(SpiralInfo::GUICOL_Tool);
-        m_NewComment->labelsize (1);
-        m_NewComment->tooltip("New comment");
+	m_NewComment->labelsize (1);
+	m_NewComment->tooltip("New comment");
 	m_NewComment->callback((Fl_Callback*)cb_NewComment);
 	m_Toolbar->add(m_NewComment);
 
-        m_PlayResetGroup = new Fl_Pack (0, 0, but, but, "");
+	m_PlayResetGroup = new Fl_Pack (0, 0, but, but, "");
 	m_PlayResetGroup->color(SpiralInfo::GUICOL_Button);
-        m_Toolbar->add(m_PlayResetGroup);
+	m_Toolbar->add(m_PlayResetGroup);
 
 	m_PlayPause = new Fl_Button(0, 0, but, but/2, "@||");
-        m_PlayPause->user_data((void*)(this));
-        m_PlayPause->type(0);
+	m_PlayPause->user_data((void*)(this));
+	m_PlayPause->type(0);
 	m_PlayPause->box(FL_PLASTIC_UP_BOX);
 	m_PlayPause->color(SpiralInfo::GUICOL_Button);
 	m_PlayPause->selection_color(SpiralInfo::GUICOL_Tool);
-        m_PlayPause->labelsize (10);
-        m_PlayPause->tooltip("Pause");
+	m_PlayPause->labelsize (10);
+	m_PlayPause->tooltip("Pause");
 	m_PlayPause->callback((Fl_Callback*)cb_PlayPause);
 	m_PlayResetGroup->add(m_PlayPause);
 
 	m_Reset = new Fl_Button(0, 0, but, but/2, "Reset");
 	m_Reset->box(FL_PLASTIC_UP_BOX);
 	m_Reset->color(SpiralInfo::GUICOL_Button);
-        m_Reset->user_data((void*)(this));
+	m_Reset->user_data((void*)(this));
 	m_Reset->selection_color(SpiralInfo::GUICOL_Tool);
-        m_Reset->labelsize (10);
-        m_Reset->tooltip("Reset Audio State of all Plugins");
+	m_Reset->labelsize (10);
+	m_Reset->tooltip("Reset Audio State of all Plugins");
 	m_Reset->callback((Fl_Callback*)cb_Reset);
 	m_PlayResetGroup->add(m_Reset);
 
-        m_GroupFiller = new Fl_Group (0, 0, 0, ToolbarHeight, "");
+	m_GroupFiller = new Fl_Group (0, 0, 0, ToolbarHeight, "");
 	m_GroupFiller->color(SpiralInfo::GUICOL_Button);
 	m_Topbar->add (m_GroupFiller);
 
-       	m_GroupTab = new Fl_Tabs (0, 0, MAIN_WIDTH-m_GroupFiller->w()-but*6, ToolbarHeight, "");
-        m_GroupTab->user_data ((void*)(this));
+	m_GroupTab = new Fl_Tabs (0, 0, MAIN_WIDTH-m_GroupFiller->w()-but*6, ToolbarHeight, "");
+	m_GroupTab->user_data ((void*)(this));
 	m_GroupTab->box(FL_PLASTIC_DOWN_BOX);
 	m_GroupTab->color(SpiralInfo::GUICOL_Button);
 	m_GroupTab->selection_color(SpiralInfo::GUICOL_Button);
@@ -822,19 +835,19 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	// 1.4 leaves a pack's children alone and never showed it.
        	m_Topbar->resizable(NULL);
 
-        /////////////////
+	/////////////////
 
-        ToolbarHeight += 20; // Stretch this a bit to allow room for the menu-bar too.
+	ToolbarHeight += 20; // Stretch this a bit to allow room for the menu-bar too.
 	const int StatusHeight = 20;
 	m_CanvasScroll = new Fl_Scroll (0, ToolbarHeight, MAIN_WIDTH, MAIN_HEIGHT-ToolbarHeight-StatusHeight, "");
-        m_TopWindow->add(m_CanvasScroll);
+	m_TopWindow->add(m_CanvasScroll);
 	m_TopWindow->resizable(m_CanvasScroll);
 
 	m_Canvas = new Fl_Canvas(-5000, -5000, 10000, 10000, "");
         m_Canvas->type(1);
 	m_Canvas->box(FL_FLAT_BOX);
-        m_Canvas->labeltype(FL_ENGRAVED_LABEL);
-        m_Canvas->align(FL_ALIGN_TOP_LEFT|FL_ALIGN_INSIDE);
+	m_Canvas->labeltype(FL_ENGRAVED_LABEL);
+	m_Canvas->align(FL_ALIGN_TOP_LEFT|FL_ALIGN_INSIDE);
 	m_Canvas->color(SpiralInfo::GUICOL_Canvas);
 	m_Canvas->user_data((void*)(this));
 	m_Canvas->SetGraphLock(&m_CycleLock);
@@ -845,7 +858,7 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	m_Canvas->SetCopyDeviceGroupCallback((Fl_Callback*)cb_Copy);
 	m_Canvas->SetPasteDeviceGroupCallback((Fl_Callback*)cb_Paste);
         m_Canvas->SetMergePatchCallback((Fl_Callback*)cb_Merge);
-        m_Canvas->SetAboutPatchCallback((Fl_Callback*)cb_AboutPatch);
+	m_Canvas->SetAboutPatchCallback((Fl_Callback*)cb_AboutPatch);
 
 	m_CanvasScroll->add(m_Canvas);
 
@@ -890,9 +903,18 @@ static bool ListedModule(const string &module)
 	string stem = module.substr(module.rfind('/') + 1);
 	stem = stem.substr(0, stem.find('.'));
 	string::size_type split = stem.rfind('_');
-	if (split != string::npos) stem.erase(split);
-	for (vector<string>::const_iterator i = SpiralInfo::PLUGINVEC.begin(); i != SpiralInfo::PLUGINVEC.end(); ++i)
-		if (i->compare(0, stem.size(), stem) == 0) return true;
+
+	if (split != string::npos)
+		stem.erase(split);
+
+	for (
+			vector<string>::const_iterator i = SpiralInfo::PLUGINVEC.begin();
+			i != SpiralInfo::PLUGINVEC.end();
+			++i
+		)
+		if (i->compare(0, stem.size(), stem) == 0)
+			return true;
+
 	return false;
 }
 
@@ -928,9 +950,8 @@ void SynthModular::LoadPlugins (string pluginPath) {
      Splash->add (pbut);
      Splash->add (splashtext);
      Splash->add (splashversion);
-     }
-     if (Splash)
      Splash->show();
+     }
      Spiral::Core::ApplicationPaths *paths = Spiral::Core::ApplicationPaths::Get();
      if (!pluginPath.empty()) paths->UsePlugins(pluginPath);
      const Spiral::Core::SearchPaths plugins = paths->For(Spiral::Core::ApplicationPaths::Plugins);
@@ -955,14 +976,19 @@ void SynthModular::LoadPlugins (string pluginPath) {
      Spiral::Core::DeviceClassRegistry::Get()->LoadModules(plugins);
      Spiral::Core::EditorClassRegistry::Get()->LoadModules(plugins);
      const vector<Spiral::Core::DeviceClass*> &Devices = Spiral::Core::DeviceClassRegistry::Get()->Classes();
-     for (vector<Spiral::Core::DeviceClass*>::const_iterator i=Devices.begin(); i!=Devices.end(); i++) {
+     for (
+	     vector<Spiral::Core::DeviceClass*>::const_iterator i=Devices.begin();
+	     i!=Devices.end();
+	     i++
+	     ) {
          const Spiral::Core::DeviceClass *info = *i;
          int ID = info->ID;
          if (SpiralInfo::USEPLUGINLIST && !ListedModule(info->Module)) continue;
-         {
-            #ifdef DEBUG_PLUGINS
+
+		{
+	    #ifdef DEBUG_PLUGINS
             cerr << ID << " = Plugin [" << info->Module << "]" << endl;
-            #endif
+	    #endif
             Fl_ToolButton *NewButton = new Fl_ToolButton (0, 0, Width, Height, "");
             // we can't set user data, because the callback uses it
             // NewButton->user_data ((void*)(this));
@@ -979,9 +1005,9 @@ void SynthModular::LoadPlugins (string pluginPath) {
             Fl_Pack* the_group=NULL;
             // find or create this group, and add an icon
             map<string,Fl_Pack*>::iterator gi = m_PluginGroupMap.find (GroupName);
-            if (gi == m_PluginGroupMap.end()) {
-               the_group = new Fl_Pack(m_GroupTab->x(), TabStrip, m_GroupTab->w(), m_GroupTab->h() - TabStrip,
-				   GroupName.c_str());
+
+			if (gi == m_PluginGroupMap.end()) {
+               the_group = new Fl_Pack (m_GroupTab->x(), 16, m_GroupTab->w(), m_GroupTab->h() - 15, GroupName.c_str());
                the_group->type(FL_HORIZONTAL);
 
 		the_group->copy_label(GroupName.c_str());
@@ -993,8 +1019,10 @@ void SynthModular::LoadPlugins (string pluginPath) {
                m_GroupTab->value(the_group);
                m_PluginGroupMap[GroupName]=the_group;
             }
-            else the_group = gi->second;
-            NewButton->type (0);
+            else
+				the_group = gi->second;
+
+			NewButton->type (0);
             NewButton->box (FL_NO_BOX);
             NewButton->down_box (FL_NO_BOX);
             //NewButton->color(SpiralInfo::GUICOL_Button);
@@ -1010,11 +1038,13 @@ void SynthModular::LoadPlugins (string pluginPath) {
             //     in another widget, in which case there's just one memory leak to deal with. (andy)
             string* PluginName = new string (info->Name);
             string::size_type p;
-            NewButton->tooltip (PluginName->c_str());
+
+			NewButton->tooltip (PluginName->c_str());
             // Slashes have significance to the menu widgets, remove them from the GroupName
             while ((p = GroupName.find ('/')) != string::npos)
                   GroupName = GroupName.replace (p, 1, " and ");
-            string MenuEntry = "Plugins/" + GroupName + "/" + *PluginName;
+
+			string MenuEntry = "Plugins/" + GroupName + "/" + *PluginName;
             MenuAdd (MenuEntry, cb_NewDeviceFromMenu, &Numbers[ID], 0);
             // when help is working better - this will put the plugins into the help menu
             // MenuEntry = "Help/" + MenuEntry;
@@ -1031,28 +1061,35 @@ void SynthModular::LoadPlugins (string pluginPath) {
             the_group->redraw();
             // m_NextPluginButton++;
             Fl::check();
-            if (splashtext)
-				splashtext->label(PluginName->c_str());
-            if (Splash)
+
+			if (splashtext)
+				splashtext->label (PluginName->c_str());
+
+			if (Splash)
 				Splash->redraw();
          }
      }
-     map<string,Fl_Pack*>::iterator PlugGrp;
-     for (PlugGrp = m_PluginGroupMap.begin(); PlugGrp!= m_PluginGroupMap.end(); ++PlugGrp) {
+
+	map<string,Fl_Pack*>::iterator PlugGrp;
+
+	for (PlugGrp = m_PluginGroupMap.begin(); PlugGrp!= m_PluginGroupMap.end(); ++PlugGrp) {
          m_GroupTab->add (PlugGrp->second);
          PlugGrp->second->add (new Fl_Box (0, 0, 600, 100, ""));
          PlugGrp->second->end();
      }
-     m_GroupTab->end();
+
+	m_GroupTab->end();
      Fl_Group::current(0);
      // try to show the SpiralSound group
      PlugGrp = m_PluginGroupMap.find("SpiralSound");
      // can't find it - show the first plugin group
      if (PlugGrp==m_PluginGroupMap.end()) PlugGrp=m_PluginGroupMap.begin();
-     m_GroupTab->value(PlugGrp->second);
+
+	m_GroupTab->value(PlugGrp->second);
      MenuDropPlaceholders();
      m_Canvas->AddAboutPatch();
-     if (Splash)
+
+	if (Splash)
      {
             Splash->hide();
             delete Splash;
@@ -1100,11 +1137,14 @@ static string SavedDeviceName(DeviceWin *win)
 	if (win && win->m_Device)
 	{
 		UnavailablePlugin *missing = dynamic_cast<UnavailablePlugin*>(win->m_Device);
+
 		if (missing)
 			return missing->SavedName();
 	}
+
 	if (win && win->m_DeviceGUI)
 		return win->m_DeviceGUI->GetName();
+
 	return "";
 }
 
@@ -1112,9 +1152,12 @@ static int RemapLoadedId(bool remap, map<int,int> &ids, int id)
 {
 	if (!remap)
 		return id;
+
 	map<int,int>::iterator found = ids.find(id);
+
 	if (found == ids.end())
 		return id;
+
 	return found->second;
 }
 
@@ -1131,79 +1174,68 @@ static void NoteUnavailablePort(map<int,DeviceWin*> &devs, int id, bool input, i
 	found->second->m_Device->RestoreUnavailablePorts(input ? port + 1 : 0, input ? 0 : port + 1);
 }
 
-// The outputs of older LADSPA effects that need their saved gain, and are wired.
 typedef map<int, set<int> > GainOutputs;
-static GainOutputs Gains;
 
-static void GrowUnavailablePorts(iostream &s, bool paste, bool merge, map<int,DeviceWin*> &devs, map<int,int> &remap)
+static void PrepareLoadedWires(iostream &s, bool paste, bool merge, map<int,DeviceWin*> &devs, map<int,int> &remap,
+                               const Fl_Canvas *canvas, GainOutputs &gains)
 {
 	streampos mark = s.tellg();
-	int num = 0;
-	bool eight;
-	int n;
 
 	if (mark < streampos(0))
 		return;
 
+	int num = 0;
 	s >> num;
 	if (!s)
 	{
 		s.clear();
 		s.seekg(mark);
+
 		return;
 	}
 
-	eight = num == -1;
+	bool eight = num == -1;
+
 	if (eight)
 	{
 		int version = 0;
 		s >> version >> num;
 	}
+
 	if (num < 0)
 		num = 0;
 
-	for (n = 0; n < num; n++)
+	for (int n = 0; n < num; n++)
 	{
 		int outId, inId, outPort, inPort, dummy;
 		int outTerm = 0, inTerm = 0;
 
 		s >> outId >> dummy >> outPort;
+
 		if (eight)
 			s >> outTerm;
+
 		s >> inId >> dummy >> inPort;
+
 		if (eight)
 			s >> inTerm;
+
 		if (!s)
 			break;
 
-		outPort = Fl_Canvas::LoadedOutputPort(outId, outPort);
+		outPort = canvas->LoadedOutputPort(outId, outPort);
 		outId = RemapLoadedId(paste || merge, remap, outId);
 		inId = RemapLoadedId(paste || merge, remap, inId);
 		NoteUnavailablePort(devs, outId, false, outPort);
 		NoteUnavailablePort(devs, inId, true, inPort);
-		GainOutputs::iterator gain = Gains.find(outId);
-		if (gain != Gains.end() && outPort >= 0 &&
+		GainOutputs::iterator gain = gains.find(outId);
+		if (gain != gains.end() && outPort >= 0 &&
 		    outPort < devs.find(outId)->second->m_Device->GetPluginInfo().NumOutputs)
 			gain->second.insert(outPort);
 	}
 
 	s.clear();
 	s.seekg(mark);
-}
-
-// A track arranger saved under the Sequencer's number is kept, not opened: it is another device.
-static bool IsTrackArranger(iostream &s, const string &text, int PluginID)
-{
-	Spiral::Core::PositionalReader *reader = ContractReader();
-	Spiral::Core::Description state;
-	size_t consumed = 0;
-	string error;
-
-	if (PluginID != 17 || !reader || !reader->ReadState(PluginID, text, s.tellg(), state, consumed, error))
-		return false;
-
-	const size_t marker = state.Version() == 1 ? 1 : 7;
-	return state.Values().size() <= marker || state.Values()[marker] != "EventMap";
 }
 
 DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y, bool unavailable)
@@ -1215,6 +1247,7 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y, bool unavailable)
 	nlw->m_Device = NULL;
 	if (Plugin && !unavailable)
 		nlw->m_Device=Plugin->CreateInstance();
+
 	if (!nlw->m_Device)
 	{
 		missing = true;
@@ -1239,12 +1272,14 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y, bool unavailable)
 	// A device with no editor gets a bare device window; a missing plugin
 	// gets no editor and no icon.
 	const Spiral::Core::EditorClass *Editor = missing ? NULL : Spiral::Core::EditorClassRegistry::Get()->Find(n);
+
 	SpiralGUIType *temp = Editor ? Editor->CreateEditor(nlw->m_Device) : NULL;
 	if (temp) temp->end();
 	Fl_Image *Pix       = (!missing && Plugin) ? Fl_DeviceGUI::CollapsedIcon(*Plugin) : NULL;
 	nlw->m_PluginID     = n;
 
-	if (temp) temp->position(x+10,y);
+	if (temp)
+		temp->position(x+10,y);
 
 	DeviceGUIInfo Info=BuildDeviceGUIInfo(PInfo);
 
@@ -1274,6 +1309,7 @@ void SynthModular::AddDevice(int n, int x=-1, int y=-1)
 	}
 
 	DeviceWin* temp = NewDeviceWin(n,x,y);
+
 	if (temp)
 	{
 		int ID=m_NextID++;
@@ -1320,8 +1356,6 @@ DeviceWin* SynthModular::NewComment(int n, int x=-1, int y=-1)
 
 	return nlw;
 }
-
-//////////////////////////////////////////////////////////
 
 void SynthModular::AddComment(int n)
 {
@@ -1404,13 +1438,16 @@ void SynthModular::ApplyViewOptions()
 	// there; everywhere else it is the only menu and stays up.
 	if (m_MainMenu)
 	{
-		if (SpiralInfo::SHOWMENUBAR) m_MainMenu->show();
-		else m_MainMenu->hide();
+		if (SpiralInfo::SHOWMENUBAR)
+			m_MainMenu->show();
+		else
+			m_MainMenu->hide();
 	}
 
 	LayoutChrome();
 
-	if (m_Canvas) m_Canvas->redraw();
+	if (m_Canvas)
+		m_Canvas->redraw();
 }
 
 // Both bars get the entry. Fl_Sys_Menu_Bar hides Fl_Menu_'s add() rather than
@@ -1418,8 +1455,11 @@ void SynthModular::ApplyViewOptions()
 // menu to be updated.
 void SynthModular::MenuAdd(const string &path, Fl_Callback *cb, void *data, int flags)
 {
-	if (m_MainMenu) m_MainMenu->add(path.c_str(), 0, cb, data, flags);
-	if (m_SysMenu) m_SysMenu->add(path.c_str(), 0, cb, data, flags);
+	if (m_MainMenu)
+		m_MainMenu->add(path.c_str(), 0, cb, data, flags);
+
+	if (m_SysMenu)
+		m_SysMenu->add(path.c_str(), 0, cb, data, flags);
 }
 
 // remove() and replace() are hidden in the same way add() is, so the two
@@ -1430,7 +1470,8 @@ template<class Bar> static void RemovePlaceholders(Bar *bar)
 	bool found;
 	int item;
 
-	do {
+	do
+	{
 		found = false;
 
 		for (item = 0; item < bar->size(); item++)
@@ -1438,21 +1479,28 @@ template<class Bar> static void RemovePlaceholders(Bar *bar)
 			if (bar->text (item) != NULL)
 			{
 				found = (strcmp ("dummy", bar->text (item)) == 0);
-				if (found) break;
+				if (found)
+					break;
 			}
 		}
 
-		if (found) bar->remove (item);
+		if (found)
+			bar->remove (item);
 	} while (found);
 }
 
-template<class Bar> static void RelabelItem(Bar *bar, const string &oldLabel, const string &newLabel)
+template<class Bar> static void RelabelItem(
+		Bar *bar,
+		const string &oldLabel,
+		const string &newLabel
+	)
 {
 	for (int item = 0; item < bar->size(); item++)
 	{
 		if (bar->text (item) != NULL && oldLabel == bar->text (item))
 		{
 			bar->replace (item, newLabel.c_str());
+
 			break;
 		}
 	}
@@ -1469,6 +1517,7 @@ template<class Bar> static void EnableItem(Bar *bar, const string &label, bool o
 			const int flags = bar->mode (item);
 			bar->mode (item, on ? (flags & ~FL_MENU_INACTIVE)
 			                    : (flags | FL_MENU_INACTIVE));
+
 			break;
 		}
 	}
@@ -1476,8 +1525,11 @@ template<class Bar> static void EnableItem(Bar *bar, const string &label, bool o
 
 void SynthModular::MenuEnable(const string &label, bool on)
 {
-	if (m_MainMenu) EnableItem(m_MainMenu, label, on);
-	if (m_SysMenu) EnableItem(m_SysMenu, label, on);
+	if (m_MainMenu)
+		EnableItem(m_MainMenu, label, on);
+
+	if (m_SysMenu)
+		EnableItem(m_SysMenu, label, on);
 }
 
 // Cut, copy and delete need a selection, paste needs something copied, and
@@ -1485,7 +1537,8 @@ void SynthModular::MenuEnable(const string &label, bool on)
 // greys these on its own right click menu; the menu bar said nothing.
 void SynthModular::RefreshMenuState()
 {
-	if (!m_Canvas) return;
+	if (!m_Canvas)
+		return;
 
 	const bool selection = m_Canvas->HaveSelection();
 	const bool paste = m_Canvas->CanPaste();
@@ -1494,7 +1547,8 @@ void SynthModular::RefreshMenuState()
 
 	if (m_MenuStateKnown && selection == m_MenuSelection &&
 	    paste == m_MenuPaste && points == m_MenuSavePoints &&
-	    package == m_MenuPackage) return;
+	    package == m_MenuPackage)
+		return;
 
 	m_MenuStateKnown = true;
 	m_MenuSelection = selection;
@@ -1513,15 +1567,21 @@ void SynthModular::RefreshMenuState()
 // The placeholders held the Plugins menu's position until the plugins arrived.
 void SynthModular::MenuDropPlaceholders()
 {
-	if (m_MainMenu) RemovePlaceholders(m_MainMenu);
-	if (m_SysMenu) RemovePlaceholders(m_SysMenu);
+	if (m_MainMenu)
+		RemovePlaceholders(m_MainMenu);
+
+	if (m_SysMenu)
+		RemovePlaceholders(m_SysMenu);
 }
 
 // Play and Pause are the same menu entry under two names.
 void SynthModular::MenuRelabel(const string &oldLabel, const string &newLabel)
 {
-	if (m_MainMenu) RelabelItem(m_MainMenu, oldLabel, newLabel);
-	if (m_SysMenu) RelabelItem(m_SysMenu, oldLabel, newLabel);
+	if (m_MainMenu)
+		RelabelItem(m_MainMenu, oldLabel, newLabel);
+
+	if (m_SysMenu)
+		RelabelItem(m_SysMenu, oldLabel, newLabel);
 }
 
 // Hiding the strip is not enough on its own: the row it occupied would stay
@@ -1529,7 +1589,8 @@ void SynthModular::MenuRelabel(const string &oldLabel, const string &newLabel)
 // resizing still belongs to FLTK, which is why only the offsets are set here.
 void SynthModular::LayoutChrome()
 {
-	if (!m_MainMenu || !m_Topbar || !m_CanvasScroll || !m_TopWindow) return;
+	if (!m_MainMenu || !m_Topbar || !m_CanvasScroll || !m_TopWindow)
+		return;
 
 	const int MenuHeight = m_MainMenu->visible() ? m_MainMenu->h() : 0;
 	const int ChromeHeight = MenuHeight + m_Topbar->h();
@@ -1550,12 +1611,15 @@ void SynthModular::LayoutChrome()
 	if (m_GroupTab)
 	{
 		int Fixed = 0;
+
 		for (int i = 0; i < m_Topbar->children(); ++i)
 			if (m_Topbar->child(i) != m_GroupTab)
 				Fixed += m_Topbar->child(i)->w();
 
 		const int TabWidth = m_TopWindow->w() - Fixed;
-		if (TabWidth > 0) m_GroupTab->size(TabWidth, m_GroupTab->h());
+
+		if (TabWidth > 0)
+			m_GroupTab->size(TabWidth, m_GroupTab->h());
 	}
 
 	// The drawer is chrome at the right edge, as wide as its rail or its
@@ -1568,10 +1632,9 @@ void SynthModular::LayoutChrome()
 	if (m_Status)
 		m_Status->resize(0, m_TopWindow->h() - StatusHeight, m_TopWindow->w() - DrawerWidth, StatusHeight);
 	m_CanvasScroll->resize(0, ChromeHeight, m_TopWindow->w() - DrawerWidth, m_TopWindow->h() - ChromeHeight - StatusHeight);
+
 	m_TopWindow->redraw();
 }
-
-//////////////////////////////////////////////////////////
 
 // called when a callback output plugin wants to run the audio thread
 void SynthModular::cb_Update(void* o, bool mode)
@@ -1579,6 +1642,8 @@ void SynthModular::cb_Update(void* o, bool mode)
 	m_CallbackUpdateMode=mode;
 	((SynthModular*)o)->Update();
 }
+
+//////////////////////////////////////////////////////////
 
 bool SynthModular::InsertGainAmp(int sourceID, int port, float gain, bool select)
 {
@@ -1631,8 +1696,6 @@ bool SynthModular::InsertGainAmp(int sourceID, int port, float gain, bool select
 	return true;
 }
 
-//////////////////////////////////////////////////////////
-
 iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars, bool batch,
                                     const Spiral::Core::PositionalReader *preflight)
 {
@@ -1648,12 +1711,13 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 	char file_path[1024];
 	string m_FromFilePath;
 
-	string dummy,dummy2;		
+	string dummy,dummy2;
 	int ver;
 
 	// The file as text, for the contract to find each device's state in.
 	// Pasting reads the same text from what was copied.
 	string text;
+
 	{
 		streampos here = s.tellg();
 		text.assign(istreambuf_iterator<char>(s), istreambuf_iterator<char>());
@@ -1670,8 +1734,8 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
    		  m_Copied.devices.getline(file_path, 1024);
    		  m_FromFilePath = file_path;
    		  cerr << file_path << endl;
-   		}  
-   		  
+   		}
+
 	}
 	else
 	{
@@ -1699,7 +1763,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 			//o.m_MainWindow->resize(MainWinX,MainWinY,MainWinW,MainWinH);
 			//o.m_EditorWindow->resize(EditWinX,EditWinY,EditWinW,EditWinH);
 		}
-		
+
 		if (merge)
 			m_FromFilePath = m_MergeFilePath;
 	}
@@ -1708,15 +1772,15 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		((paste || merge) ? m_FromFilePath : m_FilePath) + "_files/" : sidecars;
 	const bool sharedSampler = !paste && ver == 4 && preflight && LegacySamplerFiles(*preflight, files);
 
-	//wether pasting or merging we need to clear the current 
+	//wether pasting or merging we need to clear the current
 	//selection so we can replace it with the new devices
 	if (paste || merge)
 		Fl_Canvas::ClearSelection(m_Canvas);
 	m_Canvas->ClearLoadedOutputPorts();
-	
-	Gains.clear();
-	int Num, ID, PluginID, x,y,ps,px,py;
-	
+
+	GainOutputs gains;
+	int Num;
+
 	if (paste)
 	{
 		Num = m_Copied.devicecount;
@@ -1737,6 +1801,9 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		#ifdef DEBUG_STREAM
 		cerr<<"Loading Device "<<n<<endl;
 		#endif
+
+		int ID, PluginID, x, y;
+		int ps = 0, px = 0, py = 0;
 
 		const std::streampos here = s.tellg();
 
@@ -1787,7 +1854,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		if (paste || ver>1) s>>ps>>px>>py;
 		if (!s)
 			break;
-		
+
 		//if we are merging a patch or pasting we will change duplicate ID's
 		if (!paste && !merge)
 		{
@@ -1797,6 +1864,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 				SpiralInfo::Alert("Duplicate device ID found in file - aborting load");
 				s.setstate(std::ios::failbit);
 				ThawAll();
+
 				return s;
 			}
 		}
@@ -1804,6 +1872,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		if (PluginID==COMMENT_ID)
 		{
 			DeviceWin* temp = NewComment(PluginID, x, y);
+
 			if (temp)
 			{
 				if (paste || merge)
@@ -1811,7 +1880,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 					m_Copied.m_DeviceIds[ID] = m_NextID++;
 
 					ID = m_Copied.m_DeviceIds[ID];
-				}	
+				}
 
 				temp->m_DeviceGUI->SetID(ID);
 				m_DeviceWinMap[ID]=temp;
@@ -1819,17 +1888,29 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 				if (paste || merge)
 					Fl_Canvas::AppendSelection(ID, m_Canvas);
-				else
-					if (m_NextID<=ID) m_NextID=ID+1;
-
+				else if (m_NextID<=ID) m_NextID=ID+1;
 			}
 		}
 		else
 		{
-			DeviceWin* temp = NewDeviceWin(LoadAs(PluginID), x, y, IsTrackArranger(s, text, PluginID));
+			std::vector<long> outputPorts;
+			Spiral::Core::Description state;
+			if (!ReadDeviceState(s, text, PluginID, state, outputPorts))
+			{
+				s.setstate(std::ios::failbit);
+				ThawAll();
+				return s;
+			}
+
+			const size_t marker = state.Version() == 1 ? 1 : 7;
+			const bool arranger = PluginID == 17 &&
+				(state.Values().size() <= marker || state.Values()[marker] != "EventMap");
+			DeviceWin* temp = NewDeviceWin(LoadAs(PluginID), x, y, arranger);
+
 			if (temp)
 			{
 				int oldID=ID;
+
 				if (paste || merge)
 				{
 					m_Copied.m_DeviceIds[ID] = m_NextID++;
@@ -1856,29 +1937,33 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 				temp->m_Device->SetUpdateInfoCallback(ID,cb_UpdatePluginInfo);
 				m_DeviceWinMap[ID]=temp;
-				if (!ApplyDeviceState(s, text, PluginID, m_DeviceWinMap[ID]->m_Device, batch)) // load the plugin
+				const bool legacyFiles = sharedSampler && PluginID == 32 && state.Version() == 3;
+				temp->m_Device->Migrate(state);
+				Spiral::Core::Description::Reader values(state);
+				temp->m_Device->Apply(values);
+				if (values.Failed() && (batch || PluginID == 17 || PluginID == 33))
 				{
 					s.setstate(std::ios::failbit);
 					ThawAll();
+
 					return s;
 				}
 #ifdef HAVE_LADSPA
 				LADSPAPlugin *effect = dynamic_cast<LADSPAPlugin*>(temp->m_Device);
 
 				if (effect && effect->HasEffect() && effect->LegacyGain() != 1.0f)
-					Gains.insert(make_pair(ID, set<int>()));
+					gains.insert(make_pair(ID, set<int>()));
 #endif
-				if (!paste && ver < 4 && PluginID == 2 && SavedOutputPorts.empty())
+				if (!paste && ver < 4 && PluginID == 2 && outputPorts.empty())
 				{
 					const int outputs = temp->m_Device->GetPluginInfo().NumOutputs;
 					if (outputs > 6)
 						for (int port = 0; port < outputs - 1; ++port)
-							SavedOutputPorts.push_back(port < 5 ? port : port + 1);
+							outputPorts.push_back(port < 5 ? port : port + 1);
 				}
 
-				m_Canvas->NoteLoadedOutputPorts((paste || merge) ? oldID : ID, SavedOutputPorts);
+				m_Canvas->NoteLoadedOutputPorts((paste || merge) ? oldID : ID, outputPorts);
 
-				const bool legacyFiles = sharedSampler && PluginID == 32 && SavedVersion == 3;
 				const int filesID = legacyFiles ? 32 : ((paste || merge) ? oldID : -1);
 				temp->m_Device->LoadExternalFiles(files, filesID);
 
@@ -1903,8 +1988,9 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 						// reposition after maximise
 						m_DeviceWinMap[ID]->m_DeviceGUI->position(x,y);
 					}
-					else m_DeviceWinMap[ID]->m_DeviceGUI->Minimise();
-					
+					else
+						m_DeviceWinMap[ID]->m_DeviceGUI->Minimise();
+
 					if (paste || merge)
 						Fl_Canvas::AppendSelection(ID, m_Canvas);
 				}
@@ -1919,6 +2005,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 				SpiralInfo::Alert("Error in stream, can't really recover data from here on.");
 				s.setstate(std::ios::failbit);
 				ThawAll();
+
 				return s;
 			}
 		}
@@ -1930,10 +2017,10 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		return s;
 	}
 
-	GrowUnavailablePorts(s, paste, merge, m_DeviceWinMap, m_Copied.m_DeviceIds);
+	PrepareLoadedWires(s, paste, merge, m_DeviceWinMap, m_Copied.m_DeviceIds, m_Canvas, gains);
 
 #ifdef HAVE_LADSPA
-	for (GainOutputs::const_iterator g = Gains.begin(); g != Gains.end(); ++g)
+	for (GainOutputs::const_iterator g = gains.begin(); g != gains.end(); ++g)
 	{
 		if (g->second.empty())
 			continue;
@@ -1969,13 +2056,13 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		m_Canvas->StreamSelectionWiresIn(s, m_Copied.m_DeviceIds, merge, paste);
 
 	ThawAll();
-        return s;
+
+	return s;
 }
 
 iostream &operator>>(iostream &s, SynthModular &o)
 {
 	return o.StreamPatchIn(s, false, false);
-
 }
 
 //////////////////////////////////////////////////////////
@@ -2001,86 +2088,113 @@ inline void SynthModular::cb_New_i (Fl_Widget *o, void *v) {
        if (m_Drawer) m_Drawer->Refresh();
 }
 
-void SynthModular::cb_New (Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->user_data()))->cb_New_i (o, v);
+void SynthModular::cb_New (Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->user_data()))->cb_New_i (o, v);
 }
 
 // Load
 
-void SynthModular::ChooseAndLoadPatch(const char *directory) {
-       if (m_DeviceWinMap.size()>0 && !Pawfal_YesNo ("Load - Lose changes to current patch?"))
-          return;
-       char *fn=fl_file_chooser (directory ? "Load an example patch" : "Load a patch",
-          "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", directory);
-       if (fn && *fn!='\0')
-          LoadPatch(fn);
+void SynthModular::ChooseAndLoadPatch(const char *directory)
+{
+	if (m_DeviceWinMap.size()>0 && !Pawfal_YesNo ("Load - Lose changes to current patch?"))
+		return;
+
+	char *fn=fl_file_chooser (directory ? "Load an example patch" : "Load a patch",
+		"SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", directory);
+
+	if (fn && *fn!='\0')
+		LoadPatch(fn);
 }
 
-inline void SynthModular::cb_Load_i (Fl_Widget *o, void *v) {
-     ChooseAndLoadPatch(NULL);
+inline void SynthModular::cb_Load_i (Fl_Widget *o, void *v)
+{
+	ChooseAndLoadPatch(NULL);
 }
 
-void SynthModular::cb_Examples(Fl_Widget *o, void *v) {
-     Spiral::Core::ApplicationPaths *paths = Spiral::Core::ApplicationPaths::Get();
-     std::string directory = paths->For(Spiral::Core::ApplicationPaths::Examples).GetFullPath("");
-     if (directory.empty()) {
-          fl_message("Examples were not found under the install prefix or the application bundle.");
-          return;
-     }
-     if (directory[directory.size() - 1] != '/')
-          directory += "/";
-     ((SynthModular*)v)->ChooseAndLoadPatch(directory.c_str());
+void SynthModular::cb_Examples(Fl_Widget *o, void *v)
+{
+	Spiral::Core::ApplicationPaths *paths = Spiral::Core::ApplicationPaths::Get();
+	std::string directory = paths->For(Spiral::Core::ApplicationPaths::Examples).GetFullPath("");
+
+	if (directory.empty())
+	{
+		fl_message("Examples were not found under the install prefix or the application bundle.");
+
+		return;
+	}
+
+	if (directory[directory.size() - 1] != '/')
+		directory += "/";
+
+	((SynthModular*)v)->ChooseAndLoadPatch(directory.c_str());
 }
 
-void SynthModular::cb_Load(Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->user_data()))->cb_Load_i (o, v);
+void SynthModular::cb_Load(Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->user_data()))->cb_Load_i (o, v);
 }
 
 // Save
 
-inline void SynthModular::cb_Save_i (Fl_Widget *o, void *v) {
-       if (m_FilePath.empty()) {
-          cb_SaveAs_i(o, v);
-          return;
-       }
-       if (Spiral::File::Project::PathLooksLikePackage(m_FilePath))
-          SaveBranch();
-       else
+inline void SynthModular::cb_Save_i (Fl_Widget *o, void *v)
+{
+	if (m_FilePath.empty())
+	{
+		cb_SaveAs_i(o, v);
+
+		return;
+	}
+
+	if (Spiral::File::Project::PathLooksLikePackage(m_FilePath))
+		SaveBranch();
+	else
           SavePatch(m_FilePath.c_str());
 }
 
-void SynthModular::cb_Save (Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->user_data()))->cb_Save_i (o, v);
+void SynthModular::cb_Save (Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->user_data()))->cb_Save_i (o, v);
 }
 
-inline void SynthModular::cb_SaveAs_i (Fl_Widget *o, void *v) {
-       char *fn=fl_file_chooser("Save a patch",
-          "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
-       if (fn && *fn!='\0') {
-          if (Spumoni::Path::IsFile(fn)) {
-             if (!Pawfal_YesNo ("File [%s] exists, overwrite?", fn))
-                return;
-          }
+inline void SynthModular::cb_SaveAs_i (Fl_Widget *o, void *v)
+{
+	char *fn=fl_file_chooser("Save a patch",
+		"SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
+	if (fn && *fn!='\0')
+	{
+		if (Spumoni::Path::IsFile(fn))
+		{
+			if (!Pawfal_YesNo ("File [%s] exists, overwrite?", fn))
+				return;
+		}
           // Same package: overwrite the open branch and keep the others.
           if (Spiral::File::Project::PathLooksLikePackage(fn)
-              && Spumoni::Project::SameFile(m_FilePath, fn)) {
-             SaveBranch(false);
-             return;
-          }
-          SavePatch(fn);
-       }
+		    && Spumoni::Project::SameFile(m_FilePath, fn))
+		{
+			SaveBranch(false);
+
+			return;
+		}
+
+		SavePatch(fn);
+	}
 }
 
-void SynthModular::cb_SaveAs (Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->user_data()))->cb_SaveAs_i (o, v);
+void SynthModular::cb_SaveAs (Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->user_data()))->cb_SaveAs_i (o, v);
 }
 
 // Merge
 
-inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
+inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v)
+{
        char *fn = fl_file_chooser ("Merge a patch",
           "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
-       if (fn && *fn!='\0') {
+
+	if (fn && *fn!='\0')
+{
           std::stringstream packaged;
           std::string source;
           Spumoni::Owner<Spiral::File::Project>::Ptr project;
@@ -2120,20 +2234,23 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
        }
 }
 
-void SynthModular::cb_Merge (Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->parent()->user_data()))->cb_Merge_i (o, v);
+void SynthModular::cb_Merge (Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->parent()->user_data()))->cb_Merge_i (o, v);
 }
 
 // Close
 
-inline void SynthModular::cb_Close_i (Fl_Widget *o, void *v) {
+inline void SynthModular::cb_Close_i (Fl_Widget *o, void *v)
+{
        // Leave widgets alive until engine and plugin cleanup has finished.
        m_SettingsWindow->hide();
-       m_TopWindow->hide();
+	m_TopWindow->hide();
 }
 
-void SynthModular::cb_Close (Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->user_data()))->cb_Close_i (o, v);
+void SynthModular::cb_Close (Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->user_data()))->cb_Close_i (o, v);
 }
 
 /////////////////////////////////
@@ -2141,36 +2258,49 @@ void SynthModular::cb_Close (Fl_Widget *o, void *v) {
 
 // Cut
 
-inline void SynthModular::cb_Cut_i(Fl_Widget *o, void *v) {
-       if (! m_Canvas->HaveSelection()) return;
-       // show some warning here
-       cb_Copy_i (o, v);  // should we be calling an inline function here??????
-       for (unsigned int i=0; i<m_Canvas->Selection().m_DeviceIds.size(); i++) {
-           int ID = m_Canvas->Selection().m_DeviceIds[i];
-           std::map<int,DeviceWin*>::iterator found = m_DeviceWinMap.find(ID);
-           if (found == m_DeviceWinMap.end() || !found->second || !found->second->m_DeviceGUI)
-              continue;
-           Fl_DeviceGUI::Kill(found->second->m_DeviceGUI);
-       }
-       Fl_Canvas::ClearSelection(m_Canvas);
+inline void SynthModular::cb_Cut_i(Fl_Widget *o, void *v)
+{
+	if (! m_Canvas->HaveSelection())
+		return;
+
+	// show some warning here
+	cb_Copy_i (o, v);  // should we be calling an inline function here??????
+
+	for (unsigned int i=0; i<m_Canvas->Selection().m_DeviceIds.size(); i++)
+	{
+		int ID = m_Canvas->Selection().m_DeviceIds[i];
+		std::map<int,DeviceWin*>::iterator found = m_DeviceWinMap.find(ID);
+
+		if (found == m_DeviceWinMap.end() || !found->second || !found->second->m_DeviceGUI)
+			continue;
+
+		Fl_DeviceGUI::Kill(found->second->m_DeviceGUI);
+	}
+
+	Fl_Canvas::ClearSelection(m_Canvas);
 }
 
-void SynthModular::cb_Cut (Fl_Widget *o, void *v) {
-     if (!v) return;
-     ((SynthModular*)v)->cb_Cut_i (o, v);
+void SynthModular::cb_Cut (Fl_Widget *o, void *v)
+{
+	if (!v)
+		return;
+
+	((SynthModular*)v)->cb_Cut_i (o, v);
 }
 
 // Copy
 
-inline void SynthModular::cb_Copy_i (Fl_Widget *o, void *v) {
-       if (! m_Canvas->HaveSelection()) return;
+inline void SynthModular::cb_Copy_i (Fl_Widget *o, void *v)
+{
+	if (! m_Canvas->HaveSelection())
+		return;
        m_Copied.devices.str ("");
        m_Copied.devices.clear ();
        m_Copied.devicecount = 0;
        m_Copied.m_DeviceIds.clear();
        if (m_FilePath != "") {
            m_Copied.devices << true << " "  << m_FilePath << endl;
-       }    
+       }
        else m_Copied.devices << false << endl;
        for (unsigned int i=0; i<m_Canvas->Selection().m_DeviceIds.size(); i++) {
            int ID = m_Canvas->Selection().m_DeviceIds[i];
@@ -2206,77 +2336,100 @@ inline void SynthModular::cb_Copy_i (Fl_Widget *o, void *v) {
            m_Copied.devices<<endl;
        }
        m_Canvas->StreamSelectionWiresOut(m_Copied.devices);
-       Fl_Canvas::EnablePaste (m_Canvas);
+	Fl_Canvas::EnablePaste (m_Canvas);
 }
 
-void SynthModular::cb_Copy (Fl_Widget *o, void *v) {
-     if (!v) return;
-     ((SynthModular*)v)->cb_Copy_i (o, v);
+void SynthModular::cb_Copy (Fl_Widget *o, void *v)
+{
+	if (!v)
+		return;
+
+	((SynthModular*)v)->cb_Copy_i (o, v);
 }
 
 // Paste
 
-inline void SynthModular::cb_Paste_i (Fl_Widget *o, void *v) {
+inline void SynthModular::cb_Paste_i (Fl_Widget *o, void *v)
+{
        if (m_Copied.devicecount <= 0) return;
        m_Copied.devices.clear ();
        m_Copied.devices.seekg (0);
        StreamPatchIn(m_Copied.devices, true, false);
 }
 
-void SynthModular::cb_Paste (Fl_Widget *o, void *v) {
-     if (!v) return;
-     ((SynthModular*)v)->cb_Paste_i (o, v);
+void SynthModular::cb_Paste (Fl_Widget *o, void *v)
+{
+	if (!v)
+		return;
+
+	((SynthModular*)v)->cb_Paste_i (o, v);
 }
 
 // Delete
 
-inline void SynthModular::cb_Delete_i (Fl_Widget *o, void *v) {
-       m_Canvas->DeleteSelection();
+inline void SynthModular::cb_Delete_i (Fl_Widget *o, void *v)
+{
+	m_Canvas->DeleteSelection();
 }
 
-void SynthModular::cb_Delete (Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->user_data()))->cb_Delete_i (o, v);
+void SynthModular::cb_Delete (Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->user_data()))->cb_Delete_i (o, v);
 }
 
 // Options
 
-inline void SynthModular::cb_Options_i (Fl_Widget *o, void *v) {
-       m_SettingsWindow->show();
+inline void SynthModular::cb_Options_i (Fl_Widget *o, void *v)
+{
+	m_SettingsWindow->show();
 }
 
 // View menu
 
-void SynthModular::cb_CenterPatch (Fl_Widget* o, void* v) {
-     ((SynthModular*)(o->user_data()))->cb_CenterPatch_i (o, v);
-}
-inline void SynthModular::cb_CenterPatch_i (Fl_Widget *o, void *v) {
-       m_Canvas->CenterPatch();
+void SynthModular::cb_CenterPatch (Fl_Widget* o, void* v)
+{
+	((SynthModular*)(o->user_data()))->cb_CenterPatch_i (o, v);
 }
 
-void SynthModular::cb_Options (Fl_Widget* o, void* v) {
-     ((SynthModular*)(o->user_data()))->cb_Options_i (o, v);
+inline void SynthModular::cb_CenterPatch_i (Fl_Widget *o, void *v)
+{
+	m_Canvas->CenterPatch();
 }
 
-void SynthModular::cb_Relayout (void* v) {
-     ((SynthModular*)v)->LayoutChrome();
+void SynthModular::cb_Options (Fl_Widget* o, void* v)
+{
+	((SynthModular*)(o->user_data()))->cb_Options_i (o, v);
 }
 
-void SynthModular::cb_DrawerCollapse (void* v) {
-     ((SynthModular*)v)->LayoutChrome();
+void SynthModular::cb_Relayout (void* v)
+{
+	((SynthModular*)v)->LayoutChrome();
+}
+
+void SynthModular::cb_DrawerCollapse (void* v)
+{
+	((SynthModular*)v)->LayoutChrome();
 }
 
 // About Patch is the drawer's document section. Asking for it opens the
 // drawer when it is a rail; when it is already open there is nothing to do
 // but make sure it shows what the patch says now.
-inline void SynthModular::cb_AboutPatch_i (Fl_Widget *o, void *v) {
-     if (!m_Drawer) return;
-     if (m_Drawer->Collapsed()) m_Drawer->SetCollapsed(false);
-     else m_Drawer->Refresh();
-     LayoutChrome();
+inline void SynthModular::cb_AboutPatch_i (Fl_Widget *o, void *v)
+{
+	if (!m_Drawer)
+		return;
+
+	if (m_Drawer->Collapsed())
+		m_Drawer->SetCollapsed(false);
+	else
+		m_Drawer->Refresh();
+
+	LayoutChrome();
 }
 
-void SynthModular::cb_AboutPatch (Fl_Widget* o, void* v) {
-     ((SynthModular*)v)->cb_AboutPatch_i (o, v);
+void SynthModular::cb_AboutPatch (Fl_Widget* o, void* v)
+{
+	((SynthModular*)v)->cb_AboutPatch_i (o, v);
 }
 
 /////////////////////////////////
@@ -2287,67 +2440,77 @@ void SynthModular::cb_AboutPatch (Fl_Widget* o, void* v) {
 // Dave's copyright, the site and the licence. Modal, and gone on OK or
 // Escape; nothing in it is live, so it is built each time it is asked for
 // rather than kept around.
-inline void SynthModular::cb_About_i (Fl_Widget *o, void *v) {
-     const int Pad = 16;
-     const int IconSize = 64;
-     const int TextX = Pad + IconSize + Pad;
-     const int Width = 440;
-     const int LineHeight = 16;
-     const int ButtonHeight = 26;
-     const string version = "Version " + VER_STRING;
-     const char *lines[] = {
-          "SpiralSynthModular",
-          version.c_str(),
-          "",
-          "We are the music makers",
-          "We are the dreamers of dreams",
-          "",
-          "Copyright \xc2\xa9 Dave Griffiths 2002-2006 and contributors",
-          "http://www.pawfal.org",
-          "GNU General Public License, version 2 or later",
-     };
-     const int Lines = sizeof(lines) / sizeof(lines[0]);
-     const int TextHeight = Lines * LineHeight;
-     const int Height = Pad + TextHeight + Pad + ButtonHeight + Pad;
+inline void SynthModular::cb_About_i (Fl_Widget *o, void *v)
+{
+	const int Pad = 16;
+	const int IconSize = 64;
+	const int TextX = Pad + IconSize + Pad;
+	const int Width = 440;
+	const int LineHeight = 16;
+	const int ButtonHeight = 26;
+	const string version = "Version " + VER_STRING;
+	const char *lines[] = {
+		"SpiralSynthModular",
+		version.c_str(),
+		"",
+		"We are the music makers",
+		"We are the dreamers of dreams",
+		"",
+		"Copyright \xc2\xa9 Dave Griffiths 2002-2006 and contributors",
+		"http://www.pawfal.org",
+		"GNU General Public License, version 2 or later",
+	};
+
+	const int Lines = sizeof(lines) / sizeof(lines[0]);
+	const int TextHeight = Lines * LineHeight;
+	const int Height = Pad + TextHeight + Pad + ButtonHeight + Pad;
 
      // The (w, h, label) form ends whatever group is current, so this is a
      // window of its own and not a subwindow of the last group begun.
      Fl_Double_Window About (Width, Height, "About SpiralSynthModular");
-     About.position ((Fl::w()/2) - (Width/2), (Fl::h()/2) - (Height/2));
-     About.color (SpiralInfo::GUICOL_Tool);
+	About.position ((Fl::w()/2) - (Width/2), (Fl::h()/2) - (Height/2));
+	About.color (SpiralInfo::GUICOL_Tool);
 
-     Fl_Pixmap icon (SpiralIcon_xpm);
-     Fl_Box *iconbox = new Fl_Box (Pad, Pad, IconSize, IconSize, "");
-     iconbox->box (FL_NO_BOX);
-     icon.label (iconbox);
+	Fl_Pixmap icon (SpiralIcon_xpm);
+	Fl_Box *iconbox = new Fl_Box (Pad, Pad, IconSize, IconSize, "");
+	iconbox->box (FL_NO_BOX);
+	icon.label (iconbox);
 
-     int y = Pad;
-     for (int i = 0; i < Lines; ++i, y += LineHeight)
-     {
-          Fl_Box *line = new Fl_Box (TextX, y, Width - TextX - Pad, LineHeight, lines[i]);
-          line->box (FL_NO_BOX);
-          line->labelsize (i == 0 ? 14 : 11);
-          if (i == 0) line->labelfont (FL_BOLD);
-          line->align (FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
-     }
+	int y = Pad;
 
-     Fl_Return_Button ok (Width - Pad - 80, Height - Pad - ButtonHeight, 80, ButtonHeight, "OK");
-     ok.box (FL_PLASTIC_UP_BOX);
-     ok.labelsize (11);
-     ok.callback (cb_CloseAbout, &About);
+	for (int i = 0; i < Lines; ++i, y += LineHeight)
+	{
+		Fl_Box *line = new Fl_Box (TextX, y, Width - TextX - Pad, LineHeight, lines[i]);
+		line->box (FL_NO_BOX);
+		line->labelsize (i == 0 ? 14 : 11);
 
-     About.end();
-     About.set_modal();
-     About.show();
-     while (About.shown()) Fl::wait();
+		if (i == 0)
+			line->labelfont (FL_BOLD);
+
+		line->align (FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
+	}
+
+	Fl_Return_Button ok (Width - Pad - 80, Height - Pad - ButtonHeight, 80, ButtonHeight, "OK");
+	ok.box (FL_PLASTIC_UP_BOX);
+	ok.labelsize (11);
+	ok.callback (cb_CloseAbout, &About);
+
+	About.end();
+	About.set_modal();
+	About.show();
+
+	while (About.shown())
+		Fl::wait();
 }
 
-void SynthModular::cb_About (Fl_Widget* o, void* v) {
-     ((SynthModular*)v)->cb_About_i (o, v);
+void SynthModular::cb_About (Fl_Widget* o, void* v)
+{
+	((SynthModular*)v)->cb_About_i (o, v);
 }
 
-void SynthModular::cb_CloseAbout (Fl_Widget* o, void* v) {
-     ((Fl_Window*)v)->hide();
+void SynthModular::cb_CloseAbout (Fl_Widget* o, void* v)
+{
+	((Fl_Window*)v)->hide();
 }
 
 /////////////////////////////////
@@ -2356,32 +2519,38 @@ void SynthModular::cb_CloseAbout (Fl_Widget* o, void* v) {
 // This callback has the name that the callback for the canvas menu
 // used to have please note - that is now NewDeviceFromCanvasMenu
 
-inline void SynthModular::cb_NewDeviceFromMenu_i (Fl_Widget *o, void *v) {
-       AddDevice (*((int*)v));
+inline void SynthModular::cb_NewDeviceFromMenu_i (Fl_Widget *o, void *v)
+{
+	AddDevice (*((int*)v));
 }
 
-void SynthModular::cb_NewDeviceFromMenu (Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->user_data()))->cb_NewDeviceFromMenu_i (o, v);
+void SynthModular::cb_NewDeviceFromMenu (Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->user_data()))->cb_NewDeviceFromMenu_i (o, v);
 }
 
 // (Plugin Buttons)
 
-inline void SynthModular::cb_NewDevice_i (Fl_Button *o, void *v) {
-       AddDevice (*((int*)v));
+inline void SynthModular::cb_NewDevice_i (Fl_Button *o, void *v)
+{
+	AddDevice (*((int*)v));
 }
 
-void SynthModular::cb_NewDevice (Fl_Button *o, void *v) {
-     ((SynthModular*)(o->parent()->user_data()))->cb_NewDevice_i (o, v);
+void SynthModular::cb_NewDevice (Fl_Button *o, void *v)
+{
+	((SynthModular*)(o->parent()->user_data()))->cb_NewDevice_i (o, v);
 }
 
 // (Plugin Canvas Menu)
 
-inline void SynthModular::cb_NewDeviceFromCanvasMenu_i (Fl_Canvas* o, void* v) {
-       AddDevice(*((int*)v),*((int*)v+1),*((int*)v+2));
+inline void SynthModular::cb_NewDeviceFromCanvasMenu_i (Fl_Canvas* o, void* v)
+{
+	AddDevice(*((int*)v),*((int*)v+1),*((int*)v+2));
 }
 
-void SynthModular::cb_NewDeviceFromCanvasMenu(Fl_Canvas* o, void* v) {
-     ((SynthModular*)(o->user_data()))->cb_NewDeviceFromCanvasMenu_i(o,v);
+void SynthModular::cb_NewDeviceFromCanvasMenu(Fl_Canvas* o, void* v)
+{
+	((SynthModular*)(o->user_data()))->cb_NewDeviceFromCanvasMenu_i(o,v);
 }
 
 
@@ -2390,34 +2559,41 @@ void SynthModular::cb_NewDeviceFromCanvasMenu(Fl_Canvas* o, void* v) {
 
 // Play / Pause
 
-inline void SynthModular::cb_PlayPause_i (Fl_Widget *o, void *v) {
-       string oldname = m_PlayPause->tooltip ();
-       if (m_Info.PAUSED) {
-          m_PlayPause->label ("@||");
-          m_PlayPause->tooltip ("Pause");
-          ResumeAudio();
-       }
-       else {
-          m_PlayPause->label ("@>");
-          m_PlayPause->tooltip ("Play");
-          PauseAudio();
-       }
+inline void SynthModular::cb_PlayPause_i (Fl_Widget *o, void *v)
+{
+	string oldname = m_PlayPause->tooltip ();
+
+	if (m_Info.PAUSED)
+	{
+		m_PlayPause->label ("@||");
+		m_PlayPause->tooltip ("Pause");
+		ResumeAudio();
+	}
+	else
+	{
+		m_PlayPause->label ("@>");
+		m_PlayPause->tooltip ("Play");
+		PauseAudio();
+	}
        // Play/Pause is a menu entry as well as a button.
        MenuRelabel (oldname, m_PlayPause->tooltip());
 }
 
-void SynthModular::cb_PlayPause (Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->user_data()))->cb_PlayPause_i (o, v);
+void SynthModular::cb_PlayPause (Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->user_data()))->cb_PlayPause_i (o, v);
 }
 
 // Reset
 
-inline void SynthModular::cb_Reset_i (Fl_Widget *o, void *v) {
-       ResetAudio();
+inline void SynthModular::cb_Reset_i (Fl_Widget *o, void *v)
+{
+	ResetAudio();
 }
 
-void SynthModular::cb_Reset (Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->user_data()))->cb_Reset_i (o, v);
+void SynthModular::cb_Reset (Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->user_data()))->cb_Reset_i (o, v);
 }
 
 //////////////////////////////////////////////////////////
@@ -2426,41 +2602,48 @@ inline void SynthModular::cb_NewComment_i(Fl_Button* o, void* v)
 {
 	AddComment(-1);
 }
+
 void SynthModular::cb_NewComment(Fl_Button* o, void* v)
-{((SynthModular*)(o->parent()->user_data()))->cb_NewComment_i(o,v);}
+{
+	((SynthModular*)(o->parent()->user_data()))->cb_NewComment_i(o,v);
+}
 
 //////////////////////////////////////////////////////////
 
 inline void SynthModular::cb_GroupTab_i(Fl_Tabs* o, void* v)
 {
-        m_GroupTab->redraw();
+	m_GroupTab->redraw();
 }
 
 void SynthModular::cb_GroupTab(Fl_Tabs* o, void* v)
-{((SynthModular*)(o->parent()->user_data()))->cb_GroupTab_i(o,v);}
+{
+	((SynthModular*)(o->parent()->user_data()))->cb_GroupTab_i(o,v);
+}
 
 //////////////////////////////////////////////////////////
 
 inline void SynthModular::cb_Connection_i(Fl_Canvas* o, void* v)
 {
-	CanvasWire *Wire;
-	Wire=(CanvasWire*)v;
-
+	CanvasWire *Wire=(CanvasWire*)v;
 	map<int,DeviceWin*>::iterator si=m_DeviceWinMap.find(Wire->OutputID);
+
 	if (si==m_DeviceWinMap.end())
 	{
 		char num[32];
-		sprintf(num,"%d",Wire->OutputID);
+		snprintf(num, sizeof(num), "%d",Wire->OutputID);
 		SpiralInfo::Alert("Warning: Connection problem - can't find source "+string(num));
+
 		return;
 	}
 
 	map<int,DeviceWin*>::iterator di=m_DeviceWinMap.find(Wire->InputID);
+
 	if (di==m_DeviceWinMap.end())
 	{
 		char num[32];
-		sprintf(num,"%d",Wire->InputID);
+		snprintf(num, sizeof(num),"%d",Wire->InputID);
 		SpiralInfo::Alert("Warning: Connection problem - can't find destination "+string(num));
+
 		return;
 	}
 
@@ -2469,8 +2652,9 @@ inline void SynthModular::cb_Connection_i(Fl_Canvas* o, void* v)
 	if (!si->second->m_Device->GetOutput(Wire->OutputPort,&sample))
 	{
 		char num[32];
-		sprintf(num,"%d,%d",Wire->OutputID,Wire->OutputPort);
+		snprintf(num, sizeof(num), "%d,%d",Wire->OutputID,Wire->OutputPort);
 		SpiralInfo::Alert("Warning: Connection problem - can't find source output "+string(num));
+
 		return;
 	}
 
@@ -2483,24 +2667,28 @@ inline void SynthModular::cb_Connection_i(Fl_Canvas* o, void* v)
 	if (!di->second->m_Device->SetInput(Wire->InputPort,(const Sample*)sample))
 	{
 		char num[32];
-		sprintf(num,"%d,%d",Wire->InputID,Wire->InputPort);
+		snprintf(num, sizeof(num), "%d,%d",Wire->InputID,Wire->InputPort);
 		SpiralInfo::Alert("Warning: Connection problem - can't find source input "+string(num));
+
 		return;
 	}
 }
+
 void SynthModular::cb_Connection(Fl_Canvas* o, void* v)
-{((SynthModular*)(o->user_data()))->cb_Connection_i(o,v);}
+{
+	((SynthModular*)(o->user_data()))->cb_Connection_i(o,v);
+}
 
 //////////////////////////////////////////////////////////
 
 inline void SynthModular::cb_Unconnect_i(Fl_Canvas* o, void* v)
 {
-	CanvasWire *Wire;
-	Wire=(CanvasWire*)v;
+	CanvasWire *Wire=(CanvasWire*)v;
 
 	//cerr<<Wire->InputID<<" "<<Wire->InputPort<<endl;
 
 	map<int,DeviceWin*>::iterator di=m_DeviceWinMap.find(Wire->InputID);
+
 	if (di==m_DeviceWinMap.end())
 	{
 		//cerr<<"Can't find destination device "<<Wire->InputID<<endl;
@@ -2509,43 +2697,34 @@ inline void SynthModular::cb_Unconnect_i(Fl_Canvas* o, void* v)
 
 	SpiralPlugin *Plugin=di->second->m_Device;
 	if (Plugin && !Plugin->SetInput(Wire->InputPort,NULL))
-	{ cerr<<"Can't find destination device's Input"<<endl; return;	}
+	{
+		cerr<<"Can't find destination device's Input"<<endl;
+
+		return;
+	}
 }
+
 void SynthModular::cb_Unconnect(Fl_Canvas* o, void* v)
-{((SynthModular*)(o->user_data()))->cb_Unconnect_i(o,v);}
+{
+	((SynthModular*)(o->user_data()))->cb_Unconnect_i(o,v);
+}
 
 //////////////////////////////////////////////////////////
 
 void SynthModular::cb_UpdatePluginInfo(int ID, void *PInfo)
 {
 	map<int,DeviceWin*>::iterator i=m_DeviceWinMap.find(ID);
+
 	if (i!=m_DeviceWinMap.end())
 	{
 		DeviceGUIInfo Info=BuildDeviceGUIInfo(*((PluginInfo*)PInfo));
 
 		bool preserve = dynamic_cast<StablePortLayout*>((*i).second->m_Device) != NULL;
+
 		(*i).second->m_DeviceGUI->SetupPorts(Info, false, preserve);
 		(*i).second->m_DeviceGUI->redraw();
 	}
 }
-
-// The audio streams a patch leaves behind stay open until the one replacing it is in.
-struct PatchReplacement
-{
-	PatchReplacement(pthread_mutex_t &lock): m_Lock(lock)
-	{
-		pthread_mutex_lock(&m_Lock);
-		AudioTransportHub::Get()->BeginPatchReplacement();
-		pthread_mutex_unlock(&m_Lock);
-	}
-	~PatchReplacement()
-	{
-		pthread_mutex_lock(&m_Lock);
-		AudioTransportHub::Get()->EndPatchReplacement();
-		pthread_mutex_unlock(&m_Lock);
-	}
-	pthread_mutex_t &m_Lock;
-};
 
 //////////////////////////////////////////////////////////
 
@@ -2574,14 +2753,17 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 		bool opened = (branchId && *branchId)
 			? project->SwitchBranch(branchId, error)
 			: project->OpenPackage("", error);
+
 		if (!opened)
 		{
 			return PatchError(error.empty() ? "Error opening SSM Project" : error, batch);
 		}
+
 		if (project->Source().Empty())
 		{
 			return PatchError("This SSM Project has no patch in it.", batch);
 		}
+
 		source = project->Source().Bytes();
 		branch = project->GetIdentity().ActiveBranchID;
 		m_SavePointCount = project->GetIdentity().Branches.size();
@@ -2616,7 +2798,10 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 
 	packaged.str(source);
 
-	PatchReplacement replacing(m_CycleLock);
+	AudioTransportHub *hub = AudioTransportHub::Get();
+	pthread_mutex_lock(&m_CycleLock);
+	hub->BeginPatchReplacement();
+	pthread_mutex_unlock(&m_CycleLock);
 
 	m_FilePath=fn;
 	m_BranchID=branch;
@@ -2624,6 +2809,11 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 	m_Document = document;
 	if (m_Drawer) m_Drawer->Refresh();
 	StreamPatchIn(packaged, false, false, sidecars, batch, reader);
+
+	pthread_mutex_lock(&m_CycleLock);
+	hub->EndPatchReplacement();
+	pthread_mutex_unlock(&m_CycleLock);
+
 	const bool complete = !packaged.fail() && partial.empty();
 
 	TITLEBAR=LABEL+" "+fn;
@@ -2645,12 +2835,15 @@ bool SynthModular::SavePatch(const char *fn, bool batch)
 static std::string MenuLabel(const std::string &name)
 {
 	std::string label;
+
 	for (size_t c = 0; c < name.size(); ++c)
 	{
 		if (name[c] == '/' || name[c] == '\\' || name[c] == '&')
 			label += '\\';
+
 		label += name[c];
 	}
+
 	return label;
 }
 
@@ -2676,25 +2869,31 @@ inline void SynthModular::cb_ImportBranch_i (Fl_Widget *o, void *v)
 	if (!Spiral::File::Project::PathLooksLikePackage(m_FilePath))
 	{
 		fl_message("Save this patch as an SSM Project before importing a branch.");
+
 		return;
 	}
 
 	char *fn = fl_file_chooser ("Import a patch as a branch",
 		"SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
+
 	if (!fn || *fn=='\0')
 		return;
 
 	// Read what is being imported without touching the open patch: a package
 	// contributes its active branch, a plain patch contributes its own text.
 	std::string imported;
+
 	if (Spiral::File::Project::PathLooksLikePackage(fn))
 	{
 		Spiral::File::Project source(fn);
+
 		if (!source.OpenPackage("", error) || source.Source().Empty())
 		{
 			fl_message("%s", error.empty() ? "Error opening SSM Project" : error.c_str());
+
 			return;
 		}
+
 		imported = source.Source().Bytes();
 	}
 	else
@@ -2702,60 +2901,76 @@ inline void SynthModular::cb_ImportBranch_i (Fl_Widget *o, void *v)
 		if (!Spumoni::Path::ReadFile(fn, imported, error))
 		{
 			fl_message("Cannot read %s", fn);
+
 			return;
 		}
 	}
 
 	Spiral::File::Project project(m_FilePath);
+
 	if (!project.OpenPackage("", error))
 	{
 		fl_message("%s", error.empty() ? "Error opening SSM Project" : error.c_str());
+
 		return;
 	}
 
 	std::string name = project.BranchNameFromPath(fn);
 	const char *entered = fl_input("Name for the imported branch:", name.c_str());
+
 	if (!entered)
 		return;
+
 	name = entered;
 	if (name.find_first_not_of(" \t\r\n") == std::string::npos)
 	{
 		fl_message("An imported branch needs a name.");
+
 		return;
 	}
 
 	project.Source().Set(imported);
+
 	if (!project.CreateSavePoint(name, false, error, true))
 	{
 		fl_message("%s", error.empty() ? "Error importing branch" : error.c_str());
+
 		return;
 	}
 
 	m_SavePointCount = project.GetIdentity().Branches.size();
 }
+
 void SynthModular::cb_ImportBranch(Fl_Widget* o, void* v)
-{((SynthModular*)(v))->cb_ImportBranch_i(o,v);}
+{
+	((SynthModular*)(v))->cb_ImportBranch_i(o,v);
+}
 
 inline void SynthModular::cb_SavePoints_i (Fl_Widget *o, void *v)
 {
 	if (!Spiral::File::Project::PathLooksLikePackage(m_FilePath))
 	{
 		fl_message("Open an SSM Project to browse save points.");
+
 		return;
 	}
 
 	Spiral::File::Project project(m_FilePath);
 	std::string error;
+
 	if (!project.OpenPackage("", error))
 	{
 		fl_message("%s", error.empty() ? "Error opening SSM Project" : error.c_str());
+
 		return;
 	}
 
 	const Spumoni::Identity identity = project.GetIdentity();
+
 	if (identity.Branches.empty())
 	{
 		fl_message("Open an SSM Project to browse save points.");
+
 		return;
 	}
 
@@ -2763,12 +2978,16 @@ inline void SynthModular::cb_SavePoints_i (Fl_Widget *o, void *v)
 	Fl_Window dialog(550, 150, "Save Points");
 	Fl_Box warning(10, 5, 530, 30, "Opening replaces unsaved changes in the current patch.");
 	Fl_Choice points(20, 45, 510, 30);
+
 	for (size_t i = 0; i < identity.Branches.size(); ++i)
 	{
 		std::string name = identity.Branches[i].Name;
+
 		if (identity.Branches[i].ID == current)
 			name += " (current)";
+
 		points.add(MenuLabel(name).c_str());
+
 		if (identity.Branches[i].ID == current)
 			points.value((int)i);
 	}
@@ -2779,10 +2998,12 @@ inline void SynthModular::cb_SavePoints_i (Fl_Widget *o, void *v)
 	dialog.set_modal();
 	dialog.show();
 	bool accepted = false;
+
 	while (dialog.shown())
 	{
 		Fl::wait();
 		Fl_Widget *action;
+
 		while ((action = Fl::readqueue()))
 		{
 			if (action == &open || action == &cancel || action == &dialog)
@@ -2800,6 +3021,7 @@ inline void SynthModular::cb_SavePoints_i (Fl_Widget *o, void *v)
 	LoadPatch(m_FilePath.c_str(), id.c_str());
 }
 
-void SynthModular::cb_SavePoints (Fl_Widget *o, void *v) {
-     ((SynthModular*)(o->user_data()))->cb_SavePoints_i (o, v);
+void SynthModular::cb_SavePoints (Fl_Widget *o, void *v)
+{
+	((SynthModular*)(o->user_data()))->cb_SavePoints_i (o, v);
 }

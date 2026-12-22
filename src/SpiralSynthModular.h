@@ -1,5 +1,6 @@
 #include <pthread.h>
 #include "AtomicClock.h"
+#include "AsyncSampleLoader.h"
 /*  SpiralSynthModular
  *  Copyleft (C) 2002 David Griffiths <dave@pawfal.org>
  *
@@ -43,7 +44,6 @@
 #include "Fl_BoundaryDrawer.h"
 #include "SpiralPlugin.h"
 #include "ChannelHandler.h"
-#include "AsyncSampleLoader.h"
 using Spiral::Core::ChannelHandler;
 namespace Spiral
 {
@@ -74,7 +74,9 @@ public:
 	void resize(int X, int Y, int W, int H)
 	{
 		Fl_Double_Window::resize(X, Y, W, H);
-		if (Relayout) Relayout(RelayoutData);
+
+		if (Relayout)
+			Relayout(RelayoutData);
 	}
 
 	void (*Relayout)(void *);
@@ -121,13 +123,14 @@ public:
 	explicit SynthModular(bool offline = false);
 	~SynthModular();
 
-	SpiralWindowType * CreateMainWindow();
-	void LoadPlugins(string pluginPath);
-	void Update();
 	void WantChrome(bool want)
 	{
 		m_WantChrome = want;
 	}
+
+	SpiralWindowType * CreateMainWindow();
+	void LoadPlugins(string pluginPath);
+	void Update();
 	void AddDevice(int n, int x, int y);
 	void AddComment(int n);
 	void ClearUp(bool synchronize = true);
@@ -140,11 +143,11 @@ public:
 	// up into its row, so nothing is left behind. The drawer beside the canvas
 	// is chrome too, and the canvas scroll takes what the two leave.
 	void LayoutChrome();
+	void UpdateStatus();
 	bool LoadPatch(const char *fn, const char *branchId = NULL, bool batch = false);
 	bool SavePatch(const char *fn, bool batch = false);
 
 	void StopAudioForExit();
-	void UpdateStatus();
 
 	void FreezeAll()
 	{
@@ -208,6 +211,7 @@ public:
 	// compares against what it last set rather than rewriting the menus
 	// every pass.
 	void RefreshMenuState();
+
 private:
 
 
@@ -216,16 +220,16 @@ private:
 	DeviceWin* NewComment(int n, int x, int y);
 
 	void RenderAudio();
-	void ApplyEngineSettings();
+	pthread_mutex_t m_CycleLock;
 	AtomicClock::Waiter m_RenderWait;
+	HostInfo m_Info;
+	bool m_ResetingAudioThread;
 	int m_DriverFrames, m_DriverRate;
 	int m_SavedFrames, m_SavedRate;
 	std::string m_AppliedMidiBackend;
-	pthread_mutex_t m_CycleLock;
-	HostInfo m_Info;
-	bool m_ResetingAudioThread, m_HostNeedsUpdate;
 	const bool m_Offline;
 	bool m_Frozen;
+	void ApplyEngineSettings();
 
 
 	static DeviceGUIInfo BuildDeviceGUIInfo(PluginInfo &PInfo);

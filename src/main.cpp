@@ -50,10 +50,11 @@ static bool audioStopRequested = false;
 
 static bool AudioStopRequested()
 {
-    pthread_mutex_lock(&audioStopMutex);
-    bool stop = audioStopRequested;
-    pthread_mutex_unlock(&audioStopMutex);
-    return stop;
+	pthread_mutex_lock(&audioStopMutex);
+	bool stop = audioStopRequested;
+	pthread_mutex_unlock(&audioStopMutex);
+
+	return stop;
 }
 
 char watchdog_check = 1;
@@ -79,14 +80,21 @@ void *watchdog (void *arg)
 	while (1)
 	{
 		usleep (10000000);
+
 		// gui watchdog goes off with modal dialog boxes
 		if (watchdog_check == 0)// || gui_watchdog_check== 0)
 		{
 			cerr<<"ssm watchdog: timeout - killing ssm"<<endl;
-			if (watchdog_check==0) cerr<<"diagnosis: audio hung?"<<endl;
-			if (gui_watchdog_check==0) cerr<<"diagnosis: gui starved by audio"<<endl;
+
+			if (watchdog_check==0)
+				cerr<<"diagnosis: audio hung?"<<endl;
+
+			if (gui_watchdog_check==0)
+				cerr<<"diagnosis: gui starved by audio"<<endl;
+
 			exit (1);
 		}
+
 		watchdog_check = 0;
 		gui_watchdog_check = 0;
 	}
@@ -108,6 +116,7 @@ void *audioloop(void* o)
 		synth->Update();
 		watchdog_check = 1;
 	}
+
 	return NULL;
 }
 
@@ -126,6 +135,7 @@ int main(int argc, char **argv)
     bool cmd_specd = false;
     string cmd_saveAs="";
 	string cmd_pluginPath="";
+
 	// parse the args
     if (argc>1)
 	{
@@ -135,6 +145,7 @@ int main(int argc, char **argv)
 			// Older Finder versions pass a process serial number at launch.
 			if (!strncmp(argv[a], "-psn_", 5)) continue;
 #endif
+
 			if (!strcmp(argv[a],"--NoGUI")) GUI = false;
 			else if (!strcmp(argv[a],"--Realtime")) FIFO = true;
 			else if (!strcmp(argv[a],"-h"))
@@ -149,10 +160,10 @@ int main(int argc, char **argv)
 				<<"--SaveAs <FILE> : save the loaded patch to FILE without playback and exit"<<endl;
 				exit(0);
 			}
-			else if (!strcmp(argv[a],"-v")) 
+			else if (!strcmp(argv[a],"-v"))
 			{
 				cout<<VER_STRING<<endl; exit(0);
-			} 			
+			}
 			else if (!strcmp(argv[a],"--PluginPath"))
 			{
 				a++;
@@ -168,16 +179,16 @@ int main(int argc, char **argv)
 
 				cmd_saveAs=argv[a];
 			}
-			else 
+			else
 			{
 				cmd_filename = argv[a];
 				cmd_specd = true;
 			}
 		}
-    }	
-	
+    }
+
 	// set some fltk defaults
-	Fl_Tooltip::size(10);	
+	Fl_Tooltip::size(10);
 	Fl::visible_focus(false);
 	Fl::visual(FL_DOUBLE|FL_RGB);
 #if FL_API_VERSION >= 10400
@@ -210,7 +221,7 @@ int main(int argc, char **argv)
 	((void (*)(id, SEL, BOOL))objc_msgSend)((id)objc_getClass("NSWindow"),
 		sel_registerName("setAllowsAutomaticWindowTabbing:"), NO);
 #endif
-	
+
 	const bool batch = !cmd_saveAs.empty();
 	synth = new SynthModular(batch);
 
@@ -223,8 +234,9 @@ int main(int argc, char **argv)
 	// Windows makes no window whose class has no name.
 	win->xclass("");
 #endif
+
 	if (GUI) win->show(1, argv); // prevents stuff happening before the plugins have loaded
-	
+
 	if (batch)
 	{
 		const bool loaded = cmd_specd && synth->LoadPatch(cmd_filename.c_str(), NULL, true);
@@ -239,29 +251,33 @@ int main(int argc, char **argv)
 	// spawn the audio thread
 	bool watchdogStarted = false;
 	int audioError;
-	if (FIFO) 
-	{	
+
+	if (FIFO)
+	{
 		watchdogStarted = (pthread_create_realtime(&watchdogthread,watchdog,NULL,sched_get_priority_max(SCHED_FIFO)) == 0);
 		audioError = pthread_create_realtime(&loopthread,audioloop,NULL,sched_get_priority_max(SCHED_FIFO)-1);
 	}
-	else 
+	else
 	{
 		audioError = pthread_create(&loopthread,NULL,audioloop,NULL);
 #ifdef __linux__
 		// Reduce the priority of the gui. Only Linux keeps this to the calling
 		// thread: anywhere else it would hold back the audio thread as well.
-		if (setpriority(PRIO_PROCESS, 0, 20))
-			cerr << "Could not set priority for GUI thread" << endl;
+		if (setpriority(PRIO_PROCESS,0,20))
+			cerr<<"Could not set priority for GUI thread"<<endl;
 #endif
 	}
-	
+
 	if (audioError != 0) {
 		cerr << "Cannot start audio thread" << endl;
+
 		if (watchdogStarted) {
 			pthread_cancel(watchdogthread);
 			pthread_join(watchdogthread, NULL);
 		}
+
 		delete synth;
+
 		return 1;
 	}
 
@@ -289,7 +305,7 @@ int main(int argc, char **argv)
 		usleep(10000);
 		gui_watchdog_check=1;
   	}
-	
+
 	if (watchdogStarted) {
 		pthread_cancel(watchdogthread);
 		pthread_join(watchdogthread, NULL);
@@ -306,11 +322,8 @@ int main(int argc, char **argv)
 }
 
 // nicked from Paul Barton-Davis' Ardour code :)
-int pthread_create_realtime (pthread_t *new_thread,
-			 void *(*start)(void *), void *arg,
-			 int priority)
-
-{	
+int pthread_create_realtime (pthread_t *new_thread, void *(*start)(void *), void *arg, int priority)
+{
 #ifdef _WIN32
 	// There is no root to be here: a program may raise its own threads.
 	struct sched_param raised;
@@ -322,40 +335,39 @@ int pthread_create_realtime (pthread_t *new_thread,
 
 	return created;
 #else
-	pthread_attr_t *rt_attributes;
-	struct sched_param *rt_param;
-	int retval;
-
-	rt_attributes = (pthread_attr_t *) malloc (sizeof (pthread_attr_t));
-	rt_param = (struct sched_param *) malloc (sizeof (struct sched_param));
+	pthread_attr_t *rt_attributes = (pthread_attr_t *) malloc (sizeof (pthread_attr_t));
+	struct sched_param *rt_param = (struct sched_param *) malloc (sizeof (struct sched_param));
 
 	pthread_attr_init (rt_attributes);
 
-	if (seteuid (0)) {
+	if (seteuid (0))
+	{
 		cerr << "Cannot obtain root UID for RT scheduling operations"
-		      << endl;
+		     << endl;
+
 		return -1;
+	}
+	else
+	{
+		if (pthread_attr_setschedpolicy (rt_attributes, SCHED_FIFO))
+		{
+			cerr << "Cannot set FIFO scheduling attributes for RT thread" << endl;
+		}
 
-	} else {
+		if (pthread_attr_setscope (rt_attributes, PTHREAD_SCOPE_SYSTEM))
+		{
+			cerr << "Cannot set scheduling scope for RT thread" << endl;
+		}
 
-	    if (pthread_attr_setschedpolicy (rt_attributes, SCHED_FIFO)) {
-		cerr << "Cannot set FIFO scheduling attributes for RT thread" << endl;
+		rt_param->sched_priority = priority;
 
-	    }
-	    
-	    if (pthread_attr_setscope (rt_attributes, PTHREAD_SCOPE_SYSTEM)) {
-		cerr << "Cannot set scheduling scope for RT thread" << endl;
-
-	    }
-	    
-	    rt_param->sched_priority = priority;
-	    if (pthread_attr_setschedparam (rt_attributes, rt_param)) {
-		cerr << "Cannot set scheduling priority for RT thread" << endl;
-
-	    }
+		if (pthread_attr_setschedparam (rt_attributes, rt_param))
+		{
+			cerr << "Cannot set scheduling priority for RT thread" << endl;
+		}
 	}
 
-	retval = pthread_create (new_thread, rt_attributes, start, arg);
+	int retval = pthread_create (new_thread, rt_attributes, start, arg);
 	seteuid (getuid());
 
 	return retval;
