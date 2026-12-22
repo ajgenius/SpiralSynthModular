@@ -60,11 +60,23 @@ endif
 
 # Example patches, including the sampler's sibling folder of waves.
 install-data-local:
-	$(MKDIR_P) "$(DESTDIR)$(pkgdatadir)/Examples"
-	cp -R "$(srcdir)/Examples/." "$(DESTDIR)$(pkgdatadir)/Examples"
+	(cd "$(srcdir)" && find Examples -type f -print) | \
+	while IFS= read -r file; do \
+		dest="$(DESTDIR)$(pkgdatadir)/$$file"; \
+		$(MKDIR_P) "$${dest%/*}" && \
+		$(INSTALL_DATA) "$(srcdir)/$$file" "$$dest" || exit 1; \
+	done
 
 uninstall-local:
-	rm -rf "$(DESTDIR)$(pkgdatadir)/Examples"
+	(cd "$(srcdir)" && find Examples -depth -print) | \
+	while IFS= read -r file; do \
+		dest="$(DESTDIR)$(pkgdatadir)/$$file"; \
+		if test -d "$(srcdir)/$$file"; then \
+			rmdir "$$dest" 2>/dev/null || :; \
+		else \
+			rm -f "$$dest" || exit 1; \
+		fi; \
+	done
 
 if BUILD_LADSPA
 
