@@ -22,7 +22,10 @@
 #include <stdlib.h>
 #include <limits.h>
 #include <stdint.h>
+#include <math.h>
+#include <algorithm>
 #include "RiffWav.h"
+#include "Compatibility.h"
 //#include "SpiralInfo.h"
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -94,7 +97,14 @@ static void swap_be_to_le_float(float *a)
 
 static void write_float_as_16bit_short(float v, FILE *file)
 {
-	short value=(short)(v*SHRT_MAX);
+	short value = 0;
+	if (v >= 1.f)
+		value = SHRT_MAX;
+	else if (v <= -1.f)
+		value = SHRT_MIN;
+	else if (SSMCompat::IsFinite(v))
+		value = static_cast<short>(std::min<long>(SHRT_MAX, lrintf(v * 32768.f)));
+
 	SWAPSHORT(value);
 	fwrite(((char*) &value),2,1,file);
 }
@@ -164,13 +174,17 @@ int WavFile::Open(string FileName, Mode mode, Channels channels)
 	
 	m_FileHandle = sf_open (FileName.c_str(), (mode==WRITE)?SFM_WRITE:SFM_READ, &m_FileInfo);
 
-	if (mode==WRITE)//auto-update header on write so everything written before is valid even in case of unexpected crash/close
-		sf_command (m_FileHandle, SFC_SET_UPDATE_HEADER_AUTO, NULL, SF_TRUE) ;
-
 	if (m_FileHandle == NULL)
 	{
 		cerr<<"WavFile: File ["<<FileName<<"] does not exist"<<endl;
 		return 0;
+	}
+
+	if (mode == WRITE)
+	{
+		sf_command(m_FileHandle, SFC_SET_UPDATE_HEADER_AUTO, NULL, SF_TRUE);
+		if ((m_FileInfo.format & SF_FORMAT_SUBMASK) == SF_FORMAT_PCM_16)
+			sf_command(m_FileHandle, SFC_SET_CLIPPING, NULL, SF_TRUE);
 	}
 
 	return 1;
@@ -304,6 +318,9 @@ int WavFile::Open(string FileName, Mode mode, Channels channels)
 			// if we need to to try and get to the data header
 			if (feof(m_Stream) || fseek(m_Stream,-(sizeof(DataHeader)-1),SEEK_CUR)==-1)
 			{
+				fclose(m_Stream);
+
+				m_Stream = NULL;
 				cerr<<"WavFile: File open error, wrong format ["<<FileName<<"]"<<endl;
 				return 0;
 			}
@@ -311,7 +328,15 @@ int WavFile::Open(string FileName, Mode mode, Channels channels)
 			fread(&m_DataHeader,sizeof(DataHeader),1,m_Stream);
 		}
 
-		fgetpos(m_Stream,(fpos_t*)&m_DataStart);
+		m_DataStart = ftell(m_Stream);
+		if (m_DataStart < 0)
+		{
+			fclose(m_Stream);
+
+			m_Stream = NULL;
+			return 0;
+		}
+
 		m_CurSeekPos=m_DataStart;
 
 		struct stat info;
@@ -341,6 +366,7 @@ int WavFile::Open(string FileName, Mode mode, Channels channels)
 		}
 
 		fclose(m_Stream);
+
 		m_Stream = NULL;
 		cerr<<"WavFile: File open error, wrong format ["<<FileName<<"]"<<endl;
 		return 0;
@@ -626,7 +652,7 @@ int WavFile::Load(Sample &data)
 			}
 			value/=m_Header.FmtChannels;
 
-			data.Set(n,value/(float)SHRT_MAX);
+			data.Set(n,value/32768.f);
 		}
 
 		m_DataHeader.DataLengthBytes /= m_Header.FmtChannels;
@@ -652,7 +678,7 @@ int WavFile::Load(Sample &data)
 		{
 			short s = (size_t)n < read / sizeof(short) ? TempBuf[n] : 0;
 			SWAPSHORT(s);
-			data.Set(n,s/(float)SHRT_MAX);
+			data.Set(n,s/32768.f);
 		}
 
 		delete[] TempBuf;
@@ -831,15 +857,15 @@ int WavFile::LoadChunk(int NumSamples, Sample &ldata, Sample &rdata)
 		if (m_Header.FmtChannels==1) {
 			for (int n=0; n<NumSamples; n++)
 			{
-				ldata.Set(n,TempBuf[n]/(float)SHRT_MAX);
+				ldata.Set(n,TempBuf[n]/32768.f);
 				// rdata allocated and set to zero when stream opened
 			}
 		} else {
 			for (int n=0; n<NumSamples; n++)
 			{
 			// Only copy first two channels
-				ldata.Set(n,TempBuf[n*c]/(float)SHRT_MAX);
-				rdata.Set(n,TempBuf[n*c+1]/(float)SHRT_MAX);
+				ldata.Set(n,TempBuf[n*c]/32768.f);
+				rdata.Set(n,TempBuf[n*c+1]/32768.f);
 			}
 		}
 	}
