@@ -35,6 +35,7 @@ ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelCol
 	m_Title = new Fl_Input(5,2,50,18,"");
 	m_Title->value("Name");
 	m_Title->textsize(10);
+	m_Title->box(FL_PLASTIC_DOWN_BOX);
 	m_Title->callback((Fl_Callback*)ControllerPluginGUI::cb_Title,
 		(void*)&Numbers[n]);
 	m_Title->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
@@ -45,6 +46,7 @@ ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelCol
 	sprintf(t,"%.6f",1.0f);
 	m_Max->value(t);
 	m_Max->textsize(10);
+	m_Max->box(FL_PLASTIC_DOWN_BOX);
 	m_Max->callback((Fl_Callback*)ControllerPluginGUI::cb_Max,
 		(void*)&Numbers[n]);
 	m_Max->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
@@ -66,6 +68,7 @@ ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelCol
 	sprintf(t2,"%.6f",-1.0f);
 	m_Min->value(t2);
 	m_Min->textsize(10);
+	m_Min->box(FL_PLASTIC_DOWN_BOX);
 	m_Min->callback((Fl_Callback*)ControllerPluginGUI::cb_Min,
 		(void*)&Numbers[n]);
 	m_Min->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
