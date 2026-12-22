@@ -2936,47 +2936,61 @@ void SynthModular::cb_SaveAs (Fl_Widget *o, void *v)
 inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v)
 {
        char *fn = fl_file_chooser ("Merge a patch",
-          "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
+	                            "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
 
 	if (fn && *fn!='\0')
+		MergePatch(fn);
+}
+
+void SynthModular::MergePatch(const char *fn)
 {
-          std::stringstream packaged;
-          std::string source;
+	std::stringstream packaged;
+	std::string source;
           Spumoni::Owner<Spiral::File::Project>::Ptr project;
-          std::string sidecars;
-          if (Spiral::File::Project::PathLooksLikePackage(fn)) {
-             project.reset(new Spiral::File::Project(fn));
-             std::string error;
-             if (!project->OpenPackage("", error)) {
-                fl_message("%s", error.c_str());
-                return;
-             }
-             if (project->Source().Empty()) {
-                fl_message("This SSM Project has no patch in it.");
-                return;
-             }
-             source = project->Source().Bytes();
-             sidecars = project->SidecarDirectory();
-          }
-          else {
-             std::string error;
-             if (!Spumoni::Path::ReadFile(fn, source, error))
-                return;
-          }
+	std::string sidecars;
 
-          Spiral::Core::PositionalReader *reader = ContractReader();
-          std::string error;
+	if (Spiral::File::Project::PathLooksLikePackage(fn))
+	{
+		project.reset(new Spiral::File::Project(fn));
+		std::string error;
 
-          if (!reader || !reader->PrepareForLoad(source, error) || !reader->Complete())
-		  {
-             fl_message("%s", error.empty() ? "Cannot merge an incomplete positional patch" : error.c_str());
-             return;
-          }
+		if (!project->OpenPackage("", error))
+		{
+			fl_message("%s", error.c_str());
 
-          packaged.str(source);
-          m_MergeFilePath = fn;
-          StreamPatchIn(packaged, true, sidecars, false, reader);
-       }
+			return;
+		}
+
+		if (project->Source().Empty())
+		{
+			fl_message("This SSM Project has no patch in it.");
+
+			return;
+		}
+
+		source = project->Source().Bytes();
+		sidecars = project->SidecarDirectory();
+	}
+	else
+	{
+		std::string error;
+		if (!Spumoni::Path::ReadFile(fn, source, error))
+			return;
+	}
+
+	Spiral::Core::PositionalReader *reader = ContractReader();
+	std::string error;
+
+	if (!reader || !reader->PrepareForLoad(source, error) || !reader->Complete())
+	{
+		fl_message("%s", error.empty() ? "Cannot merge an incomplete positional patch" : error.c_str());
+		return;
+	}
+
+	packaged.str(source);
+	m_MergeFilePath = fn;
+	m_Copied.m_DeviceIds.clear();
+	StreamPatchIn(packaged, true, sidecars, false, reader);
 }
 
 void SynthModular::cb_Merge (Fl_Widget *o, void *v)

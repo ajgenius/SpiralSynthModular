@@ -143,6 +143,7 @@ public:
 	// is chrome too, and the canvas scroll takes what the two leave.
 	void LayoutChrome();
 	void UpdateStatus();
+	void MergePatch(const char *fn);
 	bool LoadPatch(const char *fn, const char *branchId = NULL, bool batch = false);
 	void Apply(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge = false);
 	bool ApplyPage(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge, int page,
