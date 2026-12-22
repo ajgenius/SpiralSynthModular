@@ -43,7 +43,7 @@ class Fl_Envelope : public Fl_Widget
 
 	int Height() const
 	{
-		return h() - 64;
+		return h() - 38;
 	}
 
 	int X(float t) const
@@ -140,12 +140,30 @@ class Fl_Envelope : public Fl_Widget
 		else
 			fl_pie(a - 4, b - 4, 9, 9, 0, 360);
 	}
+
+	void Label(int index) {
+		const Point &p = shape.points[index];
+		char text[96];
+		snprintf(text,sizeof text,"Point %d of %zu   %.4f s   level %.3f",index+1,shape.points.size(),
+		         p.x*shape.length,p.y);
+		fl_font(FL_HELVETICA,10);
+		const int width=int(fl_width(text))+10, height=16, a=X(p.x), b=Y(p.y);
+		int left=a+10, top=b-26;
+
+		if (left + width > x() + w() - 4)
+			left = a - 10 - width;
+		if (top < y() + 4)
+			top = b + 10;
+		fl_color(fl_color_average(Face(),FL_BLACK,.5f));
+		fl_rectf(left,top,width,height);
+		fl_color(Grid());
+		fl_rect(left,top,width,height);
+		fl_color(Ink());
+		fl_draw(text,left+5,top,width-10,height,FL_ALIGN_LEFT);
+	}
 public:
 	EnvelopeShape shape;
-	Fl_Envelope(int x,int y,int w,int h): Fl_Widget(x,y,w,h) {
-		tooltip("Drag a point to move. Alt-click or middle-click to add. Ctrl-click or right-click to delete.");
-	}
-
+	Fl_Envelope(int x,int y,int w,int h): Fl_Widget(x,y,w,h) {}
 	void Load(EnvelopeShape s) {
 		shape.Swap(s);
 		m_Drag=m_Hover=m_Selected=m_Cursor=-1;
@@ -200,22 +218,11 @@ public:
 		for (int i=0;i<int(shape.points.size());++i)
 			if (i != active)
 				Handle(i, false);
-		fl_color(fl_color_average(Face(),FL_BLACK,.67f));
-		fl_rectf(x()+2,y()+h()-26,w()-4,24);
-		fl_color(ink);
-		fl_font(FL_HELVETICA,12);
 		if (active >= 0)
 		{
 			Handle(active,true);
-			const EnvelopeShape::Point &p = shape.points[active];
-			snprintf(buf, sizeof buf, "Point %d / %zu       Time %.4f s       Level %.3f", active + 1,
-				shape.points.size(), p.x * shape.length, p.y);
-		} else {
-			snprintf(buf,sizeof buf,"%zu point%s",shape.points.size(),shape.points.size()==1 ? "" : "s");
+			Label(active);
 		}
-
-		fl_color(ink);
-		fl_draw(buf,x()+10,y()+h()-9);
 		fl_pop_clip();
 	}
 
