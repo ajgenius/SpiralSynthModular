@@ -18,6 +18,9 @@
     Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 */
 
+/* Changed for SpiralSynthModular, December 2026: local_tables, for
+   streams at different sample rates that share one set of samples. */
+
 #ifndef blop_wavedata_h
 #define blop_wavedata_h
 
@@ -71,6 +74,7 @@ typedef struct
 	LADSPA_Data abs_freq;                   /* Absolute playback frequency */
 	LADSPA_Data xfade;                      /* Crossfade factor for fading */
 	Wavetable * table;                      /* Wavetable to playback */
+	Wavetable * local_tables;               /* Only when sharing samples across rates */
 } Wavedata;
 
 #ifdef __cplusplus
