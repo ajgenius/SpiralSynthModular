@@ -191,8 +191,10 @@ void SeqSelectorPluginGUI::AddLine(int* Val)
 	}
 
 	m_Main->add(NewLine);
+	m_LastLight=-1;
 	m_LineVec.push_front(NewLine);
-	redraw();
+	m_Main->redraw();
+	m_Scroll->redraw();
 
 	Fl::check();
 }

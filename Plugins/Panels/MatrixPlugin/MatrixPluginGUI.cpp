@@ -55,7 +55,7 @@ int Fl_MatrixButton::handle(int event)
 			m_Volume->callback((Fl_Callback*)cb_Vol);
 			m_Volume->show();
 			parent()->add(m_Volume);
-			parent()->redraw();
+			m_Volume->redraw();
 			m_SliderHidden=false;
 		}
 		else
