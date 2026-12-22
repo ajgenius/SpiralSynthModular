@@ -1,50 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "AudioTiming.h"
+#include "AtomicClock.h"
 #include <cmath>
-#if defined(_WIN32)
-#include <windows.h>
-#elif defined(__APPLE__)
-#include <mach/mach_time.h>
-#include <pthread.h>
-#else
-#include <time.h>
-#endif
 
 namespace Spiral
 {
 namespace Core
 {
-#ifdef __APPLE__
-namespace
-{
-	pthread_once_t TimebaseOnce = PTHREAD_ONCE_INIT;
-	double TimebaseSeconds;
-	void InitializeTimebase()
-	{
-		mach_timebase_info_data_t info;
-		mach_timebase_info(&info);
-		TimebaseSeconds = double(info.numer) / info.denom / 1e9;
-	}
-}
-#endif
-
 double AudioMonotonicTime()
 {
-#if defined(_WIN32)
-	LARGE_INTEGER counter;
-	LARGE_INTEGER frequency;
-	QueryPerformanceCounter(&counter);
-	QueryPerformanceFrequency(&frequency);
-
-	return double(counter.QuadPart) / double(frequency.QuadPart);
-#elif defined(__APPLE__)
-	pthread_once(&TimebaseOnce, InitializeTimebase);
-	return mach_absolute_time() * TimebaseSeconds;
-#else
-	struct timespec now;
-	clock_gettime(CLOCK_MONOTONIC, &now);
-	return now.tv_sec + now.tv_nsec / 1e9;
-#endif
+	return AtomicClock::Platform().Now();
 }
 
 AudioTimingMailbox::AudioTimingMailbox() : m_Back(0), m_Front(1), m_Middle(2) {}

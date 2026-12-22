@@ -4,39 +4,54 @@
 // accumulate sleep error.
 #include "AtomicClock.h"
 #include <mach/mach_time.h>
-#include <stdint.h>
+#include <cmath>
+#include <limits>
 
-struct AtomicClock::Platform
+namespace
 {
-	uint64_t m_Start;
-	uint64_t m_Period;
-	uint64_t m_Ticks;
-};
+	class MachAtomicClock : public AtomicClock
+	{
+	public:
+		double Seconds; // in a tick
 
-AtomicClock::AtomicClock(float frequency) :
-m_Platform(new Platform),
-m_Time(0),
-m_Frequency(frequency)
-{
-	mach_timebase_info_data_t timebase;
-	mach_timebase_info(&timebase);
-	// Period in mach units: nanoseconds * denom / numer.
-	const double nanoseconds = 1e9 / frequency;
-	m_Platform->m_Period = (uint64_t)(nanoseconds * timebase.denom / timebase.numer);
-	m_Platform->m_Ticks = 0;
-	m_Platform->m_Start = mach_absolute_time();
+		MachAtomicClock()
+	{
+		mach_timebase_info_data_t info;
+		mach_timebase_info(&info);
+			Seconds = double(info.numer) / info.denom / 1e9;
+		}
+
+		virtual const char *Name() const { return "system"; }
+		virtual double Now() const { return mach_absolute_time() * Seconds; }
+	};
+
+	// Never destroyed, because device threads can outlast static objects.
+	const MachAtomicClock &Clock()
+	{
+		static const MachAtomicClock *clock = new MachAtomicClock;
+		return *clock;
+	}
 }
 
-AtomicClock::~AtomicClock()
+const AtomicClock &AtomicClock::Platform()
 {
-	delete m_Platform;
+	return Clock();
 }
 
-double AtomicClock::Tick()
+bool AtomicClock::Waiter::Until(double deadline)
 {
-	Platform &p = *m_Platform;
-	++p.m_Ticks;
-	mach_wait_until(p.m_Start + p.m_Ticks * p.m_Period);
-	m_Time = p.m_Ticks / (double)m_Frequency;
-	return m_Time;
+	if (deadline <= Clock().Now())
+		return true;
+
+	const double ticks = std::ceil(deadline / Clock().Seconds);
+	if (!(ticks < double(std::numeric_limits<uint64_t>::max())))
+		return false;
+
+	kern_return_t result;
+	do
+	{
+		result = mach_wait_until(static_cast<uint64_t>(ticks));
+	}
+	while (result == KERN_ABORTED);
+	return result == KERN_SUCCESS;
 }
