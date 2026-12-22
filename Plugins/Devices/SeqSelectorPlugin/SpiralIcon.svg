@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>SeqSelector</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="#fff200">
+<path d="M11.5 14.9 L14 16.5 L11.5 18.1 Z"/><rect x="15" y="14" width="8" height="1" opacity="1"/><rect x="15" y="16" width="9" height="1" opacity="1"/><rect x="15" y="18" width="7" height="1" opacity="1"/><rect x="15" y="20" width="9" height="1" opacity="1"/>
+</g>
+</svg>
