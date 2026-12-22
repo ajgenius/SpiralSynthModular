@@ -1057,7 +1057,7 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y)
 	const Spiral::Core::EditorClass *Editor = missing ? NULL : Spiral::Core::EditorClassRegistry::Get()->Find(n);
 	SpiralGUIType *temp = Editor ? Editor->CreateEditor(nlw->m_Device) : NULL;
 	if (temp) temp->end();
-	Fl_Pixmap *Pix      = (!missing && Plugin) ? new Fl_Pixmap(Plugin->Icon) : NULL;
+	Fl_Image *Pix       = (!missing && Plugin) ? Fl_DeviceGUI::CollapsedIcon(Plugin->ID, Plugin->Icon) : NULL;
 	nlw->m_PluginID     = n;
 
 	if (temp) temp->position(x+10,y);

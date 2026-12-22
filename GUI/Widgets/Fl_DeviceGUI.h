@@ -78,7 +78,8 @@ struct DeviceGUIInfo
 
 class Fl_DeviceGUI : public Fl_Group {
    public:
-      Fl_DeviceGUI (const DeviceGUIInfo& Info, SpiralGUIType *PW, Fl_Pixmap *Icon, bool Terminal=false);
+      static Fl_Image *CollapsedIcon(int type, const char **toolbar);
+      Fl_DeviceGUI (const DeviceGUIInfo& Info, SpiralGUIType *PW, Fl_Image *Icon, bool Terminal=false);
       virtual int handle (int event);
       enum PortType {INPUT,OUTPUT};
       int GetID() { return m_ID; }
@@ -116,10 +117,10 @@ class Fl_DeviceGUI : public Fl_Group {
       DeviceGUIInfo m_Info;
       Fl_DragBar* m_DragBar;
       SpiralGUIType* m_PluginWindow;
-      Fl_Pixmap*  m_Icon;
       Fl_Button*  m_IconButton;
       Fl_Menu_Button* m_Menu;
    private:
+      void PositionIcon();
       void ResizeToPluginWindow (void);
       void Resize (int width, int height);
       inline void cb_Resize_i (void);

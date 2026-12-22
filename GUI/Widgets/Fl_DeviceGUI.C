@@ -22,6 +22,68 @@
 #include "PawfalInput.h"
 #include "SpiralInfo.h"
 #include <algorithm>
+#include <FL/Fl_RGB_Image.H>
+#include <map>
+#include <zlib.h>
+
+namespace {
+#include "../Art/CollapsedIcons.inc"
+
+const int iconSize = 44;
+const int iconBytes = iconSize * iconSize * 4;
+const size_t iconCount = sizeof(iconIDs) / sizeof(iconIDs[0]);
+
+struct DeviceImages {
+	typedef std::map<int, Fl_Image *> Cache;
+	Cache images;
+	unsigned char pixels[iconCount * iconBytes];
+	bool ready;
+
+	DeviceImages() {
+		z_stream z = z_stream();
+		ready = inflateInit2(&z, 16 + MAX_WBITS) == Z_OK;
+		if (!ready)
+			return;
+
+		z.next_in = const_cast<Bytef *>(iconData);
+		z.avail_in = sizeof(iconData);
+		z.next_out = pixels;
+		z.avail_out = sizeof(pixels);
+		ready = inflate(&z, Z_FINISH) == Z_STREAM_END && z.total_out == sizeof(pixels);
+		inflateEnd(&z);
+	}
+
+	~DeviceImages()
+	{
+		for (Cache::iterator i = images.begin(); i != images.end(); ++i)
+			delete i->second;
+	}
+
+private:
+	DeviceImages(const DeviceImages &);
+	DeviceImages &operator=(const DeviceImages &);
+};
+}
+
+Fl_Image *Fl_DeviceGUI::CollapsedIcon(int type, const char **toolbar)
+{
+	static DeviceImages sheet;
+	if (!toolbar)
+		return NULL;
+
+	Fl_Image *&image = sheet.images[type];
+	if (!image)
+	{
+		const int *id = std::find(iconIDs, iconIDs + iconCount, type);
+		if (sheet.ready && id != iconIDs + iconCount)
+			image = new Fl_RGB_Image(sheet.pixels + (id - iconIDs) * iconBytes,
+				iconSize, iconSize, 4);
+		else
+			image = new Fl_Pixmap(toolbar);
+	}
+
+	return image;
+}
 
 int Fl_DeviceGUI::Numbers[512];
 
@@ -54,10 +116,9 @@ int Fl_PortButton::handle(int event)
 	return 1;
 }
 
-Fl_DeviceGUI::Fl_DeviceGUI(const DeviceGUIInfo& Info, SpiralGUIType *PW, Fl_Pixmap *Icon, bool Terminal) :
+Fl_DeviceGUI::Fl_DeviceGUI(const DeviceGUIInfo& Info, SpiralGUIType *PW, Fl_Image *Icon, bool Terminal) :
 Fl_Group (Info.XPos, Info.YPos, Info.Width+(PortGroupWidth*2), Info.Height+TitleBarHeight, ""),
 m_PluginWindow (NULL),
-m_Icon (NULL),
 m_Name (Info.Name),
 m_ID (-1),
 m_DelMe (false),
@@ -72,7 +133,6 @@ m_Minimised (true)
     align(FL_ALIGN_TOP_LEFT|FL_ALIGN_INSIDE);
 	color(SpiralInfo::GUICOL_Device);
 
-	m_Icon=Icon;
 	m_MiniWidth=w();
 	m_MiniHeight=h();
 
@@ -88,18 +148,12 @@ m_Minimised (true)
 	m_Menu->add("rename", 0, (Fl_Callback*)cb_Rename,this);
 	m_Menu->add("delete", 0, (Fl_Callback*)cb_Delete,this);
 
-	int Centx=x()+w()/2;
-	int Centy=y()+h()/2;
-
-	if (m_Icon)
+	m_IconButton = NULL;
+	if (Icon)
 	{
-		m_IconButton = new Fl_Button(Centx-m_Icon->w()/2,Centy-m_Icon->h()/2,m_Icon->w(),m_Icon->h());
+		m_IconButton = new Fl_Button(x(), y(), Icon->w(), Icon->h());
 		m_IconButton->box(FL_NO_BOX);
-	    m_IconButton->image(m_Icon);
-	}
-	else
-	{
-		m_IconButton = NULL;
+		m_IconButton->image(Icon);
 	}
 
 	m_PluginWindow = PW;
@@ -197,11 +251,17 @@ void Fl_DeviceGUI::Resize (int width, int height) {
          m_PortVec[n]->position (x()+width-8, m_PortVec[n]->y());
      position (x()+(oldw-w())/2, y()+(oldh-h())/2);
      m_Menu->resize (x(), y(), width, height);
-     int Centx = x()+w()/2;
-     int Centy = y()+h()/2;
-     if (m_IconButton && m_Icon)
-         m_IconButton->position (Centx-m_Icon->w()/2, Centy-m_Icon->h()/2);
+     PositionIcon();
      if (parent()) parent()->redraw();
+}
+
+void Fl_DeviceGUI::PositionIcon()
+{
+    if (!m_IconButton)
+		return;
+
+    m_IconButton->position(x() + (w() - m_IconButton->w()) / 2,
+                           y() + (h() - m_IconButton->h()) / 2 + 2);
 }
 
 void Fl_DeviceGUI::Setup(const DeviceGUIInfo& Info, bool FirstTime)
@@ -242,6 +302,7 @@ void Fl_DeviceGUI::SetupPorts(const DeviceGUIInfo& Info, bool FirstTime, bool pr
 	if (!Maximised)
 	{
 		h(m_MiniHeight);
+		PositionIcon();
 		OutputX=x()+PortGroupWidth+m_Info.Width+4;
 	}
 	else
