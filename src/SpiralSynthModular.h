@@ -43,6 +43,7 @@
 #include "Fl_Canvas.h"
 #include "Fl_BoundaryDrawer.h"
 #include "SpiralPlugin.h"
+#include "PatchDescription.h"
 #include "ChannelHandler.h"
 using Spiral::Core::ChannelHandler;
 namespace Spiral
@@ -145,6 +146,7 @@ public:
 	void LayoutChrome();
 	void UpdateStatus();
 	bool LoadPatch(const char *fn, const char *branchId = NULL, bool batch = false);
+	void Apply(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge = false);
 	bool SavePatch(const char *fn, bool batch = false);
 
 	void StopAudioForExit();
@@ -359,6 +361,7 @@ private:
 		((SynthModular*)o)->cb_ChangeBufferAndSampleRate_i(NewBufferSize, NewSamplerate);
 	}
 	friend istream &operator>>(istream &s, SynthModular &o);
+	friend void Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars);
 };
 
 iostream &operator>>(iostream &s, SynthModular &o);

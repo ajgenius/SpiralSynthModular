@@ -46,6 +46,7 @@ libspiralcore_la_SOURCES += Audio/include/AudioClient.h
 libspiralcore_la_SOURCES += Plugin/include/PluginManager.h Plugin/src/PluginManager.cpp
 libspiralcore_la_SOURCES += Plugin/include/DeviceClassRegistry.h Plugin/src/DeviceClassRegistry.cpp Plugin/include/EditorClassRegistry.h Plugin/src/EditorClassRegistry.cpp
 libspiralcore_la_SOURCES += Plugin/include/SpiralPlugin.h Plugin/src/SpiralPlugin.cpp Audio/include/OutputAudioClient.h Audio/src/OutputAudioClient.cpp Audio/include/AudioTransportHub.h Audio/src/AudioTransportHub.cpp Plugin/include/OutputPlugin.h Plugin/src/OutputPlugin.cpp Plugin/include/OutputIcon.xpm
+libspiralcore_la_SOURCES += Plugin/include/PatchDescription.h
 libspiralcore_la_SOURCES += Plugin/include/Device.h Plugin/src/Device.cpp
 libspiralcore_la_SOURCES += Plugin/include/Property.h Plugin/src/Property.cpp
 libspiralcore_la_SOURCES += Plugin/include/AudioDriver.h
@@ -67,7 +68,7 @@ libspiralcore_la_SOURCES += src/RingBuffer.cpp include/RingBuffer.h src/CommandR
 
 # The description: a device's state as positional tokens, the form the
 # files have always been written in.
-libspiralcore_la_SOURCES += File/include/Description.h File/src/Description.cpp
+libspiralcore_la_SOURCES += File/include/Description.h File/include/PropertyDescription.h File/src/Description.cpp
 libspiralcore_la_SOURCES += File/include/PatchProject.h File/src/PatchProject.cpp
 libspiralcore_la_SOURCES += File/include/SearchPaths.h File/src/SearchPaths.cpp
 # Where the program's files go when they are installed.
@@ -83,7 +84,9 @@ dist_schema_DATA = \
     File/schemas/SpiralPositionalText.AUTHORS
 SPIRALCORE_SCHEMA_DIR = $(abs_srcdir)/File/schemas
 AM_CPPFLAGS += -DSPIRALCORE_SCHEMA_DIR='"$(SPIRALCORE_SCHEMA_DIR)"'
-libspiralcore_la_SOURCES += File/include/PositionalReader.h File/src/PositionalReader.cpp
+libspiralcore_la_SOURCES += File/include/PositionalReader.h \
+	File/include/PatchFile.h File/src/PositionalReader.cpp \
+	File/src/PatchFile.cpp
 libspiralcore_la_SOURCES += File/src/DescriptionJSON.cpp
 noinst_PROGRAMS = positional-tokens
 positional_tokens_SOURCES = File/tools/positional-tokens.cpp
