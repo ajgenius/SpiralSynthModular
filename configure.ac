@@ -441,10 +441,26 @@ if test "$bundle_ladspa" = "yes" -a "$build_ladspa" = "n"; then
    bundled_ladspa_message="LADSPA device not built"
 fi
 if test "$bundle_ladspa" = "yes"; then
-   AC_PATH_PROG([PERL], [perl], [no])
-   if test "$PERL" = "no"; then
-      bundle_ladspa="no"
-      bundled_ladspa_message="perl not found, needed to generate the sources"
+   AC_MSG_CHECKING([whether the bundled swh-plugins sources are already generated])
+   if test -f "$srcdir/third-party/swh-plugins/alias_1407.c"; then
+      AC_MSG_RESULT([yes])
+      AC_PATH_PROG([PERL], [perl], [perl])
+   else
+      AC_MSG_RESULT([no])
+      AC_PATH_PROG([PERL], [perl], [no])
+      if test "$PERL" = "no"; then
+         bundle_ladspa="no"
+         bundled_ladspa_message="perl not found, needed to generate the sources"
+      else
+         AC_MSG_CHECKING([for the perl modules makestub.pl uses, XML::Parser and List::MoreUtils])
+         if "$PERL" -MXML::Parser -MList::MoreUtils -e 1 >/dev/null 2>&1; then
+            AC_MSG_RESULT([yes])
+         else
+            AC_MSG_RESULT([no])
+            bundle_ladspa="no"
+            bundled_ladspa_message="perl modules XML::Parser and List::MoreUtils not found, needed to generate the sources"
+         fi
+      fi
    fi
 fi
 AM_CONDITIONAL([BUNDLE_LADSPA_PLUGINS], [test "$bundle_ladspa" = "yes"])
