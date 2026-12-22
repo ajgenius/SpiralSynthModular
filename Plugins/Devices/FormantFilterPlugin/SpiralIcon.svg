@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>FormantFilter</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="#fff200">
+<path d="M11.5 16.5C14 14 16 14 18 15.5C20 14 22 14 24.5 16.5Q21.75 20 18 20Q14.25 20 11.5 16.5Z" fill="none" stroke="#fff200" stroke-width="1.06" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>
