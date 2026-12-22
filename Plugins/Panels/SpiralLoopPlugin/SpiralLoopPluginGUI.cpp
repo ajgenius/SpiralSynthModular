@@ -21,6 +21,7 @@
 #include <FL/fl_draw.H>
 #include <FL/Fl_File_Chooser.H>
 #include "WaveChooser.h"
+#include "Fl_Plastic_Counter.H"
 
 using namespace std;
 
@@ -85,7 +86,8 @@ SpiralPluginGUI(w,h,o,ch)
 	m_WavSize->callback((Fl_Callback*)cb_WavSize);
 	m_LoopGUI->add(m_WavSize);
 
-	m_Ticks = new Fl_Counter(5,h-30,48,14,"Ticks/Loop");
+	m_Ticks = new Fl_Plastic_Counter(5,h-30,48,14,"Ticks/Loop");
+	m_Ticks->color(Info->GUI_COLOUR);
 	m_Ticks->labelsize(8);
 	m_Ticks->textsize(8);
 	m_Ticks->step(1);
@@ -99,13 +101,12 @@ SpiralPluginGUI(w,h,o,ch)
 
 	float phase=0.19f;
 	float scale=70.0f;
-	Fl_Boxtype   boxtype=FL_THIN_UP_BOX;
+	Fl_Boxtype   boxtype=FL_PLASTIC_UP_BOX;
 
 	m_Rec = new Fl_Button(X+(int)(sin(ycount*phase)*scale), Y+ycount*HEIGHT, WIDTH, HEIGHT, "Record");
     m_Rec->type(1);
     m_Rec->box(boxtype);
     m_Rec->labelsize(8);
-    m_Rec->labelcolor(FL_RED);
     m_Rec->callback((Fl_Callback*)cb_Rec);
 	m_LoopGUI->add(m_Rec);
 	ycount++;
@@ -114,7 +115,6 @@ SpiralPluginGUI(w,h,o,ch)
     m_OverDub->type(1);
     m_OverDub->box(boxtype);
     m_OverDub->labelsize(8);
-    m_OverDub->labelcolor(FL_RED);
     m_OverDub->callback((Fl_Callback*)cb_OverDub);
 	m_LoopGUI->add(m_OverDub);
 	ycount++;
@@ -223,6 +223,15 @@ SpiralPluginGUI(w,h,o,ch)
     m_Crop->callback((Fl_Callback*)cb_Crop);
 	m_LoopGUI->add(m_Crop); 
 	ycount++;
+
+	Fl_Button *Buttons[]={m_Rec,m_OverDub,m_Hold,m_Undo,m_Load,m_Save,m_Trig,m_Cut,m_Copy,m_Paste,
+		m_PasteMix,m_ZeroR,m_ReverseR,m_SelectAll,m_Double,m_Half,m_Crop};
+	for (Fl_Button *Button:Buttons)
+	{
+		Fl_Color Colour=Button==m_Rec || Button==m_OverDub ? FL_RED : (Fl_Color)Info->GUI_COLOUR;
+		Button->color(Colour);
+		Button->selection_color(Colour);
+	}
 }
 
 void SpiralLoopPluginGUI::UpdateValues(SpiralPlugin *o)
