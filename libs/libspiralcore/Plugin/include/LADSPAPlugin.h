@@ -202,8 +202,10 @@ private:
 	bool SelectPlugin(unsigned long UniqueID);
 	void ClearPlugin(void);
 	void ResetPortSettings(void);
+	void ClearPortSettings();
 	void SetGUIExports(void);
 	void SyncPortTypes(void);
+	void SyncPortEnabled(void);
 
 	bool m_SSMPluginReset;
 
@@ -215,6 +217,7 @@ private:
 	PortFloats              m_InputPortMin;
 	PortFloats              m_InputPortMax;
 	PortFlags               m_InputPortClamp;
+	PortFlags               m_InputPortEnabled;
 	PortFloats              m_InputPortDefault;
 
 	int             m_Version;
