@@ -196,9 +196,9 @@ void FilterPlugin::Describe(Spiral::Core::Description &d)
 		.Separator(" ")
 		.Value(AsFloat(Q))
 		.Separator(" ")
-		.Value(AsBoolean(m_RevCutoffMod))
+		.Value(m_RevCutoffMod)
 		.Separator(" ")
-		.Value(AsBoolean(m_RevResonanceMod))
+		.Value(m_RevResonanceMod)
 		.Separator(" ");
 }
 
@@ -206,7 +206,7 @@ void FilterPlugin::Apply(Spiral::Core::Description::Reader &r)
 {	
 	int version;
 	r.Value(version);
-	r.Value(AsFloat(fc)).Value(AsFloat(Q)).Value(AsBoolean(m_RevCutoffMod)).Value(AsBoolean(m_RevResonanceMod));
+	r.Value(AsFloat(fc)).Value(AsFloat(Q)).Value(m_RevCutoffMod).Value(m_RevResonanceMod);
 }
 
 void FilterPlugin::SetupCoeffs()

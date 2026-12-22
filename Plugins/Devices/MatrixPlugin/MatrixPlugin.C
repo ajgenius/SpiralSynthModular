@@ -514,35 +514,20 @@ void MatrixPlugin::Describe(Spiral::Core::Description &d)
 {
 	PatternsFromGrid();
 
-	d.Value(AsUnsigned(DeviceVersion)).Separator(" ");
-	d.Value(AsSigned(m_Current))
-		.Separator(" ")
-		.Value(AsFloat(m_Time))
-		.Separator(" ")
-		.Value(AsSigned(m_Step))
-		.Separator(" ")
-		.Value(AsBoolean(m_Loop))
-		.Separator(" ")
-		.Value(AsBoolean(m_NoteCut))
-		.Separator(" ")
-		.Line();
+	d.Value(DeviceVersion).Separator(" ");
+	d.Value(m_Current).Separator(" ").Value(m_Time).Separator(" ").Value(m_Step).Separator(" ").Value(m_Loop).Separator(" ").Value(m_NoteCut).Separator(" ").Line();
 
 	for (int n=0; n<NUM_PATTERNS; n++)
 	{
-		d.Value(AsSigned(PatternLength(n)))
-			.Separator(" ")
-			.Value(AsFloat(PatternSpeed(n)))
-			.Separator(" ")
-			.Value(AsSigned(PatternOctave(n)))
-			.Line();
+		d.Value(PatternLength(n)).Separator(" ").Value(PatternSpeed(n)).Separator(" ").Value(PatternOctave(n)).Line();
 
 		for (unsigned int k=0; k<Notes(n).size(); k++)
 		{
-			d.Value(AsSigned(NoteX(n, k)))
+			d.Value(NoteX(n, k))
 				.Separator(" ")
-				.Value(AsSigned(NoteY(n, k)))
+				.Value(NoteY(n, k))
 				.Separator("  ")
-				.Value(AsFloat(NoteVolume(n, k)))
+				.Value(NoteVolume(n, k))
 				.Separator(" ");
 		}
 		d.Value("-1").Separator(" ");
@@ -550,7 +535,7 @@ void MatrixPlugin::Describe(Spiral::Core::Description &d)
 	d.Line();
 	for (int n=0; n<NUM_PATSEQ; n++)
 	{
-		d.Value(AsSigned(PatSeq(n))).Separator(" ");
+		d.Value(PatSeq(n)).Separator(" ");
 	}
 
 }
@@ -590,17 +575,13 @@ void MatrixPlugin::Migrate(Spiral::Core::Description &d)
 void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
      int version;
      r.Value(version);
-     r.Value(AsSigned(m_Current))
-		 .Value(AsFloat(m_Time))
-		 .Value(AsSigned(m_Step))
-		 .Value(AsBoolean(m_Loop))
-		 .Value(AsBoolean(m_NoteCut));
+     r.Value(m_Current).Value(m_Time).Value(m_Step).Value(m_Loop).Value(m_NoteCut);
      if (AsSigned(m_Current) < 0 || AsSigned(m_Current) >= NUM_PATTERNS)
 		 AsSigned(m_Current) = 0;
      if (AsSigned(m_Step) < -1 || AsSigned(m_Step) >= MATX)
 		 AsSigned(m_Step) = -1;
      for (int n=0; n<NUM_PATTERNS; n++) {
-         r.Value(AsSigned(PatternLength(n))).Value(AsFloat(PatternSpeed(n))).Value(AsSigned(PatternOctave(n)));
+         r.Value(PatternLength(n)).Value(PatternSpeed(n)).Value(PatternOctave(n));
          m_Matrix[n].Length = AsSigned(PatternLength(n));
          m_Matrix[n].Speed = AsFloat(PatternSpeed(n));
          m_Matrix[n].Octave = AsSigned(PatternOctave(n));
@@ -642,7 +623,7 @@ void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
      PatternsFromGrid();
      if (version > 3) {
         for (int n=0; n<NUM_PATSEQ; n++) {
-            r.Value(AsSigned(PatSeq(n)));
+            r.Value(PatSeq(n));
             if (GetPatSeq(n)<(n ? -1 : 0) || GetPatSeq(n)>=NUM_PATTERNS)
                 SetPatSeq(n, n ? -1 : 0);
         }

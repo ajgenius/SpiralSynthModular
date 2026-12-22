@@ -155,6 +155,21 @@ class PoshSamplerPlugin : public Spiral::Core::Device {
 		  return ((Spiral::Core::ToggleProperty *)Slot(n, s))->Value.AsBoolean;
 	  }
 
+	Spiral::Core::FloatProperty &SlotFloat (int n, SampleSlot s)
+	{
+		return *(Spiral::Core::FloatProperty *)Slot(n, s);
+	}
+
+	Spiral::Core::SignedProperty &SlotSigned (int n, SampleSlot s)
+	{
+		return *(Spiral::Core::SignedProperty *)Slot(n, s);
+	}
+
+	Spiral::Core::ToggleProperty &SlotBool (int n, SampleSlot s)
+	{
+		return *(Spiral::Core::ToggleProperty *)Slot(n, s);
+	}
+
 private:
 	struct PlaybackRange;
 	void UpdateTrigger(int slot, int frame, float notePitch, const PlaybackRange &range);

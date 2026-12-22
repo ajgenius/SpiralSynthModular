@@ -33,8 +33,8 @@ public:
 	virtual void Execute();
 	virtual void ExecuteCommands();
 	virtual void Describe(Spiral::Core::Description &d);
-	virtual void Apply(Spiral::Core::Description::Reader &r);
 	virtual void Migrate(Spiral::Core::Description &d);
+	virtual void Apply(Spiral::Core::Description::Reader &r);
 
 	std::string GetName(int n)
 	{
@@ -59,6 +59,26 @@ public:
 	float GetMax(int n)
 	{
 		return ((Spiral::Core::FloatProperty *)m_MaxVal[n])->Value.AsFloat;
+	}
+
+	Spiral::Core::StringProperty &Name(int n)
+	{
+		return *(Spiral::Core::StringProperty *)m_Names[n];
+	}
+
+	Spiral::Core::FloatProperty &Val(int n)
+	{
+		return *(Spiral::Core::FloatProperty *)m_ChannelVal[n];
+	}
+
+	Spiral::Core::FloatProperty &Min(int n)
+	{
+		return *(Spiral::Core::FloatProperty *)m_MinVal[n];
+	}
+
+	Spiral::Core::FloatProperty &Max(int n)
+	{
+		return *(Spiral::Core::FloatProperty *)m_MaxVal[n];
 	}
 
 	enum GUICommands{NONE,SETALL,SETNAME,SETMAX,SETCHANNEL,SETMIN};

@@ -186,7 +186,7 @@ void ControllerPlugin::Clear()
 
 void ControllerPlugin::Describe(Spiral::Core::Description &d)
 {
-	d.Value(m_Version).Separator(" ");
+	d.Value(DeviceVersion).Separator(" ");
 
 	switch (m_Version)
 	{
@@ -196,10 +196,10 @@ void ControllerPlugin::Describe(Spiral::Core::Description &d)
 			for (int n=0; n<GetNum(); n++)
 			{
 				d.Value(GetName(n).size()).Separator(" ");
-				d.Value(GetName(n)).Separator(" ");
-				d.Value(GetMin(n)).Separator(" ");
-				d.Value(GetMax(n)).Separator(" ");
-				d.Value(GetVal(n)).Line();
+				d.Value(Name(n)).Separator(" ");
+				d.Value(Min(n)).Separator(" ");
+				d.Value(Max(n)).Separator(" ");
+				d.Value(Val(n)).Line();
 			}
 		} break;
 		case 4:
@@ -207,10 +207,10 @@ void ControllerPlugin::Describe(Spiral::Core::Description &d)
 			d.Value(AsUnsigned(m_NumChannels)).Line();
 			for (int n=0; n<GetNum(); n++)
 			{
-				d.Value(GetName(n)).Separator(" ");
-				d.Value(GetMin(n)).Separator(" ");
-				d.Value(GetMax(n)).Separator(" ");
-				d.Value(GetVal(n)).Line();
+				d.Value(Name(n)).Separator(" ");
+				d.Value(Min(n)).Separator(" ");
+				d.Value(Max(n)).Separator(" ");
+				d.Value(Val(n)).Line();
 			}
 		} break;
 		case 3:
@@ -218,7 +218,7 @@ void ControllerPlugin::Describe(Spiral::Core::Description &d)
 			d.Value(AsUnsigned(m_NumChannels)).Separator(" ");
 			for (int n=0; n<GetNum(); n++)
 			{
-				d.Value(GetVal(n)).Separator(" ");
+				d.Value(Val(n)).Separator(" ");
 			}
 
 			d.Value(1).Line();
@@ -226,6 +226,10 @@ void ControllerPlugin::Describe(Spiral::Core::Description &d)
 			for (int n=0; n<GetNum(); n++)
 			{
 				d.Value(GetName(n).size()).Separator(" ");
+				d.Value(Name(n)).Separator(" ");
+				d.Value(Min(n)).Separator(" ");
+				d.Value(Max(n)).Separator(" ");
+				d.Value(Val(n)).Line();
 			}
 
 		} break;
@@ -291,18 +295,18 @@ void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
 		{
 			Clear();
 
-			r.Value(AsUnsigned(m_NumChannels));
+			r.Value(m_NumChannels);
 			m_NumChannels.Clamp();
 			string name;
 
 			for (int n=0; n<GetNum(); n++)
 			{
-				int size,dummy;
+				int size;
 				r.Value(size);
-				r.Value(((Spiral::Core::StringProperty *)m_Names[n])->Value);
-				r.Value(((Spiral::Core::FloatProperty *)m_MinVal[n])->Value.AsFloat);
-				r.Value(((Spiral::Core::FloatProperty *)m_MaxVal[n])->Value.AsFloat);
-				r.Value(((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat);
+				r.Value(Name(n));
+				r.Value(Min(n));
+				r.Value(Max(n));
+				r.Value(Val(n));
 			}
 
 		// add the channels one by one
@@ -321,14 +325,14 @@ void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
 		{
 			Clear();
 
-			r.Value(AsUnsigned(m_NumChannels));
+			r.Value(m_NumChannels);
 			string name;
 			for (int n=0; n<GetNum(); n++)
 			{
-				r.Value(((Spiral::Core::StringProperty *)m_Names[n])->Value);
-				r.Value(((Spiral::Core::FloatProperty *)m_MinVal[n])->Value.AsFloat);
-				r.Value(((Spiral::Core::FloatProperty *)m_MaxVal[n])->Value.AsFloat);
-				r.Value(((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat);
+				r.Value(Name(n));
+				r.Value(Min(n));
+				r.Value(Max(n));
+				r.Value(Val(n));
 			}
 
 		// add the channels one by one
@@ -347,13 +351,13 @@ void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
 		{
 			Clear();
 
-			r.Value(AsUnsigned(m_NumChannels));
+			r.Value(m_NumChannels);
 			if (r.Failed() || GetNum() < 1 || GetNum() > 99)
 				return r.Fail();
 
 			for (int n=0; n<GetNum(); n++)
 			{
-				r.Value(((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat);
+				r.Value(Val(n));
 			}
 
 			int rows = 0;
@@ -368,9 +372,9 @@ void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
 				int size;
 				float slider;
 				r.Value(size);
-				r.Value(((Spiral::Core::StringProperty *)m_Names[n])->Value);
-				r.Value(((Spiral::Core::FloatProperty *)m_MinVal[n])->Value.AsFloat);
-				r.Value(((Spiral::Core::FloatProperty *)m_MaxVal[n])->Value.AsFloat);
+				r.Value(Name(n));
+				r.Value(Min(n));
+				r.Value(Max(n));
 				r.Value(slider);
 			}
 

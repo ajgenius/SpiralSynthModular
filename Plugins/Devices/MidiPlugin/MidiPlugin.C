@@ -303,17 +303,16 @@ void MidiPlugin::DeleteControl()
 
 void MidiPlugin::Describe(Spiral::Core::Description &d)
 {
-	d.Value(AsUnsigned(DeviceVersion))
-		.Separator(" ")
-		.Value(AsSigned(m_DeviceNum))
-		.Separator(" ")
-		.Value(AsBoolean(m_NoteCut))
-		.Separator(" ");
+	d.Value(DeviceVersion).Separator(" ").Value(m_DeviceNum).Separator(" ").Value(m_NoteCut).Separator(" ");
 	d.Value(m_Controls.size()).Line();
 	for (unsigned int n=0; n<m_Controls.size(); n++)
 	{
-		const string &tip = ControlName(n).Value;
-		d.Value(AsSigned(Control(n))).Separator(" ").Value(tip.size()).Separator(" ").Value(tip).Line();
+		d.Value(Control(n))
+			.Separator(" ")
+			.Value(ControlName(n).Value.size())
+			.Separator(" ")
+			.Value(ControlName(n))
+			.Line();
 	}
 
 }
@@ -325,13 +324,11 @@ void MidiPlugin::Apply(Spiral::Core::Description::Reader &r)
 
 	switch (version)
 	{
-		case 1:
-			r.Value(AsSigned(m_DeviceNum)).Value(AsBoolean(m_NoteCut));
-			break;
+		case 1:	r.Value(m_DeviceNum).Value(m_NoteCut); break;
 
 		case 2:
 		{
-			r.Value(AsSigned(m_DeviceNum)).Value(AsBoolean(m_NoteCut));
+			r.Value(m_DeviceNum).Value(m_NoteCut);
 
 			int Num;
 			r.Value(Num);
