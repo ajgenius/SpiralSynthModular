@@ -14,64 +14,46 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
-*/ 
+*/
+#pragma once
+#include "Device.h"
+#include "ThreadCompatibility.h"
 
-#include "SpiralPlugin.h"
-#include <linux/joystick.h>
-#include <FL/Fl_Pixmap.H>
-
-#ifndef JoystickPLUGIN
-#define JoystickPLUGIN
-
-#define JP_NUMBER_OF_AXES 3
-#define JP_NUMBER_OF_BUTTONS 3
-
-class LowLevelJoystick
+class JoystickPlugin : public Spiral::Core::Device
 {
 public:
-	static LowLevelJoystick *Get()       { if(!m_Singleton) m_Singleton=new LowLevelJoystick; return m_Singleton; }
-	static void PackUpAndGoHome() { if(m_Singleton)  { delete m_Singleton; m_Singleton=NULL; } }
-	~LowLevelJoystick(); 
-	
-	void    Read();
-	void    OpenRead();
-	void    Close();
-	float   GetJoystickAxis( int );
-	float   GetJoystickButton( int );
+	struct State {
+		float axis[3];
+		bool invert[3];
+		unsigned buttons;
 
-	bool    m_invert_axis[JP_NUMBER_OF_AXES];
-	
+		State() : buttons(0)
+		{
+			for (int i = 0; i < 3; ++i)
+			{
+				axis[i] = 0;
+				invert[i] = false;
+			}
+		}
+
+		float Value(int i) const
+		{
+			return invert[i] ? -axis[i] : axis[i];
+		}
+	};
+
+	JoystickPlugin();
+	void SetController(const State &state) {
+		SSMCompat::Lock lock(m_Mutex);
+		m_Controller=state;
+	}
+
+	void Execute();
+	void Describe(Spiral::Core::Description &) {}
+	void Apply(Spiral::Core::Description::Reader &) {}
+
 private:
-	static LowLevelJoystick* m_Singleton;
-
- 	LowLevelJoystick();
-	float   m_button[JP_NUMBER_OF_BUTTONS];
-	float   m_axis[JP_NUMBER_OF_AXES];
-
-	int     m_Joyfd;
-	bool    m_InputOk;
+	SSMCompat::Mutex m_Mutex;
+	State m_Controller, m_Current;
+	float m_Last[3];
 };
-
-
-class JoystickPlugin : public SpiralPlugin
-{
-public:
- 	JoystickPlugin();
-	virtual ~JoystickPlugin();
-
-	virtual PluginInfo& Initialise(const HostInfo *Host);
-	virtual SpiralGUIType*  CreateGUI();
-	virtual void 		Execute();
-	virtual void	    StreamOut(std::ostream &s) {}
-	virtual void	    StreamIn(std::istream &s)  {}
-	
-	// has to be defined in the plugin	
-	virtual void UpdateGUI() { Fl::check(); }
-	
-private:
-	static int m_RefCount;
-	static int m_NoExecuted;
-	float      m_last_axis[JP_NUMBER_OF_AXES];
-};
-
-#endif
