@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SSM Spiral Stairs</title>
+  <style>
+    body { margin: 0; overflow: hidden; background-color: #b5b5b5; font-family: system-ui, -apple-system, sans-serif; }
+    #canvas-container { width: 100vw; height: 100vh; display: block; }
+    #overlay {
+      position: absolute; pointer-events: none; image-rendering: pixelated;
+      opacity: 0.55; display: none;
+    }
+    #ui {
+      position: absolute; bottom: 20px; left: 20px; right: 20px;
+      background: rgba(20, 20, 25, 0.86); color: #fff;
+      padding: 12px 18px; border-radius: 10px; backdrop-filter: blur(8px);
+      font-size: 13px; display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.35);
+    }
+    label { cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; }
+    button { background: #fff; color: #111; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    button:hover { background: #e2e2e2; }
+    select { background: #fff; color: #111; border: none; padding: 5px 8px; border-radius: 6px; font: inherit; font-weight: 500; }
+    input[type="range"] { width: 85px; accent-color: #fff; cursor: pointer; }
+    output { min-width: 3.2em; font-variant-numeric: tabular-nums; opacity: 0.8; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+  <img id="overlay" src="ssm-0.2.2.png" alt="">
+
+  <div id="ui">
+    <span><strong>Drag</strong> to orbit • <strong>Scroll</strong> to zoom • <strong>H</strong> hides this</span>
+    <button id="icon-btn">Icon View</button>
+    <button id="stair-btn">Stair View</button>
+    <button id="front-btn">Front</button>
+    <label>Yaw <input type="range" id="yaw" min="-30" max="30" step="0.5"><output id="yaw-out"></output></label>
+    <label>Pitch <input type="range" id="pitch" min="-30" max="30" step="0.5"><output id="pitch-out"></output></label>
+    <label>Spin <input type="range" id="spin" min="-15" max="15" step="0.5" value="0"><output id="spin-out">0°</output></label>
+    <label>Key taper <input type="range" id="taper" min="0" max="1" step="0.05" value="0.5"><output id="taper-out">0.5</output></label>
+    <label>Evenness <input type="range" id="even" min="0" max="1" step="0.05" value="0.6"><output id="even-out">0.6</output></label>
+    <label>Black length <input type="range" id="blen" min="0.4" max="0.8" step="0.02" value="0.72"><output id="blen-out">0.72</output></label>
+    <label><input type="checkbox" id="bouter"> Black keys at rim</label>
+    <label>Tail
+      <select id="tail-mode">
+        <option value="gradual" selected>Gradual (0.2.2 Droplets)</option>
+        <option value="underlay">Underlay (2 Octaves)</option>
+        <option value="vortex3">3-Octave Whirlpool</option>
+      </select>
+    </label>
+    <label>Stair Step
+      <input type="range" id="stair-slider" min="0" max="1.5" step="0.05" value="1.5">
+    </label>
+    <label><input type="checkbox" id="fit-icon" checked> Fit 0.2.2 in icon view</label>
+    <label><input type="checkbox" id="overlay-on"> Overlay 0.2.2</label>
+    <label><input type="checkbox" id="dark-bg"> Dark</label>
+    <button id="svg-btn">Export SVG</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const deg = THREE.MathUtils.degToRad;
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xb5b5b5);
+
+    const FOV = 30, VIEW_DIST = 36;
+    const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 0.1, 200);
+    function fitFov() {
+      const fit = Math.max(1, 1.15 / camera.aspect);
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(deg(FOV / 2)) * fit));
+      camera.updateProjectionMatrix();
+    }
+    fitFov();
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    const iconView   = { yaw: 2.5, pitch: -15.5 };
+    const STAIR_VIEW = { yaw: -28, pitch: -38 };
+    const FRONT_VIEW = { yaw: 0, pitch: 0 };
+    const viewDir = v => new THREE.Vector3(
+      Math.sin(deg(v.yaw)) * Math.cos(deg(v.pitch)), Math.sin(deg(v.pitch)), Math.cos(deg(v.yaw)) * Math.cos(deg(v.pitch)));
+    function setView(v) {
+      camera.position.copy(viewDir(v).multiplyScalar(VIEW_DIST));
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+
+    scene.add(new THREE.AmbientLight(0xd8dce6, 0.52));
+
+    const mainLight = new THREE.DirectionalLight(0xfffcf2, 2.65);
+    mainLight.position.set(-8, 12, 22);
+    mainLight.castShadow = true;
+    mainLight.shadow.mapSize.set(2048, 2048);
+    mainLight.shadow.camera.near = 5;
+    mainLight.shadow.camera.far = 70;
+    const d = 13;
+    Object.assign(mainLight.shadow.camera, { left: -d, right: d, top: d, bottom: -d });
+    mainLight.shadow.bias = -0.0005;
+    mainLight.shadow.radius = 1.8;
+    scene.add(mainLight);
+
+    const rimLight = new THREE.DirectionalLight(0xdde8ff, 1.35);
+    rimLight.position.set(14, -14, 10);
+    scene.add(rimLight);
+
+    const whiteSideMat = new THREE.MeshStandardMaterial({ color: 0x343740, roughness: 0.38, metalness: 0.12 });
+    const blackTopMat  = new THREE.MeshStandardMaterial({ color: 0x101014, roughness: 0.17, metalness: 0.22 });
+    const blackSideMat = new THREE.MeshStandardMaterial({ color: 0x4a4e5c, roughness: 0.14, metalness: 0.5 });
+    const keybedMat    = new THREE.MeshStandardMaterial({ color: 0x09090c, roughness: 0.65, metalness: 0.0 });
+
+    function whiteTopColor(u, maxU) {
+      const t = Math.max(0, Math.min(1, u / maxU));
+      return new THREE.Color(0xfbf9f3).lerp(new THREE.Color(0xd2d6e0), Math.pow(t, 1.25) * 0.48);
+    }
+    function getWhiteTopMat(u, maxU) {
+      const t = Math.max(0, Math.min(1, u / maxU));
+      const mat = new THREE.MeshStandardMaterial({ color: whiteTopColor(u, maxU), roughness: 0.20 + t * 0.08, metalness: 0.05 });
+      mat.userData.perKey = true;
+      return mat;
+    }
+
+    const PX = 0.1;
+    const sig = x => 1 / (1 + Math.exp(-x));
+
+    const TAIL_MODES = {
+      underlay: { keys: 14, start: 9.8, drift: 0.18, widthPow: 0.40, lengthPow: 0.42, lift: 2.0, dive: 0.16, dropLastBlack: false },
+      gradual:  { keys: 14, start: 9.8, drift: 0.38, widthPow: 0.42, lengthPow: 0.74, lift: 7.5, dive: 0.36, dropLastBlack: true  },
+      vortex3:  { keys: 21, start: 9.5, drift: 0.15, widthPow: 0.45, lengthPow: 0.48, lift: 6.5, dive: 0.30, dropLastBlack: false }
+    };
+    let tail = TAIL_MODES.gradual;
+    let stairAmount = 1.5;
+
+    const tailRamp = u => 0.6 * Math.log1p(Math.exp((u - tail.start) / 0.6));
+    const drift = u => Math.exp(-tail.drift * (1 - 0.6 * evenness) * tailRamp(u));
+
+    const widthScale  = u => 0.50 + 0.50 * sig((6.0 - u) / 0.8);
+    const startNarrow = u => 1 - 0.36 * sig((0.7 - u) / 0.15);
+    const startLift   = u => tail.lift * (1 - 0.35 * Math.min(1, stairAmount)) * PX * Math.exp(-Math.pow(u / 1.35, 2));
+    const startFlare  = u => 8.5 * (1 - evenness) * PX * Math.exp(-Math.pow((u - 0.4) / 0.8, 2));
+
+    const ANGLE_KNOTS = [[0, 10.0], [1, 43.0], [2, 79.5], [3, 116.0], [4, 152.4], [5, 188.2],
+                         [6, 221.3], [7, 249.2], [8, 274.4], [9, 299.0], [10, 323.5], [11.02, 348.5]];
+    const GRADUAL_KNOT = [12, 389.6];
+    function monotoneSlope(knots) {
+      const n = knots.length, xs = knots.map(k => k[0]), ys = knots.map(k => k[1]);
+      const d = [], m = [];
+      for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+      m[0] = d[0]; m[n - 1] = d[n - 2];
+      for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+      for (let i = 0; i < n - 1; i++) {
+        const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+        if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+      }
+      return u => {
+        if (u <= xs[0]) return m[0];
+        if (u >= xs[n - 1]) return m[n - 1];
+        let i = 0; while (u > xs[i + 1]) i++;
+        const h = xs[i + 1] - xs[i], t = (u - xs[i]) / h;
+        return ((6 * t * t - 6 * t) * ys[i] + (3 * t * t - 4 * t + 1) * h * m[i] +
+                (6 * t - 6 * t * t) * ys[i + 1] + (3 * t * t - 2 * t) * h * m[i + 1]) / h;
+      };
+    }
+    let knotSlope = monotoneSlope(ANGLE_KNOTS), lastKnotU = 11.02;
+    const smoothRingRate = u => 38 * widthScale(u) * startNarrow(u) / (58 * Math.pow(0.99, u));
+    const ringRate = u => THREE.MathUtils.lerp(
+      deg(knotSlope(u)) / Math.pow(drift(u), tail.widthPow - 1),
+      smoothRingRate(u), sig((u - lastKnotU) / 0.3));
+    const ringRadius = u => (59 - 2.5 * sig((6.0 - u) / 0.6) - 5 * sig((u - 8.6) / 1.0)
+                             - 3.5 * Math.exp(-Math.pow((u - 2.9) / 1.1, 2))) * PX;
+    const ringLength = u => 59 * PX * (0.72 + 0.18 * evenness + (0.28 - 0.18 * evenness) * sig((5.5 - u) / 0.6));
+
+    const centreRadius = u => ringRadius(u) * drift(u);
+    const keyWidth     = u => ringRate(u) * ringRadius(u) * Math.pow(drift(u), tail.widthPow);
+    const keyLength    = u => ringLength(u) * Math.pow(drift(u), tail.lengthPow);
+    const keyScale     = u => widthScale(u) * Math.pow(drift(u), tail.widthPow);
+
+    const stepRiserHeight = () => 0.26 + 0.20 * stairAmount;
+    const depthAt = u => -(stepRiserHeight() * u + tail.dive * (0.8 + 0.3 * stairAmount) * tailRamp(u));
+    const fitDepth = u => -(0.26 * u + tail.dive * tailRamp(u)) + 0.935 * keyScale(u);
+
+    const THETA_STEPS = 2400;
+    const U_MIN = -1.5;
+    let U_MAX = 23.0;
+    const thetaTable = new Float32Array(THETA_STEPS + 1);
+
+    let spin = 0;
+    let keyTaper = 0.5;
+    const START_LEAN = 0.4;
+    let evenness = 0.6, blackLen = 0.72, blackOuter = false;
+    function buildThetaTable() {
+      U_MAX = tail.keys + 2.0;
+      const knots = tail === TAIL_MODES.gradual ? [...ANGLE_KNOTS, GRADUAL_KNOT] : ANGLE_KNOTS;
+      knotSlope = monotoneSlope(knots);
+      lastKnotU = knots[knots.length - 1][0];
+      const startAngle = deg(-ANGLE_KNOTS[0][1] - spin);
+      const du = (U_MAX - U_MIN) / THETA_STEPS;
+      let t = startAngle;
+      for (let u = 0; u > U_MIN; u -= du) t += keyWidth(u) / centreRadius(u) * du;
+      for (let i = 0; i <= THETA_STEPS; i++) {
+        thetaTable[i] = t;
+        const u = U_MIN + i * du;
+        t -= keyWidth(u) / centreRadius(u) * du;
+      }
+    }
+
+    function thetaAt(u) {
+      const f = (u - U_MIN) / (U_MAX - U_MIN) * THETA_STEPS;
+      const i = Math.max(0, Math.min(THETA_STEPS - 1, Math.floor(f)));
+      return THREE.MathUtils.lerp(thetaTable[i], thetaTable[i + 1], f - i);
+    }
+
+    function centreLine(u) {
+      const th = thetaAt(u), rc = centreRadius(u);
+      return { x: rc * Math.cos(th), y: rc * Math.sin(th) };
+    }
+
+    function centreNormal(u) {
+      const h = 0.01, a = centreLine(u - h), b = centreLine(u + h);
+      const tx = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tx, ty) || 1;
+      return { x: -ty / l, y: tx / l };
+    }
+
+    function getSpiralPoint(u, v) {
+      const c = centreLine(u), n = centreNormal(u), len = keyLength(u);
+      const off = THREE.MathUtils.lerp(-len / 2 + startLift(u), len / 2 + startFlare(u), v);
+      return { x: c.x + n.x * off, y: c.y + n.y * off, z: depthAt(u), scale: keyScale(u) };
+    }
+
+    let fitIcon = true;
+    function makeIconFit(zFit, zRef) {
+      if (!fitIcon) return (x, y) => [x, y];
+      const c = viewDir(iconView).multiplyScalar(VIEW_DIST);
+      const f = c.clone().negate().normalize();
+      const right = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+      const up = new THREE.Vector3().crossVectors(right, f);
+      const k = VIEW_DIST / (VIEW_DIST - zFit);
+      const q = new THREE.Vector3();
+      return (x, y) => {
+        q.copy(right).multiplyScalar(x * k).addScaledVector(up, y * k).sub(c);
+        const t = (zRef - c.z) / q.z;
+        return [c.x + q.x * t, c.y + q.y * t];
+      };
+    }
+
+    const whiteKeyCutouts = [
+      { leftCut: 0.00, rightCut: 0.29 },
+      { leftCut: 0.29, rightCut: 0.29 },
+      { leftCut: 0.29, rightCut: 0.00 },
+      { leftCut: 0.00, rightCut: 0.31 },
+      { leftCut: 0.27, rightCut: 0.27 },
+      { leftCut: 0.27, rightCut: 0.27 },
+      { leftCut: 0.31, rightCut: 0.00 }
+    ];
+    const blackKeyOffsets = [ 1.00, 2.00, 4.02, 5.00, 5.98 ];
+
+    function buildSmoothUVContour(cornerNodes, subStepsPerSegment = 24) {
+      const uvPoints = [];
+      const n = cornerNodes.length;
+      const segs = [];
+      for (let i = 0; i < n; i++) {
+        const prev = cornerNodes[(i - 1 + n) % n], curr = cornerNodes[i], next = cornerNodes[(i + 1) % n];
+        const r = curr.r || 0.04;
+        const pu = prev.u - curr.u, pv = prev.v - curr.v, lp = Math.hypot(pu, pv);
+        const nu = next.u - curr.u, nv = next.v - curr.v, ln = Math.hypot(nu, nv);
+        const rp = Math.min(r, lp * 0.45), rn = Math.min(r, ln * 0.45);
+        segs.push({
+          entry: { u: curr.u + pu / lp * rp, v: curr.v + pv / lp * rp },
+          corner: curr,
+          exit:  { u: curr.u + nu / ln * rn, v: curr.v + nv / ln * rn }
+        });
+      }
+      for (let i = 0; i < n; i++) {
+        const a = segs[i], b = segs[(i + 1) % n];
+        for (let s = 0; s < 10; s++) {
+          const t = s / 10, it = 1 - t;
+          uvPoints.push({
+            u: it * it * a.entry.u + 2 * it * t * a.corner.u + t * t * a.exit.u,
+            v: it * it * a.entry.v + 2 * it * t * a.corner.v + t * t * a.exit.v
+          });
+        }
+        const steps = Math.abs(b.entry.u - a.exit.u) > 0.05 ? subStepsPerSegment : 10;
+        for (let s = 0; s < steps; s++) {
+          const t = s / steps;
+          uvPoints.push({
+            u: THREE.MathUtils.lerp(a.exit.u, b.entry.u, t),
+            v: THREE.MathUtils.lerp(a.exit.v, b.entry.v, t)
+          });
+        }
+      }
+      return uvPoints;
+    }
+
+    const HIGHLIGHT_DIR = new THREE.Vector2(-1, 1.25).normalize();
+    const highlightMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        lightDir: { value: mainLight.position.clone().normalize() },
+        strength: { value: 0.75 }
+      },
+      vertexShader: `
+        attribute float across;
+        attribute float glow;
+        varying float vAcross, vGlow;
+        varying vec3 vWorld;
+        void main() {
+          vAcross = across;
+          vGlow = glow;
+          vec4 w = modelMatrix * vec4(position, 1.0);
+          vWorld = w.xyz;
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: `
+        uniform vec3 lightDir;
+        uniform float strength;
+        varying float vAcross, vGlow;
+        varying vec3 vWorld;
+        void main() {
+          vec3 view = normalize(cameraPosition - vWorld);
+          vec3 mirror = reflect(-lightDir, vec3(0.0, 0.0, 1.0));
+          float spec = 0.35 + 0.65 * smoothstep(0.45, 0.98, dot(mirror, view));
+          float edge = 1.0 - vAcross * vAcross;
+          gl_FragColor = vec4(0.88, 0.90, 0.96, strength * vGlow * edge * edge * spec);
+        }`
+    });
+
+    function glintRibbon(points, cornerT, halfWidth, zOffsetFn) {
+      const n = points.length, pos = [], across = [], glow = [], index = [];
+      for (let i = 0; i < n; i++) {
+        const s = i / (n - 1);
+        const d = s < cornerT ? (cornerT - s) / cornerT : (s - cornerT) / (1 - cornerT);
+        const g = Math.sin((1 - Math.min(1, d)) * Math.PI / 2);
+        const a = points[Math.max(0, i - 1)], b = points[Math.min(n - 1, i + 1)];
+        const tx = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tx, ty) || 1;
+        const w = halfWidth * (0.45 + 0.55 * g);
+        for (const side of [-1, 1]) {
+          const px = points[i].x - ty / l * w * side;
+          const py = points[i].y + tx / l * w * side;
+          const pz = points[i].baseZ + zOffsetFn(px, py);
+          pos.push(px, py, pz);
+          across.push(side);
+          glow.push(g);
+        }
+        if (i < n - 1) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('across', new THREE.Float32BufferAttribute(across, 1));
+      geo.setAttribute('glow', new THREE.Float32BufferAttribute(glow, 1));
+      geo.setIndex(index);
+      return geo;
+    }
+
+    function makeHighlight(pts, topZ, scale, zOffsetFn) {
+      const n = pts.length;
+      let area = 0;
+      for (let i = 0; i < n; i++) {
+        const a = pts[i], b = pts[(i + 1) % n];
+        area += a.x * b.y - b.x * a.y;
+      }
+      const sgn = area > 0 ? 1 : -1;
+      const normals = pts.map((p, i) => {
+        const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
+        const tx = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tx, ty) || 1;
+        return new THREE.Vector2(sgn * ty / l, -sgn * tx / l);
+      });
+      const lit = normals.map(nm => nm.dot(HIGHLIGHT_DIR) > 0.3);
+
+      let best = [];
+      for (let s = 0; s < n; s++) {
+        if (!lit[s] || lit[(s - 1 + n) % n]) continue;
+        const run = [];
+        for (let k = 0; k < n && lit[(s + k) % n]; k++) run.push((s + k) % n);
+        if (run.length > best.length) best = run;
+      }
+      if (best.length < 4) return null;
+
+      const inset = 0.165 * scale;
+      const lift = 0.004 * scale;
+      const raw = best.map(i => {
+        const x = pts[i].x - normals[i].x * inset;
+        const y = pts[i].y - normals[i].y * inset;
+        return new THREE.Vector3(x, y, topZ + lift);
+      });
+
+      let corner = 0;
+      best.forEach((i, k) => {
+        if (normals[i].dot(HIGHLIGHT_DIR) > normals[best[corner]].dot(HIGHLIGHT_DIR)) corner = k;
+      });
+      let total = 0, sCorner = 0;
+      for (let k = 1; k < raw.length; k++) {
+        total += raw[k].distanceTo(raw[k - 1]);
+        if (k === corner) sCorner = total;
+      }
+      const legA = sCorner, legB = total - sCorner;
+      const keep = (leg, other) => leg * (leg > other ? 0.6 : 0.8);
+      const t0 = (sCorner - keep(legA, legB)) / total;
+      const t1 = (sCorner + keep(legB, legA)) / total;
+
+      const full = new THREE.CatmullRomCurve3(raw);
+      const trimmed = [];
+      for (let k = 0; k <= 48; k++) {
+        const pt = full.getPointAt(THREE.MathUtils.lerp(t0, t1, k / 48));
+        trimmed.push({ x: pt.x, y: pt.y, baseZ: pt.z });
+      }
+      const cornerT = (sCorner / total - t0) / (t1 - t0);
+      const halfWidth = 0.075 * scale + 0.014;
+      const mesh = new THREE.Mesh(glintRibbon(trimmed, cornerT, halfWidth, zOffsetFn), highlightMat);
+      mesh.renderOrder = 1;
+      mesh.userData = { line: trimmed.map(p => ({ x: p.x, y: p.y, z: p.baseZ + zOffsetFn(p.x, p.y) })), cornerT, halfWidth };
+      return mesh;
+    }
+
+    function createCurvedKeyMesh(uStart, isBlack, cut) {
+      const gap = 0.045;
+      const vCut = blackLen + 0.02;
+      const uMid = isBlack ? uStart : uStart + 0.5;
+      const centre = getSpiralPoint(uMid, 0.5);
+      const scale = centre.scale;
+
+      const wedge = THREE.MathUtils.radToDeg(keyWidth(uMid) / centreRadius(uMid));
+      const rigid = sig((wedge - 45) / 5);
+      const round = 0.07 + 0.22 * rigid;
+      let cornerNodes;
+
+      if (!isBlack) {
+        const uOs = uStart + gap, uOe = uStart + 1.0 - gap;
+        const uIs = uStart + cut.leftCut + gap, uIe = uStart + 1.0 - cut.rightCut - gap;
+        cornerNodes = [ { u: uOs, v: 1.0, r: round }, { u: uOe, v: 1.0, r: round } ];
+        if (cut.rightCut > 0.01) cornerNodes.push({ u: uOe, v: vCut, r: 0.04 }, { u: uIe, v: vCut, r: 0.04 });
+        cornerNodes.push({ u: uIe, v: 0.0, r: round - 0.01 }, { u: uIs, v: 0.0, r: round - 0.01 });
+        if (cut.leftCut > 0.01) cornerNodes.push({ u: uIs, v: vCut, r: 0.04 }, { u: uOs, v: vCut, r: 0.04 });
+      } else {
+        const hw = 0.27, vIn = -0.015, vOut = vCut - 0.02;
+        cornerNodes = [
+          { u: uStart - hw, v: vOut, r: 0.07 }, { u: uStart + hw, v: vOut, r: 0.07 },
+          { u: uStart + hw, v: vIn,  r: 0.06 }, { u: uStart - hw, v: vIn,  r: 0.06 }
+        ];
+      }
+
+      const norm = centreNormal(uMid);
+      const tang = { x: norm.y, y: -norm.x };
+      const kw = keyWidth(uMid), kl = keyLength(uMid);
+
+      const rAt = (u, v) => {
+        const rc = centreRadius(u), len = keyLength(u);
+        return THREE.MathUtils.lerp(rc - len / 2 + startLift(u), rc + len / 2 + startFlare(u), Math.max(0, v));
+      };
+      function untaper(u, v) {
+        if (rigid > 0.5) return u;
+        let t = u;
+        if (keyTaper > 0 && blackOuter && isBlack) {
+          t = uStart + (u - uStart) * Math.pow(rAt(uStart, 1 - vCut) / rAt(uStart, v), keyTaper);
+        } else if (keyTaper > 0 && !blackOuter) {
+          if (isBlack) t = uStart + (u - uStart) * Math.pow(rAt(uStart, 0) / rAt(uStart, v), keyTaper);
+          else if (v <= vCut) { const n = Math.round(u); t = n + (u - n) * Math.pow(rAt(n, 0) / rAt(n, v), keyTaper); }
+          else t = uMid + (u - uMid) * Math.pow(rAt(uMid, vCut) / rAt(uMid, v), keyTaper);
+        }
+        if (!isBlack && uStart === 0) {
+          const lead = 1 - THREE.MathUtils.smoothstep(t, 0, 0.65);
+          t += (1 - t) * START_LEAN * Math.pow(Math.max(0, v), 1.2) * lead;
+        }
+        return t;
+      }
+
+      const pts2D = buildSmoothUVContour(cornerNodes, 24).map(pt => {
+        const v = blackOuter ? 1 - pt.v : pt.v;
+        const p = getSpiralPoint(untaper(pt.u, v), v);
+        const a = (pt.u - uMid) * kw, b = (v - 0.5) * kl;
+        const qx = tang.x * a + norm.x * b;
+        const qy = tang.y * a + norm.y * b;
+        return new THREE.Vector2(
+          THREE.MathUtils.lerp(p.x - centre.x, qx, rigid),
+          THREE.MathUtils.lerp(p.y - centre.y, qy, rigid)
+        );
+      });
+      const shape = new THREE.Shape(pts2D);
+
+      const treadFlatness = Math.min(1.0, stairAmount * 0.88);
+      const slopeRetain = isBlack
+        ? THREE.MathUtils.lerp(1.0, 0.32, treadFlatness)
+        : (1.0 - treadFlatness);
+
+      function zOffset(lx, ly) {
+        const alongU = (lx * tang.x + ly * tang.y) / kw;
+        const acrossV = lx * norm.x + ly * norm.y;
+        const bank = acrossV * 0.11 * (1 - 0.5 * rigid);
+        const du = THREE.MathUtils.clamp(alongU, -0.65, 0.65) * (1 - 0.7 * rigid);
+        const rampDelta = (depthAt(uMid + du) - depthAt(uMid)) * slopeRetain;
+        return bank + rampDelta;
+      }
+
+      function shapeToSpiral(geometry) {
+        const pos = geometry.attributes.position;
+        for (let k = 0; k < pos.count; k++) {
+          pos.setZ(k, pos.getZ(k) + zOffset(pos.getX(k), pos.getY(k)));
+        }
+        return geometry;
+      }
+
+      const extraRiser = 0.35 * stairAmount;
+      const baseDepth = (isBlack ? 0.82 : 0.95) + extraRiser;
+      const baseBevel = isBlack ? 0.095 : 0.085;
+
+      const group = new THREE.Group();
+      const topZTarget = centre.z + (isBlack ? (0.38 + 0.08 * stairAmount) * scale : 0);
+      group.position.set(centre.x, centre.y, topZTarget - extraRiser * scale);
+      const gp = group.position;
+
+      const topLocal = (baseDepth + baseBevel) * scale;
+      const fit = makeIconFit(fitDepth(uMid), gp.z + topLocal);
+      const fitLocal = (x, y) => { const [fx, fy] = fit(x + gp.x, y + gp.y); return [fx - gp.x, fy - gp.y]; };
+      function fitGeometry(geometry) {
+        const pos = geometry.attributes.position;
+        for (let k = 0; k < pos.count; k++) {
+          const [x, y] = fitLocal(pos.getX(k), pos.getY(k));
+          pos.setXY(k, x, y);
+        }
+        geometry.computeVertexNormals();
+        return geometry;
+      }
+
+      const geometry = fitGeometry(shapeToSpiral(new THREE.ExtrudeGeometry(shape, {
+        steps: 1,
+        depth: baseDepth * scale,
+        bevelEnabled: true,
+        bevelThickness: baseBevel * scale,
+        bevelSize: baseBevel * scale,
+        bevelSegments: 8,
+        curveSegments: 28
+      })));
+
+      const materials = isBlack
+        ? [blackTopMat, blackSideMat]
+        : [getWhiteTopMat(uMid, tail.keys), whiteSideMat];
+
+      const mesh = new THREE.Mesh(geometry, materials);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+
+      let glint = null;
+      if (isBlack) {
+        const stroke = makeHighlight(pts2D, topLocal, scale, zOffset);
+        if (stroke) {
+          fitGeometry(stroke.geometry);
+          glint = { ...stroke.userData, line: stroke.userData.line.map(p => { const [x, y] = fitLocal(p.x, p.y); return { x, y, z: p.z }; }) };
+          group.add(stroke);
+        }
+      }
+
+      const ow = (isBlack ? 0.07 : 0.14) + 0.08 * scale;
+      const bedDepth = baseDepth * scale * (isBlack ? 0.65 : 0.85);
+      const bed = fitGeometry(shapeToSpiral(new THREE.ExtrudeGeometry(shape, {
+        steps: 1,
+        depth: bedDepth,
+        bevelEnabled: true,
+        bevelThickness: 0.02,
+        bevelSize: ow,
+        bevelSegments: 3,
+        curveSegments: 16
+      })));
+      const bedMesh = new THREE.Mesh(bed, keybedMat);
+      bedMesh.position.z = -0.15 * scale;
+      bedMesh.castShadow = true;
+      bedMesh.receiveShadow = true;
+      group.add(bedMesh);
+
+      const contourAt = zl => pts2D.filter((_, i) => i % 2 === 0).map(p => {
+        const [x, y] = fitLocal(p.x, p.y);
+        return { x, y, z: zl + zOffset(p.x, p.y) };
+      });
+      group.userData = {
+        isBlack, uMid, glint, outline: ow,
+        top: contourAt(topLocal), bottom: contourAt(-0.15 * scale - 0.02),
+        topColor: isBlack ? null : '#' + whiteTopColor(uMid, tail.keys).getHexString()
+      };
+      return group;
+    }
+
+    const spiralGroup = new THREE.Group();
+    scene.add(spiralGroup);
+
+    function buildSpiral() {
+      spiralGroup.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        if (Array.isArray(o.material)) o.material.forEach(m => m.userData.perKey && m.dispose());
+      });
+      spiralGroup.clear();
+      buildThetaTable();
+
+      const totalWhiteKeys = tail.keys;
+      const numOctaves = Math.ceil(totalWhiteKeys / 7);
+      const activeBlackKeys = [];
+
+      for (let oct = 0; oct < numOctaves; oct++) {
+        for (let bi = 0; bi < blackKeyOffsets.length; bi++) {
+          const uc = oct * 7 + blackKeyOffsets[bi];
+          if (uc >= totalWhiteKeys - 0.5) continue;
+          if (tail.dropLastBlack && oct === 1 && bi === 4) continue;
+          activeBlackKeys.push(uc);
+        }
+      }
+
+      const hasBlackAt = u => activeBlackKeys.some(b => Math.abs(b - u) < 0.12);
+
+      for (let u = 0; u < totalWhiteKeys; u++) {
+        const c = whiteKeyCutouts[u % 7];
+        const cut = {
+          leftCut:  hasBlackAt(u)     ? c.leftCut  : 0,
+          rightCut: hasBlackAt(u + 1) ? c.rightCut : 0
+        };
+        spiralGroup.add(createCurvedKeyMesh(u, false, cut));
+      }
+
+      for (const uc of activeBlackKeys) {
+        spiralGroup.add(createCurvedKeyMesh(uc, true, null));
+      }
+    }
+
+    buildSpiral();
+
+    const tailSelect = document.getElementById('tail-mode');
+    tailSelect.addEventListener('change', e => {
+      tail = TAIL_MODES[e.target.value];
+      buildSpiral();
+    });
+
+    document.getElementById('stair-slider').addEventListener('input', e => {
+      stairAmount = parseFloat(e.target.value);
+      buildSpiral();
+    });
+
+    const spinInput = document.getElementById('spin'), spinOut = document.getElementById('spin-out');
+    spinInput.addEventListener('input', () => {
+      spin = parseFloat(spinInput.value);
+      spinOut.textContent = spinInput.value + '°';
+      buildSpiral();
+    });
+
+    for (const [id, set] of [['even', x => { evenness = x; }], ['blen', x => { blackLen = x; }]]) {
+      const input = document.getElementById(id);
+      input.addEventListener('input', () => {
+        set(parseFloat(input.value));
+        document.getElementById(id + '-out').textContent = input.value;
+        buildSpiral();
+      });
+    }
+    document.getElementById('bouter').addEventListener('change', e => { blackOuter = e.target.checked; buildSpiral(); });
+
+    const taperInput = document.getElementById('taper');
+    taperInput.addEventListener('input', () => {
+      keyTaper = parseFloat(taperInput.value);
+      document.getElementById('taper-out').textContent = taperInput.value;
+      buildSpiral();
+    });
+
+    document.getElementById('fit-icon').addEventListener('change', e => {
+      fitIcon = e.target.checked;
+      buildSpiral();
+    });
+
+    for (const key of ['yaw', 'pitch']) {
+      const input = document.getElementById(key), out = document.getElementById(key + '-out');
+      input.value = iconView[key];
+      out.textContent = iconView[key] + '°';
+      input.addEventListener('input', () => {
+        iconView[key] = parseFloat(input.value);
+        out.textContent = input.value + '°';
+        buildSpiral();
+      });
+    }
+
+    const overlay = document.getElementById('overlay');
+    const overlayOn = document.getElementById('overlay-on');
+    const HOLE = { x: 126, y: 122 };
+
+    function placeOverlay() {
+      const dist = camera.position.distanceTo(controls.target);
+      const worldH = 2 * dist * Math.tan(deg(camera.fov / 2));
+      const pxPerUnit = window.innerHeight / worldH;
+      const size = 256 * PX * pxPerUnit;
+      overlay.style.width = overlay.style.height = size + 'px';
+      overlay.style.left = (window.innerWidth / 2 - HOLE.x / 256 * size) + 'px';
+      overlay.style.top  = (window.innerHeight / 2 - HOLE.y / 256 * size) + 'px';
+    }
+    overlayOn.addEventListener('change', () => {
+      overlay.style.display = overlayOn.checked ? 'block' : 'none';
+      placeOverlay();
+    });
+    controls.addEventListener('change', placeOverlay);
+
+    document.getElementById('icon-btn').addEventListener('click', () => setView(iconView));
+    document.getElementById('stair-btn').addEventListener('click', () => setView(STAIR_VIEW));
+    document.getElementById('front-btn').addEventListener('click', () => setView(FRONT_VIEW));
+    document.getElementById('dark-bg').addEventListener('change', e => {
+      scene.background.setHex(e.target.checked ? 0x121318 : 0xb5b5b5);
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'h' && !e.target.closest('input, select')) {
+        const ui = document.getElementById('ui');
+        ui.style.display = ui.style.display === 'none' ? '' : 'none';
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      fitFov();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      placeOverlay();
+    });
+
+    function exportSVG({ small = false } = {}) {
+      spiralGroup.updateMatrixWorld(true);
+      const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
+      cam.position.copy(viewDir(iconView).multiplyScalar(VIEW_DIST));
+      cam.lookAt(0, 0, 0);
+      cam.updateMatrixWorld();
+      const halfH = VIEW_DIST * Math.tan(deg(FOV / 2));
+      const v = new THREE.Vector3();
+      const all = [];
+      const project = (g, p) => {
+        v.set(p.x, p.y, p.z).applyMatrix4(g.matrixWorld).project(cam);
+        const q = [HOLE.x + v.x * halfH / PX, HOLE.y - v.y * halfH / PX];
+        all.push(q);
+        return q;
+      };
+      const f = n => n.toFixed(2).replace(/\.?0+$/, '');
+      const pathOf = pts => 'M' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z';
+
+      const keys = spiralGroup.children.filter(g => g.userData.top && !(small && g.userData.uMid >= tail.keys - 1.5));
+      const under = g => tail === TAIL_MODES.underlay && g.userData.uMid >= 11.5;
+      const byDepth = (a, b) => b.userData.uMid - a.userData.uMid;
+      const layers = [keys.filter(under), keys.filter(g => !under(g))];
+
+      const body = [], defs = [];
+      let glintId = 0;
+      for (const layer of layers) {
+        for (const g of layer.filter(g => !g.userData.isBlack).sort(byDepth)) {
+          const d = g.userData, w = f(2 * d.outline / PX * (small ? 2.2 : 1));
+          const top = d.top.map(p => project(g, p));
+          if (small) {
+            body.push(`<path d="${pathOf(top)}" fill="#0d0d0f" stroke="#0d0d0f" stroke-width="${w}" stroke-linejoin="round"/>`,
+                      `<path d="${pathOf(top)}" fill="#fafaf7"/>`);
+            continue;
+          }
+          const bottom = d.bottom.map(p => project(g, p));
+          body.push(`<g fill="#0d0d0f" stroke="#0d0d0f" stroke-width="${w}" stroke-linejoin="round">` +
+                    `<path d="${pathOf(bottom)}"/><path d="${pathOf(top)}"/></g>`,
+                    `<path d="${pathOf(top)}" fill="${d.topColor}"/>`,
+                    `<path d="${pathOf(top)}" fill="url(#sheen)"/>`);
+        }
+        for (const g of layer.filter(g => g.userData.isBlack).sort(byDepth)) {
+          const d = g.userData;
+          const top = d.top.map(p => project(g, p));
+          if (small) {
+            body.push(`<path d="${pathOf(top)}" fill="#0d0d0f" stroke="#0d0d0f" stroke-width="1" stroke-linejoin="round"/>`);
+            continue;
+          }
+          const bottom = d.bottom.map(p => project(g, p));
+          body.push(`<path d="${pathOf(bottom)}" fill="#3a3c44" stroke="#000" stroke-width="0.6" stroke-linejoin="round"/>`,
+                    `<path d="${pathOf(top)}" fill="url(#blackTop)" stroke="#000" stroke-width="0.4"/>`);
+          if (!d.glint) continue;
+          const line = d.glint.line;
+          const gp = line.filter((_, i) => i % 3 === 0 || i === line.length - 1).map(p => project(g, p));
+          const a = gp[0], b = gp[gp.length - 1], c = gp[Math.round(d.glint.cornerT * (gp.length - 1))];
+          const bx = b[0] - a[0], by = b[1] - a[1];
+          const tc = Math.min(0.9, Math.max(0.1, ((c[0] - a[0]) * bx + (c[1] - a[1]) * by) / (bx * bx + by * by)));
+          const id = 'glint' + glintId++;
+          defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}">` +
+                    `<stop offset="0" stop-color="#dfe3ec" stop-opacity="0"/>` +
+                    `<stop offset="${f(tc)}" stop-color="#dfe3ec" stop-opacity="0.75"/>` +
+                    `<stop offset="1" stop-color="#dfe3ec" stop-opacity="0"/></linearGradient>`);
+          body.push(`<path d="M${gp.map(p => f(p[0]) + ' ' + f(p[1])).join('L')}" fill="none" stroke="url(#${id})" ` +
+                    `stroke-width="${f(1.6 * d.glint.halfWidth / PX)}" stroke-linecap="round" stroke-linejoin="round" filter="url(#soft)"/>`);
+        }
+      }
+
+      const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const side = Math.max(x1 - x0, y1 - y0) * 1.08;
+      const vx = (x0 + x1 - side) / 2, vy = (y0 + y1 - side) / 2;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vx)} ${f(vy)} ${f(side)} ${f(side)}" width="256" height="256">
+<title>SpiralSynthModular</title>
+<defs>
+<linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="blackTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2d34"/><stop offset="1" stop-color="#050507"/></linearGradient>
+<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.35"/></filter>
+${defs.join('\n')}
+</defs>
+${body.join('\n')}
+</svg>
+`;
+    }
+    document.getElementById('svg-btn').addEventListener('click', async () => {
+      const name = 'ssm-stairs-' + tailSelect.value;
+      for (const [suffix, opts] of [['', {}], ['-small', { small: true }]]) {
+        const svg = exportSVG(opts);
+        try { await fetch(`/save/${name}${suffix}.svg`, { method: 'POST', body: svg }); } catch (e) {}
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        a.download = `${name}${suffix}.svg`;
+        a.click();
+      }
+    });
+
+    window.__ssm = { THREE, camera, controls, spiralGroup, PX, exportSVG, setView, iconView,
+      rebuild: buildSpiral, setSpin: s => { spin = s; buildSpiral(); },
+      setStair: s => { stairAmount = s; buildSpiral(); },
+      setShape: o => { if ('evenness' in o) evenness = o.evenness; if ('blackLen' in o) blackLen = o.blackLen;
+                       if ('blackOuter' in o) blackOuter = o.blackOuter; buildSpiral(); }, setTaper: t => { keyTaper = t; buildSpiral(); }, setTail: m => { tail = TAIL_MODES[m]; tailSelect.value = m; buildSpiral(); } };
+
+    setView(iconView);
+    (function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>
