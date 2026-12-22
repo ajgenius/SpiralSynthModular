@@ -136,10 +136,8 @@ void Fl_SEvent::draw()
 		fl_color(Col);
 		fl_rectf(x()+1,y()+1,w()-1,h()-1);
 		
-		// draw shadow
 		fl_color(FL_BLACK);
-		fl_line(x()+w(),y()+1,x()+w(),y()+h());
-		fl_line(x()+w(),y()+h(),x()+1,y()+h());
+		fl_rect(x(),y(),w()+1,h()+1);
 	}
 	else
 	{	
