@@ -160,6 +160,13 @@ static int BoundedCycleOffset(float value)
 
 void OscillatorPlugin::Execute()
 {
+	const int octave=AsSigned(m_Octave);
+	if (octave < -30 || octave > 30)
+	{
+		for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
+			SetOutput(OUT_MAIN, n, 0);
+		return;
+	}
 	short noisev=0;
 	float Freq=0;
 	float CycleLen=0;
@@ -173,10 +180,10 @@ void OscillatorPlugin::Execute()
 			if (InputExists(0)) Freq=GetInputPitch(0,n);
 			else Freq=110;
 			Freq*=AsFloat(m_FineFreq);
-			if (AsSigned(m_Octave) > 0)
-				Freq *= 1 << (AsSigned(m_Octave));
-			if (AsSigned(m_Octave) < 0)
-				Freq /= 1 << (-AsSigned(m_Octave));
+			if (octave > 0)
+				Freq *= 1 << octave;
+			if (octave < 0)
+				Freq /= 1 << (-octave);
 			CycleLen = m_HostInfo->SAMPLERATE/Freq;
 			PW = BoundedCycleOffset((AsFloat(m_PulseWidth)+GetInput(IN_PW,n)*AsFloat(m_ModAmount)) * CycleLen);
 
@@ -195,10 +202,10 @@ void OscillatorPlugin::Execute()
 			if (InputExists(0)) Freq=GetInputPitch(0,n);
 			else Freq=110;
 			Freq*=AsFloat(m_FineFreq);
-			if (AsSigned(m_Octave) > 0)
-				Freq *= 1 << (AsSigned(m_Octave));
-			if (AsSigned(m_Octave) < 0)
-				Freq /= 1 << (-AsSigned(m_Octave));
+			if (octave > 0)
+				Freq *= 1 << octave;
+			if (octave < 0)
+				Freq /= 1 << (-octave);
 			CycleLen = m_HostInfo->SAMPLERATE/Freq;
 			PW = BoundedCycleOffset((AsFloat(m_PulseWidth)+GetInput(IN_PW,n)*AsFloat(m_ModAmount)) * CycleLen);
 
