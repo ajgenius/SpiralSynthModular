@@ -21,6 +21,7 @@ libSpiralControls_la_SOURCES = \
 	Fl_Trigger.h \
 	Fl_Trigger.C \
 	Fl_EventMap.h \
+	PatternView.h \
 	Fl_EventMap.C \
 	Fl_SEvent.h \
 	Fl_SEvent.C \
