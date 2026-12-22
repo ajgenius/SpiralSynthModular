@@ -54,19 +54,23 @@ static bool write_chunk_size(FILE *stream, long offset, uint32_t bytes)
 	       fwrite(&bytes, sizeof(bytes), 1, stream) == 1;
 }
 
+static bool fits_wave(uint64_t end)
+{
+	const uint64_t padded = end + (end & 1);
+	return padded <= LONG_MAX && padded - RIFF_HEADER_BYTES <= 0xffffffffUL;
+}
+
 static bool finish_wave(FILE *stream)
 {
 	const long end = ftell(stream);
-	if (end < WAV_HEADER_BYTES || ferror(stream))
+	if (end < WAV_HEADER_BYTES || !fits_wave(end) || ferror(stream))
 		return false;
 
 	const unsigned long dataBytes = end - WAV_HEADER_BYTES;
 	const unsigned long padding = dataBytes & 1;
 	const unsigned long riffBytes = end - RIFF_HEADER_BYTES + padding;
-	if (riffBytes > 0xffffffffUL)
-		return false;
 
-	// RIFF includes the word-alignment byte, the data chunk excludes it.
+	// Only the outer RIFF size includes the alignment byte.
 	if (padding && fputc(0, stream) == EOF)
 		return false;
 
@@ -194,6 +198,7 @@ int WavFile::Open(string FileName, Mode mode, Channels channels)
 		m_Header.RiffName[2]='F';
 		m_Header.RiffName[3]='F';
 
+		m_CurSeekPos = WAV_HEADER_BYTES;
 		m_Header.RiffFileLength = WAV_HEADER_BYTES - RIFF_HEADER_BYTES;
 
 		m_Header.RiffTypeName[0]='W';
@@ -389,10 +394,13 @@ int WavFile::Save(Sample &data)
 	m_FileInfo.frames += data.GetLength();
 	return 1;
 #else
-	if (m_Stream==NULL || data.GetLength()==0)
-	{
+	if (m_Stream == NULL || m_DataStart != WRITING || data.GetLength() <= 0)
 		return 0;
-	}
+
+	const uint64_t frames = data.GetLength();
+	const uint64_t end = m_CurSeekPos + frames * (m_BitsPerSample / 8);
+	if (!fits_wave(end))
+		return 0;
 	
 	for (int n=0; n<data.GetLength(); n++)
 	{
@@ -417,8 +425,9 @@ int WavFile::Save(Sample &data)
 		}
 	}
 	
-	m_DataHeader.DataLengthBytes+=data.GetLength()*(WavFile::m_BitsPerSample/8);
-
+	if (ferror(m_Stream))
+		return 0;
+	m_CurSeekPos = static_cast<long>(end);
 	return 1;
 #endif
 }
@@ -435,11 +444,13 @@ int WavFile::Save(short *data, int Bytes)
 
 	return 1;
 #else
-	if (m_Stream == NULL || data == NULL || Bytes < 0)
+	if (m_Stream == NULL || m_DataStart != WRITING || data == NULL || Bytes < 0)
 		return 0;
 
+	if (!fits_wave(static_cast<uint64_t>(m_CurSeekPos) + Bytes))
+		return 0;
 	const size_t written = fwrite(data, 1, Bytes, m_Stream);
-	m_DataHeader.DataLengthBytes += written;
+	m_CurSeekPos += written;
 	return written == static_cast<size_t>(Bytes);
 #endif
 }
@@ -482,10 +493,14 @@ int WavFile::Save(float *left, float *right, int Length)
 	m_FileInfo.frames += Length;
 	return 1;
 #else
-	if (m_Stream==NULL || left==NULL || right==NULL)
-	{
+	if (m_Stream == NULL || m_DataStart != WRITING ||
+	    left == NULL || right == NULL || Length < 0)
 		return 0;
-	}
+
+	const uint64_t frames = Length;
+	const uint64_t end = m_CurSeekPos + frames * 2 * (m_BitsPerSample / 8);
+	if (!fits_wave(end))
+		return 0;
 
 	for (int n=0; n<Length; n++)
 	{
@@ -514,8 +529,9 @@ int WavFile::Save(float *left, float *right, int Length)
 		}
 	}
 	
-	m_DataHeader.DataLengthBytes+=Length*2*(WavFile::m_BitsPerSample/8);
-
+	if (ferror(m_Stream))
+		return 0;
+	m_CurSeekPos = static_cast<long>(end);
 	return 1;
 #endif
 }
@@ -523,7 +539,7 @@ int WavFile::Save(float *left, float *right, int Length)
 #ifndef USE_LIBSNDFILE
 int WavFile::GetSize()
 {	
-        int Bps = m_Header.FmtBitsPerSample/8;
+	int Bps = m_Header.FmtBitsPerSample/8;
 	if ((Bps<1) || (Bps>4))
 	{
 		cerr<<"WavFile Warning: FmtBitsPerSample="<<m_Header.FmtBitsPerSample<<" (can't cope, treating as 16)"<<endl;
@@ -531,14 +547,10 @@ int WavFile::GetSize()
 		Bps=2;
 	}
 	
-	int ret=0;
-	
-	if (IsStereo()) 
-          ret=m_DataHeader.DataLengthBytes/(Bps*2);
-	else 
-          ret=m_DataHeader.DataLengthBytes/Bps;
-	
-	return ret;
+	const long bytes = m_DataStart == WRITING
+	    ? m_CurSeekPos - WAV_HEADER_BYTES
+	    : m_DataHeader.DataLengthBytes;
+	return bytes / (IsStereo() ? Bps * 2 : Bps);
 }
 #endif
 
