@@ -99,6 +99,15 @@ void DistributorPlugin::CreatePorts (int n, bool AddPorts)
 	}
 }
 
+void DistributorPlugin::PlacePortTypes ()
+{
+	m_PluginInfo.PortTypes.assign (m_PluginInfo.NumInputs + m_PluginInfo.NumOutputs, Sample::AUDIO);
+	SetInPortType (m_PluginInfo, 1, Sample::CONTROL);
+	SetInPortType (m_PluginInfo, 2, Sample::CONTROL);
+	for (int c = 1; c < m_PluginInfo.NumOutputs; c += 2)
+		SetOutPortType (m_PluginInfo, c, Sample::CONTROL);
+}
+
 void DistributorPlugin::SetChannelCount (int count) 
 {
 	AsSigned(m_ChannelCount) = count;
@@ -114,13 +123,16 @@ void DistributorPlugin::SetChannelCount (int count)
 	m_PluginInfo.PortTips.clear ();
 
 	CreatePorts (count, true);
+	PlacePortTypes ();
 	UpdatePluginInfoWithHost ();
 }
 
 
 PluginInfo &DistributorPlugin::Initialise (const HostInfo *Host) 
 {
-           return SpiralPlugin::Initialise (Host);
+	PluginInfo &Info = SpiralPlugin::Initialise (Host);
+	PlacePortTypes ();
+	return Info;
 }
 
 

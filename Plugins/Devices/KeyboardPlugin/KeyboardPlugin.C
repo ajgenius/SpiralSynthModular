@@ -73,6 +73,13 @@ KeyboardPlugin::~KeyboardPlugin()
 
 
 
+PluginInfo &KeyboardPlugin::Initialise(const HostInfo *Host)
+{
+	PluginInfo &Info = SpiralPlugin::Initialise(Host);
+	m_PluginInfo.PortTypes.assign(m_PluginInfo.NumInputs+m_PluginInfo.NumOutputs, Sample::CONTROL);
+	return Info;
+}
+
 void KeyboardPlugin::Execute()
 {
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)

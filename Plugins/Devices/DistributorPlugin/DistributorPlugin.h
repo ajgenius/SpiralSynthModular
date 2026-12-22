@@ -55,6 +55,7 @@ private:
 	int m_ChannelSelect, m_TrigDelay;
 
 	void CreatePorts (int n = 2, bool AddPorts = false);
+	void PlacePortTypes ();
 };
 
 #endif

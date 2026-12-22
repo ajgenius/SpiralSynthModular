@@ -124,6 +124,7 @@ public:
 	bool                GetOutput(unsigned int n, Sample **s);
 	bool                SetInput(unsigned int n, const Sample *s);
 	const Sample*       GetInput(unsigned int n) { return m_Input[n]; }
+	bool                IsEventPort(bool input, unsigned int n) const;
 	std::string 		GetName() { return m_PluginInfo.Name; }
 
 	void UpdatePluginInfoWithHost();

@@ -64,6 +64,8 @@ private:
 	void AddControl(int s,const std::string &Name);
 	void DeleteControl();
 
+	void PlacePortTypes();
+
 	void ReleaseOutputNote();
 	void ProcessCVOutput(int channel);
 

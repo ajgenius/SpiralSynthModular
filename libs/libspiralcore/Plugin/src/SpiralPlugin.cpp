@@ -165,6 +165,12 @@ void SpiralPlugin::RemoveAllInputs()
 	m_Input.clear();
 }
 
+bool SpiralPlugin::IsEventPort(bool input, unsigned int n) const
+{
+	const unsigned int at = input ? n : n + m_PluginInfo.NumInputs;
+	return at<m_PluginInfo.PortTypes.size() && m_PluginInfo.PortTypes[at]==Sample::EVENT;
+}
+
 void SpiralPlugin::UpdatePluginInfoWithHost()
 {
 	if (UpdateInfo!=NULL)

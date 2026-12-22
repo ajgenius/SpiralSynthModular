@@ -171,6 +171,8 @@ MatrixPlugin::~MatrixPlugin()
 PluginInfo &MatrixPlugin::Initialise(const HostInfo *Host)
 {	
 	PluginInfo& Info = SpiralPlugin::Initialise(Host);
+	SetOutPortType(m_PluginInfo, 0, Sample::CONTROL);
+	SetOutPortType(m_PluginInfo, 1, Sample::CONTROL);
 	m_TickTime = 1.0f/(float)m_HostInfo->SAMPLERATE;
 	return Info;
 }

@@ -27,6 +27,7 @@ public:
  	KeyboardPlugin();
 	virtual ~KeyboardPlugin();
 
+	virtual PluginInfo &Initialise(const HostInfo *Host);
 	virtual void 		Execute();
 	virtual void        ExecuteCommands();
 	virtual void	    Describe(Spiral::Core::Description &d);

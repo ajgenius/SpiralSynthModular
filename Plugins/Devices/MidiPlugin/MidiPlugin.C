@@ -116,6 +116,7 @@ PluginInfo &MidiPlugin::Initialise(const HostInfo *Host)
 {
 	PluginInfo& Info= SpiralPlugin::Initialise(Host);
 	MidiDevice::SetDeviceName(Host->MIDIFILE);
+	PlacePortTypes();
 
 	return Info;
 }
@@ -286,6 +287,7 @@ void MidiPlugin::AddControl(int s, const string &Name)
 	AddOutput();
 	m_PluginInfo.NumOutputs++;
 	m_PluginInfo.PortTips.push_back(Name);
+	PlacePortTypes();
 	UpdatePluginInfoWithHost();
 }
 
@@ -298,7 +300,13 @@ void MidiPlugin::DeleteControl()
 	RemoveOutput();
 	m_PluginInfo.NumOutputs--;
 	m_PluginInfo.PortTips.pop_back();
+	PlacePortTypes();
 	UpdatePluginInfoWithHost();
+}
+
+void MidiPlugin::PlacePortTypes()
+{
+	m_PluginInfo.PortTypes.assign(m_PluginInfo.NumInputs+m_PluginInfo.NumOutputs, Sample::CONTROL);
 }
 
 void MidiPlugin::Describe(Spiral::Core::Description &d)
