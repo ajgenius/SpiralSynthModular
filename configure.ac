@@ -397,7 +397,6 @@ AC_SUBST(LADSPA_CFLAGS)
 
 AM_CONDITIONAL([BUILD_LADSPA], [test "$build_ladspa" = "y"])
 
-dnl Whether to build and ship the vendored swh-plugins
 dnl
 dnl A LADSPA host with no plugins to host is not much of a demonstration, and
 dnl Examples/Tutorial7-LADSPA.ssm asks for GVerb by name. These install under
@@ -411,7 +410,7 @@ dnl Packagers who would rather depend on their own swh-plugins can say
 dnl --disable-bundled-ladspa.
 AC_ARG_ENABLE(
     bundled-ladspa,
-    [  --disable-bundled-ladspa Do not build the vendored swh-plugins],
+    [  --disable-bundled-ladspa Do not build the vendored LADSPA plugins],
     [bundle_ladspa="$enableval"],
     [bundle_ladspa="yes"]
 )
@@ -419,6 +418,10 @@ if test "$bundle_ladspa" = "yes" -a "$build_ladspa" = "n"; then
    bundle_ladspa="no"
    bundled_ladspa_message="LADSPA device not built"
 fi
+bundle_cmt="$bundle_ladspa"
+bundled_cmt_message="$bundled_ladspa_message"
+AM_CONDITIONAL([BUNDLE_CMT], [test "$bundle_cmt" = "yes"])
+
 if test "$bundle_ladspa" = "yes"; then
    AC_PATH_PROG([PERL], [perl], [no])
    if test "$PERL" = "no"; then
@@ -655,6 +658,7 @@ Plugins/Midi/OSS/Makefile
 Plugins/Devices/Makefile
 Plugins/Panels/Makefile
 third-party/swh-plugins/Makefile
+third-party/cmt/Makefile
 Plugins/Panels/AmpPlugin/Makefile
 Plugins/Panels/AnotherFilterPlugin/Makefile
 Plugins/Panels/BeatMatchPlugin/Makefile
@@ -781,6 +785,12 @@ if test "$bundle_ladspa" = "yes"; then
    fi
 else
    printf 'Disabled - %s\n' "${bundled_ladspa_message:-manually disabled}"
+fi
+printf '%35s - ' "Bundled CMT (LADSPA set)"
+if test "$bundle_cmt" = "yes"; then
+   printf 'Enabled - Freeverb and the rest of CMT 1.18\n'
+else
+   printf 'Disabled - %s\n' "${bundled_cmt_message:-manually disabled}"
 fi
 printf '%35s - ' "liblrdf support for the LADSPA device"
 if test "$use_liblrdf" = "y"; then
