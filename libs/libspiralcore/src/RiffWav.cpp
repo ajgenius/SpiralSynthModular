@@ -435,14 +435,12 @@ int WavFile::Save(short *data, int Bytes)
 
 	return 1;
 #else
-	if (m_Stream==NULL || data==NULL)
-	{
+	if (m_Stream == NULL || data == NULL || Bytes < 0)
 		return 0;
-	}
-	
-	m_DataHeader.DataLengthBytes+=Bytes;
-	fwrite(data,sizeof(data),Bytes/4,m_Stream);
-	return 1;
+
+	const size_t written = fwrite(data, 1, Bytes, m_Stream);
+	m_DataHeader.DataLengthBytes += written;
+	return written == static_cast<size_t>(Bytes);
 #endif
 }
 
