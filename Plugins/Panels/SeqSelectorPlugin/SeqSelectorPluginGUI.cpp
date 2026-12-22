@@ -276,6 +276,10 @@ void SeqSelectorPluginGUI::UpdateValues(SpiralPlugin *o)
 			temp[i] = Plugin->LineValue(n, i);
 		AddLine(temp);
 	}
+
+	m_Begin->value(Plugin->GetBegin());
+	m_End->value(Plugin->GetEnd());
+	m_UseRange->value(Plugin->GetUseRange());
 }
 
 inline void SeqSelectorPluginGUI::cb_New_i(Fl_Button* o, void* v)
