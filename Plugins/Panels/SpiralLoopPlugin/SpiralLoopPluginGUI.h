@@ -41,7 +41,8 @@ public:
 	virtual const std::string GetHelpText(const std::string &loc);
 	
 private:
-	void UpdateSampleDisplay();
+	void UpdateSampleDisplay(int loopLength = -1);
+	void SetDisplayLength(int length);
 	
 	Fl_LED_Button *m_Play;
 	

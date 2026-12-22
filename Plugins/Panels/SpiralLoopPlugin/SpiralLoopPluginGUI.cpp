@@ -27,7 +27,8 @@ using namespace std;
 ////////////////////////////////////////////
 
 SpiralLoopPluginGUI::SpiralLoopPluginGUI(int w, int h,SpiralLoopPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
-SpiralPluginGUI(w,h,o,ch)
+SpiralPluginGUI(w,h,o,ch),
+m_SampleSize(0)
 {
 	m_LoopGUI = new Fl_Loop(0,15,w,h-15);
         m_LoopGUI->SetBGColour (Info->SCOPE_BG_COLOUR);
@@ -233,15 +234,7 @@ void SpiralLoopPluginGUI::UpdateValues(SpiralPlugin *o)
 	
 	m_Volume->value(Plugin->GetVolume());
 	m_Speed->value(Plugin->GetSpeed());
-	if(m_SampleSize!=0) 
-	{
-		m_Length->value(Plugin->GetLoopLength()/m_SampleSize);
-		m_LoopGUI->SetLength(Plugin->GetLoopLength());
-	}
-	else
-	{
-		m_LoopGUI->SetLength(0);
-	}
+	SetDisplayLength(Plugin->GetLoopLength());
 	
 	vector<SpiralLoopPlugin::TriggerInfo> *TrigVec=Plugin->GetTriggerVec();
 	int ID=0;
@@ -271,23 +264,30 @@ void SpiralLoopPluginGUI::Update()
 	m_LoopGUI->DrawPosMarker();
 }
 
-void SpiralLoopPluginGUI::UpdateSampleDisplay()
+void SpiralLoopPluginGUI::SetDisplayLength(int length)
+{
+	m_LoopGUI->SetLength(length);
+	m_Length->value(m_SampleSize ? (double)m_LoopGUI->GetLength() / m_SampleSize : 1.0);
+}
+
+void SpiralLoopPluginGUI::UpdateSampleDisplay(int loopLength)
 {
 	m_GUICH->Wait();
 	m_GUICH->SetCommand(SpiralLoopPlugin::GETSAMPLE);
 	m_GUICH->Wait();
 	m_GUICH->RequestChannelAndWait("SampleSize");
-	m_SampleSize=m_GUICH->GetLong("SampleSize");
+	m_SampleSize = m_GUICH->GetLong("SampleSize");
 
-	if (m_SampleSize)
+	if (m_SampleSize > 0)
 	{
-		char *TempBuf = new char[m_SampleSize*sizeof(float)];
-		m_GUICH->BulkTransfer("SampleBuffer",(void*)TempBuf,m_SampleSize*sizeof(float));
-		m_LoopGUI->SetData((float*)TempBuf,m_SampleSize);
-		delete[] TempBuf;
+		vector<float> samples(m_SampleSize);
+		m_GUICH->BulkTransfer("SampleBuffer", &samples[0], m_SampleSize * sizeof(float));
+		m_LoopGUI->SetData(&samples[0], m_SampleSize);
 	}
-	
-	redraw();
+	else
+		m_LoopGUI->SetData(NULL, 0);
+
+	SetDisplayLength(loopLength < 0 ? m_SampleSize : loopLength);
 }
 	
 inline void SpiralLoopPluginGUI::cb_Play_i(Fl_LED_Button* o, void* v)
@@ -405,7 +405,7 @@ inline void SpiralLoopPluginGUI::cb_Cut_i(Fl_Button* o, void* v)
 	m_GUICH->Set("Start",m_LoopGUI->GetRangeStart());
 	m_GUICH->Set("End",m_LoopGUI->GetRangeEnd());
 	m_GUICH->SetCommand(SpiralLoopPlugin::CUT);
-	UpdateSampleDisplay();
+	UpdateSampleDisplay(m_LoopGUI->GetLength());
 }
 void SpiralLoopPluginGUI::cb_Cut(Fl_Button* o, void* v)
 { ((SpiralLoopPluginGUI*)(o->parent()->parent()))->cb_Cut_i(o,v); }
@@ -442,7 +442,7 @@ inline void SpiralLoopPluginGUI::cb_ZeroR_i(Fl_Button* o, void* v)
 	m_GUICH->Set("Start",m_LoopGUI->GetRangeStart());
 	m_GUICH->Set("End",m_LoopGUI->GetRangeEnd());
 	m_GUICH->SetCommand(SpiralLoopPlugin::ZERO_RANGE);
-	UpdateSampleDisplay();
+	UpdateSampleDisplay(m_LoopGUI->GetLength());
 }
 void SpiralLoopPluginGUI::cb_ZeroR(Fl_Button* o, void* v)
 { ((SpiralLoopPluginGUI*)(o->parent()->parent()))->cb_ZeroR_i(o,v); }
@@ -452,7 +452,7 @@ inline void SpiralLoopPluginGUI::cb_ReverseR_i(Fl_Button* o, void* v)
 	m_GUICH->Set("Start",m_LoopGUI->GetRangeStart());
 	m_GUICH->Set("End",m_LoopGUI->GetRangeEnd());	
 	m_GUICH->SetCommand(SpiralLoopPlugin::REVERSE_RANGE);
-	UpdateSampleDisplay();
+	UpdateSampleDisplay(m_LoopGUI->GetLength());
 }
 void SpiralLoopPluginGUI::cb_ReverseR(Fl_Button* o, void* v)
 { ((SpiralLoopPluginGUI*)(o->parent()->parent()))->cb_ReverseR_i(o,v); }
@@ -460,7 +460,6 @@ void SpiralLoopPluginGUI::cb_ReverseR(Fl_Button* o, void* v)
 inline void SpiralLoopPluginGUI::cb_SelectAll_i(Fl_Button* o, void* v)
 {
 	m_LoopGUI->SelectAll();
-	//m_GUICH->SetCommand(SpiralLoopPlugin::SELECT_ALL);
 }
 void SpiralLoopPluginGUI::cb_SelectAll(Fl_Button* o, void* v)
 { ((SpiralLoopPluginGUI*)(o->parent()->parent()))->cb_SelectAll_i(o,v); }
