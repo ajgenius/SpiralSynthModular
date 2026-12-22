@@ -18,6 +18,7 @@
 */ 
 
 #include "DistributorPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 
@@ -28,7 +29,7 @@ using namespace std;
 DistributorPluginGUI::DistributorPluginGUI(int w, int h,DistributorPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
 SpiralPluginGUI(w,h,o,ch)
 {	
-	m_Chans = new Fl_Counter (15, 20, 50, 15, "Channels");
+	m_Chans = new Fl_Plastic_Counter (15, 20, 50, 15, "Channels");
 	m_Chans->labelsize (8);
 	m_Chans->textsize (8);
 	m_Chans->type (FL_SIMPLE_COUNTER);
