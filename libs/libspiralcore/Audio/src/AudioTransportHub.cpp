@@ -19,10 +19,15 @@
 #include "AudioTransportHub.h"
 
 #include <algorithm>
+#include "AtomicClock.h"
 #include <unistd.h>
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
+#endif
+
+#ifdef HAVE_JACK_CLIENT
+#include "JackClient.h"
 #endif
 
 using namespace std;
@@ -131,7 +136,7 @@ void AudioTransportHub::OpenMode(Mode mode)
 	m_RequestedMode=mode;
 
 	bool opened=false;
-	m_NextRetry=time(NULL)+1;
+	m_NextRetry=AtomicClock::Platform().Now()+1;
 	const Mode previous = m_Mode;
 	m_Mode=CLOSED;
 	if (m_Configured && !m_Members.empty()) {
@@ -233,6 +238,13 @@ void AudioTransportHub::Start() { m_Timeline.Start(); }
 void AudioTransportHub::Stop() { m_Timeline.Stop(); }
 void AudioTransportHub::Locate(unsigned long frame) { m_Timeline.Locate(frame); }
 
+void AudioTransportHub::ServiceConnections()
+{
+#ifdef HAVE_JACK_CLIENT
+	JackClient::ServiceSessions();
+#endif
+}
+
 void AudioTransportHub::Service()
 {
 	if (m_Members.empty()) return;
@@ -250,7 +262,8 @@ void AudioTransportHub::Service()
 			ReportMode();
 		}
 
-		if (time(NULL)>=m_NextRetry) OpenMode(m_RequestedMode);
+		if (OUTPUTCLIENT::Get()->JackReady() || AtomicClock::Platform().Now() >= m_NextRetry)
+			OpenMode(m_RequestedMode);
 
 	}
 
