@@ -25,6 +25,20 @@ EXTRA_DIST += tools/native-audio/README.md tools/native-audio/build-macos.sh \
 	tools/native-audio/patches/portaudio-coreaudio-latency.patch
 SpiralPlugins = $(libdir)/SpiralPlugins
 
+.PHONY: icons
+icons:
+	cd GUI && $(MAKE) $(AM_MAKEFLAGS) icons
+
+EXTRA_DIST += GUI/Art/device-controller.svg GUI/Art/spiral3d.html
+
+dist-hook:
+	for icon in "$(srcdir)"/Plugins/Devices/*/SpiralIcon.svg "$(srcdir)"/libs/libspiralcore/*/*/*Icon.svg; do \
+		test -f "$$icon" || continue; \
+		rel=$${icon#"$(srcdir)"/}; \
+		$(MKDIR_P) "$(distdir)/$${rel%/*}" && \
+		$(INSTALL_DATA) "$$icon" "$(distdir)/$$rel" || exit 1; \
+	done
+
 bin_PROGRAMS = SpiralSynthModular
 SpiralSynthModular_SOURCES = MacBundle.h \
 		SpiralSynthPluginLocation.h \

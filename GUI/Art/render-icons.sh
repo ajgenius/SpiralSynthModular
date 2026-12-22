@@ -5,11 +5,12 @@ art=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$art/../.." && pwd)
 core=$root/libs/libspiralcore
 
-im=$(command -v magick || command -v convert || true)
-for tool in xsltproc rsvg-convert gzip od awk; do
-	command -v $tool > /dev/null || { echo "render-icons: $tool not found" >&2; exit 1; }
+xsltproc=${XSLTPROC:-xsltproc}
+rsvg=${RSVG_CONVERT:-rsvg-convert}
+im=${MAGICK:-$(command -v magick || command -v convert || echo magick)}
+for tool in "$xsltproc" "$rsvg" "$im" gzip od awk; do
+	command -v "$tool" > /dev/null || { echo "render-icons: $tool not found" >&2; exit 1; }
 done
-[ -n "$im" ] || { echo "render-icons: ImageMagick not found" >&2; exit 1; }
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/render-icons.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
@@ -42,8 +43,8 @@ dup=$(awk '{ print $1 }' "$tmp/icons" | sort | uniq -d)
 [ -z "$dup" ] || { echo "render-icons: duplicate device id $dup" >&2; exit 1; }
 
 pixels() {
-	xsltproc --stringparam size "$2" "$art/icon.xsl" "$1" > "$tmp/icon.svg" < /dev/null
-	rsvg-convert -o "$tmp/icon.png" "$tmp/icon.svg" < /dev/null
+	"$xsltproc" --stringparam size "$2" "$art/icon.xsl" "$1" > "$tmp/icon.svg" < /dev/null
+	"$rsvg" -o "$tmp/icon.png" "$tmp/icon.svg" < /dev/null
 	"$im" "$tmp/icon.png" -alpha set -depth 8 "rgba:$tmp/icon.rgba" < /dev/null
 	size=$(wc -c < "$tmp/icon.rgba")
 	[ "$size" -eq $(($2 * $2 * 4)) ] || { echo "render-icons: $1 is not $2 px" >&2; exit 1; }
