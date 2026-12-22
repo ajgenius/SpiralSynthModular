@@ -43,7 +43,7 @@ protected:
 private:
 	int         m_Num[NUM_KEYS];
 	Fl_Button*  m_Key[NUM_KEYS];
-	char        m_Label[NUM_KEYS][2];
+	char        m_Label[NUM_KEYS][3];
 	int         m_Last;
 	int         m_Oct;
 	Fl_Group*   m_Keys;
