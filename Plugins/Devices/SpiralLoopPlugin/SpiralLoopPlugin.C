@@ -21,6 +21,7 @@
 
 #include "RiffWav.h"
 #include <algorithm>
+#include <sstream>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -326,19 +327,27 @@ void SpiralLoopPlugin::Apply(Spiral::Core::Description::Reader &r)
 	}
 }
 	
+static const int SharedSampleID = 0x001a;
+
+static std::string SampleFile(const std::string &Dir, int id)
+{
+	ostringstream name;
+	name << Dir << "SpiralLoopSample" << id << ".wav";
+
+	return name.str();
+}
+
 bool SpiralLoopPlugin::SaveExternalFiles(const string &Dir)
 {
-	char temp[256];
-	sprintf(temp,"%sSpiralLoopSample%d.wav",Dir.c_str(),SpiralPlugin_GetID());	
-	SaveWav(temp);
+	SaveWav(SampleFile(Dir, GetID()).c_str());
+
 	return true;
 }
 
 void SpiralLoopPlugin::LoadExternalFiles(const string &Dir, int withID)
 {
-	char temp[256];
-	sprintf(temp,"%sSpiralLoopSample%d.wav",Dir.c_str(),withID == -1 ? SpiralPlugin_GetID() : withID);
-	LoadWav(temp, true);
+	if (!LoadWav(SampleFile(Dir, withID == -1 ? GetID() : withID).c_str(), true))
+		LoadWav(SampleFile(Dir, SharedSampleID).c_str(), true);
 }
 
 
