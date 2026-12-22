@@ -11,6 +11,7 @@ libSpumoni_la_SOURCES = \
 	include/Directory.h src/Directory.cpp \
 	include/File.h src/File.cpp \
 	include/Folder.h src/Folder.cpp \
+	include/Gzip.h src/Gzip.cpp \
 	include/Identity.h src/Identity.cpp \
 	include/MemoryFolder.h src/MemoryFolder.cpp \
 	include/Package.h src/Package.cpp src/PackageVersion.cpp \
