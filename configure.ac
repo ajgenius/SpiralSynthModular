@@ -325,7 +325,7 @@ EnvFollowerPlugin EnvelopePlugin FilterPlugin FlipflopPlugin FormantFilterPlugin
 KeyboardPlugin LFOPlugin LogicPlugin MasherPlugin MatrixPlugin \
 MeterPlugin MidiPlugin MixSwitchPlugin MixerPlugin MoogFilterPlugin NoisePlugin \
 NoteSnapPlugin OperatorPlugin OscillatorPlugin PoshSamplerPlugin \
-RingModPlugin SVFilterPlugin SampleHoldPlugin ScopePlugin SeqSelectorPlugin \
+RingModPlugin SVFilterPlugin SampleHoldPlugin ScopePlugin SeqPlugin SeqSelectorPlugin \
 SmoothPlugin SpiralLoopPlugin SplitSwitchPlugin SplitterPlugin StereoMixerPlugin \
 StreamPlugin SwitchPlugin TranslatePlugin TransposePlugin TrigPlugin WaveShaperPlugin \
 WaveTablePlugin XFadePlugin"
@@ -689,6 +689,7 @@ Plugins/Panels/PoshSamplerPlugin/Makefile
 Plugins/Panels/RingModPlugin/Makefile
 Plugins/Panels/SVFilterPlugin/Makefile
 Plugins/Panels/ScopePlugin/Makefile
+Plugins/Panels/SeqPlugin/Makefile
 Plugins/Panels/SeqSelectorPlugin/Makefile
 Plugins/Panels/SmoothPlugin/Makefile
 Plugins/Panels/SpiralLoopPlugin/Makefile
@@ -737,6 +738,7 @@ Plugins/Devices/RingModPlugin/Makefile
 Plugins/Devices/SVFilterPlugin/Makefile
 Plugins/Devices/SampleHoldPlugin/Makefile
 Plugins/Devices/ScopePlugin/Makefile
+Plugins/Devices/SeqPlugin/Makefile
 Plugins/Devices/SeqSelectorPlugin/Makefile
 Plugins/Devices/SmoothPlugin/Makefile
 Plugins/Devices/SpiralLoopPlugin/Makefile

@@ -2,6 +2,8 @@
 #ifndef SSM_THREAD_COMPATIBILITY_H
 #define SSM_THREAD_COMPATIBILITY_H
 #include <pthread.h>
+#include <stdint.h>
+#include <cstring>
 #include <time.h>
 #include <errno.h>
 #include <stdexcept>
@@ -88,6 +90,40 @@ namespace SSMCompat
 		}
 	};
 
+#if __cplusplus >= 201103L
+	typedef std::atomic<float> AtomicFloat;
+#else
+	class AtomicFloat
+	{
+		Atomic<uint32_t> bits;
+
+		static uint32_t Encode(float value)
+		{
+			uint32_t word;
+			typedef char FloatSize[sizeof(value) == sizeof(word) ? 1 : -1];
+			(void)sizeof(FloatSize);
+			std::memcpy(&word, &value, sizeof(word));
+			return word;
+		}
+
+	public:
+		explicit AtomicFloat(float value) : bits(Encode(value)) {}
+
+		float load(MemoryOrder order = Sequential) const
+		{
+			const uint32_t word = bits.load(order);
+			float value;
+			std::memcpy(&value, &word, sizeof(value));
+			return value;
+		}
+
+		void store(float value, MemoryOrder order = Sequential)
+		{
+			bits.store(Encode(value), order);
+		}
+	};
+#endif
+
 	class Mutex
 	{
 		pthread_mutex_t mutex;
@@ -109,6 +145,11 @@ namespace SSMCompat
 		void Lock()
 		{
 			pthread_mutex_lock(&mutex);
+		}
+
+		bool Try()
+		{
+			return pthread_mutex_trylock(&mutex) == 0;
 		}
 
 		void Unlock()
@@ -134,6 +175,25 @@ namespace SSMCompat
 		{
 			mutex.Unlock();
 		}
+	};
+
+	class TryLock
+	{
+		Mutex &mutex;
+		bool acquired;
+		TryLock(const TryLock &);
+		TryLock &operator=(const TryLock &);
+
+	public:
+		explicit TryLock(Mutex &m) : mutex(m), acquired(m.Try()) {}
+
+		~TryLock()
+		{
+			if (acquired)
+				mutex.Unlock();
+		}
+
+		bool Acquired() const { return acquired; }
 	};
 
 	inline void SleepMilliseconds(unsigned milliseconds)

@@ -14,58 +14,89 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
-*/ 
+*/
 
-#include "SpiralPlugin.h"
-#include <FL/Fl_Pixmap.H>
-#include "Fl_EventMap.h"
+#include "Device.h"
+#include "ThreadCompatibility.h"
+#include "PatternSource.h"
 
 #ifndef SeqPLUGIN
 #define SeqPLUGIN
 
 const int NUM_PATTERNS = 16;
 
-class SeqPlugin : public SpiralPlugin
+class SeqPlugin : public Spiral::Core::Device, public PatternSource
 {
 public:
- 	SeqPlugin();
-	virtual ~SeqPlugin();
-	
+	SeqPlugin();
+	virtual ~SeqPlugin() {}
+
 	virtual PluginInfo &Initialise(const HostInfo *Host);
-	virtual SpiralGUIType *CreateGUI();
+	void Describe(Spiral::Core::Description &state);
+	void Apply(Spiral::Core::Description::Reader &reader);
 	virtual void Execute();
-	virtual void StreamOut(std::ostream &s);
-	virtual void StreamIn(std::istream &s);
-	
-	// has to be defined in the plugin	
-	virtual void UpdateGUI() { Fl::check(); }
-	
-	void  SetEventMap(int n, Fl_EventMap* s) { m_Eventmap[n]=s; }
-	Fl_EventMap* GetEventMap(int n)       { return m_Eventmap[n]; }
-	void  SetUpdate(bool s)          { m_Eventmap[m_CurrentPattern]->SetUpdate(s); }
-	void  SetZoom(float s)           { m_Eventmap[m_CurrentPattern]->SetZoomLevel(s); }
-	void  SetNoteCut(bool s)         { m_NoteCut=s; }
-	bool  GetNoteCut()               { return m_NoteCut; }	
-	void  SetEndTime(float s)        { m_Eventmap[m_CurrentPattern]->SetEndTime(s); m_Length=s; }
-	void  SetSpeed(float s)          { m_SpeedMod=s; }
-	void  ClearAll()				 { m_Eventmap[m_CurrentPattern]->RemoveAllEvents(); }
-	void  SetPattern(int s);
-	int   GetCurrentPattern()		 { return m_CurrentPattern; }
-	
+
+
+	void ExecuteCommands();
+	void SetPattern(int n);
+
+	bool Read(Snapshot &out) {
+		SSMCompat::Lock lock(m_Exchange);
+		out.time=m_View.time;
+		if (out.revision == m_View.revision)
+			return false;
+
+		out=m_View;
+		return true;
+	}
+
+	void Edit(int pattern, int index, const Note &note) {
+		SSMCompat::Lock lock(m_Exchange);
+		const EditNote edit = { pattern, index, note, false };
+		m_Edits.push_back(edit);
+	}
+
+	void Erase(int pattern, int index) {
+		SSMCompat::Lock lock(m_Exchange);
+		const EditNote edit = { pattern, index, Note(0,0,0,0), true };
+		m_Edits.push_back(edit);
+	}
 private:
-	Fl_EventMap* m_Eventmap[NUM_PATTERNS];
-	
-	float m_Time;
-	float m_Length;
-	bool  m_Loop;
-	bool  m_NoteCut;
-	float m_SpeedMod;		
+	struct EditNote
+	{
+		int pattern, index;
+		Note note;
+		bool erase;
+	};
+	SSMCompat::Mutex m_Exchange;
+	std::vector<EditNote> m_Edits;
+	Snapshot m_View;
+	Pattern m_Eventmap[NUM_PATTERNS];
+	unsigned m_Revision;
+	bool m_Update;
+	int m_InPattern;
+	float m_Value;
+	void Publish();
+	void ApplyEdits();
+
+	Spiral::Core::FloatProperty  m_Time;
+	Spiral::Core::FloatProperty  m_Length;
+	Spiral::Core::FloatProperty  m_SpeedMod;
+	Spiral::Core::ToggleProperty m_Loop;
+	Spiral::Core::ToggleProperty m_NoteCut;
+	Spiral::Core::SignedProperty m_CurrentPattern;
+
+	// m_Eventmap as properties, one row a pattern, filled when saved or loaded
+	enum { TYPE, ZOOM_LEVEL, GRID_X, GRID_Y, PIXELS, BEGIN, END, POSITION, LAST, BAR, BEATS, NOTES };
+	Spiral::Core::VectorProperty m_Patterns;
+	void PatternsFromMaps();
+
 	float m_CurrentNoteCV;
 	float m_CurrentTriggerCV;
+	int   m_SoundingNote;
 	bool  m_InNoteDown;
 	int   m_InNoteID;
 	float m_InNoteTime;
-	int   m_CurrentPattern;
 	bool  m_Triggered;
 };
 

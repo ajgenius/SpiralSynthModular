@@ -14,47 +14,29 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
-*/ 
+*/
 
 #include <stdio.h>
 #include "SeqPluginGUI.h"
-#include <FL/fl_draw.H>
-#include <FL/fl_draw.H>
-#include <FL/Fl_File_Chooser.H>
+#include <FL/Fl_Button.H>
 
 using namespace std;
 
 ////////////////////////////////////////////
 
 SeqPluginGUI::SeqPluginGUI(int w, int h,SeqPlugin *o,const HostInfo *Info) :
-SpiralPluginGUI(w,h,o)
-{	
-	m_Plugin=o;
-	//size_range(10,10);
-	
-	m_Scroll = new Fl_Scroll(50, 20, w-57, h-26, "");
-	add(m_Scroll);
-	
-	for (int n=0; n<NUM_PATTERNS; n++)
-	{
-		m_Plugin->SetEventMap(n,new Fl_EventMap(0, 0, 1000, 1000, ""));
-		m_Plugin->GetEventMap(n)->SetType(Fl_EventMap::MELODY_MAP);
-		m_Scroll->add(m_Plugin->GetEventMap(n));
-		m_Plugin->GetEventMap(n)->CreateWindow();
-		m_Plugin->GetEventMap(n)->SetUpdateLineClip(0, 18, w, h-38);
-		m_Plugin->GetEventMap(n)->hide();
-	}
-	
-	m_Plugin->GetEventMap(0)->show();
-	
+SpiralPluginGUI(w,h,o,o->GetChannelHandler())
+{
+	m_Scroll=new PatternView(50,20,w-57,h-26,*o);
 	m_Pattern = new Fl_Counter(5, 20, 40, 20, "Pattern");
         m_Pattern->labelsize(10);
 	m_Pattern->type(FL_SIMPLE_COUNTER);
+	m_Pattern->range(0,NUM_PATTERNS-1);
 	m_Pattern->step(1);
 	m_Pattern->value(0);
 	m_Pattern->callback((Fl_Callback*)cb_Pattern);
 	add(m_Pattern);
-	
+
 	m_Length = new Fl_Knob(5, 60, 40, 40, "Length");
         m_Length->color(Info->GUI_COLOUR);
 	m_Length->type(Fl_Knob::DOTLIN);
@@ -64,72 +46,85 @@ SpiralPluginGUI(w,h,o)
         m_Length->value(1.0);
 	m_Length->callback((Fl_Callback*)cb_Length);
 	add(m_Length);
-	
+
 	m_Speed = new Fl_Knob(5, 115, 40, 40, "Speed");
     m_Speed->color(Info->GUI_COLOUR);
 	m_Speed->type(Fl_Knob::DOTLIN);
     m_Speed->labelsize(10);
     m_Speed->maximum(4);
     m_Speed->step(0.01);
-    m_Speed->value(2.0);   
+    m_Speed->value(2.0);
 	m_Speed->callback((Fl_Callback*)cb_Speed);
 	add(m_Speed);
-	
+
 	m_Zoom = new Fl_Knob(5,170,40,40,"Zoom");
 	m_Zoom->color(Info->GUI_COLOUR);
 	m_Zoom->type(Fl_Knob::DOTLIN);
     m_Zoom->labelsize(10);
-    m_Zoom->maximum(2);
+    m_Zoom->range(0.01,2);
     m_Zoom->step(0.01);
-    m_Zoom->value(1.0);   
+    m_Zoom->value(1.0);
 	m_Zoom->callback((Fl_Callback*)cb_Zoom);
 	add(m_Zoom);
-	
+
 	m_Update = new Fl_Button(2,225,45,20,"Update");
 	m_Update->type(1);
 	m_Update->labelsize(10);
 	m_Update->value(1);
 	m_Update->callback((Fl_Callback*)cb_Update,NULL);
 	add(m_Update);
-	
+
 	m_NoteCut = new Fl_Button(2,245,45,20,"NoteCut");
 	m_NoteCut->type(1);
 	m_NoteCut->labelsize(10);
 	m_NoteCut->value(0);
 	m_NoteCut->callback((Fl_Callback*)cb_NoteCut);
 	add(m_NoteCut);
-	
+
 	m_Clear = new Fl_Button(2,265,45,20,"Clear");
 	m_Clear->type(0);
 	m_Clear->labelsize(10);
 	m_Clear->value(0);
 	m_Clear->callback((Fl_Callback*)cb_Clear);
 	add(m_Clear);
-	
+
 	end();
 }
 
-void SeqPluginGUI::UpdateValues()
+void SeqPluginGUI::Update()
 {
+	if (!m_Scroll->Sync())
+		return;
+
+	const SeqPlugin::Snapshot &s=m_Scroll->state;
+	m_Pattern->value(s.pattern);
+	m_Length->value(s.length);
+	m_Speed->value(s.speed+2);
+	m_Zoom->value(s.map.zoom);
+	m_Update->value(s.update);
+	m_NoteCut->value(s.cut);
 }
-	
+
 inline void SeqPluginGUI::cb_Update_i(Fl_Button* o, void* v)
-{ 
-	m_Plugin->SetUpdate(o->value());
+{
+	m_GUICH->Set("Value",float(o->value()));
+	m_GUICH->SetCommand(SeqPlugin::UPDATE);
 }
 void SeqPluginGUI::cb_Update(Fl_Button* o, void* v)
 { ((SeqPluginGUI*)(o->parent()))->cb_Update_i(o,v);}
 
 inline void SeqPluginGUI::cb_NoteCut_i(Fl_Button* o, void* v)
-{ 
-	m_Plugin->SetNoteCut(o->value());
+{
+	m_GUICH->Set("Value",float(o->value()));
+	m_GUICH->SetCommand(SeqPlugin::NOTE_CUT);
 }
 void SeqPluginGUI::cb_NoteCut(Fl_Button* o, void* v)
 { ((SeqPluginGUI*)(o->parent()))->cb_NoteCut_i(o,v);}
 
 inline void SeqPluginGUI::cb_Zoom_i(Fl_Knob* o, void* v)
 {
-	m_Plugin->SetZoom(o->value()); 
+	m_GUICH->Set("Value",float(o->value()));
+	m_GUICH->SetCommand(SeqPlugin::ZOOM);
 }
 void SeqPluginGUI::cb_Zoom(Fl_Knob* o, void* v)
 { ((SeqPluginGUI*)(o->parent()))->cb_Zoom_i(o,v);}
@@ -137,33 +132,80 @@ void SeqPluginGUI::cb_Zoom(Fl_Knob* o, void* v)
 
 
 inline void SeqPluginGUI::cb_Pattern_i(Fl_Counter* o, void* v)
-{ 	
+{
 	if (o->value()<0) o->value(0);
 	if (o->value()>NUM_PATTERNS-1) o->value(NUM_PATTERNS-1);
-	m_Plugin->SetPattern((int)o->value());
-	//UpdateValues();
+	m_GUICH->Set("Value",float((int)o->value()));
+	m_GUICH->SetCommand(SeqPlugin::PATTERN);
+
 }
 void SeqPluginGUI::cb_Pattern(Fl_Counter* o, void* v)
 { ((SeqPluginGUI*)(o->parent()))->cb_Pattern_i(o,v);}
 
 inline void SeqPluginGUI::cb_Length_i(Fl_Knob* o, void* v)
 {
-	m_Plugin->SetEndTime(o->value());
+	m_GUICH->Set("Value",float(o->value()));
+	m_GUICH->SetCommand(SeqPlugin::LENGTH);
 }
 void SeqPluginGUI::cb_Length(Fl_Knob* o, void* v)
 { ((SeqPluginGUI*)(o->parent()))->cb_Length_i(o,v);}
 
 inline void SeqPluginGUI::cb_Speed_i(Fl_Knob* o, void* v)
-{ 	
-	m_Plugin->SetSpeed(o->value()-2.0f);
+{
+	m_GUICH->Set("Value",float(o->value()-2.0f));
+	m_GUICH->SetCommand(SeqPlugin::SPEED);
 }
 void SeqPluginGUI::cb_Speed(Fl_Knob* o, void* v)
 { ((SeqPluginGUI*)(o->parent()))->cb_Speed_i(o,v);}
 
 inline void SeqPluginGUI::cb_Clear_i(Fl_Button* o, void* v)
-{ 	
-	m_Plugin->ClearAll();
+{
+	m_GUICH->Set("Value",float(0));
+	m_GUICH->SetCommand(SeqPlugin::CLEAR);
 }
 void SeqPluginGUI::cb_Clear(Fl_Button* o, void* v)
 { ((SeqPluginGUI*)(o->parent()))->cb_Clear_i(o,v);}
 
+
+
+
+#include "SpiralIcon.xpm"
+#include <config.h>
+
+extern "C" {
+const char *SpiralPlugin_GetHostVersion()
+{
+	return PACKAGE_VERSION;
+}
+
+const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
+
+
+int SpiralPlugin_GetType()
+{
+	return SPIRAL_PLUGIN_TYPE_EDITOR;
+}
+
+int SpiralPlugin_GetID()
+{
+	return 0x0011;
+}
+
+const char **SpiralPlugin_GetIcon()
+{
+	return SpiralIcon_xpm;
+}
+
+SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
+{
+	SeqPlugin *p = (SeqPlugin *)plugin;
+	if (!p) return 0;
+	return new SeqPluginGUI(p->GetPluginInfo().Width,
+	p->GetPluginInfo().Height,
+	p,p->GetHostInfo());
+}
+
+}

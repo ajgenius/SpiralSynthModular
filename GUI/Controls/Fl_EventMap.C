@@ -28,9 +28,9 @@ static const int BUTTON_COLOUR = 10;
 
 static const int EVENT_COLOUR = 0;
 
-int BG_COLOUR;// = 139;
-int BLACK_KEY_COL;// = 141;
-int LINE_COLOUR;// = 140;
+static const Fl_Color BG_COLOUR=fl_rgb_color(0,100,161);
+static const Fl_Color BLACK_KEY_COL=fl_rgb_color(0,90,150);
+static const Fl_Color LINE_COLOUR=fl_rgb_color(0,80,150);
 
 ////////////////////////////////////////////////////////////////////
 
@@ -49,24 +49,15 @@ m_Pos(0),
 m_LastPos(0),
 m_DrawBeats(true),
 m_BarLength(1),
+m_TimeOffset(0),
 m_BeatsBar(4),
 m_FirstUpdate(true)
 {
 	box(FL_FLAT_BOX);
 
-	fl_color(0,100,161);
-	BG_COLOUR=fl_color();
-	fl_color(0,90,150);
-	BLACK_KEY_COL=fl_color();
-	fl_color(0,80,150);
-	LINE_COLOUR=fl_color();
-	
-	fl_color(200,200,200);
-// SpiralSound/Plugins/Widgets/Fl_EventMap.C:65: declaration of `w' shadows a parameter
-	int w=fl_color();
-	fl_color(50,50,50);
-	int b=fl_color();
-	
+	const int w=fl_rgb_color(200,200,200);
+	const int b=fl_rgb_color(50,50,50);
+
 	// white/black keys for the melody
 	m_KeyColMap[0] = w;
 	m_KeyColMap[1] = b;
@@ -195,9 +186,9 @@ int Fl_EventMap::handle(int  event)
 {	
 	if (!Fl_Group::handle(event) && event==FL_PUSH)
 	{	
-		if (m_Type!=ARRANGE_MAP)
+		if (m_Type!=ARRANGE_MAP && Fl::event_button()==1)
 		{
-			AddEvent(Fl::event_x(),Fl::event_y(),20, Fl_SEvent::NO_TYPE);
+			AddEvent(Fl::event_x(),Fl::event_y(),20, m_Type==MELODY_MAP ? Fl_SEvent::MELODY : Fl_SEvent::NO_TYPE);
 		}
 	}
 
@@ -209,6 +200,7 @@ int Fl_EventMap::handle(int  event)
 		if (pEvent->Killed())
 		{
 			RemoveEvent(i->first);
+			break;
 		}
 	}
 	
@@ -315,12 +307,15 @@ int Fl_EventMap::AddEventTime(float st, int g, float lt, Fl_SEvent::Type EType, 
 	ew=(int)(lt*(float)m_PixelsPerSec);
 	ey=g*m_GridSizeY+y();
 
-	return AddEvent(ex, ey, ew, EType, CallBack);
+	return AddEvent(ex, ey, std::max(1,ew), EType, CallBack);
 }
 
 int Fl_EventMap::AddEvent(int x, int y, int w, Fl_SEvent::Type EType, bool CallBack)
 {	
+	Fl_Group *previous=Fl_Group::current();
+	Fl_Group::current(NULL);
 	Fl_SEvent *NewEvent;
+
 	if (m_Type==PERCUSSION_MAP)
 	{
 		NewEvent = new Fl_CircEvent(x,y,w,m_GridSizeY);
@@ -348,9 +343,12 @@ int Fl_EventMap::AddEvent(int x, int y, int w, Fl_SEvent::Type EType, bool CallB
 			sprintf(Name,"Percussion %d",NewEvent->GetID());	
 		
 	}
-	else sprintf(Name,"This shouldnt be read!");	
+	else
+		Name[0] = 0;
 	
 	NewEvent->SetName(Name);
+	if (m_Type == MELODY_MAP)
+		NewEvent->label(NULL);
 	NewEvent->SetGridX(m_GridSizeX);
 	NewEvent->SetGridY(m_GridSizeY);
 	
@@ -367,6 +365,7 @@ int Fl_EventMap::AddEvent(int x, int y, int w, Fl_SEvent::Type EType, bool CallB
 	// can only build the menus after adding to the parent, as the features in the
 	// menu depend on which callbacks have been filled out by the parent.
 	NewEvent->BuildMenu();
+	Fl_Group::current(previous);
 
 	NewEvent->SnapX();
 	NewEvent->SnapY();
@@ -408,7 +407,6 @@ void Fl_EventMap::RemoveAllEvents()
 	{
 		Fl_SEvent *e=i->second;
 		remove(e);
-		m_EventMap.erase(i);
 		delete(e);
 	}	
 	m_EventMap.clear();
