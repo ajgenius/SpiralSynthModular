@@ -166,7 +166,7 @@ private:
 	int m_Current;
 	GUIArgs m_GUIArgs;
 	Sample m_CopyBuffer;
-	bool m_Recording;
+	bool m_Recording, m_LastRecording;
 	char m_SampleBuffer[TRANSBUF_SIZE];
 	long m_SampleSize, m_CurrentPlayPos;
 	float m_InitialPitch[NUM_SAMPLES];
