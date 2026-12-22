@@ -18,6 +18,7 @@
 
 #include <FL/Fl.H>
 #include <FL/Fl_Slider.H>
+#include <FL/Fl_Button.H>
 #include "Fl_Knob.H"
 #include "StereoMixerPlugin.h"
 #include "SpiralPluginGUI.h"
@@ -30,23 +31,36 @@ class StereoMixerPluginGUI : public SpiralPluginGUI
 public:
 	StereoMixerPluginGUI(int w, int h, StereoMixerPlugin *o,ChannelHandler *ch,const HostInfo *Info);
 	virtual void UpdateValues(SpiralPlugin *o);
-	
+
 protected:
     const std::string GetHelpText(const std::string &loc);	
 
 private:
-	
-	int Numbers[NUM_CHANNELS];
-	
-	Fl_Slider* m_Chan[NUM_CHANNELS];
-	Fl_Knob* m_Pan[NUM_CHANNELS];
-	
+	void ShowChannels(int num);
+	void SetChannels(int num);
+
+	StereoMixerPlugin *m_Plugin;
+	int m_Channels;
+	int m_MinWidth;
+	int Numbers[MAX_CHANNELS];
+
+	Fl_Slider* m_Chan[MAX_CHANNELS];
+	Fl_Knob* m_Pan[MAX_CHANNELS];
+	Fl_Button* m_Delete;
+	Fl_Button* m_Add;
+
 	//// Callbacks ////
 	inline void cb_Chan_i(Fl_Slider* o, void* v);
 	static void cb_Chan(Fl_Slider* o, void* v); 
-	
+
 	inline void cb_Pan_i(Fl_Knob* o, void* v);
 	static void cb_Pan(Fl_Knob* o, void* v); 
+
+	inline void cb_Delete_i(Fl_Button* o, void* v);
+	static void cb_Delete(Fl_Button* o, void* v);
+
+	inline void cb_Add_i(Fl_Button* o, void* v);
+	static void cb_Add(Fl_Button* o, void* v);
 };
 
 #endif

@@ -80,7 +80,7 @@ m_MovedFrom(4)
 
 	m_PluginInfo.Name="Stereo Mixer";
 	m_PluginInfo.Width=190;
-	m_PluginInfo.Height=175;
+	m_PluginInfo.Height=198;
 	m_PluginInfo.NumInputs=m_NumChannels*2;
 	m_PluginInfo.NumOutputs=2;
 	for (int n = 0; n < m_NumChannels; n++)

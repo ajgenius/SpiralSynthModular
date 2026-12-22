@@ -22,7 +22,6 @@
 #define StereoMixerPLUGIN
 
 static const int MAX_CHANNELS = 10;
-static const int NUM_CHANNELS = 4;
 
 class StereoMixerPlugin : public Spiral::Core::Device, public StablePortLayout
 {
@@ -47,6 +46,7 @@ public:
 		return ((Spiral::Core::FloatProperty *)m_Pan[n])->Value.AsFloat;
 	}
 
+	int GetChannels() { return m_NumChannels; }
 	Spiral::Core::FloatProperty &Channel(int n)
 	{
 		return *(Spiral::Core::FloatProperty *)m_ChannelVal[n];

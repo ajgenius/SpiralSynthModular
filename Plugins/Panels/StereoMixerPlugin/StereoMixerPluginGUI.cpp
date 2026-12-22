@@ -27,11 +27,15 @@ using namespace std;
 ////////////////////////////////////////////
 
 StereoMixerPluginGUI::StereoMixerPluginGUI (int w, int h, StereoMixerPlugin *o, ChannelHandler *ch, const HostInfo *Info) :
-SpiralPluginGUI(w,h,o,ch) {
+SpiralPluginGUI(w,h,o,ch),
+m_Plugin(o),
+m_Channels(MAX_CHANNELS),
+m_MinWidth(w) {
     int Width=20;
     int Height=100;
 
-    for (int n=0; n<NUM_CHANNELS; n++) {
+    for (int n = 0; n < MAX_CHANNELS; n++)
+	{
 
         Numbers[n]=n;
 
@@ -57,13 +61,66 @@ SpiralPluginGUI(w,h,o,ch) {
         add (m_Pan[n]);
     }
 
+    m_Delete = new Fl_Button (10, 174, 20, 20, "-");
+    m_Delete->box (FL_PLASTIC_UP_BOX);
+    m_Delete->color (Info->GUI_COLOUR);
+    m_Delete->selection_color (Info->GUI_COLOUR);
+    m_Delete->callback ((Fl_Callback*)cb_Delete);
+    add (m_Delete);
+
+    m_Add = new Fl_Button (30, 174, 20, 20, "+");
+    m_Add->box (FL_PLASTIC_UP_BOX);
+    m_Add->color (Info->GUI_COLOUR);
+    m_Add->selection_color (Info->GUI_COLOUR);
+    m_Add->callback ((Fl_Callback*)cb_Add);
+    add (m_Add);
+
     end();
+
+    ShowChannels (o->GetChannels ());
+}
+
+void StereoMixerPluginGUI::ShowChannels (int num) {
+  if (num == m_Channels)
+	  return;
+
+  m_Channels = num;
+  for (int n = 0; n < MAX_CHANNELS; n++)
+  {
+    if (n < num)
+	{
+      m_Chan[n]->show ();
+      m_Pan[n]->show ();
+    }
+    else {
+      m_Chan[n]->hide ();
+      m_Pan[n]->hide ();
+    }
+  }
+
+  int width = 12 + 42 * num;
+  if (width < m_MinWidth)
+	  width = m_MinWidth;
+  if (width != w())
+	  Resize(width, h());
+}
+
+void StereoMixerPluginGUI::SetChannels (int num) {
+  m_GUICH->Set ("Channels", num);
+  m_GUICH->Wait ();
+  int took = m_Plugin->GetChannels ();
+
+  if (took != num)
+	  m_GUICH->Set("Channels", took);
+  ShowChannels (took);
 }
 
 void StereoMixerPluginGUI::UpdateValues (SpiralPlugin *o) {
 	StereoMixerPlugin* Plugin = (StereoMixerPlugin*)o;
 
-  for (int n=0; n<NUM_CHANNELS; n++) {
+  ShowChannels (Plugin->GetChannels ());
+  for (int n = 0; n < MAX_CHANNELS; n++)
+  {
     m_Chan[n]->value (2.0f - Plugin->GetChannel (n));
     m_Pan[n]->value (1.0f - Plugin->GetPan (n));
   }
@@ -89,13 +146,33 @@ void StereoMixerPluginGUI::cb_Pan(Fl_Knob* o, void* v) {
   ((StereoMixerPluginGUI*)(o->parent()))->cb_Pan_i(o,v);
 }
 
+inline void StereoMixerPluginGUI::cb_Delete_i(Fl_Button* o, void* v) {
+  if (m_Channels > 2)
+	  SetChannels(m_Channels - 1);
+}
+
+void StereoMixerPluginGUI::cb_Delete(Fl_Button* o, void* v) {
+  ((StereoMixerPluginGUI*)(o->parent()))->cb_Delete_i(o,v);
+}
+
+inline void StereoMixerPluginGUI::cb_Add_i(Fl_Button* o, void* v) {
+  if (m_Channels < MAX_CHANNELS)
+	  SetChannels(m_Channels + 1);
+}
+
+void StereoMixerPluginGUI::cb_Add(Fl_Button* o, void* v) {
+  ((StereoMixerPluginGUI*)(o->parent()))->cb_Add_i(o,v);
+}
+
 const string StereoMixerPluginGUI::GetHelpText(const string &loc){
     return string("")
     + "A more advanced version of the 4 channel mixer,\n"
     + "this one has a stereo output. CV's are provided\n"
     + "for control of the panning of each of the inputs.\n"
     + "The panning can also be set with the knobs on the\n"
-    + "plugin window.\n";
+    + "plugin window.\n"
+    + "Add up to 10 channels using the '+' button.\n"
+    + "Use the '-' button to remove unwanted channels.\n";
 }
 
 #include <config.h>
