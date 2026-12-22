@@ -1,4 +1,4 @@
-SUBDIRS=Controls Widgets
+SUBDIRS=Widgets
 
 EXTRA_DIST = \
 	options.xpm	\
