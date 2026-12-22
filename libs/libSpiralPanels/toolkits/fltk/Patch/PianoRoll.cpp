@@ -97,6 +97,14 @@ namespace Spiral
 					PlaceBars();
 				}
 
+				void LightKeys()
+				{
+					const NoteGrid &grid = m_Control.Grid();
+
+					for (int note = 0; note < Keys; ++note)
+						m_Piano[note]->value(grid.KeyDown(note));
+				}
+
 				void draw()
 				{
 					NoteGrid &grid = m_Control.Grid();
@@ -326,6 +334,7 @@ namespace Spiral
 
 				void Redraw()
 				{
+					m_Widget->LightKeys();
 					m_Widget->redraw();
 				}
 

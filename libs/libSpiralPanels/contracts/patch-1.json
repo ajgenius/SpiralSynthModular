@@ -42,6 +42,7 @@
         "gutter": ["integer"],
         "header": ["integer"],
         "keys": ["integer"],
+        "keys_down": ["string"],
         "low_key": ["integer"],
         "notes": ["string"],
         "playhead": ["string"],

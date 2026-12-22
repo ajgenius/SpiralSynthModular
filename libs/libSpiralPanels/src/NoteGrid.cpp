@@ -133,6 +133,11 @@ namespace Spiral
 				bottom += height / 2;
 		}
 
+		bool NoteGrid::KeyDown(int row) const
+		{
+			return row >= 0 && row < (int)KeysDown.size() && KeysDown[row];
+		}
+
 		bool NoteGrid::Press(double x, double y)
 		{
 			m_Drag = None;

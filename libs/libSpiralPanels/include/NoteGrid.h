@@ -47,6 +47,7 @@ namespace Spiral
 			bool Snap, Editable, Toggle, Movable, Resizable, VelocityDrag;
 			double Playhead;
 			std::vector<GridNote> Notes;
+			std::vector<bool> KeysDown;
 			int Selected;
 
 			double RowHeight() const;
@@ -59,6 +60,7 @@ namespace Spiral
 			bool Visible(const GridNote &note) const;
 			std::vector<double> GridLines(int most) const;
 			void KeySpan(int row, double &top, double &bottom) const;
+			bool KeyDown(int row) const;
 
 			bool Press(double x, double y);
 			void MoveTo(double x, double y);

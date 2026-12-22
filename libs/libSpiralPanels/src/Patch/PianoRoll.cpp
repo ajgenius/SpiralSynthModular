@@ -30,6 +30,7 @@ namespace Spiral
 			PanelControl(panel, node),
 			m_Roll(NULL),
 			m_Notes(TextOf(node.Get("notes"))),
+			m_KeysDown(TextOf(node.Get("keys_down"))),
 			m_Playhead(panel.FindProperty(TextOf(node.Get("playhead")))),
 			m_Sequence(panel.FindProperty(TextOf(node.Get("sequence")))),
 			m_ShownSequence(0), m_Rows((int)NumberOf(node.Get("keys"), 24)),
@@ -139,6 +140,32 @@ namespace Spiral
 				}
 
 				changed = true;
+			}
+
+			Spiral::Data::RowSource *keys = m_Panel.Rows(m_KeysDown);
+
+			if (keys
+				&& (!keys->TableRevision() || keys->TableRevision() != m_KeysRevision
+					|| keys->Count() != m_KeysCount))
+			{
+				const int key = keys->FindField("key");
+				std::vector<bool> down(128, false);
+				m_KeysCount = keys->Count();
+				m_KeysRevision = keys->TableRevision();
+
+				for (long n = 0; n < m_KeysCount; ++n)
+				{
+					Spiral::Data::ControlValue cell;
+
+					if (keys->GetAt(n, key, cell) && cell.number >= 0 && cell.number < 128)
+						down[(int)cell.number] = true;
+				}
+
+				if (down != m_Grid.KeysDown)
+				{
+					m_Grid.KeysDown.swap(down);
+					changed = true;
+				}
 			}
 
 			if (changed)
