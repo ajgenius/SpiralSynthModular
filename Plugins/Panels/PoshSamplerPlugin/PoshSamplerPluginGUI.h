@@ -26,10 +26,10 @@
 #include "SpiralPluginGUI.h"
 #include "Fl_Knob.H"
 
-class Fl_WaveDisplay : public Fl_Widget {
+class Fl_PoshWaveDisplay : public Fl_Widget {
    public:
-      Fl_WaveDisplay (int x,int y,int w,int h, const char* Name);
-      ~Fl_WaveDisplay();
+      Fl_PoshWaveDisplay (int x,int y,int w,int h, const char* Name);
+      ~Fl_PoshWaveDisplay();
       virtual void draw();
       virtual int handle (int event);
       void SetSample (const float* s, long len);
@@ -87,7 +87,7 @@ class PoshSamplerPluginGUI : public SpiralPluginGUI {
       Fl_Button *m_Load, *m_Save, *m_Record, *m_Loop, *m_PingPong, *m_PosMarker, *m_Retrig;
       Fl_Button *m_ZoomIn, *m_ZoomOut, *m_Cut, *m_Copy, *m_Paste, *m_Mix, *m_Crop, *m_Reverse, *m_Amp;
       Fl_Counter *m_Note, *m_SampleNum;
-      Fl_WaveDisplay *m_Display;
+      Fl_PoshWaveDisplay *m_Display;
       //// Callbacks ////
       inline void cb_Load_i (Fl_Button *o, void *v);
       static void cb_Load (Fl_Button *o, void *v);
@@ -132,8 +132,8 @@ class PoshSamplerPluginGUI : public SpiralPluginGUI {
       static void cb_ZoomIn (Fl_Button *o, void *v);
       inline void cb_ZoomOut_i (Fl_Button *o, void *v);
       static void cb_ZoomOut (Fl_Button *o, void *v);
-      inline void cb_WaveDisplay_i  (Fl_WaveDisplay *o, void *v);
-      static void cb_WaveDisplay  (Fl_WaveDisplay *o, void *v);
+      inline void cb_WaveDisplay_i  (Fl_PoshWaveDisplay *o, void *v);
+      static void cb_WaveDisplay  (Fl_PoshWaveDisplay *o, void *v);
 };
 
 #endif

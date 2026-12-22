@@ -30,7 +30,7 @@ using namespace std;
 
 ////////////////////////////////////////////
 
-Fl_WaveDisplay::Fl_WaveDisplay(int x,int y,int w,int h, const char *Name) :
+Fl_PoshWaveDisplay::Fl_PoshWaveDisplay(int x,int y,int w,int h, const char *Name) :
 Fl_Widget(x,y,w,h,Name),
 m_Sample(NULL),
 m_StartPos(1),
@@ -45,26 +45,26 @@ m_PosMarker(true)
 {
 }
 
-Fl_WaveDisplay::~Fl_WaveDisplay()
+Fl_PoshWaveDisplay::~Fl_PoshWaveDisplay()
 {
 }
 
-void Fl_WaveDisplay::SetSample (const float *s, long len) {
+void Fl_PoshWaveDisplay::SetSample (const float *s, long len) {
      if (m_Sample) delete m_Sample;
      m_Sample = new Sample (s, len);
 }
 
-void Fl_WaveDisplay::ClearSample (void) {
+void Fl_PoshWaveDisplay::ClearSample (void) {
      if (m_Sample) delete m_Sample;
      m_Sample = NULL;
 }
 
-long Fl_WaveDisplay::Edge(int col) const
+long Fl_PoshWaveDisplay::Edge(int col) const
 {
 	return m_ViewStart + (long)((long long)col * (m_ViewEnd - m_ViewStart + 1) / w());
 }
 
-long Fl_WaveDisplay::SampleAt(int col) const
+long Fl_PoshWaveDisplay::SampleAt(int col) const
 {
 	if (col <= 0)
 		return m_ViewStart;
@@ -74,7 +74,7 @@ long Fl_WaveDisplay::SampleAt(int col) const
 	return Edge(col);
 }
 
-void Fl_WaveDisplay::draw()
+void Fl_PoshWaveDisplay::draw()
 {
 	int ho=h()/2;
 	fl_color (m_BGColour);
@@ -152,7 +152,7 @@ void Fl_WaveDisplay::draw()
 	fl_pop_clip();
 }
 
-int Fl_WaveDisplay::handle(int event)
+int Fl_PoshWaveDisplay::handle(int event)
 {
 	int xx=Fl::event_x();
 	int yy=Fl::event_y();
@@ -263,7 +263,7 @@ int Fl_WaveDisplay::handle(int event)
 	return 1;
 }
 
-void Fl_WaveDisplay::ZoomIn()
+void Fl_PoshWaveDisplay::ZoomIn()
 {
 	int Zoom=(int)((m_ViewEnd-m_ViewStart)*0.03f);
 	if ((m_ViewEnd-m_ViewStart)/w()>1)
@@ -275,7 +275,7 @@ void Fl_WaveDisplay::ZoomIn()
 	redraw();
 }
 
-void Fl_WaveDisplay::ZoomOut()
+void Fl_PoshWaveDisplay::ZoomOut()
 {
 	int Zoom=(int)((m_ViewEnd-m_ViewStart)*0.03f);
 	m_ViewStart-=Zoom;
@@ -411,7 +411,7 @@ m_Loaded(0)
 	m_Note->callback((Fl_Callback*)cb_Note);
 	add(m_Note);
 
-	m_Display = new Fl_WaveDisplay(5,85,w-10,100,"");
+	m_Display = new Fl_PoshWaveDisplay(5,85,w-10,100,"");
         m_Display->SetColours (Info->SCOPE_BG_COLOUR, Info->SCOPE_FG_COLOUR,
                                Info->SCOPE_SEL_COLOUR, Info->SCOPE_IND_COLOUR, Info->SCOPE_MRK_COLOUR);
 	m_Display->callback((Fl_Callback*)cb_WaveDisplay);
@@ -766,7 +766,7 @@ inline void PoshSamplerPluginGUI::cb_Amp_i(Fl_Button* o, void* v)
 void PoshSamplerPluginGUI::cb_Amp(Fl_Button* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_Amp_i(o,v);}
 
-inline void PoshSamplerPluginGUI::cb_WaveDisplay_i(Fl_WaveDisplay* o, void* v)
+inline void PoshSamplerPluginGUI::cb_WaveDisplay_i(Fl_PoshWaveDisplay* o, void* v)
 {
 	m_GUICH->Set("Start",(long)o->GetPlayStart());
 	m_GUICH->Set("End",(long)o->GetLoopEnd());
@@ -774,7 +774,8 @@ inline void PoshSamplerPluginGUI::cb_WaveDisplay_i(Fl_WaveDisplay* o, void* v)
 	m_GUICH->Set("Num",(int)m_SampleNum->value());
 	m_GUICH->SetCommand(PoshSamplerPlugin::SETPLAYPOINTS);
 }
-void PoshSamplerPluginGUI::cb_WaveDisplay(Fl_WaveDisplay* o, void* v)
+
+void PoshSamplerPluginGUI::cb_WaveDisplay(Fl_PoshWaveDisplay* o, void* v)
 { ((PoshSamplerPluginGUI*)(o->parent()))->cb_WaveDisplay_i(o,v);}
 
 inline void PoshSamplerPluginGUI::cb_ZoomIn_i(Fl_Button* o, void* v)
