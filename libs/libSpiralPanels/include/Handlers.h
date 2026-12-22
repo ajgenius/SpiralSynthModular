@@ -44,6 +44,7 @@ namespace Spiral
 				virtual void Clear(const std::string &control) = 0;
 				virtual void Wait() = 0;
 				virtual double Attribute(const std::string &control, const std::string &attribute) const = 0;
+				virtual double Read(const std::string &property) const = 0;
 			};
 
 			struct Argument
@@ -81,6 +82,7 @@ namespace Spiral
 				bool byFactor;
 				std::string control, attribute;
 				std::vector<std::string> controls;
+				std::string sign;
 				Action(): verb(Write), hasValue(false), amount(0), factor(1), byFactor(false) {}
 			};
 

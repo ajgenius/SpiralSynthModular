@@ -156,7 +156,7 @@ namespace Spiral
 
 			if (node->Get("delta"))
 			{
-				static const char *const allowed[] = {"delta", "amount", "factor", NULL};
+				static const char *const allowed[] = {"delta", "amount", "factor", "sign", NULL};
 				if (!AllowedKeys(node, allowed, problem))
 					return false;
 
@@ -177,6 +177,18 @@ namespace Spiral
 				out.byFactor = factor != NULL;
 				out.amount = amount ? std::atof(amount->Text().c_str()) : 0;
 				out.factor = factor ? std::atof(factor->Text().c_str()) : 1;
+
+				if (const Spumoni::JSON *sign = node->Get("sign"))
+				{
+					if (!amount || !IsString(sign))
+						return Refuse(problem, "sign names a property, and goes with an amount");
+
+					if (!scope.HasField(sign->Text()))
+						return Refuse(problem, "unknown property " + sign->Text());
+
+					out.sign = sign->Text();
+				}
+
 				return true;
 			}
 
@@ -394,10 +406,13 @@ namespace Spiral
 					break;
 				}
 				case Action::Delta:
+				{
+					const double amount =
+						!action.sign.empty() && sink.Read(action.sign) < 0 ? -action.amount : action.amount;
 					for (size_t p = 0; p < action.properties.size(); ++p)
-						value = ControlValue(sink.Delta(action.properties[p], action.amount, action.factor,
-										action.byFactor));
+						value = ControlValue(sink.Delta(action.properties[p], amount, action.factor, action.byFactor));
 					break;
+				}
 				case Action::Set:
 					sink.Set(action.control, action.attribute, value);
 					break;

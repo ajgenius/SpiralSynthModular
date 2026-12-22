@@ -606,6 +606,12 @@ namespace Spiral
 				return value;
 			}
 
+			double Read(const std::string &property) const
+			{
+				const PanelProperty *target = m_Control.m_Panel.FindProperty(property);
+				return target ? m_Control.m_Panel.Read(*target) : 0;
+			}
+
 		private:
 			static double Number(const Spiral::Data::ControlValue &value)
 			{
