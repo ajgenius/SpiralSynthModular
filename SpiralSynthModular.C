@@ -665,6 +665,7 @@ SpiralWindowType *SynthModular::CreateWindow()
         m_GroupTab->user_data ((void*)(this));
 	m_GroupTab->box(FL_PLASTIC_DOWN_BOX);
 	m_GroupTab->color(SpiralInfo::GUICOL_Button);
+	m_GroupTab->selection_color(SpiralInfo::GUICOL_Button);
         m_GroupTab->callback((Fl_Callback*)cb_GroupTab);
 	m_Topbar->add (m_GroupTab);
 
@@ -741,8 +742,9 @@ static bool ListedModule(const string &module)
 }
 
 void SynthModular::LoadPlugins (string pluginPath) {
-     int Width  = 35;
-     int Height = 35;
+     const int TabStrip = 14;
+     int Width  = 36;
+     int Height = m_GroupTab->h() - TabStrip;
      int SWidth  = 256;
      int SHeight = 256;
      Fl_Pixmap pic (SSM_xpm);
@@ -808,7 +810,8 @@ void SynthModular::LoadPlugins (string pluginPath) {
             // find or create this group, and add an icon
             map<string,Fl_Pack*>::iterator gi = m_PluginGroupMap.find (GroupName);
             if (gi == m_PluginGroupMap.end()) {
-               the_group = new Fl_Pack (m_GroupTab->x(), 16, m_GroupTab->w(), m_GroupTab->h() - 15, GroupName.c_str());
+               the_group = new Fl_Pack(m_GroupTab->x(), TabStrip, m_GroupTab->w(), m_GroupTab->h() - TabStrip,
+				   GroupName.c_str());
                the_group->type(FL_HORIZONTAL);
 
 		the_group->copy_label(GroupName.c_str());
