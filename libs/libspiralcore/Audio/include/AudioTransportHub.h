@@ -22,7 +22,6 @@
 #include "SpiralPlugin.h"
 #include "OutputAudioClient.h"
 #include <vector>
-#include <ctime>
 #include "AudioTimeline.h"
 
 class AtomicClock;
@@ -72,6 +71,7 @@ public:
 
 	// Control thread, representative only.
 	void Service();
+	static void ServiceConnections();
 
 	void RegisterStream(Spiral::Core::AudioStream *stream);
 	void UnregisterStream(Spiral::Core::AudioStream *stream);
@@ -109,7 +109,7 @@ private:
 	int m_ReplacementRate, m_ReplacementFrames, m_ReplacementFragmentSize, m_ReplacementFragmentCount;
 	Mode m_Mode;
 	Mode m_RequestedMode;
-	time_t m_NextRetry;
+	double m_NextRetry;
 
 	bool Streaming() const;
 

@@ -93,8 +93,18 @@ struct JackSession
 	JackClient *members[MaxGroups];
 	SSMCompat::Atomic<JackClient *> running[MaxGroups];
 	SSMCompat::Atomic<unsigned> readers, limit;
+	string name;
+	bool pumping;
+	SSMCompat::Atomic<int> prepared;
+	double nextTry;
 
-	explicit JackSession(const void *engine): owner(engine), readers(0), limit(0)
+	bool NativeReady() const
+	{
+		return prepared.load(SSMCompat::Acquire) && clock.IsAttached();
+	}
+
+	JackSession(const void *engine, const string &destination):
+	    owner(engine), readers(0), limit(0), name(destination), pumping(false), prepared(0), nextTry(0)
 	{
 		memset(members, 0, sizeof(members));
 	}
@@ -149,10 +159,68 @@ namespace
 	};
 }
 
-void JackClient::SetPortGroup(const void *owner, const string &prefix)
+static void ReleaseEmptySession(JackSession *s)
+{
+	if (s->pumping)
+		return;
+
+	for (unsigned n = 0; n < s->limit.load(SSMCompat::Relaxed); ++n)
+		if (s->members[n])
+			return;
+
+	Sessions.erase(remove(Sessions.begin(), Sessions.end(), s), Sessions.end());
+	delete s;
+}
+
+void JackClient::ServiceSessions()
+{
+	for (;;)
+	{
+		JackSession *s = NULL;
+		{
+			SessionLock lock;
+			const double now = AudioMonotonicTime();
+
+			for (size_t n = 0; n < Sessions.size(); ++n)
+			{
+				JackSession *candidate = Sessions[n];
+				if (!candidate->prepared.load(SSMCompat::Acquire) && !candidate->pumping && candidate->nextTry <= now)
+				{
+					candidate->pumping = true;
+					s = candidate;
+					break;
+				}
+			}
+		}
+
+		if (!s)
+			return;
+
+		const bool opened = s->clock.Attach(s->name);
+		SessionLock lock;
+		s->nextTry = AudioMonotonicTime() + 1;
+		s->pumping = false;
+		s->prepared.store(opened ? 1 : 0, SSMCompat::Release);
+		ReleaseEmptySession(s);
+	}
+}
+
+bool JackClient::WaitingForSession() const
+{
+	return m_Session && m_DeferOpen && !m_PortsReady;
+}
+
+bool JackClient::SessionReady() const
+{
+	return WaitingForSession() && m_Session->prepared.load(SSMCompat::Acquire);
+}
+
+void JackClient::SetPortGroup(const void *owner, const string &prefix, bool deferOpen, bool exactName)
 {
 	m_Owner = owner;
 	m_Prefix = prefix;
+	m_DeferOpen = deferOpen;
+	m_ExactName = exactName;
 }
 
 jack_client_t *JackClient::Handle() const
@@ -162,7 +230,7 @@ jack_client_t *JackClient::Handle() const
 
 bool JackClient::IsAttached() const
 {
-	return m_Session ? m_Session->clock.IsAttached() : __sync_fetch_and_add(&m_Attached, 0) != 0;
+	return m_Session ? m_PortsReady && m_Session->NativeReady() : __sync_fetch_and_add(&m_Attached, 0) != 0;
 }
 
 unsigned long JackClient::GetBufferSize() const
@@ -187,7 +255,7 @@ void JackClient::SuspendPortGroup()
 
 bool JackClient::ResizePortGroup(unsigned inputs, unsigned outputs)
 {
-	if (!m_Session || !IsAttached() || inputs > MAX_INPUTPORTS || outputs > MAX_OUTPUTPORTS)
+	if (!m_Session || !m_Session->NativeReady() || inputs > MAX_INPUTPORTS || outputs > MAX_OUTPUTPORTS)
 		return false;
 
 	SuspendPortGroup();
@@ -234,7 +302,8 @@ bool JackClient::AttachGroup(const string &name, unsigned inputs, unsigned outpu
 	{
 		SessionLock lock;
 		for (size_t n = 0; n < Sessions.size(); ++n)
-			if (Sessions[n]->owner == m_Owner && Sessions[n]->clock.IsAttached())
+			if (Sessions[n]->owner == m_Owner && Sessions[n]->name == name &&
+			    (!Sessions[n]->prepared.load(SSMCompat::Acquire) || Sessions[n]->NativeReady()))
 			{
 				m_Session = Sessions[n];
 				break;
@@ -242,14 +311,16 @@ bool JackClient::AttachGroup(const string &name, unsigned inputs, unsigned outpu
 
 		if (!m_Session)
 		{
-			JackSession *s = new JackSession(m_Owner);
+			JackSession *s = new JackSession(m_Owner, name);
 			s->clock.m_AutoActivate = false;
-			if (!s->clock.Attach(name))
+			s->clock.m_ExactName = m_ExactName;
+			if (!m_DeferOpen && !s->clock.Attach(name))
 			{
 				delete s;
 				return false;
 			}
 
+			s->prepared.store(m_DeferOpen ? 0 : 1, SSMCompat::Release);
 			s->clock.SetCallback(JackSession::Run, s);
 			Sessions.push_back(s);
 			m_Session = s;
@@ -271,8 +342,11 @@ bool JackClient::AttachGroup(const string &name, unsigned inputs, unsigned outpu
 
 	m_InputPortMap.clear();
 	m_OutputPortMap.clear();
+	if (!m_Session->NativeReady())
+		return false;
+
 	if (ResizePortGroup(inputs, outputs))
-		return true;
+		return m_PortsReady = true;
 
 	DetachGroup();
 	return false;
@@ -289,13 +363,9 @@ void JackClient::DetachGroup()
 	m_OutputPortMap.clear();
 	JackSession *s = m_Session;
 	m_Session = NULL;
+	m_PortsReady = false;
 	s->members[m_Slot] = NULL;
-	for (unsigned n = 0; n < s->limit.load(SSMCompat::Relaxed); ++n)
-		if (s->members[n])
-			return;
-
-	Sessions.erase(remove(Sessions.begin(), Sessions.end(), s), Sessions.end());
-	delete s;
+	ReleaseEmptySession(s);
 }
 
 JackClient *JackClient::Get()
@@ -312,7 +382,8 @@ void JackClient::PackUpAndGoHome()
 }
 
 JackClient::JackClient() :
-	m_Owner(NULL), m_Session(NULL), m_Slot(0), m_Client(NULL), m_BufferSize(0), m_SampleRate(0), m_Attached(false),
+	m_Owner(NULL), m_Session(NULL), m_Slot(0), m_DeferOpen(false), m_PortsReady(false), m_ExactName(true),
+	  m_Client(NULL), m_BufferSize(0), m_SampleRate(0), m_Attached(false),
 	m_AutoActivate(true), m_Active(false), m_ProcessFrames(0),
 	m_NativeFrame(0), m_LastFrame(0), m_HaveFrame(false), m_CycleTime(0),
 	m_NextInputID(0), m_NextOutputID(0), m_Run(NULL), m_Context(NULL)
@@ -365,7 +436,7 @@ bool JackClient::Attach(const string &clientName)
 
 #ifdef HAVE_JACK_CLIENT_OPEN
 	m_Client = jack_client_open(clientName.c_str(),
-		static_cast<jack_options_t>(JackNoStartServer | JackUseExactName), NULL);
+		static_cast<jack_options_t>(JackNoStartServer | (m_ExactName ? JackUseExactName : 0)), NULL);
 #else
 	m_Client = jack_client_new(clientName.c_str());
 #endif
@@ -754,6 +825,16 @@ bool JackClient::LocateTransport(unsigned long frame)
 
 bool JackClient::Attach(const string &clientName, const AudioClientOptions &options)
 {
+	if (WaitingForSession())
+	{
+		if (!m_Session->NativeReady())
+		{
+			if (!m_Session->prepared.load(SSMCompat::Acquire))
+				return false;
+		}
+		else if (ResizePortGroup(options.InChannels, options.OutChannels))
+			return m_PortsReady = true;
+	}
 	Detach();
 	if (options.InChannels > MAX_INPUTPORTS || options.OutChannels > MAX_OUTPUTPORTS ||
 		(!options.InChannels && !options.OutChannels))
