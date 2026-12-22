@@ -71,6 +71,7 @@ typedef struct
 	LADSPA_Data abs_freq;                   /* Absolute playback frequency */
 	LADSPA_Data xfade;                      /* Crossfade factor for fading */
 	Wavetable * table;                      /* Wavetable to playback */
+	Wavetable * local_tables;               /* Only when sharing samples across rates */
 } Wavedata;
 
 #ifdef __cplusplus

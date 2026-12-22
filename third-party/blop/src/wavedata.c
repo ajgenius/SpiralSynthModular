@@ -13,6 +13,61 @@
 #define WAVEDATA_SUBDIR "blop_files"
 #endif
 
+/* The generated library keeps frequency limits for its first sample rate.
+ * If a new stream opens before the previous one has closed, keep the sample
+ * arrays shared and compute only the rate-dependent fields for this instance.
+ * These are the calculations in wavedata_write, including both end tables. */
+static int
+wavedata_for_rate (Wavedata * w, unsigned long sample_rate)
+{
+	unsigned long i;
+	const unsigned long count = w->table_count;
+	Wavetable ** tables;
+	Wavetable * local;
+
+	if (count < 3 || sample_rate == 0)
+		return -1;
+	tables = calloc (count, sizeof (*tables));
+	local = calloc (count, sizeof (*local));
+	if (!tables || !local)
+	{
+		free (tables);
+		free (local);
+		return -1;
+	}
+	w->sample_rate = (LADSPA_Data) sample_rate;
+	w->nyquist = w->sample_rate / 2.0f;
+	for (i = 0; i < count; ++i)
+	{
+		Wavetable * t = &local[i];
+		*t = *w->tables[i];
+		tables[i] = t;
+		t->min_frequency = i ? local[i - 1].max_frequency : 0.0f;
+		t->max_frequency = i + 1 < count ? w->nyquist / (LADSPA_Data) t->harmonics : w->nyquist;
+		t->phase_scale_factor = (LADSPA_Data) t->sample_count / w->sample_rate;
+		t->range_scale_factor = 1.0f / (t->max_frequency - t->min_frequency);
+	}
+	w->tables = tables;
+	w->local_tables = local;
+	return 0;
+}
+
+static int
+wavedata_open (Wavedata * w, void * handle,
+               int (*get_data) (Wavedata *, unsigned long), unsigned long sample_rate)
+{
+	const unsigned long * first_rate;
+	w->local_tables = NULL;
+	if (get_data (w, sample_rate) == 0)
+		return 0;
+	/* Other BLOP data libraries need not export wavegen's rate. */
+	first_rate = dlsym (handle, "first_sample_rate");
+	if (!sample_rate || !first_rate || !*first_rate || *first_rate == sample_rate ||
+	    get_data (w, *first_rate) != 0)
+		return -1;
+	return wavedata_for_rate (w, sample_rate);
+}
+
 int
 wavedata_load (Wavedata * w,
                const char * wdat_descriptor_name,
@@ -101,7 +156,7 @@ wavedata_load (Wavedata * w,
 											closedir (dp);
 											free (filename);
 											free (path);
-											retval = desc_func (w, sample_rate);
+											retval = wavedata_open (w, handle, desc_func, sample_rate);
 											if (retval == 0)
 												w->data_handle = handle;
 											else
@@ -131,5 +186,10 @@ wavedata_load (Wavedata * w,
 void
 wavedata_unload (Wavedata * w)
 {
+	if (w->local_tables)
+	{
+		free (w->tables);
+		free (w->local_tables);
+	}
 	dlclose (w->data_handle);
 }

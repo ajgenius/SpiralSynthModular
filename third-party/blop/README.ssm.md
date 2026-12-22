@@ -7,3 +7,8 @@
 The oscillator loader closes the directory on success and releases
 libraries that lack the requested table or reject the sample rate. Only
 the selected library stays loaded until the instance is destroyed.
+
+When the active sample rate changes while the table library is resident,
+BLOP reuses its samples. The new oscillator gets a private copy of the
+frequency bounds and phase scale at the requested rate. Existing instances
+retain their original tables.
