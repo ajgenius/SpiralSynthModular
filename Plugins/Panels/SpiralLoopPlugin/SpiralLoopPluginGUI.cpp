@@ -17,6 +17,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include <stdio.h>
 #include "SpiralLoopPluginGUI.h"
 #include <FL/fl_draw.H>
 #include <FL/Fl_File_Chooser.H>
@@ -393,6 +394,15 @@ inline void SpiralLoopPluginGUI::cb_Save_i(Fl_Button* o, void* v)
 void SpiralLoopPluginGUI::cb_Save(Fl_Button* o, void* v)
 { ((SpiralLoopPluginGUI*)(o->parent()->parent()))->cb_Save_i(o,v); }
 
+static void SetTriggerKeys(ChannelHandler *ch, int id, int channel, float time)
+{
+	char key[32];
+	snprintf(key, sizeof key, "TriggerChannel%d", id);
+	ch->Set(key, channel);
+	snprintf(key, sizeof key, "TriggerTime%d", id);
+	ch->Set(key, time);
+}
+
 inline void SpiralLoopPluginGUI::cb_Trig_i(Fl_Button* o, void* v)
 {
 	Fl_Trigger *NewTrigger = new Fl_Trigger(parent()->x(), parent()->y(), 20, 20);
@@ -411,6 +421,7 @@ inline void SpiralLoopPluginGUI::cb_Trig_i(Fl_Button* o, void* v)
 	m_GUICH->Set("Start",(long)NewTrigger->GetID());
 	m_GUICH->Set("End",(long)NewTrigger->GetChannel());
 	m_GUICH->Set("Length",0);
+	SetTriggerKeys(m_GUICH,NewTrigger->GetID(),NewTrigger->GetChannel(),0);
 	m_GUICH->SetCommand(SpiralLoopPlugin::NEW_TRIGGER);
 }
 void SpiralLoopPluginGUI::cb_Trig(Fl_Button* o, void* v)
@@ -523,7 +534,8 @@ inline void SpiralLoopPluginGUI::cb_Trigger_i(Fl_Trigger* o, void* v)
 	m_GUICH->Set("Start",(long)o->GetID());
 	m_GUICH->Set("End",(long)o->GetChannel());
 	m_GUICH->Set("Length",o->GetAngle()/360.0f);
-	m_GUICH->SetCommand(SpiralLoopPlugin::UPDATE_TRIGGER);	
+	SetTriggerKeys(m_GUICH,o->GetID(),o->GetChannel(),o->GetAngle()/360.0f);
+	m_GUICH->SetCommand(SpiralLoopPlugin::UPDATE_TRIGGER);
 }
 void SpiralLoopPluginGUI::cb_Trigger(Fl_Trigger* o, void* v)
 { ((SpiralLoopPluginGUI*)(o->parent()->parent()))->cb_Trigger_i(o,v); }
