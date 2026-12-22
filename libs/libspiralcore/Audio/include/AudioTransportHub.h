@@ -69,12 +69,15 @@ public:
 	// Configure again from the host's current settings and reopen.
 	void Reconfigure();
 
+	void EngineFormat(bool follow, int &frames, int &rate) const;
+
 	// Control thread, representative only.
 	void Service();
 	static void ServiceConnections();
 
 	void RegisterStream(Spiral::Core::AudioStream *stream);
 	void UnregisterStream(Spiral::Core::AudioStream *stream);
+	bool HasStreamClock() const { return m_Timeline.HasStreamClock(); }
 	bool PreparePeriod();
 	bool PreparePeriod(double monotonicNow);
 	unsigned SleepMicroseconds() const;
@@ -104,6 +107,7 @@ private:
 	const HostInfo *m_Host;
 	void ReleaseTransport();
 	bool m_Configured;
+	std::string m_ConfiguredDriver;
 	bool m_Replacing;
 	std::string m_ReplacementDriver;
 	int m_ReplacementRate, m_ReplacementFrames, m_ReplacementFragmentSize, m_ReplacementFragmentCount;

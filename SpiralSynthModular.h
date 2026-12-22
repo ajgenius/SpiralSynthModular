@@ -185,6 +185,10 @@ private:
 	DeviceWin* NewComment(int n, int x, int y);
 
 	void RenderAudio();
+	void ApplyEngineSettings();
+	int m_DriverFrames, m_DriverRate;
+	int m_SavedFrames, m_SavedRate;
+	std::string m_AppliedMidiBackend;
 	pthread_mutex_t m_CycleLock;
 	HostInfo m_Info;
 	bool m_ResetingAudioThread, m_HostNeedsUpdate, m_Frozen;

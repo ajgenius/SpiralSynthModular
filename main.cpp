@@ -31,6 +31,7 @@
 #include <sys/resource.h>
 
 #include "SpiralSynthModular.h"
+#include "AudioTransportHub.h"
 #include "SpiralInfo.h"
 #include "MacBundle.h"
 #ifdef __APPLE__
@@ -243,7 +244,11 @@ int main(int argc, char **argv)
 	{	
 		// if there is no gui needed, there is nothing more to do here
 		Fl::check();
-		for (;;) sleep(1);
+		for (;;)
+		{
+			AudioTransportHub::ServiceConnections();
+			usleep(10000);
+		}
 	}
 	
     for (;;)
