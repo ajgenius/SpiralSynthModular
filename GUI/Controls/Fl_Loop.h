@@ -32,7 +32,7 @@ public:
 	virtual void draw();
 	virtual int  handle(int  event);
 
-        void SetData(float const *set, const int Len);
+	void SetData(float const *set, const int Len);
 	void SetLength(const int Len);
 	int  GetLength() { return m_Length; }
 	void SetPos(float p) {m_Pos=p;}
@@ -46,14 +46,22 @@ public:
 	void DrawPosMarker();
 	void SetSnap(bool s) {m_Snap=s;}
 	void SetSnapAngle(int s) { m_SnapDegrees=s; }
-        void SetBGColour (unsigned c) { m_BGColour=(Fl_Color)c; }
-        void SetWaveColour (unsigned c) { m_WaveColour=(Fl_Color)c; }
-        void SetSelColour (unsigned c) { m_SelColour=(Fl_Color)c; }
-        void SetIndColour (unsigned c) { m_IndColour=(Fl_Color)c; }
-        void SetMrkColour (unsigned c) { m_MrkColour=(Fl_Color)c; }
+	void SetBGColour (unsigned c) { m_BGColour=(Fl_Color)c; }
+	void SetWaveColour (unsigned c) { m_WaveColour=(Fl_Color)c; }
+	void SetSelColour (unsigned c) { m_SelColour=(Fl_Color)c; }
+	void SetIndColour (unsigned c) { m_IndColour=(Fl_Color)c; }
+	void SetMrkColour (unsigned c) { m_MrkColour=(Fl_Color)c; }
 
 	typedef void (cb)(Fl_Widget *, int);
-	void SetMoveCallback(cb *cb_Move);
+	void SetMoveCallback(cb *cb_Move)
+	{
+		this->cb_Move = cb_Move;
+	}
+
+	void SetSeekCallback(cb *cb_Seek)
+	{
+		this->cb_Seek = cb_Seek;
+	}
 
 	void SelectAll();
 	long GetRangeStart() { return m_RangeStart; }
@@ -91,8 +99,9 @@ private:
 	int    m_LastMarker;
 
 	cb *cb_Move;
+	cb *cb_Seek;
 
-        Fl_Color m_BGColour, m_WaveColour, m_SelColour, m_IndColour, m_MrkColour;
+	Fl_Color m_BGColour, m_WaveColour, m_SelColour, m_IndColour, m_MrkColour;
 
 };
 

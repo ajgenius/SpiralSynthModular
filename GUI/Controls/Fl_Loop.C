@@ -54,6 +54,7 @@ m_Snap(false),
 m_SnapDegrees(45),
 m_LastMarker(-1),
 cb_Move(NULL),
+cb_Seek(NULL),
 m_BGColour (FL_BLACK),
 m_WaveColour (FL_GREEN),
 m_SelColour (FL_WHITE),
@@ -225,6 +226,8 @@ int Fl_Loop::handle(int event)
 	else if (event != FL_RELEASE && button == 2)
 	{
 		m_Pos = (float)angle * (m_Length / 360.0f);
+		if (cb_Seek)
+			cb_Seek(this, (int)m_Pos);
 	}
 	else if (event != FL_RELEASE && button == 3)
 	{
