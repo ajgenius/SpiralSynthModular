@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Gear device icon base</title>
+<desc>The orange gear and its shadow that every gear device icon draws first, in the original 36 px icon coordinates.</desc>
+<defs>
+  <path id="tooth" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+  <g id="wheel">
+    <circle r="12.2"/>
+    <use xlink:href="#tooth" transform="rotate(10)"/>
+    <use xlink:href="#tooth" transform="rotate(34)"/>
+    <use xlink:href="#tooth" transform="rotate(58)"/>
+    <use xlink:href="#tooth" transform="rotate(82)"/>
+    <use xlink:href="#tooth" transform="rotate(106)"/>
+    <use xlink:href="#tooth" transform="rotate(130)"/>
+    <use xlink:href="#tooth" transform="rotate(154)"/>
+    <use xlink:href="#tooth" transform="rotate(178)"/>
+    <use xlink:href="#tooth" transform="rotate(202)"/>
+    <use xlink:href="#tooth" transform="rotate(226)"/>
+    <use xlink:href="#tooth" transform="rotate(250)"/>
+    <use xlink:href="#tooth" transform="rotate(274)"/>
+    <use xlink:href="#tooth" transform="rotate(298)"/>
+    <use xlink:href="#tooth" transform="rotate(322)"/>
+    <use xlink:href="#tooth" transform="rotate(346)"/>
+  </g>
+  <g id="gear">
+    <use xlink:href="#wheel" transform="translate(18.6 18.5)" fill="black"/>
+    <use xlink:href="#wheel" transform="translate(17.4 17.5)" fill="#e88700"/>
+  </g>
+</defs>
+<g id="base"><use href="#gear" xlink:href="#gear"/></g>
+</svg>
