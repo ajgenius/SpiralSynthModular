@@ -3,3 +3,7 @@
 <http://deb.debian.org/debian/pool/main/b/blop/> - GPL-2.0-or-later
 
 `blop_0.2.8.orig.tar.gz` SHA256 `7e87134fac428d2c3a44423119e273d189ef08ee35f4873d7d88d64610af3e0a`
+
+The oscillator loader closes the directory on success and releases
+libraries that lack the requested table or reject the sample rate. Only
+the selected library stays loaded until the instance is destroyed.
