@@ -98,7 +98,7 @@ m_ShownOct(4)
 				m_Key[n]->align(FL_ALIGN_BOTTOM|FL_ALIGN_INSIDE);
 			}
 			m_Key[n]->color(FL_WHITE);
-			m_Key[n]->selection_color(FL_WHITE);
+			m_Key[n]->selection_color(FL_RED);
 			m_Key[n]->callback((Fl_Callback*)cb_Key, &m_Num[n]);
 			Group->add(m_Key[n]);
 		}
@@ -115,7 +115,7 @@ m_ShownOct(4)
 			m_Key[n]->labelsize(10);
 			m_Key[n]->when(FL_WHEN_CHANGED);
 			m_Key[n]->color(FL_BLACK);
-			m_Key[n]->selection_color(FL_BLACK);
+			m_Key[n]->selection_color(FL_RED);
 			m_Key[n]->callback((Fl_Callback*)cb_Key, &m_Num[n]);
 			Group->add(m_Key[n]);
 		}
