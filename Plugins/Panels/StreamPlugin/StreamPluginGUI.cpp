@@ -56,7 +56,7 @@ m_PitchValue (1.0f)
         m_FileName = new Fl_Input (5, 55, 170, 20, "");
         m_FileName->type (FL_NORMAL_OUTPUT);
         m_FileName->textsize (8);
-        m_FileName->box (FL_PLASTIC_UP_BOX);
+        m_FileName->box (FL_PLASTIC_DOWN_BOX);
         m_FileName->value ("Nothing Loaded");
         m_FileName->tooltip (m_TextBuf);
         // pitch indicator
