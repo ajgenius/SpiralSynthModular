@@ -637,6 +637,12 @@ AC_SUBST(PLUGINLIST)
 AC_SUBST(ALL_GUI_PLUGINLIST)
 AC_SUBST(ALL_PLUGINLIST)
 
+AC_PATH_PROG([XSLTPROC], [xsltproc])
+AC_PATH_PROG([RSVG_CONVERT], [rsvg-convert])
+AC_PATH_PROGS([MAGICK], [magick convert])
+AM_CONDITIONAL([HAVE_ICON_TOOLS],
+	[test -n "$XSLTPROC" && test -n "$RSVG_CONVERT" && test -n "$MAGICK"])
+
 dnl Modify the output files.
 AC_OUTPUT(
 libs/libSpumoni/Makefile
