@@ -1384,15 +1384,9 @@ void SynthModular::AddDevice(int n, int x=-1, int y=-1)
 
 //////////////////////////////////////////////////////////
 
-DeviceWin* SynthModular::NewComment(int n, int x=-1, int y=-1)
+DeviceWin* SynthModular::NewComment(int n, int x, int y)
 {
 	DeviceWin *nlw = new DeviceWin;
-
-	if (x==-1)
-	{
-		x = m_CanvasScroll->x()+50;
-		y = m_CanvasScroll->y()+50;
-	}
 
 	nlw->m_Device=NULL;
 	nlw->m_PluginID  = COMMENT_ID;
@@ -1735,7 +1729,7 @@ void SynthModular::cb_PageShown(Fl_Widget *o, void *v)
 void SynthModular::AddComment(int n)
 {
 	//cerr<<"Adding "<<m_NextID<<endl;
-	DeviceWin* temp = NewComment(n);
+	DeviceWin* temp = NewComment(n, m_CanvasScroll->x()+50, m_CanvasScroll->y()+50);
 	if (temp)
 	{
 		int ID=m_NextID++;
@@ -2182,6 +2176,9 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool merge, const string &sid
 		if (!s)
 			break;
 
+		x += m_Canvas->PatchOriginX();
+		y += m_Canvas->PatchOriginY();
+
 		string Name;
 
 		if (ver>3)
@@ -2466,9 +2463,9 @@ void DescribePage(
 		char text[32];
 		Spiral::Core::ObjectDescription &object = patch.AddObject();
 
-		snprintf(text, sizeof text, "%d", i->second->m_DeviceGUI->x());
+		snprintf(text, sizeof text, "%d", i->second->m_DeviceGUI->x() - o.m_Canvas->PatchOriginX());
 		object.SetValue("x", text);
-		snprintf(text, sizeof text, "%d", i->second->m_DeviceGUI->y());
+		snprintf(text, sizeof text, "%d", i->second->m_DeviceGUI->y() - o.m_Canvas->PatchOriginY());
 		object.SetValue("y", text);
 		object.SetValue("collapsed", i->second->m_DeviceGUI->GetPluginWindow()
 			&& !i->second->m_DeviceGUI->GetPluginWindow()->visible() ? "true" : "false");
@@ -2627,7 +2624,8 @@ bool SynthModular::ApplyPage(
 	for (size_t n = 0; n < patch.Objects.size(); n++)
 	{
 		const Spiral::Core::ObjectDescription &object = patch.Objects[n];
-		const int x = atoi(object.Value("x").c_str()), y = atoi(object.Value("y").c_str());
+		const int x = m_Canvas->PatchOriginX() + atoi(object.Value("x").c_str());
+		const int y = m_Canvas->PatchOriginY() + atoi(object.Value("y").c_str());
 
 		if (object.IsComment())
 		{

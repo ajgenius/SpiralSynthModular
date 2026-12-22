@@ -171,6 +171,16 @@ public:
 	void RestorePortConnections(Fl_DeviceGUI* Device);
 	void RemoveDevice(Fl_DeviceGUI* Device);
 	void Clear();
+	int PatchOriginX() const
+	{
+		return x() + w() / 2;
+	}
+
+	int PatchOriginY() const
+	{
+		return y() + h() / 2;
+	}
+
 	// Scroll the view back to where a fresh window starts.
 	void ResetView();
 	// Scroll the view so the patch sits in the middle of it.
