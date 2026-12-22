@@ -15,6 +15,7 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
+#include <algorithm>
 #include <stdio.h>
 #include "LogicPlugin.h"
 #include "SpiralIcon.xpm"
@@ -96,8 +97,8 @@ LogicPlugin::LogicPlugin()
 
 	SetString(DeviceName, "Logic");
 	SetUnsigned(DeviceVersion, 2);
-        CreatePorts ();
-
+	m_PluginInfo.NumOutputs = 1;
+	UpdateInputs();
 }
 
 LogicPlugin::~LogicPlugin()
@@ -152,48 +153,38 @@ void LogicPlugin::Execute (void) {
 }
 
 
-void LogicPlugin::ExecuteCommands() {
-  if (m_AudioCH->IsCommandWaiting ()) {
-    switch (m_AudioCH->GetCommand()) {
-      case SETINPUTS:
-        SetInputs (AsUnsigned(m_Inputs));
-        break;
-    }
-  }
+void LogicPlugin::ExecuteCommands()
+{
+	if (m_AudioCH->IsCommandWaiting() && m_AudioCH->GetCommand() == SETINPUTS)
+		UpdateInputs();
 }
 
-void LogicPlugin::SetInputs (int n) {
-  // once to clear the connections with the current info
-  // do we need this????
-  UpdatePluginInfoWithHost();
-  // Things can get a bit confused deleting and adding inputs
-  // so we just chuck away all the ports...
-  RemoveAllInputs ();
-  RemoveAllOutputs ();
-  m_PluginInfo.NumInputs = 0;
-  m_PluginInfo.NumOutputs = 0;
-  m_PluginInfo.PortTips.clear ();
-  // ... and then create some new ones
-  CreatePorts (n, true);
-  // do the actual update
-  UpdatePluginInfoWithHost ();
-}
+void LogicPlugin::UpdateInputs()
+{
+	m_Inputs.Clamp();
+	const int count = AsUnsigned(m_Inputs);
+	const int previous = m_PluginInfo.NumInputs;
 
-void LogicPlugin::CreatePorts (int n, bool AddPorts) {
-  int c;
-  m_PluginInfo.NumInputs = n;
-  AsUnsigned(m_Inputs) = n;
-  char t[256];
-  for (c=1; c<=n; c++) {
-    sprintf (t, "Input %d", c);
-    m_PluginInfo.PortTips.push_back (t);
-  }
-  m_PluginInfo.NumOutputs = 1;
-  m_PluginInfo.PortTips.push_back ("Output");
-  if (AddPorts) {
-    for (c=0; c<m_PluginInfo.NumInputs; c++) AddInput();
-    for (c=0; c<m_PluginInfo.NumOutputs; c++) AddOutput();
-  }
+	if (count == previous)
+		return;
+
+	m_PluginInfo.NumInputs = count;
+	m_PluginInfo.PortTips.resize(std::min(previous, count));
+	for (int port = previous; port < count; ++port)
+	{
+		char label[32];
+		snprintf(label, sizeof(label), "Input %d", port + 1);
+		m_PluginInfo.PortTips.push_back(label);
+	}
+	m_PluginInfo.PortTips.push_back("Output");
+	if (!m_HostInfo)
+		return;
+
+	for (int port = previous; port < count; ++port)
+		AddInput();
+	UpdatePluginInfoWithHost();
+	for (int port = count; port < previous; ++port)
+		RemoveInput();
 }
 
 void LogicPlugin::Describe(Spiral::Core::Description &d)
@@ -207,11 +198,13 @@ void LogicPlugin::Apply(Spiral::Core::Description::Reader &r) {
   switch (version) {
     case 1:
       r.Value(datum); // Version 1 saved a constant that is not used now
-      SetInputs (2);
+      AsUnsigned(m_Inputs) = 2;
+      UpdateInputs();
       break;
     case 2:
       r.Value(datum);
-      SetInputs (datum);
+      AsUnsigned(m_Inputs) = datum < 0 ? 0 : datum;
+      UpdateInputs();
       r.Value(datum);
       AsUnsigned(m_Operator) = (OperatorType)datum;
       break;
