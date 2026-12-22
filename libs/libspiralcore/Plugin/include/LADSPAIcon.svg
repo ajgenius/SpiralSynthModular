@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>LADSPA</title>
+<use href="../../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="#fff200">
+<path d="M16 14.15A4.32 4.32 0 1 1 16 19.85" fill="none" stroke="#fff200" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M18.75 16.2L20 15.65Q23.4 17 20 18.35L18.75 17.8Z"/><path d="M12 17H17.15" fill="none" stroke="#fff200" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M13.5 16V18" fill="none" stroke="#fff200" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M23.45 17H24.95" fill="none" stroke="#fff200" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M12.5 17C9.9 17 10.9 20.7 14.65 21.6" fill="none" stroke="#fff200" stroke-width="1.12" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>
