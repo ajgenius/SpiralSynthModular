@@ -32,8 +32,10 @@ bool PresentationClock::Prepare(double now, unsigned frames, double rate,
 		m_MasterEpoch = master->Epoch;
 	}
 
-	// Changes of clock, format or required lookahead establish a fresh epoch.
-	// Old queued audio is never replayed while new clients join the timeline.
+	if (m_Ready && m_Native && native && rate == nativeRate &&
+		m_MasterRate == nativeRate && master->Epoch == m_MasterEpoch)
+		m_Rate = rate;
+
 	if ((native && master->Epoch != m_MasterEpoch) || m_Native != native || m_Rate != rate || m_MasterRate != nativeRate ||
 		(m_Ready && now > m_NextTime + 0.05)) m_Ready = false;
 

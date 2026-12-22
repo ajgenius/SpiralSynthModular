@@ -115,6 +115,22 @@ bool AudioStream::Configure(AudioClient *client, unsigned inputs, unsigned outpu
 	return true;
 }
 
+bool AudioStream::AdoptNativeOutput(unsigned frames, double rate)
+{
+	if (!m_CallbackOutput || !m_Input.empty() || Failed() ||
+		!frames || frames > m_Capacity || frames != m_Client->GetBufferSize() ||
+		rate != m_NativeRate || rate != m_Client->GetSampleRate())
+		return false;
+
+	for (unsigned n = 0; n < m_Output.size(); ++n)
+		m_Output[n]->FollowNativeRate();
+
+	m_EngineMono.resize(frames);
+	m_EngineFrames = frames;
+	m_EngineRate = rate;
+	return true;
+}
+
 double AudioStream::OutputLead(unsigned generation, double masterLatency) const
 {
 	if (generation && generation == m_Generation)
