@@ -70,6 +70,10 @@
         "scale_ticks": ["integer"]
       }
     },
+    "EtchedFrame": {
+      "extends": "Controls::Control",
+      "attributes": {}
+    },
     "Label": {
       "extends": "Controls::Control",
       "attributes": {

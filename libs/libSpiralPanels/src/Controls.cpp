@@ -53,6 +53,22 @@ namespace Spiral
 			return NULL;
 		}
 
+		class EtchedFrameControl: public PanelControl
+		{
+		public:
+			static PanelControl *Create(Panel &panel, const Spumoni::JSON &node)
+			{
+				return Viewed(new EtchedFrameControl(panel, node));
+			}
+
+		private:
+			EtchedFrameControl(Panel &panel, const Spumoni::JSON &node): PanelControl(panel, node)
+			{
+				Adopt(ViewRegistry::Get().Create("EtchedFrame", *this, node));
+			}
+		};
+
+		static PanelControlRegistry::Entry s_EtchedFrame("EtchedFrame", &EtchedFrameControl::Create);
 		static PanelControlRegistry::Entry s_Knob("Knob", &KnobControl::Create);
 		static PanelControlRegistry::Entry s_Slider("Slider", &SliderControl::Create);
 		static PanelControlRegistry::Entry s_CheckBox("CheckBox", &CheckBoxControl::Create);

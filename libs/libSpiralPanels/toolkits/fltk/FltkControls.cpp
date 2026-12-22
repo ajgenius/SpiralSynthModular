@@ -502,6 +502,13 @@ namespace Spiral
 				return new FltkCheck(button);
 			}
 
+			ControlView *MakeEtchedFrame(PanelControl &control, const Spumoni::JSON &)
+			{
+				Fl_Box *frame = new Fl_Box(control.X(), control.Y(), control.W(), control.H());
+				frame->box(FL_ENGRAVED_FRAME);
+				return new FltkView(frame);
+			}
+
 			ControlView *MakeLabel(PanelControl &control, const Spumoni::JSON &node)
 			{
 				Fl_Box *box = new LabelBox(control.X(), control.Y(), control.W(), control.H());
@@ -807,6 +814,7 @@ namespace Spiral
 			ViewRegistry::Entry s_Knob("Knob", &MakeKnob);
 			ViewRegistry::Entry s_Slider("Slider", &MakeSlider);
 			ViewRegistry::Entry s_CheckBox("CheckBox", &MakeCheckBox);
+			ViewRegistry::Entry s_EtchedFrame("EtchedFrame", &MakeEtchedFrame);
 			ViewRegistry::Entry s_Label("Label", &MakeLabel);
 			ViewRegistry::Entry s_RadioButton("RadioButton", &MakeRadioButton);
 			ViewRegistry::Entry s_Spinner("Spinner", &MakeSpinner);
