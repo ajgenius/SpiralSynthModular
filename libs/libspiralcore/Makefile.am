@@ -100,7 +100,6 @@ if ATOMIC_CLOCK_POSIX
 libspiralcore_la_SOURCES += Audio/src/PosixAtomicClock.cpp
 endif
 
-
 libspiralcore_la_SOURCES += Audio/include/AudioTiming.h Audio/src/AudioTiming.cpp Audio/include/TimedAudioBuffer.h Audio/src/TimedAudioBuffer.cpp
 
 libspiralcore_la_SOURCES += Audio/include/AudioStream.h Audio/src/AudioStream.cpp Audio/include/PresentationClock.h Audio/src/PresentationClock.cpp Audio/include/SessionClock.h Audio/src/SessionClock.cpp

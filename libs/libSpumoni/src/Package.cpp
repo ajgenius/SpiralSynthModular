@@ -126,6 +126,7 @@ namespace Spumoni
 		{
 			const string &name=names[i];
 			bool payload=false;
+
 			for(size_t p=0;p<m_Layout.Payload.size();++p)
 				if(m_Layout.Payload[p]==name){payload=true;break;}
 			if(payload) continue;
@@ -154,11 +155,13 @@ namespace Spumoni
 				return true;
 			}
 		}
+
 		if(request.Workspace && request.Workspace->IsOpen())
 		{
 			source=new View(*request.Workspace);
 			return true;
 		}
+
 		if(!request.ExistingWorkspace.empty())
 		{
 			if(Path::IsDirectory(request.ExistingWorkspace))
@@ -167,10 +170,12 @@ namespace Spumoni
 				return true;
 			}
 		}
+
 		if(!request.ExistingPackage.empty() || !request.ExistingWorkspace.empty() || request.Workspace)
 		{
 			error="Previous package/workspace is unavailable; cannot preserve its history"; return false;
 		}
+
 		return true;
 	}
 
@@ -204,10 +209,12 @@ namespace Spumoni
 
 		J *branchNames=J::MakeObject();
 		J *branches=J::MakeArray();
+
 		for(size_t i=0;i<identity.Branches.size();++i)
 		{
 			const Branch &item=identity.Branches[i];
 			string name=item.Name;
+
 			if(name.empty() && item.ID==identity.ActiveBranchID)
 				name=identity.ActiveBranchName;
 			branchNames->SetOwned(item.ID,J::MakeString(name));
@@ -215,6 +222,7 @@ namespace Spumoni
 			branch->SetOwned("id",J::MakeString(item.ID));
 			branch->SetOwned("kind",J::MakeString(item.Kind.empty()?"named":item.Kind));
 			branch->SetOwned("path",J::MakeString(BranchRoot(item.ID)));
+
 			if(item.ParentID.empty())
 				branch->SetOwned("parent_id",J::MakeNull());
 			else
@@ -225,6 +233,7 @@ namespace Spumoni
 				branch->SetOwned("fork_save_id",J::MakeString(item.ForkSaveID));
 			branches->AppendOwned(branch);
 		}
+
 		J *names=J::MakeObject();
 		names->SetOwned("project",J::MakeString(identity.ActiveBranchName));
 		names->SetOwned("branches",branchNames);
@@ -340,12 +349,14 @@ namespace Spumoni
 		identity.ActiveBranchName=StringOr(branchNames,activeBranch.c_str());
 		identity.Branches.clear();
 		const J *branchList=Member(root,"branches",J::Array);
+
 		for(size_t i=0;branchList&&i<branchList->Size();++i)
 		{
 			const J *item=branchList->At(i);
 			if(!item||item->GetType()!=J::Object) continue;
 			Branch branch;
 			branch.ID=StringOr(item,"id");
+
 			if(!IsUUID(branch.ID)) continue;
 			branch.Kind=StringOr(item,"kind","named");
 			branch.ParentID=StringOr(item,"parent_id");
@@ -353,6 +364,7 @@ namespace Spumoni
 			branch.Name=StringOr(branchNames,branch.ID.c_str());
 			identity.Branches.push_back(branch);
 		}
+
 		identity.PackageID=packageID;identity.ActiveBranchID=activeBranch;
 		branchRoot=activePath;return true;
 	}
@@ -373,6 +385,7 @@ namespace Spumoni
 			return false;
 		Spumoni::Owner<Folder>::Ptr source(sourceFolder);
 		bool needPreserve=false;
+
 		for(size_t i=0;i<identity.Branches.size();++i)
 			if(identity.Branches[i].ID!=identity.ActiveBranchID){needPreserve=true;break;}
 		if(needPreserve && !source.get())
@@ -380,8 +393,10 @@ namespace Spumoni
 			error="Cannot preserve existing branches without the previous package";
 			return false;
 		}
+
 		const string branchRoot=BranchRoot(identity.ActiveBranchID);
 		string manifest=ManifestJSON(identity);
+
 		if(manifest.empty()){error="Cannot serialize the package manifest";return false;}
 
 		Spumoni::Owner<Container::Writer>::Ptr writer(m_Container.NewWriter());
@@ -410,6 +425,7 @@ namespace Spumoni
 				return false;
 			}
 		}
+
 		return writer->Finish(path,error);
 	}
 
@@ -436,6 +452,7 @@ namespace Spumoni
 		if(!folder.Create(m_Layout.WorkPrefix,error)) return false;
 		Identity nextIdentity;string nextRoot;
 		bool ok=m_Container.Extract(path,folder,error);
+
 		if(ok)
 		{
 			if(!folder.IsFile(m_Layout.ManifestName)
@@ -444,6 +461,7 @@ namespace Spumoni
 			else
 				ok=ReadManifest(folder,nextIdentity,nextRoot,error);
 		}
+
 		if(ok && !branchId.empty())
 		{
 			bool found=false;
@@ -457,8 +475,10 @@ namespace Spumoni
 				found=true;
 				break;
 			}
+
 			if(!found){error="Save point is no longer available";ok=false;}
 		}
+
 		if(ok && !folder.IsDirectory(nextRoot.substr(0,nextRoot.size()-1)))
 		{error="Active branch has no folder in the package";ok=false;}
 		if(!ok){folder.Remove();return false;}
@@ -477,6 +497,7 @@ namespace Spumoni
 			return false;
 
 		string manifest=ManifestJSON(identity);
+
 		if(manifest.empty()){error="Cannot serialize the package manifest";return false;}
 		if(!folder->Write(m_Layout.ManifestName,manifest,error))
 			return false;

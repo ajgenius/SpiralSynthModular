@@ -106,7 +106,11 @@ namespace Spiral
 
 			bool Begin(std::string &error)
 			{
-				Spumoni::Owner<Spumoni::DiskFolder>::Ptr fresh(new Spumoni::DiskFolder);
+#if __cplusplus >= 201103L
+				std::unique_ptr<Spumoni::DiskFolder> fresh(new Spumoni::DiskFolder);
+#else
+				std::auto_ptr<Spumoni::DiskFolder> fresh(new Spumoni::DiskFolder);
+#endif
 				if (!fresh->Create("ssm-sidecars-", error))
 					return false;
 

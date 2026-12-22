@@ -35,6 +35,7 @@ std::string Spumoni::GenerateUUID()
 {
 	unsigned char bytes[16];
 	System::Random(bytes,sizeof(bytes));
+
 	bytes[6]=(unsigned char)((bytes[6]&0x0f)|0x40);
 	bytes[8]=(unsigned char)((bytes[8]&0x3f)|0x80);
 	char text[37];
@@ -127,6 +128,7 @@ bool Identity::Fork(const std::string &name, std::string &error)
 		ActiveBranchName=trimmed;
 		return true;
 	}
+
 	EnsureActiveListed();
 	if(NameTaken(trimmed))
 	{error="Branch name already exists: "+trimmed;return false;}

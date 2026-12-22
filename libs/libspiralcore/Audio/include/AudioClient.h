@@ -71,7 +71,7 @@ public:
 
 	// Non-callback clients prepare one nonblocking I/O cycle on a dedicated
 	// worker. Return 1 for ready, 0 for timeout, -1 for a failed device.
-	virtual int WaitForCycle(unsigned milliseconds) { return -1; }
+	virtual int WaitForCycle(unsigned) { return -1; }
 
 	virtual unsigned long GetBufferSize() const { return 0; }
 
@@ -80,12 +80,12 @@ public:
 	// Current native I/O cycle, read only on its callback/transport thread.
 	// Times are mapped to AudioMonotonicTime and refer to ADC/DAC presentation,
 	// not callback arrival or musical transport. False means unavailable.
-	virtual bool GetCycleTiming(AudioCycleTiming &timing) const { return false; }
+	virtual bool GetCycleTiming(AudioCycleTiming &) const { return false; }
 
 	// The clock that input and output times are read from.
 	virtual const AtomicClock &Clock() const { return AtomicClock::Platform(); }
 
-	virtual double GetChannelTime(bool input, unsigned channel) const
+	virtual double GetChannelTime(bool input, unsigned) const
 	{
 		AudioCycleTiming timing;
 		return GetCycleTiming(timing) ? (input ? timing.InputTime : timing.OutputTime) : 0;
@@ -102,10 +102,10 @@ public:
 
 	// A device that carries a transport (JACK) reports its position and the
 	// engine slaves to it; otherwise the engine keeps its own.
-	virtual bool GetTransport(unsigned long &frame, bool &rolling) const { return false; }
+	virtual bool GetTransport(unsigned long &, bool &) const { return false; }
 	virtual bool StartTransport() { return false; }
 	virtual bool StopTransport() { return false; }
-	virtual bool LocateTransport(unsigned long frame) { return false; }
+	virtual bool LocateTransport(unsigned long) { return false; }
 };
 
 }

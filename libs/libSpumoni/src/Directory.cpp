@@ -127,6 +127,7 @@ namespace Spumoni
 	{
 		const string path=Path::Trimmed(given);
 		string previous;
+
 		if(Path::IsDirectory(path))
 		{
 			string pattern=path+".old-XXXXXX";
@@ -136,12 +137,14 @@ namespace Spumoni
 			if(!System::Replace(path,previous))
 			{error=ErrnoText("Cannot set aside the previous package");return false;}
 		}
+
 		if(!System::Replace(m_Path,path))
 		{
 			error=ErrnoText("Cannot replace package folder");
 			if(!previous.empty()) System::Replace(previous,path);
 			return false;
 		}
+
 		m_Path.clear();
 		if(!previous.empty()) Path::RemoveTree(previous);
 		return true;

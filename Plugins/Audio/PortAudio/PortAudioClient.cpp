@@ -211,14 +211,17 @@ void PortAudioClient::Detach()
 			if (err != paNoError && err != paStreamIsStopped)
 				Check(err, "stop");
 		}
+
 		Check(Pa_CloseStream(m_Stream), "close");
 		m_Stream = NULL;
 	}
+
 	if (m_Initialized)
 	{
 		Check(Pa_Terminate(), "terminate");
 		m_Initialized = false;
 	}
+
 	__sync_lock_test_and_set(&m_Attached, 0);
 	m_Started = m_HasInput = m_HasOutput = false;
 	m_Input = NULL;

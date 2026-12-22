@@ -7,7 +7,7 @@ Subject: [PATCH] [Codex] Include cached CoreAudio stream latency in PortAudio
 ---
 
 diff --git a/src/hostapi/coreaudio/pa_mac_core.c b/src/hostapi/coreaudio/pa_mac_core.c
-index 63d318a..101ac16 100644
+index 63d318a..cefa836 100644
 --- a/src/hostapi/coreaudio/pa_mac_core.c
 +++ b/src/hostapi/coreaudio/pa_mac_core.c
 @@ -998,7 +998,8 @@ static Float64 CalculateSoftwareLatencyFromProperties( PaMacCoreStream *stream,
@@ -20,7 +20,7 @@ index 63d318a..101ac16 100644
  }
  
  /* Calculate values used to convert Apple timestamps into PA timestamps
-@@ -1080,41 +1081,119 @@ static OSStatus QueryUInt32DeviceProperty( AudioDeviceID deviceID, Boolean isInp
+@@ -1080,41 +1081,116 @@ static OSStatus QueryUInt32DeviceProperty( AudioDeviceID deviceID, Boolean isInp
      return osErr;
  }
  
@@ -33,8 +33,6 @@ index 63d318a..101ac16 100644
 +    kAudioStreamPropertyLatency, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMaster
 +};
 +
-+/* PaStreamInfo currently describes the first device stream. Use that same stream
-+ * for the single ADC/DAC timestamp, and cache its latency outside the IO proc. */
 +static OSStatus UpdateStreamLatency( PaMacCoreStream *stream, AudioDeviceID device, Boolean isInput )
  {
 -    OSStatus osErr = noErr;
@@ -128,7 +126,6 @@ index 63d318a..101ac16 100644
 +    PaMacCoreStream *stream = (PaMacCoreStream*)inClientData;
 +    assert( stream->streamRepresentation.magic == PA_STREAM_MAGIC );
 +
-+    /* A notification may carry more than one property and direction. */
 +    for( n = 0; n < inNumberAddresses; ++n )
      {
 -        osErr = QueryUInt32DeviceProperty( inDevice, isInput, inPropertyID, valuePtr );
@@ -164,7 +161,7 @@ index 63d318a..101ac16 100644
      return osErr;
  }
  
-@@ -1133,10 +1212,15 @@ static OSStatus SetupDevicePropertyListeners( PaMacCoreStream *stream, AudioDevi
+@@ -1133,10 +1209,15 @@ static OSStatus SetupDevicePropertyListeners( PaMacCoreStream *stream, AudioDevi
      if( (osErr = QueryUInt32DeviceProperty( deviceID, isInput,
                                              kAudioDevicePropertySafetyOffset, &deviceProperties->safetyOffset )) != noErr ) return osErr;
  
@@ -181,7 +178,7 @@ index 63d318a..101ac16 100644
              AudioDevicePropertyGenericListenerProc, stream );
      PaMacCore_AudioDeviceAddPropertyListener( deviceID, 0, isInput, kAudioDevicePropertyBufferFrameSize,
              AudioDevicePropertyGenericListenerProc, stream );
-@@ -1148,6 +1232,17 @@ static OSStatus SetupDevicePropertyListeners( PaMacCoreStream *stream, AudioDevi
+@@ -1148,6 +1229,17 @@ static OSStatus SetupDevicePropertyListeners( PaMacCoreStream *stream, AudioDevi
  
  static void CleanupDevicePropertyListeners( PaMacCoreStream *stream, AudioDeviceID deviceID, Boolean isInput )
  {
@@ -199,7 +196,7 @@ index 63d318a..101ac16 100644
      PaMacCore_AudioDeviceRemovePropertyListener( deviceID, 0, isInput, kAudioDevicePropertyActualSampleRate,
              AudioDevicePropertyActualSampleRateListenerProc, stream );
  
-@@ -2058,7 +2153,8 @@ static PaError OpenStream( struct PaUtilHostApiRepresentation *hostApi,
+@@ -2058,7 +2150,8 @@ static PaError OpenStream( struct PaUtilHostApiRepresentation *hostApi,
  
          UpdateSampleRateFromDeviceProperty( stream, stream->outputDevice, isInput, kAudioDevicePropertyActualSampleRate );
  
@@ -209,7 +206,7 @@ index 63d318a..101ac16 100644
      }
      if( stream->inputUnit )
      {
-@@ -2072,7 +2168,8 @@ static PaError OpenStream( struct PaUtilHostApiRepresentation *hostApi,
+@@ -2072,7 +2165,8 @@ static PaError OpenStream( struct PaUtilHostApiRepresentation *hostApi,
  
          UpdateSampleRateFromDeviceProperty( stream, stream->inputDevice, isInput, kAudioDevicePropertyActualSampleRate );
  
@@ -233,6 +230,3 @@ index d4a97e0..6113bf9 100644
      UInt32 deviceLatency;
      /* Current device sample rate. May change!
         These are initialized to the nominal device sample rate,
--- 
-2.39.5 (Apple Git-154)
-

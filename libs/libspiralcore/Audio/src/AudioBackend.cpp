@@ -36,23 +36,28 @@ namespace Core
 		delete m_Singleton;
 		m_Singleton= NULL;
 	}
+
 	AudioBackendRegistry::AudioBackendRegistry()
 	{
 	}
+
 	const char *AudioBackendRegistry::HostABI() const
 	{
 		return SSM_HOST_ABI;
 	}
+
 	void AudioBackendRegistry::Register(const BackendDescriptor *d)
 	{
 		if(!d || !d->Kind || std::string(Name()) != d->Kind || !d->Name || !*d->Name || !d->Create || !d->Destroy || Find(d->Name))
 			return;
 		entries.push_back(d);
 	}
+
 	unsigned AudioBackendRegistry::LoadModules(const SearchPaths &roots)
 	{
 		return PluginManager::Get()->Load(*this, roots);
 	}
+
 	bool AudioBackendRegistry::Accept(void *entry, const std::string &)
 	{
 		const BackendDescriptor *d= ((SpiralPlugin_GetAudioBackendFn)entry)();
@@ -61,9 +66,11 @@ namespace Core
 		// A compiled-in backend of the same name keeps its place.
 		if(Find(d->Name))
 			return false;
+
 		Register(d);
 		return Find(d->Name) == d;
 	}
+
 	void AudioBackendRegistry::Release(void *entry, const std::string &)
 	{
 		const BackendDescriptor *d = ((SpiralPlugin_GetAudioBackendFn)entry)();
@@ -73,6 +80,7 @@ namespace Core
 	AudioBackendRegistry::~AudioBackendRegistry()
 	{
 	}
+
 	const BackendDescriptor *AudioBackendRegistry::Find(const std::string &name) const
 	{
 		for(size_t i= 0; i < entries.size(); ++i)
@@ -80,10 +88,12 @@ namespace Core
 				return entries[i];
 		return NULL;
 	}
+
 	std::vector<std::string> AudioBackendRegistry::Names() const
 	{
 		std::vector<std::string> n;
 		bool dummy= false;
+
 		for(size_t i= 0; i < entries.size(); ++i)
 		{
 			if(std::string(entries[i]->Name) == "dummy")
@@ -91,14 +101,17 @@ namespace Core
 			else
 				n.push_back(entries[i]->Name);
 		}
+
 		if(dummy)
 			n.push_back("dummy");
 		return n;
 	}
+
 	AudioClient *AudioBackendRegistry::Create(const std::string &name)
 	{
 		const BackendDescriptor *d= Find(name);
 		AudioClient *client = d ? static_cast<AudioClient *>(d->Create(NULL)) : NULL;
+
 		if (client)
 		{
 			SSMCompat::Lock lock(clientLock);

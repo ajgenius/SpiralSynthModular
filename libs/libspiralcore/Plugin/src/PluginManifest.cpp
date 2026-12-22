@@ -14,6 +14,7 @@ bool text(const JSONValue *object, const char *key, std::string &out) {
 	out = v->Text();
 	return true;
 }
+
 bool basename(const std::string &name) {
 	return !name.empty() && name != "." && name != ".." &&
 	       name.find('/') == std::string::npos && name.find('\\') == std::string::npos;
@@ -30,10 +31,12 @@ bool PluginManifest::Read(const std::string &path, std::string &error)
 	long s = 0, i = 0;
 	bool reference = text(root, "registration", registration) && registration == "reference";
 	bool validID = identifier && identifier->Integer(i) && i >= 0 && i <= INT_MAX;
+
 	if (!validID && reference && identifier && identifier->GetType() == JSONValue::Null) {
 		validID = true;
 		i = -1;
 	}
+
 	bool ok = root->GetType() == JSONValue::Object && schema && schema->Integer(s) && s == 1 && validID &&
 		  text(root, "name", name) && text(root, "type", type) &&
 		  (type == "dsp" || type == "audio-driver" || type == "gui") &&
@@ -46,6 +49,7 @@ bool PluginManifest::Read(const std::string &path, std::string &error)
 	     hostName == "SpiralSynthModular" && text(host, "version", hostVersion) && text(host, "abi", hostABI);
 	const JSONValue *authorList = root->Get("authors");
 	ok = ok && authorList && authorList->GetType() == JSONValue::Array && authorList->Size() > 0;
+
 	if (ok)
 		for (size_t a = 0; a < authorList->Size(); ++a) {
 			const JSONValue *author = authorList->At(a);
@@ -54,8 +58,10 @@ bool PluginManifest::Read(const std::string &path, std::string &error)
 				ok = false;
 				break;
 			}
+
 			authors.push_back(author->Text());
 		}
+
 	if (type == "gui") {
 		const JSONValue *gui = root->Get("gui_stack");
 		ok = ok && gui && gui->GetType() == JSONValue::Object && text(gui, "name", guiName) &&

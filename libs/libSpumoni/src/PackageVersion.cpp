@@ -68,6 +68,7 @@ namespace Spumoni
 				text << "not a " << FormatName() << " stamp";
 				break;
 		}
+
 		return text.str();
 	}
 

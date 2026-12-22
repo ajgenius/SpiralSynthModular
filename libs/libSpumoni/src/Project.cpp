@@ -113,6 +113,7 @@ namespace Spumoni
 			m_Retired.push_back(m_Workspace);
 			m_Workspace = NULL;
 		}
+
 		Package package(Container::ForPath(m_SourcePath), Layout(), *m_Format.Application);
 		Spumoni::Owner<Folder>::Ptr workspace(NewWorkspaceFor(m_SourcePath));
 		Identity ignored;
@@ -161,6 +162,7 @@ namespace Spumoni
 			error = "No project path supplied";
 			return false;
 		}
+
 		Package package(Container::ForPath(m_SourcePath), Layout(), *m_Format.Application);
 		Spumoni::Owner<Folder>::Ptr workspace(NewWorkspaceFor(m_SourcePath));
 		Identity identity;
@@ -181,15 +183,18 @@ namespace Spumoni
 				}
 				continue;
 			}
+
 			if (!part.Load(*workspace, branchRoot, m_SourcePath, error))
 				break;
 		}
+
 		if (!error.empty())
 		{
 			for (size_t i = 0; i < m_Parts.size(); ++i)
 				m_Parts[i]->Discard();
 			return false;
 		}
+
 		CloseWorkspace();
 		for (size_t i = 0; i < m_Parts.size(); ++i)
 			m_Parts[i]->Commit();
@@ -206,16 +211,19 @@ namespace Spumoni
 			error = "No project path supplied";
 			return false;
 		}
+
 		if (branchId.empty())
 		{
 			error = "OpenSavePoint requires a branch id";
 			return false;
 		}
+
 		if (!LooksLikePackage(m_SourcePath))
 		{
 			error = "OpenSavePoint requires a saved " + PackageWord();
 			return false;
 		}
+
 		return OpenPackage(branchId, error);
 	}
 
@@ -285,6 +293,7 @@ namespace Spumoni
 			// Replace: target the named branch and make it active.
 			if (!next.ActivateNamed(request.NewBranchName, error))
 				return false;
+
 			next.EnsureActiveListed();
 			request.SourceBranchID = next.ActiveBranchID;
 		}
@@ -374,6 +383,7 @@ namespace Spumoni
 			error = "CreateSavePoint requires a branch name";
 			return false;
 		}
+
 		if (!LooksLikePackage(m_SourcePath))
 		{
 			error = "CreateSavePoint requires a saved " + PackageWord() + " (use SaveAs first)";
@@ -409,11 +419,13 @@ namespace Spumoni
 			error = "UpdateManifest requires a loaded definition";
 			return false;
 		}
+
 		if (!LooksLikePackage(m_SourcePath))
 		{
 			error = "UpdateManifest requires a saved " + PackageWord() + " file (no package to update)";
 			return false;
 		}
+
 		Package package(Container::ForPath(m_SourcePath), Layout(), *m_Format.Application);
 		return package.WriteManifest(m_SourcePath, m_Identity, error);
 	}
@@ -431,6 +443,7 @@ namespace Spumoni
 	{
 		std::string lower = path;
 		AsciiPathToLower(lower);
+
 		for (size_t i = 0; i < m_Format.Extensions.size(); ++i)
 		{
 			const std::string &extension = m_Format.Extensions[i];
@@ -459,6 +472,7 @@ namespace Spumoni
 		std::string name = trimmed.substr(trimmed.find_last_of('/') + 1);
 		std::string lower = name;
 		AsciiPathToLower(lower);
+
 		for (size_t i = 0; i < m_Format.Extensions.size(); ++i)
 		{
 			const std::string &extension = m_Format.Extensions[i];
@@ -469,6 +483,7 @@ namespace Spumoni
 				break;
 			}
 		}
+
 		return name.empty() ? "Untitled" : name;
 	}
 
@@ -490,6 +505,7 @@ namespace Spumoni
 		const std::string whole = System::Resolve(path);
 		if (!whole.empty())
 			return whole;
+
 		std::string base = Container::BaseName(path);
 		if (base.empty() || base == "." || base == "..")
 			return path;
@@ -500,6 +516,7 @@ namespace Spumoni
 			if (parent[parent.size() - 1] == '/') return parent + base;
 			return parent + "/" + base;
 		}
+
 		return path;
 	}
 

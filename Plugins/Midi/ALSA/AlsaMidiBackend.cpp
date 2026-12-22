@@ -48,13 +48,16 @@ class AlsaMidiTransport: public MidiTransport
 			int id = snd_seq_client_info_get_client(client);
 			if (id == own || id == SND_SEQ_CLIENT_SYSTEM)
 				continue;
+
 			snd_seq_port_info_set_client(port, id);
 			snd_seq_port_info_set_port(port, -1);
+
 			while (snd_seq_query_next_port(seq, port) >= 0)
 			{
 				unsigned caps = snd_seq_port_info_get_capability(port);
 				if ((caps & required) != required || (caps & SND_SEQ_PORT_CAP_NO_EXPORT))
 					continue;
+
 				int number = snd_seq_port_info_get_port(port);
 				std::ostringstream name;
 				name << id << ':' << number << " " << snd_seq_client_info_get_name(client)
@@ -161,6 +164,7 @@ public:
 		snd_seq_drop_input(seq);
 		snd_midi_event_reset_decode(decoder);
 		bool inOK = src.empty(), outOK = dst.empty();
+
 		std::string detail;
 		{
 			const std::vector<Port> &range2 = sources;
@@ -171,6 +175,7 @@ public:
 				{
 					int err = snd_seq_connect_from(seq, input, p.client, p.port);
 					inOK = err >= 0;
+
 					if (inOK)
 					{
 						srcClient = p.client;
@@ -191,6 +196,7 @@ public:
 				{
 					int err = snd_seq_connect_to(seq, output, p.client, p.port);
 					outOK = err >= 0;
+
 					if (outOK)
 					{
 						dstClient = p.client;
@@ -202,6 +208,7 @@ public:
 				}
 			}
 		}
+
 		status = !inOK ? "ALSA MIDI source unavailable" : !outOK ? "ALSA MIDI destination unavailable" :
 									   "ALSA MIDI ready";
 		if (!detail.empty())
@@ -221,6 +228,7 @@ public:
 		{
 			snd_seq_event_t *event = NULL;
 			int err = snd_seq_event_input(seq, &event);
+
 			if (err == -EAGAIN)
 				return false;
 			if (err == -ENOSPC)
@@ -228,9 +236,11 @@ public:
 				lostInput = true;
 				return false;
 			}
+
 			Check(err, "read sequencer");
 			unsigned char bytes[3];
 			long count = -1;
+
 			if (event && event->source.client == srcClient && event->source.port == srcPort)
 				count = snd_midi_event_decode(decoder, bytes, sizeof(bytes), event);
 			if (event)

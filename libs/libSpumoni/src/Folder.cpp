@@ -184,6 +184,7 @@ namespace Spumoni
 					if(n && out->Write(buffer,n)!=n){ok=false;break;}
 					if(n<sizeof(buffer)){ok=!in->Failed();break;}
 				}
+
 				if(!CloseWrite(out,error)) return false;
 				if(!ok){error="Error copying "+source;return false;}
 			}

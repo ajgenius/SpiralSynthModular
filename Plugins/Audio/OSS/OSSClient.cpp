@@ -122,6 +122,7 @@ bool OSSClient::OpenDevice(int flags)
 	{
 		short fgmtsize = 0;
 		int numfgmts = m_NumBuffers;
+
 		if (numfgmts == -1) numfgmts = 0x7fff;
 		else if (numfgmts <= 0) numfgmts = 8;
 		int fragsize = (int)m_FragSize;
@@ -133,6 +134,7 @@ bool OSSClient::OpenDevice(int flags)
 			cerr << "Fragment size [" << fragsize << "] must be power of two!" << endl;
 			fgmtsize = 8;
 		}
+
 		val = (numfgmts << 16) | (int)fgmtsize;
 		result = ioctl(m_Fd, SNDCTL_DSP_SETFRAGMENT, &val);
 		CHECK_AND_REPORT_ERROR;
@@ -166,6 +168,7 @@ bool OSSClient::OpenDevice(int flags)
 		CHECK_AND_REPORT_ERROR;
 		m_Samplerate = val;
 	}
+
 	return true;
 }
 

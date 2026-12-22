@@ -19,6 +19,7 @@ namespace Core
 			error = std::string("\"") + name + "\" is not an array";
 			return false;
 		}
+
 		for (size_t i = 0; i < list->Size(); ++i)
 		{
 			const Spumoni::JSON *item = list->At(i);
@@ -29,14 +30,16 @@ namespace Core
 				error = where.str();
 				return false;
 			}
+
 			out.push_back(item->Text());
 		}
+
 		return true;
 	}
 
 	bool Description::FromJSON(const std::string &text, Description &out, std::string &error)
 	{
-		Spumoni::Owner<Spumoni::JSON>::Ptr root(Spumoni::ParseJSONText(text, &error));
+		Spumoni::JSONOwner root(Spumoni::ParseJSONText(text, &error));
 		if (!root.get())
 			return false;
 		if (root->GetType() != Spumoni::JSON::Object)
@@ -44,8 +47,10 @@ namespace Core
 			error = "a description is an object";
 			return false;
 		}
+
 		Description d;
 		d.m_Between.clear();
+
 		if (!Strings(root->Get("values"), "values", d.m_Values, error) ||
 		    !Strings(root->Get("between"), "between", d.m_Between, error))
 			return false;

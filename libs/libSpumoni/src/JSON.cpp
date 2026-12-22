@@ -54,6 +54,7 @@ namespace Spumoni
 						break;
 				}
 			}
+
 			out.push_back('"');
 		}
 
@@ -76,24 +77,28 @@ namespace Spumoni
 	}
 
 	JSON *JSON::MakeNull() { return new JSON(Null); }
+
 	JSON *JSON::MakeBoolean(bool value)
 	{
 		JSON *json = new JSON(Boolean);
 		json->m_Bool = value;
 		return json;
 	}
+
 	JSON *JSON::MakeNumber(const string &lexeme)
 	{
 		JSON *json = new JSON(Number);
 		json->m_Text = lexeme;
 		return json;
 	}
+
 	JSON *JSON::MakeString(const string &text)
 	{
 		JSON *json = new JSON(String);
 		json->m_Text = text;
 		return json;
 	}
+
 	JSON *JSON::MakeArray() { return new JSON(Array); }
 	JSON *JSON::MakeObject() { return new JSON(Object); }
 
@@ -188,6 +193,7 @@ namespace Spumoni
 			delete value;
 			return;
 		}
+
 		for (size_t i = 0; i < m_Members.size(); ++i)
 		{
 			if (m_Members[i].Key == key)
@@ -197,6 +203,7 @@ namespace Spumoni
 				return;
 			}
 		}
+
 		Member member;
 		member.Key = key;
 		member.Value = value;
@@ -232,14 +239,17 @@ namespace Spumoni
 						out.push_back(',');
 						if (pretty) out.push_back('\n');
 					}
+
 					if (pretty) Indent(out, indent + 1);
 					m_Items[i]->Write(out, pretty, indent + 1);
 				}
+
 				if (pretty)
 				{
 					out.push_back('\n');
 					Indent(out, indent);
 				}
+
 				out.push_back(']');
 				break;
 			case Object:
@@ -252,6 +262,7 @@ namespace Spumoni
 					item.Value = m_Members[i].Value;
 					members.push_back(item);
 				}
+
 				sort(members.begin(), members.end(), KeyLess);
 				if (members.empty()) { out += "{}"; break; }
 				out.push_back('{');
@@ -263,16 +274,19 @@ namespace Spumoni
 						out.push_back(',');
 						if (pretty) out.push_back('\n');
 					}
+
 					if (pretty) Indent(out, indent + 1);
 					AppendEscaped(out, members[i].Key);
 					out += pretty ? ": " : ":";
 					members[i].Value->Write(out, pretty, indent + 1);
 				}
+
 				if (pretty)
 				{
 					out.push_back('\n');
 					Indent(out, indent);
 				}
+
 				out.push_back('}');
 				break;
 			}

@@ -274,6 +274,7 @@ void PipeWireClient::Transfer(Stream &stream)
 			m_CurrentFrames = frames;
 			m_CurrentInput = stream.Input ? samples : NULL;
 			m_CurrentOutput = stream.Input ? NULL : samples;
+
 			if (!stream.Input && m_Options.InChannels)
 				m_Timing.InputTime = timing.CallbackTime - GetInputLatency();
 			if (m_Run)
@@ -281,6 +282,7 @@ void PipeWireClient::Transfer(Stream &stream)
 			m_CurrentInput = m_CurrentOutput = NULL;
 		}
 	}
+
 	pw_stream_queue_buffer(stream.Handle, buffer);
 }
 

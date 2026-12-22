@@ -16,6 +16,7 @@
 namespace SpiralJSONDetail
 {
 	using std::string;
+
 	inline void AppendUtf8(string &out, unsigned long code)
 	{
 		if (code <= 0x7f)
@@ -173,12 +174,14 @@ namespace SpiralJSONDetail
 				Fail("Invalid JSON number");
 				return NULL;
 			}
+
 			if (*m_P == '.')
 			{
 				++m_P;
 				if (*m_P < '0' || *m_P > '9') { Fail("Invalid JSON number"); return NULL; }
 				while (*m_P >= '0' && *m_P <= '9') ++m_P;
 			}
+
 			if (*m_P == 'e' || *m_P == 'E')
 			{
 				++m_P;
@@ -186,6 +189,7 @@ namespace SpiralJSONDetail
 				if (*m_P < '0' || *m_P > '9') { Fail("Invalid JSON number"); return NULL; }
 				while (*m_P >= '0' && *m_P <= '9') ++m_P;
 			}
+
 			return JSON::MakeNumber(string(start, m_P));
 		}
 
@@ -203,6 +207,7 @@ namespace SpiralJSONDetail
 			if (*m_P != '"') { Fail("Expected string"); return NULL; }
 			++m_P;
 			string text;
+
 			while (*m_P && *m_P != '"')
 			{
 				if (static_cast<unsigned char>(*m_P) < 0x20)
@@ -210,6 +215,7 @@ namespace SpiralJSONDetail
 					Fail("Unescaped control character in string");
 					return NULL;
 				}
+
 				if (*m_P != '\\')
 				{
 					size_t n = Utf8Length(reinterpret_cast<const unsigned char *>(m_P), m_End - m_P);
@@ -218,6 +224,7 @@ namespace SpiralJSONDetail
 					m_P += n;
 					continue;
 				}
+
 				++m_P;
 				if (!*m_P) { Fail("Unterminated string escape"); return NULL; }
 				char e = *m_P++;
@@ -238,23 +245,27 @@ namespace SpiralJSONDetail
 							if (h < 0) { Fail("Invalid \\u escape"); return NULL; }
 							code = (code << 4) | static_cast<unsigned long>(h);
 						}
+
 						if (code >= 0xD800 && code <= 0xDBFF)
 						{
 							if (m_P[0] == '\\' && m_P[1] == 'u')
 							{
 								m_P += 2;
 								unsigned long low = 0;
+
 								for (int i = 0; i < 4; ++i)
 								{
 									int h = Hex();
 									if (h < 0) { Fail("Invalid \\u escape"); return NULL; }
 									low = (low << 4) | static_cast<unsigned long>(h);
 								}
+
 								if (low < 0xDC00 || low > 0xDFFF)
 								{
 									Fail("Invalid surrogate pair");
 									return NULL;
 								}
+
 								code = 0x10000 + (((code - 0xD800) << 10) | (low - 0xDC00));
 							}
 							else
@@ -289,6 +300,7 @@ namespace SpiralJSONDetail
 			++m_P;
 			JSON *array = JSON::MakeArray();
 			Skip();
+
 			if (*m_P == ']') { ++m_P; --m_Depth; return array; }
 			while (*m_P)
 			{
@@ -296,10 +308,12 @@ namespace SpiralJSONDetail
 				if (!item) { Ownership::Release(array); return NULL; }
 				array->AppendOwned(item);
 				Skip();
+
 				if (*m_P == ',') { ++m_P; Skip(); continue; }
 				if (*m_P == ']') { ++m_P; --m_Depth; return array; }
 				break;
 			}
+
 			Ownership::Release(array);
 			Fail("Unterminated array");
 			return NULL;
@@ -352,15 +366,18 @@ namespace SpiralJSONDetail
 			if (error) *error = "JSON text exceeds 16 MiB";
 			return NULL;
 		}
+
 		string fail;
 		Reader<JSON, Ownership> parser(text.c_str(), text.size(), fold, &fail);
 		JSON *value = parser.Parse();
+
 		if (value && parser.End() != text.c_str() + text.size())
 		{
 			Ownership::Release(value);
 			value = NULL;
 			fail = "NUL byte in JSON text";
 		}
+
 		if (!value && error) *error = fail.empty() ? "Invalid JSON" : fail;
 		return value;
 	}
@@ -374,14 +391,17 @@ namespace SpiralJSONDetail
 			if (error) *error = "No JSON file name";
 			return NULL;
 		}
+
 		Spumoni::Owner<Spumoni::File>::Ptr in(Spumoni::File::OpenRead(fileName));
 		if (!in.get())
 		{
 			if (error) *error = string("Cannot open ") + fileName;
 			return NULL;
 		}
+
 		string text;
 		char buffer[65536];
+
 		while (size_t count = in->Read(buffer, sizeof buffer))
 		{
 			text.append(buffer, count);
@@ -391,6 +411,7 @@ namespace SpiralJSONDetail
 				return NULL;
 			}
 		}
+
 		if (in->Failed())
 		{
 			if (error) *error = string(fileName) + ": Error reading JSON file";

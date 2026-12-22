@@ -29,6 +29,7 @@ bool DummyClient::Attach(const std::string &, const AudioClientOptions &opt)
 	Detach();
 	if(!opt.BufferSize || !opt.Samplerate)
 		return false;
+
 	frames= opt.BufferSize;
 	rate= opt.Samplerate;
 	inChannels= opt.InChannels;
@@ -48,6 +49,7 @@ bool DummyClient::Attach(const std::string &, const AudioClientOptions &opt)
 	attached= true;
 	return true;
 }
+
 void DummyClient::Detach()
 {
 	attached= false;
@@ -72,6 +74,7 @@ int DummyClient::WaitForCycle(unsigned milliseconds)
 			return -1;
 
 		now = clock->Now();
+
 		if (now < 0)
 			return -1;
 		if (now < due)
@@ -89,21 +92,26 @@ int DummyClient::WaitForCycle(unsigned milliseconds)
 
 	return 1;
 }
+
 bool DummyClient::GetCycleTiming(AudioCycleTiming &t) const
 {
 	if(!attached)
 		return false;
+
 	t= timing;
 	return true;
 }
+
 bool DummyClient::Write(const float *interleaved, unsigned int nframes)
 {
 	return attached && interleaved && nframes <= frames;
 }
+
 bool DummyClient::Read(float *interleaved, unsigned int nframes)
 {
 	if(!attached || !interleaved || nframes > frames)
 		return false;
+
 	memset(interleaved, 0, nframes * inChannels * sizeof(float));
 	return true;
 }

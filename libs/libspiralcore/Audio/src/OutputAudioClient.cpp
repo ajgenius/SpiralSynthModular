@@ -100,12 +100,14 @@ bool OutputAudioClient::Configure(const string &client, const string &destinatio
 	Close();
 	m_Fallbacks.clear();
 	string requested = client;
+
 	if (requested.empty())
 	{
 #ifdef DEFAULT_OUTPUT_AUDIO_CLIENT
 		requested = DEFAULT_OUTPUT_AUDIO_CLIENT;
 #endif
 	}
+
 	if (!Select(requested))
 	{
 		if (!requested.empty())
@@ -117,6 +119,7 @@ bool OutputAudioClient::Configure(const string &client, const string &destinatio
 			return false;
 		}
 	}
+
 	m_Destination = destination.empty() ? "default" : destination;
 	m_IsDead = false;
 	if (m_Fallbacks.empty())

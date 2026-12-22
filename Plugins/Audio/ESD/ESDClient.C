@@ -105,8 +105,10 @@ int ESDClient::WaitForCycle(unsigned milliseconds)
 {
 	if (!IsAttached())
 		return -1;
+
 	pollfd descriptors[2] = {{m_ReadFD, POLLIN, 0}, {m_WriteFD, POLLOUT, 0}};
 	const int ready = poll(descriptors, 2, milliseconds);
+
 	if (ready < 0)
 		return errno == EINTR ? 0 : -1;
 	if ((descriptors[0].revents | descriptors[1].revents) & (POLLERR | POLLHUP | POLLNVAL))
@@ -117,11 +119,13 @@ int ESDClient::WaitForCycle(unsigned milliseconds)
 	{
 		char *bytes = reinterpret_cast<char *>(&m_Input[0]);
 		const ssize_t got = read(m_ReadFD, bytes + m_InputBytes, m_Input.size() * sizeof(short) - m_InputBytes);
+
 		if (got > 0)
 			m_InputBytes += got;
 		else if (!got || (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR))
 			return -1;
 	}
+
 	const double now = AudioMonotonicTime();
 	if (now < m_Next || m_OutputOffset != m_OutputBytes || m_InputBytes != m_Input.size() * sizeof(short))
 		return 0;

@@ -66,7 +66,7 @@ void Fl_Trigger::draw()
 	//sprintf(text,"%d",m_Passes);
 	//fl_draw(text, cx+w()-5, cy+3);
 	
-	sprintf(text,"%d",m_Channel);
+	snprintf(text, sizeof(text), "%d",m_Channel);
 	fl_draw(text, cx, cy);
 	
 	//char t[32];
@@ -106,6 +106,7 @@ int Fl_Trigger::handle(int  event)
 				{
 					m_Channel=0;
 				}
+
 				redraw();
 				Fl_Loop *p=(Fl_Loop*)parent();
 				p->DrawEveryThing();

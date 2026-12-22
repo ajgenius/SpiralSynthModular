@@ -110,10 +110,12 @@ namespace Spumoni
 		if(!file){error=ErrnoText("Cannot open tarball");return false;}
 		set<string> names;
 		bool ok=true;
+
 		for(;;)
 		{
 			Header header;
 			int got=gzread(file,&header,kBlock);
+
 			if(got==0) break;
 			if(got!=(int)kBlock){error="Truncated tarball header";ok=false;break;}
 			bool empty=true;
@@ -127,6 +129,7 @@ namespace Spumoni
 			unsigned long long size=FromOctal(header.size,12);
 			char type=header.typeflag;
 			bool directory=type=='5';
+
 			if(directory && name[name.size()-1]!='/') name+="/";
 			if(!SafeArchivePath(name)||!names.insert(name).second)
 			{error="Unsupported or unsafe entry in tarball: "+name;ok=false;break;}
@@ -137,11 +140,13 @@ namespace Spumoni
 				if(gzseek(file,(z_off_t)padded,SEEK_CUR)<0){error="Damaged tarball";ok=false;break;}
 				continue;
 			}
+
 			if(directory)
 			{
 				if(!folder.MakeDirectory(name.substr(0,name.size()-1),error)){ok=false;break;}
 				continue;
 			}
+
 			File *output=folder.OpenWrite(name,error);
 			if(!output){ok=false;break;}
 			unsigned char buffer[65536];unsigned long long remaining=size;
@@ -151,12 +156,14 @@ namespace Spumoni
 				if(gzread(file,buffer,n)!=(int)n||output->Write(buffer,n)!=n){ok=false;break;}
 				remaining-=n;
 			}
+
 			string closeError;
 			if(!folder.CloseWrite(output,closeError)) ok=false;
 			if(!ok){folder.RemoveEntry(name);error="Damaged data for "+name;break;}
 			unsigned long long slack=padded-size;
 			if(slack && gzseek(file,(z_off_t)slack,SEEK_CUR)<0){error="Damaged tarball";ok=false;break;}
 		}
+
 		gzclose(file);
 		return ok;
 	}
@@ -200,6 +207,7 @@ namespace Spumoni
 		Spumoni::Header header;
 		memset(&header,0,sizeof(header));
 		string tail=name,head;
+
 		if(tail.size()>sizeof(header.name))
 		{
 			// Split at a slash so that prefix/name rejoin to the path.
@@ -210,6 +218,7 @@ namespace Spumoni
 			{error="Archive path too long for ustar: "+name;return false;}
 			head=tail.substr(0,cut);tail=tail.substr(cut+1);
 		}
+
 		memcpy(header.name,tail.data(),tail.size());
 		memcpy(header.prefix,head.data(),head.size());
 		Octal(header.mode,8,type=='5'?0755:0644);
@@ -236,6 +245,7 @@ namespace Spumoni
 				total+=n;
 				if(n<sizeof(buffer)){if(input->Failed()){error="Error reading asset";return false;}break;}
 			}
+
 			if(total!=size){error="Asset changed size while being archived";return false;}
 		}
 		else
@@ -243,6 +253,7 @@ namespace Spumoni
 			if(!Put(memory,memorySize,error)) return false;
 			total=memorySize;
 		}
+
 		size_t slack=(size_t)((kBlock-total%kBlock)%kBlock);
 		if(slack){memset(buffer,0,slack);return Put(buffer,slack,error);}
 		return true;

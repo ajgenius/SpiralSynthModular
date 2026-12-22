@@ -133,6 +133,7 @@ namespace Spumoni
 				m_File->Write(e.Name.data(),e.Name.size())!=e.Name.size())
 			{error="Error writing patch archive directory";return false;}
 		}
+
 		if(!Tell(m_File,centralEnd) || m_Entries.size()>65535)
 		{error="Patch archive exceeds ZIP32 limits";return false;}
 		uint32_t centralSize=centralEnd-centralOffset;
@@ -172,6 +173,7 @@ namespace Spumoni
 		unsigned char in[65536],out[65536];
 		uint64_t total=0,compressed=0; uLong crc=crc32(0L,Z_NULL,0);
 		size_t memoryOffset=0; int flush=Z_NO_FLUSH,ret=Z_OK;
+
 		do
 		{
 			size_t n=0;
@@ -182,6 +184,7 @@ namespace Spumoni
 				if(n) memcpy(in,memory+memoryOffset,n);
 				memoryOffset+=n;
 			}
+
 			if(input && n<sizeof(in) && input->Failed())
 			{deflateEnd(&z);error="Error reading asset";return false;}
 			total+=n;
@@ -189,10 +192,12 @@ namespace Spumoni
 			crc=crc32(crc,in,(uInt)n);
 			flush=(input ? n<sizeof(in) : memoryOffset==memorySize) ? Z_FINISH : Z_NO_FLUSH;
 			z.next_in=in; z.avail_in=(uInt)n;
+
 			do
 			{
 				z.next_out=out; z.avail_out=sizeof(out);
 				ret=deflate(&z,flush);
+
 				if(ret!=Z_OK && ret!=Z_STREAM_END)
 				{deflateEnd(&z);error="Error compressing patch asset";return false;}
 				size_t have=sizeof(out)-z.avail_out;
@@ -206,6 +211,7 @@ namespace Spumoni
 		{error="Patch asset exceeds ZIP32 limits";return false;}
 		entry.CRC=(uint32_t)crc;entry.Compressed=(uint32_t)compressed;entry.Size=(uint32_t)total;
 		uint32_t end;
+
 		if(!Tell(m_File,end)||!Seek(m_File,(uint64_t)entry.Offset+14)||
 			!Write32(m_File,entry.CRC)||!Write32(m_File,entry.Compressed)||
 			!Write32(m_File,entry.Size)||!Seek(m_File,end))
@@ -240,15 +246,18 @@ namespace Spumoni
 			if(pos==0) break;
 			--pos;
 		}
+
 		if(!found){error="Patch archive has no ZIP directory";return false;}
 		uint16_t disk=Read16(&data[pos+4]),cdDisk=Read16(&data[pos+6]);
 		uint16_t diskEntries=Read16(&data[pos+8]),count=Read16(&data[pos+10]);
 		uint32_t cdSize=Read32(&data[pos+12]),cdOffset=Read32(&data[pos+16]);
+
 		if(disk||cdDisk||diskEntries!=count||(uint64_t)cdOffset+cdSize>end)
 		{error="Multi-disk, ZIP64, or damaged .ssmp archives are not supported";return false;}
 		if(!Seek(file,cdOffset)){error="Cannot seek to patch archive directory";return false;}
 		set<string> names;
 		uint64_t totalSize=0;
+
 		for(unsigned int i=0;i<count;++i)
 		{
 			unsigned char h[46];if(file->Read(h,sizeof(h))!=sizeof(h)||Read32(h)!=0x02014b50)
@@ -261,6 +270,7 @@ namespace Spumoni
 			{error="Damaged patch archive filename";return false;}
 			e.Name.assign(name.begin(),name.end());
 			totalSize+=e.Size;
+
 			if((flags&1)||!SafeArchivePath(e.Name)||(method!=0&&method!=8)||
 				e.Size>kMaxEntrySize||totalSize>kMaxArchiveSize||
 				!names.insert(e.Name).second)
@@ -270,6 +280,7 @@ namespace Spumoni
 			{error="Damaged patch archive directory";return false;}
 			entries.push_back(e);
 		}
+
 		return true;
 	}
 
@@ -281,6 +292,7 @@ namespace Spumoni
 		{error="Damaged patch archive entry";return false;}
 		uint16_t nameLen=Read16(h+26),extraLen=Read16(h+28);
 		uint64_t dataOffset=(uint64_t)entry.Offset+30+nameLen+extraLen;
+
 		if(!Seek(archive,dataOffset)){error="Invalid patch archive data offset";return false;}
 		if(entry.Name[entry.Name.size()-1]=='/')
 		{
@@ -288,10 +300,12 @@ namespace Spumoni
 			{error="Invalid compressed directory entry: "+entry.Name;return false;}
 			return folder.MakeDirectory(entry.Name.substr(0,entry.Name.size()-1),error);
 		}
+
 		File *output=folder.OpenWrite(entry.Name,error);
 		if(!output) return false;
 		unsigned char in[65536],out[65536];uint64_t remaining=entry.Compressed,total=0;
 		uLong crc=crc32(0L,Z_NULL,0);bool ok=true;
+
 		if(entry.Method==0)
 		{
 			while(remaining)
@@ -305,6 +319,7 @@ namespace Spumoni
 		{
 			z_stream z;memset(&z,0,sizeof(z));if(inflateInit2(&z,-MAX_WBITS)!=Z_OK)ok=false;
 			int ret=Z_OK;
+
 			while(ok&&remaining&&ret!=Z_STREAM_END)
 			{
 				size_t n=(size_t)min<uint64_t>(remaining,sizeof(in));
@@ -319,9 +334,11 @@ namespace Spumoni
 					crc=crc32(crc,out,(uInt)have);
 				}
 			}
+
 			if(ok&&(ret!=Z_STREAM_END||remaining!=0)) ok=false;
 			inflateEnd(&z);
 		}
+
 		string closeError;
 		if(!folder.CloseWrite(output,closeError))ok=false;
 		if(!ok||total!=entry.Size||(uint32_t)crc!=entry.CRC)

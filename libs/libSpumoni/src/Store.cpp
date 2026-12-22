@@ -457,6 +457,7 @@ bool Spumoni::Store::ExportObjects(Container::Writer &writer,
 			}
 		}
 	}
+
 	error.clear();
 	return true;
 }

@@ -14,8 +14,6 @@
 namespace Spumoni
 {
 
-// Internal streaming digest for the content-addressed store.
-// Call final once after the last update.
 class StoreSHA256
 {
 public:
@@ -32,6 +30,6 @@ private:
 	std::size_t nbuf;
 };
 
-} // namespace Spumoni
+}
 
-#endif // SPUMONI_STORE_SHA256_H
+#endif

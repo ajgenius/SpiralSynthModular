@@ -63,7 +63,7 @@ public:
 	// Control-thread lifetime boundary. Forget borrowed module data before
 	// it is closed; refuse unloading while instances still execute module code.
 	virtual bool CanUnload() const { return true; }
-	virtual void Release(void *entry, const std::string &path) {}
+	virtual void Release(void *, const std::string &) {}
 };
 
 //////////////////////////////////////////////////////////

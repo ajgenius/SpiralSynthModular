@@ -39,6 +39,7 @@ namespace Core
 		{
 		}
 	};
+
 	class MidiBackend
 	{
 	public:
@@ -50,6 +51,7 @@ namespace Core
 		virtual bool Send(const MidiPacket &)= 0;
 		virtual std::string Status()= 0;
 	};
+
 	class DummyMidiBackend: public MidiBackend
 	{
 	public:
@@ -105,6 +107,7 @@ extern "C"
 	// What a midi backend module exports beside SpiralPlugin_GetHostABI.
 	typedef const Spiral::Core::BackendDescriptor *(*SpiralPlugin_GetMidiBackendFn)();
 }
+
 #ifdef SSM_MIDI_RESTORE_STATUS
 #pragma pop_macro("Status")
 #undef SSM_MIDI_RESTORE_STATUS

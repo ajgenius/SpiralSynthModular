@@ -37,23 +37,28 @@ namespace Core
 		delete m_Singleton;
 		m_Singleton= NULL;
 	}
+
 	MidiBackendRegistry::MidiBackendRegistry()
 	{
 	}
+
 	const char *MidiBackendRegistry::HostABI() const
 	{
 		return SSM_HOST_ABI;
 	}
+
 	void MidiBackendRegistry::Register(const BackendDescriptor *d)
 	{
 		if(!d || !d->Kind || std::string(Name()) != d->Kind || !d->Name || !*d->Name || !d->Create || !d->Destroy || Find(d->Name))
 			return;
 		entries.push_back(d);
 	}
+
 	unsigned MidiBackendRegistry::LoadModules(const SearchPaths &roots)
 	{
 		return PluginManager::Get()->Load(*this, roots);
 	}
+
 	bool MidiBackendRegistry::Accept(void *entry, const std::string &)
 	{
 		const BackendDescriptor *d= ((SpiralPlugin_GetMidiBackendFn)entry)();
@@ -62,9 +67,11 @@ namespace Core
 		// A compiled-in backend of the same name keeps its place.
 		if(Find(d->Name))
 			return false;
+
 		Register(d);
 		return Find(d->Name) == d;
 	}
+
 	void MidiBackendRegistry::Release(void *entry, const std::string &)
 	{
 		const BackendDescriptor *d = ((SpiralPlugin_GetMidiBackendFn)entry)();
@@ -74,6 +81,7 @@ namespace Core
 	MidiBackendRegistry::~MidiBackendRegistry()
 	{
 	}
+
 	const BackendDescriptor *MidiBackendRegistry::Find(const std::string &name) const
 	{
 		for(size_t i= 0; i < entries.size(); ++i)
@@ -81,10 +89,12 @@ namespace Core
 				return entries[i];
 		return NULL;
 	}
+
 	std::vector<std::string> MidiBackendRegistry::Names() const
 	{
 		std::vector<std::string> n;
 		bool dummy= false;
+
 		for(size_t i= 0; i < entries.size(); ++i)
 		{
 			if(std::string(entries[i]->Name) == "dummy")
@@ -92,14 +102,17 @@ namespace Core
 			else
 				n.push_back(entries[i]->Name);
 		}
+
 		if(dummy)
 			n.push_back("dummy");
 		return n;
 	}
+
 	MidiBackend *MidiBackendRegistry::Create(const std::string &name)
 	{
 		const BackendDescriptor *d= Find(name);
 		MidiBackend *backend = d ? static_cast<MidiBackend *>(d->Create(NULL)) : NULL;
+
 		if (backend)
 			backends[backend] = d;
 
