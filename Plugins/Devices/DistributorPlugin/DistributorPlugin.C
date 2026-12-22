@@ -57,7 +57,7 @@ m_TrigDelay (0)
 	SetString(DeviceName, "Distributor");
 	SetUnsigned(DeviceVersion, 2);
 
-	m_ChannelCount = SignedProperty(Property::ForceUpdate|DefaultLinearFlags, 2, 1, 256, 1, 1);
+	m_ChannelCount = SignedProperty(Property::ForceUpdate|DefaultLinearFlags, 2, 2, 256, 1, 1);
 	RegisterSharedProperty(m_ChannelCount, "Channels", "Channels");
 
 	m_PluginInfo.Name = "Distributor";

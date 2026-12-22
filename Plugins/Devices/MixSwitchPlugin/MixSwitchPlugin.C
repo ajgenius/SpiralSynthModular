@@ -50,7 +50,7 @@ MixSwitchPlugin::MixSwitchPlugin () :
 m_Triggered (false)
 {
 	m_SwitchPos = SignedProperty(DefaultLinearFlags | Property::Internal, 1, 0, 100, 1, 1);
-  m_Chans = SignedProperty(DefaultLinearFlags, 2, 1, 100, 1, 1);
+  m_Chans = SignedProperty(DefaultLinearFlags, 2, 2, 100, 1, 1);
   RegisterSharedProperty(m_Chans, "Channels", "Number of channels");
   RegisterSharedProperty(m_SwitchPos, "Switch Position", "Selected input");
   m_GUIArgs.Switch = 1;

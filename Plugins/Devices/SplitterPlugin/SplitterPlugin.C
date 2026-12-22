@@ -53,7 +53,7 @@ SplitterPlugin::SplitterPlugin()
 	SetString(DeviceName, "Splitter");
 	SetUnsigned(DeviceVersion, 2);
 
-	m_ChannelCount = SignedProperty(Property::ForceUpdate|DefaultLinearFlags, 4, 1, 256, 1, 1);
+	m_ChannelCount = SignedProperty(Property::ForceUpdate|DefaultLinearFlags, 4, 2, 256, 1, 1);
 	RegisterSharedProperty(m_ChannelCount, "Channels", "Channels");
 	m_PluginInfo.Name="Splitter";
 	m_PluginInfo.Width=80;

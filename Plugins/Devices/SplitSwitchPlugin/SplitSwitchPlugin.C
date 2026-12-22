@@ -50,7 +50,7 @@ SplitSwitchPlugin::SplitSwitchPlugin () :
 m_Triggered (false)
 {
 	m_SwitchPos = SignedProperty(DefaultLinearFlags, 0, 0, 100, 1, 1);
-  m_Chans = SignedProperty(DefaultLinearFlags, 2, 1, 256, 1, 1);
+  m_Chans = SignedProperty(DefaultLinearFlags, 2, 2, 256, 1, 1);
   RegisterSharedProperty(m_Chans, "Chans", "Number of channels");
   RegisterSharedProperty(m_SwitchPos, "Switch", "Selected output");
   m_GUIArgs.Switch = 1;
