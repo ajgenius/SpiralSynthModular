@@ -471,9 +471,11 @@ void MatrixPlugin::ClearPattern() {
 
 void MatrixPlugin::TransposeUp() {
      int x, y;
-     for (y=MATY-1; y>=0; y--) {
+     for (y = MATY - 1; y > 0; y--)
+	 {
          for (x=0; x<MATX; x++) {
              m_Matrix[m_GUICurrent].Matrix[x][y] = m_Matrix[m_GUICurrent].Matrix[x][y-1];
+             m_Matrix[m_GUICurrent].Volume[x][y] = m_Matrix[m_GUICurrent].Volume[x][y-1];
          }
      }
      for (x=0; x<MATX; x++) {
@@ -489,6 +491,7 @@ void MatrixPlugin::TransposeDown()
         for (x=0; x<MATX; x++)
 		{
             m_Matrix[m_GUICurrent].Matrix[x][y] = m_Matrix[m_GUICurrent].Matrix[x][y+1];
+             m_Matrix[m_GUICurrent].Volume[x][y] = m_Matrix[m_GUICurrent].Volume[x][y+1];
         }
     }
     for (x=0; x<MATX; x++)
@@ -506,7 +509,7 @@ bool MatrixPlugin::CanTransposeDown()
 bool MatrixPlugin::CanTransposeUp()
 {
      for (int x = 0; x < MATX; x++)
-		 if (m_Matrix[AsSigned(m_Current)].Matrix[x][MATY - 1])
+		 if (m_Matrix[m_GUICurrent].Matrix[x][MATY - 1])
 			 return false;
      return true;
 }
