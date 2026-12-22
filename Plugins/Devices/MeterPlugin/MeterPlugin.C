@@ -119,19 +119,11 @@ void MeterPlugin::ExecuteCommands () {
   }
 }
 
-void MeterPlugin::Describe(Spiral::Core::Description &d) {
-  d.Value(m_Version).Separator(" ").Value(AsBoolean(m_VUMode)).Separator(" ");
-}
+
 
 void MeterPlugin::Migrate(Spiral::Core::Description &d) {
   if (!d.Values().empty())
     return;
 
   d.Value(1).Value(AsBoolean(m_VUMode));
-}
-
-void MeterPlugin::Apply(Spiral::Core::Description::Reader &r) {
-  int Version;
-  r.Value(Version);
-  r.Value(AsBoolean(m_VUMode));
 }

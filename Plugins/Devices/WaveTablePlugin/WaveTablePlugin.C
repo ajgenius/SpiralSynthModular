@@ -237,38 +237,3 @@ void WaveTablePlugin::Execute()
 		SetOutput(OUT_MAIN,n,m_Table[AsUnsigned(m_Type)][m_CyclePos]);
 	}
 }
-
-void WaveTablePlugin::Describe(Spiral::Core::Description &d)
-{
-	d.Value(m_Version).Separator(" ");
-	::Describe(d, *this);
-}
-
-void WaveTablePlugin::Apply(Spiral::Core::Description::Reader &r)
-{
-	int version;
-	r.Value(version);
-	::Apply(r, *this);
-}
-
-Spiral::Core::Description::Reader &Apply(Spiral::Core::Description::Reader &r, WaveTablePlugin &o)
-{
-	r.Value((int &)AsUnsigned(o.m_Type))
-		.Value(AsSigned(o.m_Octave))
-		.Value(AsFloat(o.m_FineFreq))
-		.Value(AsFloat(o.m_ModAmount));
-	return r;
-}
-
-Spiral::Core::Description &Describe(Spiral::Core::Description &d, WaveTablePlugin &o)
-{
-	d.Value((int)AsUnsigned(o.m_Type))
-		.Separator(" ")
-		.Value(AsSigned(o.m_Octave))
-		.Separator(" ")
-		.Value(AsFloat(o.m_FineFreq))
-		.Separator(" ")
-		.Value(AsFloat(o.m_ModAmount))
-		.Separator(" ");
-	return d;
-}
