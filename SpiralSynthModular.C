@@ -1701,12 +1701,6 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 				temp->m_DeviceGUI->SetID(ID);
 
-				if (paste || ver>3)
-				{
-					// set the titlebars
-					temp->m_DeviceGUI->SetName(Name);
-				}
-
 				if (UnavailablePlugin *missingDevice = dynamic_cast<UnavailablePlugin*>(temp->m_Device))
 				{
 					missingDevice->SetSavedName(Name);
@@ -1714,6 +1708,12 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 					temp->m_DeviceGUI->SetName(label + " (unavailable)");
 					cerr << "SSM: Missing plugin " << label << " (" << PluginID
 						<< "); preserving its state and wires.\n";
+				}
+				else if (paste || ver > 3)
+				{
+					const bool placeholder = Name == "Unavailable" && ps == 0 && px == 0 && py == 0;
+					if (!placeholder)
+						temp->m_DeviceGUI->SetName(Name);
 				}
 
 				temp->m_Device->SetUpdateInfoCallback(ID,cb_UpdatePluginInfo);
