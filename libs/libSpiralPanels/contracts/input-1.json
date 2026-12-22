@@ -1,0 +1,24 @@
+{
+  "namespace": "Input",
+  "version": 1,
+  "controls": {
+    "EnvelopeCurve": {
+      "extends": "Controls::Control",
+      "attributes": {
+        "length": ["object"],
+        "mode": ["object"],
+        "playhead": ["object"],
+        "points": ["object"]
+      }
+    },
+    "ValueTable": {
+      "extends": "Controls::Control",
+      "attributes": {
+        "columns": ["integer"],
+        "max": ["integer"],
+        "min": ["integer"],
+        "row_height": ["integer"]
+      }
+    }
+  }
+}

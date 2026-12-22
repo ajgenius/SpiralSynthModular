@@ -1,0 +1,68 @@
+{
+  "namespace": "Patch",
+  "version": 1,
+  "controls": {
+    "MatrixGrid": {
+      "extends": "Controls::Control",
+      "attributes": {
+        "columns": ["integer"],
+        "note_names": ["integer"],
+        "notes": ["string"],
+        "octave": ["string"],
+        "rows": ["integer"],
+        "step": ["string"],
+        "triggers": ["string"]
+      }
+    },
+    "PianoKeys": {
+      "extends": "Controls::Control",
+      "attributes": {
+        "black_key_height": ["integer"],
+        "black_key_offset": ["integer"],
+        "black_key_width": ["integer"],
+        "computer_keys": ["boolean"],
+        "content": ["array"],
+        "first_note": ["integer"],
+        "labels": ["boolean"],
+        "note_count": ["integer"],
+        "note_off": ["string"],
+        "note_on": ["string"],
+        "notes": ["object"],
+        "overlay": ["boolean"],
+        "status": ["string"],
+        "toggle_mode": ["boolean"],
+        "view_x": ["integer"],
+        "white_key_width": ["integer"]
+      }
+    },
+    "PianoRoll": {
+      "extends": "Controls::Control",
+      "attributes": {
+        "grid": ["number"],
+        "gutter": ["integer"],
+        "header": ["integer"],
+        "keys": ["integer"],
+        "low_key": ["integer"],
+        "notes": ["string"],
+        "playhead": ["string"],
+        "sequence": ["string"],
+        "snap": ["boolean"],
+        "span": ["number"]
+      }
+    },
+    "PortList": {
+      "extends": "Controls::Control",
+      "attributes": {
+        "connected": ["string"],
+        "inputs": ["object"],
+        "list": ["string"],
+        "outputs": ["object"],
+        "refresh": ["string"],
+        "routes": ["string"],
+        "query": ["string"],
+        "add_route": ["string"],
+        "remove_route": ["string"]
+      }
+    }
+  }
+}

@@ -9,4 +9,11 @@ libSpiralPanels_la_SOURCES = \
 	include/MemorySource.h src/MemorySource.cpp \
 	include/RowSource.h src/RowSource.cpp \
 	include/ValueRule.h src/ValueRule.cpp \
-	include/Handlers.h src/Handlers.cpp
+	include/Handlers.h src/Handlers.cpp \
+	include/PanelNode.h src/PanelNode.cpp \
+	include/PanelDocument.h src/PanelDocument.cpp \
+	include/PanelContracts.h src/PanelContracts.cpp \
+	include/PanelRepeat.h src/PanelRepeat.cpp
+
+contractsdir = $(pkgdatadir)/panel-contracts
+dist_contracts_DATA = contracts/controls-1.json contracts/basic-1.json contracts/input-1.json contracts/meters-1.json contracts/patch-1.json
