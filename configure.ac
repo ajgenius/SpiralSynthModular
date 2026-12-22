@@ -6,7 +6,7 @@ m4_define([lt_age], [0])
           
 dnl Process this file with autoconf to produce a configure script.
 AC_INIT([SpiralSynthModular], [0.3.5])
-AC_CONFIG_SRCDIR([SpiralSynthModular.C])
+AC_CONFIG_SRCDIR([src/SpiralSynthModular.C])
 
 AC_DEFINE([SSM_HOST_ABI], ["ssm-fltk-audio-8"], [SSM plugin host ABI])
 
@@ -884,7 +884,8 @@ AM_CONDITIONAL([HAVE_ICON_TOOLS],
 dnl Modify the output files.
 AC_OUTPUT(
 libs/libSpumoni/Makefile
-SpiralSynthPluginLocation.h
+src/SpiralSynthPluginLocation.h
+src/Makefile
 Makefile
 GUI/Makefile
 GUI/Controls/Makefile
