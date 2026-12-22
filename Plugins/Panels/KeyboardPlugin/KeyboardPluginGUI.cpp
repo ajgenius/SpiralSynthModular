@@ -110,7 +110,7 @@ m_ShownOct(4)
 		Note = n%12;
 		if (Note==1 || Note==3 || Note==6 || Note==8 || Note==10)
 		{
-			m_Key[n] = new Fl_Button(Pos+5,20,KeyWidth,30,"");
+			m_Key[n] = new Fl_Button(Pos+4,20,KeyWidth,30,"");
 			m_Key[n]->box(FL_THIN_UP_BOX);
 			m_Key[n]->labelsize(10);
 			m_Key[n]->when(FL_WHEN_CHANGED);
