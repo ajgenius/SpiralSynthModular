@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include "SeqPluginGUI.h"
 #include <FL/Fl_Button.H>
+#include "Fl_Plastic_Counter.H"
 
 using namespace std;
 
@@ -28,9 +29,11 @@ SeqPluginGUI::SeqPluginGUI(int w, int h,SeqPlugin *o,const HostInfo *Info) :
 SpiralPluginGUI(w,h,o,o->GetChannelHandler())
 {
 	m_Scroll=new PatternView(50,20,w-57,h-26,*o);
-	m_Pattern = new Fl_Counter(5, 20, 40, 20, "Pattern");
+	m_Pattern = new Fl_Plastic_Counter(5, 20, 40, 20, "Pattern");
         m_Pattern->labelsize(10);
 	m_Pattern->type(FL_SIMPLE_COUNTER);
+	m_Pattern->color(Info->GUI_COLOUR);
+	m_Pattern->textsize(10);
 	m_Pattern->range(0,NUM_PATTERNS-1);
 	m_Pattern->step(1);
 	m_Pattern->value(0);
@@ -70,6 +73,9 @@ SpiralPluginGUI(w,h,o,o->GetChannelHandler())
 	m_Update = new Fl_Button(2,225,45,20,"Update");
 	m_Update->type(1);
 	m_Update->labelsize(10);
+	m_Update->box(FL_PLASTIC_UP_BOX);
+	m_Update->color(Info->GUI_COLOUR);
+	m_Update->selection_color(Info->GUI_COLOUR);
 	m_Update->value(1);
 	m_Update->callback((Fl_Callback*)cb_Update,NULL);
 	add(m_Update);
@@ -77,6 +83,9 @@ SpiralPluginGUI(w,h,o,o->GetChannelHandler())
 	m_NoteCut = new Fl_Button(2,245,45,20,"NoteCut");
 	m_NoteCut->type(1);
 	m_NoteCut->labelsize(10);
+	m_NoteCut->box(FL_PLASTIC_UP_BOX);
+	m_NoteCut->color(Info->GUI_COLOUR);
+	m_NoteCut->selection_color(Info->GUI_COLOUR);
 	m_NoteCut->value(0);
 	m_NoteCut->callback((Fl_Callback*)cb_NoteCut);
 	add(m_NoteCut);
@@ -84,6 +93,9 @@ SpiralPluginGUI(w,h,o,o->GetChannelHandler())
 	m_Clear = new Fl_Button(2,265,45,20,"Clear");
 	m_Clear->type(0);
 	m_Clear->labelsize(10);
+	m_Clear->box(FL_PLASTIC_UP_BOX);
+	m_Clear->color(Info->GUI_COLOUR);
+	m_Clear->selection_color(Info->GUI_COLOUR);
 	m_Clear->value(0);
 	m_Clear->callback((Fl_Callback*)cb_Clear);
 	add(m_Clear);
