@@ -228,13 +228,15 @@ AC_MSG_NOTICE([Native CoreAudio client: $have_coreaudio])
 
 dnl Where consumers find libspiralcore's headers. Groups inside the library
 dnl add their include directory here, nowhere else.
-SPIRALCORE_CFLAGS='-I$(top_srcdir)/libs/libspiralcore/include -I$(top_srcdir)/libs/libspiralcore/File/include -I$(top_srcdir)/libs/libspiralcore/Plugin/include -I$(top_srcdir)/libs/libspiralcore/Audio/include -I$(top_srcdir)/libs/libspiralcore/Midi/include'
+SPIRALCORE_CFLAGS='-I$(top_srcdir)/libs/libspiralcore/include -I$(top_srcdir)/libs/libspiralcore/File/include -I$(top_srcdir)/libs/libspiralcore/Data/include -I$(top_srcdir)/libs/libSpiralPanels/include -I$(top_srcdir)/libs/libspiralcore/Plugin/include -I$(top_srcdir)/libs/libspiralcore/Audio/include -I$(top_srcdir)/libs/libspiralcore/Midi/include'
 AC_SUBST([SPIRALCORE_CFLAGS])
 
 dnl Where editors and the host find the toolkit-side headers; groups under
 dnl GUI/ add their directory here, nowhere else.
 SPIRALGUI_CFLAGS='-I$(top_srcdir)/GUI/Widgets -I$(top_srcdir)/GUI/Controls'
 AC_SUBST([SPIRALGUI_CFLAGS])
+SPIRALPANELS_CFLAGS='-I$(top_srcdir)/libs/libSpiralPanels/include -I$(top_srcdir)/GUI/Panels -I$(top_srcdir)/libs/libSpiralPanels/toolkits/fltk -I$(top_srcdir)/libs/libSpiralPanels/toolkits/fltk/Input -I$(top_srcdir)/libs/libSpiralPanels/toolkits/fltk/Meters'
+AC_SUBST([SPIRALPANELS_CFLAGS])
 
 AC_ARG_ENABLE([pipewire],
     AS_HELP_STRING([--disable-pipewire], [Do not build the optional C++11 PipeWire audio module]),

@@ -1,5 +1,5 @@
 AUTOMAKE_OPTIONS = foreign subdir-objects
-AM_CPPFLAGS = -I$(top_builddir) -I$(srcdir)/include -I$(srcdir)/File/include -I$(srcdir)/Plugin/include -I$(srcdir)/Audio/include -I$(srcdir)/Midi/include -I$(top_srcdir)/libs/libSpumoni/include
+AM_CPPFLAGS = -I$(top_builddir) -I$(srcdir)/include -I$(srcdir)/File/include -I$(srcdir)/Data/include -I$(top_srcdir)/libs/libSpiralPanels/include -I$(srcdir)/Plugin/include -I$(srcdir)/Audio/include -I$(srcdir)/Midi/include -I$(top_srcdir)/libs/libSpumoni/include
 lib_LTLIBRARIES = libspiralcore.la
 libspiralcore_la_SOURCES = \
     include/Allocator.h \
@@ -29,8 +29,11 @@ libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 5:0:0
 # and leaves the unwinder registering a frame table it cannot parse. musl's
 # loader segfaults in frame_dummy before main; glibc tolerates it silently.
 libspiralcore_la_LIBADD = $(SFLIBS) -lm \
+	$(top_builddir)/libs/libSpiralPanels/libSpiralPanels.la \
 	$(top_builddir)/libs/libSpumoni/libSpumoni.la \
 	$(ZLIB_LIBS)
+
+libspiralcore_la_SOURCES += Data/include/PropertySource.h Data/src/PropertySource.cpp
 
 EXTRA_DIST = \
     COPYING \
