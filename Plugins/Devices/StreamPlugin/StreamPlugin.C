@@ -19,6 +19,7 @@
 #include "Finite.h"
 #include "SpiralIcon.xpm"
 #include "NoteTable.h"
+#include <algorithm>
 #include <stdio.h>
 #include "RiffWav.h"
 
@@ -246,6 +247,14 @@ void StreamPlugin::ExecuteCommands() {
      }
 }
 
+void StreamPlugin::ReadChunk (int start)
+{
+	AsSigned(m_StreamPos) = start;
+	m_SampleSize = std::min (256, int (m_File.GetSize() - start));
+	m_File.SeekToChunk (start);
+	m_File.LoadChunk (m_SampleSize, m_SampleL, m_SampleR);
+}
+
 void StreamPlugin::SetTime (void) {
      AsFloat(m_GlobalPos) = m_SampleRate * m_GUIArgs.Time;
      AsSigned(m_StreamPos) = (int)(m_SampleRate * m_GUIArgs.Time);
@@ -255,14 +264,17 @@ void StreamPlugin::SetTime (void) {
 void StreamPlugin::OpenStream (void) {
      AsSigned(m_StreamPos) = 0;
      AsFloat(m_GlobalPos) = 0;
+     AsFloat(m_Pos) = 0;
 
      if (m_File.IsOpen ()) m_File.Close ();
-     if (!m_GUIArgs.FileName[0] || !m_File.Open(m_GUIArgs.FileName, WavFile::READ))
+     if (!m_GUIArgs.FileName[0] || !m_File.Open(m_GUIArgs.FileName, WavFile::READ) || m_File.GetSize() <= 0)
 	 {
         m_SampleSize = 0;
         m_GUIArgs.MaxTime = 0;
         return;
      }
+
+     m_SampleRate = m_File.GetSamplerate();
 
      if (m_File.GetSize() < 256)
        m_SampleSize = m_File.GetSize();
@@ -271,6 +283,7 @@ void StreamPlugin::OpenStream (void) {
 
      m_SampleL.Allocate (m_SampleSize);
      m_SampleR.Allocate (m_SampleSize);
+     ReadChunk (0);
      AsFloat(m_Pitch) = m_SampleRate / (float)m_HostInfo->SAMPLERATE;
      if (m_File.IsStereo ()) {
         AsFloat(m_Pitch) *= 2;
@@ -315,4 +328,7 @@ void StreamPlugin::Apply(Spiral::Core::Description::Reader &r) {
      r.Value(AsSigned(m_StreamPos));
      r.Value(AsFloat(m_GlobalPos));
      r.Value(AsFloat(m_Pitch));
+
+     if (m_File.IsOpen() && AsSigned(m_StreamPos) > 0 && AsSigned(m_StreamPos) < m_File.GetSize())
+        ReadChunk (AsSigned(m_StreamPos));
 }

@@ -62,6 +62,7 @@ class StreamPlugin : public Spiral::Core::Device {
       Spiral::Core::FloatProperty m_Volume, m_PitchMod;
       float GetLength (void);
       // Commands
+      void ReadChunk (int start);
       void SetTime (void);
       void OpenStream (void);
 };
