@@ -72,18 +72,20 @@ private:
 	int    m_BorderRad;
 	int    m_MidX,m_MidY;
 
-	float  m_StartAngle;
-	float  m_EndAngle;
-	float  m_MoveAngle;
+	int SampleAt(double angle) const;
+	void UpdateRange();
+
+	double m_StartAngle;
+	double m_EndAngle;
+	double m_AnchorAngle;
 	long   m_RangeStart;
 	long   m_RangeEnd;
-	float  m_Angle;
 	float  m_Pos;
 	bool   m_Update;
 	bool   m_StopUpdate;
 	float  m_WaveSize;
-	int    m_Move;
 	int    m_LastMove;
+	int    m_Button;
 	bool   m_Snap;
 	int    m_SnapDegrees;
 	int    m_LastMarker;

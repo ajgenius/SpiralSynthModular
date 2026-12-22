@@ -41,16 +41,15 @@ m_OuterRad((int)(w/2*0.95f)+1),
 m_BorderRad(w/2),
 m_StartAngle(0),
 m_EndAngle(0),
-m_MoveAngle(0.0f),
+m_AnchorAngle(0),
 m_RangeStart(0),
 m_RangeEnd(0),
-m_Angle(0),
 m_Pos(0),
 m_Update(true),
 m_StopUpdate(false),
 m_WaveSize(1.0f),
-m_Move(0),
 m_LastMove(0),
+m_Button(0),
 m_Snap(false),
 m_SnapDegrees(45),
 m_LastMarker(-1),
@@ -79,20 +78,26 @@ void Fl_Loop::SetData(float const *set, const int Len)
 void Fl_Loop::SetLength(const int Len)
 {
 	m_Length = std::max(0, std::min(Len, (int)m_data.size()));
-	m_RangeStart=(long)(m_StartAngle*(m_Length/360.0f));
-	while (m_RangeStart < 0) m_RangeStart += m_Length;
-	while (m_RangeStart > m_Length) m_RangeStart -= m_Length;
+	UpdateRange();
+}
 
-	m_RangeEnd=(long)(m_EndAngle*(m_Length/360.0f));
-	while (m_RangeEnd < 0) m_RangeEnd += m_Length;
-	while (m_RangeEnd > m_Length) m_RangeEnd -= m_Length;
+int Fl_Loop::SampleAt(double angle) const
+{
+	return (int)(angle * m_Length / 360.0);
+}
+
+void Fl_Loop::UpdateRange()
+{
+	m_RangeStart = SampleAt(m_StartAngle);
+	m_RangeEnd = SampleAt(m_EndAngle);
 	redraw();
 }
 
 void Fl_Loop::SelectAll()
 {
-	m_RangeStart=0;
-	m_RangeEnd=m_Length;
+	m_StartAngle = 0;
+	m_EndAngle = 360;
+	UpdateRange();
 }
 
 void Fl_Loop::DrawSpoke(float degrees) const
@@ -180,125 +185,58 @@ void Fl_Loop::draw()
 
 int Fl_Loop::handle(int event)
 {
-	static int LastButtonPushed=0;
+	if (Fl_Group::handle(event))
+		return 1;
 
-	// call base
-	if (!Fl_Group::handle(event))
+	if (event == FL_PUSH)
+		m_Button = Fl::event_button();
+	else if (event != FL_DRAG && event != FL_RELEASE)
+		return 0;
+
+	const int button = m_Button;
+	if (event == FL_RELEASE)
+		m_Button = 0;
+
+	const int mx = Fl::event_x() - (m_MidX + x());
+	const int my = Fl::event_y() - (m_MidY + y());
+	if (!mx && !my)
 	{
-	switch (event) 
+		if (event == FL_PUSH)
+			m_Button = 0;
+		return 1;
+	}
+
+	double angle = atan2((double)mx, (double)my) * 180 / M_PI;
+
+	if (angle < 0)
+		angle += 360;
+	if (m_Snap && m_SnapDegrees > 0)
+		angle -= (int)angle % m_SnapDegrees;
+
+	if (button == 1)
 	{
-  		case FL_PUSH:
-			LastButtonPushed=Fl::event_button();
-			// fall through
-		case FL_DRAG:
-    		{				
-				int mx = Fl::event_x()-(m_MidX+x());
-				int my = Fl::event_y()-(m_MidY+y());
-				if (!mx && !my) break;
-				    			
-				double angle = 90+atan2((float)-my, (float)mx)*180/M_PI;
-				while (angle < m_Angle-180) angle += 360;
-				while (angle > m_Angle+180) angle -= 360;
-				
-				while (angle < 0) angle += 360;
-				while (angle > 360) angle -= 360;
-				
-				m_Angle=angle;
-				
-				// snap
-				if (m_Snap && m_SnapDegrees > 0)
-				{
-					m_Angle-=(int)m_Angle%m_SnapDegrees;
-				}
-				
-				if (LastButtonPushed==2)
-				{
-					m_Pos=m_Angle*(m_Length/360.0f);
-						
-					while (m_Pos < 0) m_Pos += m_Length;
-					while (m_Pos > m_Length) m_Pos -= m_Length;
-				}
-				else if (LastButtonPushed==1)			
-				{	
-					switch (event) 
-					{
-  						case FL_PUSH:
-						{					
-							m_StartAngle=m_Angle;
-							m_EndAngle=m_Angle;			
-							redraw();
-						}
-						break;
-							
-						case FL_DRAG:    								
-						{
-							if (m_Angle>m_StartAngle)
-							{
-								m_EndAngle=m_Angle;
-							}
-							else
-							{
-								m_StartAngle=m_Angle;
-							}
-							redraw();
-						}
-						break;
-					}
-					
-					// convert angle to sample data
-					m_RangeStart=(long)(m_StartAngle*(m_Length/360.0f));
-					while (m_RangeStart < 0) m_RangeStart += m_Length;
-					while (m_RangeStart > m_Length) m_RangeStart -= m_Length;
-					
-					m_RangeEnd=(long)(m_EndAngle*(m_Length/360.0f));
-					while (m_RangeEnd < 0) m_RangeEnd += m_Length;
-					while (m_RangeEnd > m_Length) m_RangeEnd -= m_Length;
-					
-				}else if (LastButtonPushed==3)			
-				{
-				switch (event) 
-					{
-						case FL_PUSH:
-						{
-							m_MoveAngle=m_Angle;
-							
-							// reset the last
-							// convert angle to sample data
-							m_LastMove=(int)(m_MoveAngle*(m_Length/360.0f));
-							while (m_LastMove < 0) m_LastMove += m_Length;
-							while (m_LastMove > m_Length)
-								m_LastMove -= m_Length;
-						}
-						break;
-						
-						case FL_DRAG:    								
-						{
-							m_MoveAngle=m_Angle;
-							redraw();
-						}
-						break;
-					}
-					
-					// convert angle to sample data
-					m_Move=(int)(m_MoveAngle*(m_Length/360.0f));
-					while (m_Move < 0) m_Move += m_Length;
-					while (m_Move > m_Length) m_Move -= m_Length;
-																
-					// do the move
-					if (cb_Move) cb_Move(this,m_LastMove-m_Move);
-					
-					m_LastMove=m_Move;
-				}
-			} 
-			break;
-		
-		case FL_RELEASE:
-			break;
-		
-		default:
-			return 0;
-  		}
-	
+		if (event == FL_PUSH)
+			m_AnchorAngle = angle;
+
+		m_StartAngle = std::min(m_AnchorAngle, angle);
+		m_EndAngle = std::max(m_AnchorAngle, angle);
+		UpdateRange();
+	}
+	else if (event != FL_RELEASE && button == 2)
+	{
+		m_Pos = (float)angle * (m_Length / 360.0f);
+	}
+	else if (event != FL_RELEASE && button == 3)
+	{
+		const int move = (int)((float)angle * (m_Length / 360.0f));
+		if (event == FL_PUSH)
+			m_LastMove = move;
+		else
+			redraw();
+
+		if (cb_Move)
+			cb_Move(this, m_LastMove - move);
+		m_LastMove = move;
 	}
 	return 1;
 }
