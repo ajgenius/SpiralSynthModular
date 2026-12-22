@@ -28,27 +28,29 @@ using namespace std;
 
 ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelColour)
 {
-	m_SliderGroup = new Fl_Group(0,0,60,153,"");
+	m_SliderGroup = new Fl_Group(0,0,60,180,"");
 	//m_SliderGroup->box (FL_PLASTIC_UP_BOX);
 	m_SliderGroup->user_data((void *)p);
 
-	m_Title = new Fl_Input(5,2,50,15,"");
+	m_Title = new Fl_Input(5,2,50,18,"");
 	m_Title->value("Name");
 	m_Title->textsize(10);
 	m_Title->callback((Fl_Callback*)ControllerPluginGUI::cb_Title,
 		(void*)&Numbers[n]);
+	m_Title->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_SliderGroup->add(m_Title);
 
-	m_Max = new Fl_Input(5,18,50,15,"");
+	m_Max = new Fl_Input(5,21,54,17,"");
 	char t[64];
 	sprintf(t,"%.6f",1.0f);
 	m_Max->value(t);
 	m_Max->textsize(10);
 	m_Max->callback((Fl_Callback*)ControllerPluginGUI::cb_Max,
 		(void*)&Numbers[n]);
+	m_Max->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_SliderGroup->add(m_Max);
 
-	m_Chan = new Fl_Slider(20, 34, 20, 100, "");
+	m_Chan = new Fl_Slider(20, 40, 20, 118, "");
 	m_Chan->type (FL_VERT_NICE_SLIDER);
         m_Chan->box (FL_PLASTIC_DOWN_BOX);
 	m_Chan->selection_color (SelColour);
@@ -59,13 +61,14 @@ ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelCol
 		(void*)&Numbers[n]);
 	m_SliderGroup->add(m_Chan);
 
-	m_Min = new Fl_Input(5,136,50,15,"");
+	m_Min = new Fl_Input(5,160,54,17,"");
 	char t2[64];
 	sprintf(t2,"%.6f",-1.0f);
 	m_Min->value(t2);
 	m_Min->textsize(10);
 	m_Min->callback((Fl_Callback*)ControllerPluginGUI::cb_Min,
 		(void*)&Numbers[n]);
+	m_Min->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_SliderGroup->add(m_Min);
 }
 
