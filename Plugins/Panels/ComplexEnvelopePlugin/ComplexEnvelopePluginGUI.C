@@ -18,6 +18,7 @@
 #include "ComplexEnvelopePlugin.h"
 #include "SpiralPluginGUI.h"
 #include "Fl_Knob.H"
+#include "Fl_LED_Button.H"
 #include "SpiralIcon.xpm"
 #include "config.h"
 #include <FL/fl_draw.H>
@@ -210,8 +211,7 @@ public:
 			snprintf(buf, sizeof buf, "Point %d / %zu       Time %.4f s       Level %.3f", active + 1,
 				shape.points.size(), p.x * shape.length, p.y);
 		} else {
-			snprintf(buf,sizeof buf,"%zu point%s       Alt-click to add       Right-click to remove",
-			         shape.points.size(),shape.points.size()==1 ? "" : "s");
+			snprintf(buf,sizeof buf,"%zu point%s",shape.points.size(),shape.points.size()==1 ? "" : "s");
 		}
 
 		fl_color(ink);
@@ -286,7 +286,7 @@ class ComplexEnvelopePluginGUI : public SpiralPluginGUI
 {
 	ComplexEnvelopePlugin *m_Plugin;
 	Fl_Envelope *m_Envelope;
-	Fl_Button *m_Type;
+	Fl_LED_Button *m_Straight, *m_Bezier;
 	Fl_Knob *m_Length;
 	Fl_Box *m_Time;
 	void Refresh() {
@@ -300,25 +300,32 @@ class ComplexEnvelopePluginGUI : public SpiralPluginGUI
 		ComplexEnvelopePluginGUI *self = static_cast<ComplexEnvelopePluginGUI *>(data);
 		EnvelopeShape &shape = self->m_Envelope->shape;
 
-		if (w == self->m_Type)
-			shape.bezier = self->m_Type->value();
+		if (w == self->m_Straight || w == self->m_Bezier)
+			shape.bezier = self->m_Bezier->value();
 		if (w == self->m_Length)
 			shape.length = self->m_Length->value();
 		shape.Compile();
 		self->m_Plugin->Edit(shape);
 		self->Refresh();
 	}
+
+	Fl_LED_Button *Mode(int y,const char *label,const char *tip) {
+		Fl_LED_Button *light = new Fl_LED_Button(10,y,80,16,label);
+		light->type(FL_RADIO_BUTTON);
+		light->down_box(FL_ROUND_DOWN_BOX);
+		light->labelsize(10);
+		light->align(FL_ALIGN_INSIDE|FL_ALIGN_LEFT);
+		light->tooltip(tip);
+		light->callback(Changed,this);
+
+		return light;
+	}
 public:
 	ComplexEnvelopePluginGUI(int w,int h,ComplexEnvelopePlugin *o):
 		SpiralPluginGUI(w,h,o,o->GetChannelHandler()),m_Plugin(o)
 	{
-		m_Type=new Fl_Button(8,h-37,106,26,"Bezier Curve");
-		m_Type->type(FL_TOGGLE_BUTTON);
-		m_Type->labelsize(12);
-		m_Type->box(FL_PLASTIC_UP_BOX);
-		m_Type->color(o->GetHostInfo()->GUI_COLOUR);
-		m_Type->selection_color(o->GetHostInfo()->GUI_COLOUR);
-		m_Type->callback(Changed,this);
+		m_Straight=Mode(h-41,"Straight","Join the points with straight lines");
+		m_Bezier=Mode(h-25,"Bezier","The gold squares between the round points bend the curve");
 		m_Length=new Fl_Knob(w-49,h-45,40,40);
 		m_Length->color(o->GetHostInfo()->GUI_COLOUR);
 		m_Length->range(.001,5);
@@ -336,15 +343,21 @@ public:
 
 	void UpdateValues(SpiralPlugin *) {
 		m_Envelope->Load(m_Plugin->ReadShape());
-		m_Type->value(m_Envelope->shape.bezier);
+		m_Straight->value(!m_Envelope->shape.bezier);
+		m_Bezier->value(m_Envelope->shape.bezier);
 		m_Length->value(m_Envelope->shape.length);
 		Refresh();
 	}
 
-	const std::string GetHelpText(const std::string &) override {
-		return "Drag points to move them. Alt-click or middle-click to insert. Ctrl-click or right-click to remove.\n"
-		       "In Bezier mode the gold squares bend the curve between round anchors.\n"
-		       "Hover over a point to read its time and level. Length sets the duration of the entire curve.";
+	const std::string GetHelpText(const std::string &) {
+		return "A breakpoint envelope, drawn rather than dialled.\n\n"
+		       "Drag a point to move it; it stays between its neighbours, because the\n"
+		       "horizontal axis is time. Alt-click or middle-click in the plot to add a\n"
+		       "point there. Ctrl-click or right-click a point to remove it.\n\n"
+		       "Straight joins the points with lines. Bezier bends the curve with the\n"
+		       "gold squares between the round points: drag a square to pull the curve.\n\n"
+		       "Hover over a point to read its time and level. Length sets the time for\n"
+		       "the whole envelope, and the line with the arrow at its top is the playhead.";
 	}
 
 	void Update() {
