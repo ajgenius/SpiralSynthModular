@@ -555,6 +555,14 @@ dnl   exit 1
 dnl  fi
 fi
 AC_SUBST(FLTK_CXXFLAGS)
+WIDGET_FLTK_CXXFLAGS=
+for flag in $FLTK_CXXFLAGS; do
+  case "$flag" in
+    -I*/FL/images) ;;
+    *) WIDGET_FLTK_CXXFLAGS="$WIDGET_FLTK_CXXFLAGS $flag" ;;
+  esac
+done
+AC_SUBST(WIDGET_FLTK_CXXFLAGS)
 AC_SUBST(FLTK_CFLAGS)
 AC_SUBST(FLTK_LIBS)
 
