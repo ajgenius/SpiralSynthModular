@@ -85,6 +85,7 @@ class StablePortLayout
 {
 public:
 	virtual ~StablePortLayout();
+	virtual int MovedInput(int port) const { return port; }
 };
 
 class SpiralPlugin

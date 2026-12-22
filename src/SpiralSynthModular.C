@@ -2913,9 +2913,13 @@ void SynthModular::cb_UpdatePluginInfo(int ID, void *PInfo)
 	{
 		DeviceGUIInfo Info=BuildDeviceGUIInfo(*((PluginInfo*)PInfo));
 
-		bool preserve = dynamic_cast<StablePortLayout*>((*i).second->m_Device) != NULL;
+		StablePortLayout *stable = dynamic_cast<StablePortLayout*>((*i).second->m_Device);
+		vector<int> moved;
 
-		(*i).second->m_DeviceGUI->SetupPorts(Info, false, preserve);
+		for (int p=0; stable && p<(*i).second->m_DeviceGUI->GetInfo()->NumInputs; p++)
+			moved.push_back(stable->MovedInput(p));
+
+		(*i).second->m_DeviceGUI->SetupPorts(Info, false, stable != NULL, stable ? &moved : NULL);
 		(*i).second->m_DeviceGUI->redraw();
 	}
 }
