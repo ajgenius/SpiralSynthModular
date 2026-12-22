@@ -257,17 +257,19 @@ void SynthModular::ClearUp(bool synchronize)
 	{
 		//Stop processing of audio if any
 		if (i->second->m_Device)
-		{
-			if (i->second->m_Device->Kill());
-		}
-		i->second->m_DeviceGUI->Clear();
+			i->second->m_Device->Kill();
 
-		if (i->second->m_DeviceGUI->GetPluginWindow())
+		Fl_DeviceGUI *gui = i->second->m_DeviceGUI;
+		if (gui)
 		{
-			i->second->m_DeviceGUI->GetPluginWindow()->hide();
+			gui->Clear();
+			if (gui->GetPluginWindow())
+				gui->GetPluginWindow()->hide();
+
+			if (!synchronize)
+				delete gui;
 		}
 
-		if (!synchronize) delete i->second->m_DeviceGUI;
 		delete i->second->m_Device;
 		i->second->m_Device=NULL;
 		if (!synchronize) delete i->second;
@@ -446,7 +448,7 @@ void SynthModular::UpdatePluginGUIs()
 			//Stop processing of audio if any
 			if (i->second->m_Device)
 			{
-				if (i->second->m_Device->Kill());
+				i->second->m_Device->Kill();
 				erase = false;
 			}
 
