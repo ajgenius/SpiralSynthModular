@@ -340,7 +340,7 @@ void MatrixPluginGUI::Update()
 			m_Flash[m_LastLight]->value(0);
 		m_LastLight=Light;
 
-                m_PlayPattern->value (m_GUICH->GetInt("EchoCur"));
+                m_PlayPattern->value (m_GUICH->GetInt("Current"));
 
 		int PatSeqLight=m_GUICH->GetInt("PatSeqStep");
 		if (PatSeqLight!=m_LastPatSeqLight)
@@ -401,7 +401,7 @@ void MatrixPluginGUI::UpdateMatrix()
 // Callbacks - Side Panel - Top Section
 
 inline void MatrixPluginGUI::cb_Pattern_i (Fl_Counter* o, void* v) {
-       m_GUICH->Set ("Current", (int)o->value());
+       m_GUICH->Set ("Pattern", (int)o->value());
        UpdateMatrix();
 }
 

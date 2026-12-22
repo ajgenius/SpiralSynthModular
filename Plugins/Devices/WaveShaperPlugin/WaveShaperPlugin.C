@@ -62,7 +62,7 @@ WaveShaperPlugin::WaveShaperPlugin () {
   SetString(DeviceName, "WaveShaper");
   SetUnsigned(DeviceVersion, 1);
 
-  m_Wave = SignedProperty(Property::ReadOnly, 1, 0, 1, 1, 1);
+  m_Wave = SignedProperty(Property::WriteOnly, 1, 0, 1, 1, 1);
   for (i=0; i<6; i++)
   {
     char key[16], hint[32];
@@ -71,12 +71,11 @@ WaveShaperPlugin::WaveShaperPlugin () {
     m_Coefs[i] = FloatProperty(Property::ReadOnly, i == 0 ? 1.0f : 0.0f, -1.0f, 1.0f, 0.01f, 0.1f);
     RegisterSharedProperty(m_Coefs[i], key, hint);
   }
-  m_AudioCH->Register ("WaveType", &m_GUIArgs.WaveType);
   m_AudioCH->Register ("CoefNum", &m_GUIArgs.CoefNum);
   m_AudioCH->Register ("CoefVal", &m_GUIArgs.CoefVal);
   m_AudioCH->RegisterData ("WT", ChannelHandler::OUTPUT, m_GUIArgs.FuncPlot, 256 * sizeof (float));
   // The state the GUI shows after a load, read through the channel.
-  RegisterSharedProperty(m_Wave, "Wave", "Polynomial wave shaping");
+  RegisterSharedProperty(m_Wave, "WaveType", "Polynomial wave shaping");
 }
 
 WaveShaperPlugin::~WaveShaperPlugin() {
@@ -96,7 +95,6 @@ void WaveShaperPlugin::ExecuteCommands () {
   if (m_AudioCH->IsCommandWaiting ()) {
     switch (m_AudioCH->GetCommand ()) {
       case (SETWAVETYPE) :
-        AsSigned(m_Wave) = m_GUIArgs.WaveType;
         calc ();
         break;
       case (SETCOEF) :

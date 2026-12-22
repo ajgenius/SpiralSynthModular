@@ -37,12 +37,12 @@ public:
 
 	bool GetFilter(int n)
 	{
-		return ((Spiral::Core::ToggleProperty *)m_Filter[n])->Value.AsBoolean;
+		return m_Filter[n].Value.AsBoolean;
 	}
 
 	void SetFilter(int n, bool v)
 	{
-		((Spiral::Core::ToggleProperty *)m_Filter[n])->Value.AsBoolean = v;
+		m_Filter[n].Value.AsBoolean = v;
 	}
 
 	enum GUICommands{NONE,NOTE_ON,NOTE_OFF};
@@ -50,7 +50,7 @@ public:
 private:
 
 	int  m_Note;
-	Spiral::Core::VectorProperty m_Filter;
+	Spiral::Core::ToggleProperty m_Filter[12];
 	float m_Out;
 	float m_LastFreq;
 	int   m_LastNote;

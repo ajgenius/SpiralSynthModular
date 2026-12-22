@@ -253,7 +253,7 @@ inline void ControllerPluginGUI::cb_Add_i (Fl_Button* o, void* v) {
       float val = (1.0f-m_GUIVec[num - 1]->m_Chan->value()) * (max-min) + min;
       char temp[256];
       sprintf (temp,"%s",m_GUIVec[num - 1]->m_Title->value());
-      m_GUICH->Set ("Num", num);
+      m_GUICH->Set ("Channels", num);
       m_GUICH->Wait ();
       m_GUICH->Set ("Number", num - 1);
       m_GUICH->SetData ("Name", (void*)temp);
@@ -273,7 +273,7 @@ void ControllerPluginGUI::cb_Add (Fl_Button* o, void* v) {
 inline void ControllerPluginGUI::cb_Delete_i (Fl_Button* o, void* v) {
    if (m_GUIVec.size()>1) {
       DeleteCV();
-      m_GUICH->Set ("Num", (int)m_GUIVec.size());
+      m_GUICH->Set ("Channels", (int)m_GUIVec.size());
       m_GUICH->Wait();
       Resize (w()-60, h());
    }

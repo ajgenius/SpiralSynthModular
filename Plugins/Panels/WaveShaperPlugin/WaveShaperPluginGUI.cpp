@@ -158,7 +158,10 @@ SpiralPluginGUI(w, h, o, ch)
 // The device's state after a load, through the channel the host has
 // just flushed, so nothing here depends on the device's class.
 void WaveShaperPluginGUI::UpdateValues (SpiralPlugin *o) {
-  int wt = m_GUICH->GetInt ("Wave");
+  std::string key = "WAVETYPE";
+  Spiral::Core::Property *wave = ((WaveShaperPlugin*)o)->DuplicateProperty (key);
+  int wt = wave ? ((Spiral::Core::SignedProperty*)wave)->Value.AsSigned : 1;
+  delete wave;
   radio_polynomial->value (wt);
   radio_sines->value (!wt);
   for (int j=0; j<6; j++)

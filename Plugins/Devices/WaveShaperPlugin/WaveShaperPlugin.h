@@ -34,7 +34,7 @@ class WaveShaperPlugin : public Spiral::Core::Device {
     virtual void Apply(Spiral::Core::Description::Reader &r);
     enum GUICommands { NONE, SETWAVETYPE, SETCOEF };
     struct GUIArgs {
-      int WaveType, CoefNum;
+      int CoefNum;
       float CoefVal, *FuncPlot;
     };
   private:

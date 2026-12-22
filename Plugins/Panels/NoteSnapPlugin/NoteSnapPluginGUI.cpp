@@ -92,17 +92,9 @@ void NoteSnapPluginGUI::UpdateValues(SpiralPlugin *o)
 //// Callbacks ////
 inline void NoteSnapPluginGUI::cb_Key_i(Fl_Button* o, void* v) 
 { 
+	static const char *const names[NUM_KEYS]={"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 	int k=*(int*)(v);
-	if (o->value()) 
-	{
-		m_GUICH->Set("Note",k);
-		m_GUICH->SetCommand(NoteSnapPlugin::NOTE_OFF); 
-	}
-	else
-	{
-		m_GUICH->Set("Note",k);
-		m_GUICH->SetCommand(NoteSnapPlugin::NOTE_ON); 
-	}
+	m_GUICH->Set(names[k],!o->value());
 	parent()->redraw();
 }
 void NoteSnapPluginGUI::cb_Key(Fl_Button* o, void* v) 
