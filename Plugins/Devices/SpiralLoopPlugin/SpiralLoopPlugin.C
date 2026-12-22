@@ -269,7 +269,7 @@ void SpiralLoopPlugin::ExecuteCommands()
 		case CHANGE_LENGTH	: m_LoopPoint=(int)(m_StoreBuffer.GetLength()*m_GUIArgs.Length); break;
 		case NEW_TRIGGER	:
 			{
-				TriggerInfo NewTrigger;
+				TriggerInfo NewTrigger = TriggerInfo();
 				NewTrigger.Channel = m_GUIArgs.End;
 				NewTrigger.Time    = m_GUIArgs.Length;
 				if ((int)m_TriggerVec.size()!=m_GUIArgs.Start) cerr<<"no of triggers error!"<<endl;
@@ -321,7 +321,7 @@ void SpiralLoopPlugin::Apply(Spiral::Core::Description::Reader &r)
 	
 	for (int n=0; n<size; n++)
 	{
-		TriggerInfo t;
+		TriggerInfo t = TriggerInfo();
 		r.Value(t.Channel).Value(t.Time);
 		m_TriggerVec.push_back(t);
 	}
