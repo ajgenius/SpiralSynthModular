@@ -34,7 +34,6 @@ class MeterPluginGUI : public SpiralPluginGUI {
     ~MeterPluginGUI ();
     virtual void UpdateValues (SpiralPlugin* o);
     virtual void Update ();
-    virtual void draw ();
   protected:
     const std::string GetHelpText (const std::string &loc);
   private:

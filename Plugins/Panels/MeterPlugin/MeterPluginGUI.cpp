@@ -92,8 +92,7 @@ m_Bypass (false)
   DoReset ();
 }
 
-void MeterPluginGUI::draw() {
-  SpiralGUIType::draw ();
+void MeterPluginGUI::Update () {
   if (! m_Bypass) {
     float datum = 0.0;
     if (m_GUICH->GetBool ("DataSizeChanged")) 
@@ -139,10 +138,6 @@ void MeterPluginGUI::draw() {
   }
 }
 
-void MeterPluginGUI::Update () {
-  redraw();
-}
-
 void MeterPluginGUI::UpdateValues (SpiralPlugin* o) {
   MeterPlugin* Plugin = (MeterPlugin*)o;
   VUMode->value (Plugin->GetVUMode ());
@@ -163,8 +158,10 @@ void MeterPluginGUI::SetMinMax (float NewMin, float NewMax) {
   else {
     Meter->minimum (0.0);
     Meter->maximum (1.0);
-    if (m_Max > 1.0) {
+    if (m_Max > 1.0 && MaxBox->color() != FL_RED)
+	{
       MaxBox->color (FL_RED);
+      MaxBox->redraw ();
     }
   }
 }
@@ -179,6 +176,7 @@ void MeterPluginGUI::cb_Bypass (Fl_Button* o, void* v) {
 
 void MeterPluginGUI::DoReset (void) {
   MaxBox->color (MinBox->color());
+  MaxBox->redraw ();
   SetMinMax (10, -10); // Yes, I know that LOOKS the wrong way round, but it isn't!
 }
 
