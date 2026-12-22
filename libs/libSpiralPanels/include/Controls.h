@@ -172,6 +172,7 @@ namespace Spiral
 			static PanelControl *CreateRadio(Panel &panel, const Spumoni::JSON &node);
 
 			virtual void Load();
+			virtual void Refresh();
 			void Changed(bool checked);
 			bool RadioChoice(double &choice, std::string &glyph, std::string &text, std::string &label) const;
 

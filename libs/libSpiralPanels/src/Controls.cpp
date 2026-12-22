@@ -332,6 +332,12 @@ namespace Spiral
 			m_Box->SetChecked(m_HasChoice ? value == m_Choice : value != 0);
 		}
 
+		void CheckBoxControl::Refresh()
+		{
+			if (Property() && Property()->IsReadOnly())
+				Load();
+		}
+
 		void CheckBoxControl::Changed(bool checked)
 		{
 			if (!m_HasChoice)
