@@ -164,6 +164,8 @@ void MoogFilterPlugin::Execute()
 		{
 			fc = (AsFloat(Cutoff)+FiniteInputOrZero(GetInput(1,n)))*0.25;
 			if (fc<0) fc=0;
+			if (fc > 0.75f)
+				fc = 0.75f;
 			
 			q = 1.0f - fc;
 			p = fc + 0.8f * fc * q;
