@@ -174,6 +174,8 @@ class PoshSamplerPlugin : public Spiral::Core::Device, public VoiceOutputSource,
 private:
 	struct PlaybackRange;
 	long TriggerStart(int slot, int frame);
+	std::string m_SourceFiles[NUM_SAMPLES];
+	unsigned m_NamedSamples;
 	bool m_OlderSave;
 	void RestoreSample(int slot, const std::string &file);
 	void InitializeSampleDescription (SampleDesc* NewDesc, int num, int Note);

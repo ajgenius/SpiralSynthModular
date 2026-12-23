@@ -53,7 +53,7 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 ///////////////////////////////////////////////////////
 
-SpiralLoopPlugin::SpiralLoopPlugin() : 
+SpiralLoopPlugin::SpiralLoopPlugin() :
 m_Id(0),
 m_IntPos(0),
 m_OldPos(0),
@@ -70,6 +70,7 @@ m_TickTime(0),
 m_TickCurrent(0),
 m_TickOutput(1.0f),
 m_Triggered(false),
+m_NamedSample(false),
 m_Load(true),
 m_Loaded(0)
 {
@@ -414,7 +415,27 @@ void SpiralLoopPlugin::Apply(Spiral::Core::Description::Reader &r)
 {
 	int version;
 	r.Value(version);
+	const int file = r.Find("FILE");
+	std::string path;
+	m_NamedSample = file >= 0 && r.At(file, path);
+
+	if (m_NamedSample)
+	{
+		if (path.empty())
+			Clear();
+		else
+			LoadWav(path.c_str());
+	}
+
 	r.Value(m_LoopPoint).Value(m_Speed).Value(m_Volume).Value(m_TicksPerLoop);
+	if (m_NamedSample && m_StoreBuffer.GetLength() > 0)
+	{
+		if (AsSigned(m_LoopPoint) < 1)
+			AsSigned(m_LoopPoint) = 1;
+		else if (AsSigned(m_LoopPoint) > m_StoreBuffer.GetLength())
+			AsSigned(m_LoopPoint) = m_StoreBuffer.GetLength();
+	}
+
 	r.Value(m_TriggerCount);
 	if (AsSigned(m_TriggerCount) < 0)
 		AsSigned(m_TriggerCount) = 0;
@@ -439,13 +460,27 @@ static std::string SampleFile(const std::string &Dir, int id)
 
 bool SpiralLoopPlugin::SaveExternalFiles(const string &Dir)
 {
-	SaveWav(SampleFile(Dir, GetID()).c_str());
+	if (!m_StoreBuffer.GetLength())
+		return true;
+	return WavFile::SaveSampleAsset(SampleFile(Dir, GetID()), m_Sample, m_StoreBuffer, m_HostInfo->SAMPLERATE);
+}
 
-	return true;
+void SpiralLoopPlugin::SetVoice(SpiralPlugin *first, unsigned voice, unsigned)
+{
+	if (!voice)
+		return;
+
+	const SpiralLoopPlugin &source = *static_cast<SpiralLoopPlugin *>(first);
+	m_StoreBuffer = source.m_StoreBuffer;
+	m_DubBuffer = source.m_DubBuffer;
+	m_NamedSample = true;
 }
 
 void SpiralLoopPlugin::LoadExternalFiles(const string &Dir, int withID)
 {
+	if (m_NamedSample)
+		return;
+
 	if (!LoadWav(SampleFile(Dir, withID == -1 ? GetID() : withID).c_str(), true))
 		LoadWav(SampleFile(Dir, SharedSampleID).c_str(), true);
 }
@@ -471,6 +506,7 @@ void SpiralLoopPlugin::TakeWav()
 	FitLength(m_Load.GetSize());
 	m_Load.Swap(m_StoreBuffer, m_DubBuffer);
 	m_Loaded++;
+	m_Sample = m_Load.GetFilename();
 
 	// a recording that's under way goes on over the top
 	m_FirstRecord=true;

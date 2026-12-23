@@ -85,6 +85,7 @@ public:
 	int  Open(std::string FileName, Mode mode=READ, Channels channels=MONO);
 	int  Close();
 
+	static bool SaveSampleAsset(const std::string &path, const std::string &source, Sample &buffer, int rate);
 	int  Save(Sample &data);
 	int  Save(short *data, int Bytes);
 	int  Save(float *left, float *right, int Length);

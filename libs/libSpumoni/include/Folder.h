@@ -96,6 +96,7 @@ namespace Spumoni
 		static std::string ErrnoText(const std::string &what);
 		static bool IsDirectory(const std::string &path);
 		static bool IsFile(const std::string &path);
+		static bool IsSame(const std::string &one, const std::string &other);
 		static bool List(const std::string &path, std::vector<std::string> &names);
 		static bool MakeDirectories(const std::string &path, std::string &error);
 		static bool RemoveTree(const std::string &path);

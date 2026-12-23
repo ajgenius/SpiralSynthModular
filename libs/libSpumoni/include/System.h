@@ -79,6 +79,9 @@ namespace Spumoni
 		// * The one true path of something that exists; empty when it doesn't.
 		static std::string Resolve(const std::string &path);
 
+		// * Whether two names lead to one file, by a link or not.
+		static bool SameFile(const std::string &one, const std::string &other);
+
 		// * Whether "Name" and "name" are the same file here.
 		static bool IgnoresCase();
 

@@ -486,6 +486,29 @@ namespace Spumoni
 		return found;
 	}
 
+	bool System::SameFile(const string &one, const string &other)
+	{
+		const string *names[2]={&one,&other};
+		HANDLE files[2]={INVALID_HANDLE_VALUE,INVALID_HANDLE_VALUE};
+		BY_HANDLE_FILE_INFORMATION found[2];
+		bool known=true;
+
+		// Both open at once: a file's number only holds while it is.
+		for(int n=0;known && n<2;++n)
+		{
+			wstring wide;
+			if(Wide(*names[n],wide))
+				files[n]=CreateFileW(wide.c_str(),0,kShareAll,NULL,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS,NULL);
+			known=files[n]!=INVALID_HANDLE_VALUE && GetFileInformationByHandle(files[n],&found[n])!=0;
+		}
+
+		for(int n=0;n<2;++n)
+			if(files[n]!=INVALID_HANDLE_VALUE) CloseHandle(files[n]);
+
+		return known && found[0].dwVolumeSerialNumber==found[1].dwVolumeSerialNumber
+			&& found[0].nFileIndexHigh==found[1].nFileIndexHigh && found[0].nFileIndexLow==found[1].nFileIndexLow;
+	}
+
 	bool System::IgnoresCase()
 	{
 		return true;

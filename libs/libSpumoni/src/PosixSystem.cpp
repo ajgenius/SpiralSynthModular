@@ -152,6 +152,13 @@ namespace Spumoni
 		return realpath(path.c_str(), buf) ? string(buf) : string();
 	}
 
+	bool System::SameFile(const string &one, const string &other)
+	{
+		struct stat a,b;
+		return stat(one.c_str(),&a)==0 && stat(other.c_str(),&b)==0
+			&& a.st_dev==b.st_dev && a.st_ino==b.st_ino;
+	}
+
 	bool System::IgnoresCase()
 	{
 	#if defined(__APPLE__)

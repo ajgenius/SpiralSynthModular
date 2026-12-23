@@ -103,6 +103,8 @@ public:
 	bool Arrived();
 	bool IsOpen() const { return m_IsOpen; }
 
+	const std::string &GetFilename() const { return m_Filename; } // as last asked for
+
 	int  GetSize() const { return m_Size; } // in samples
 	int  GetSamplerate() const { return m_Samplerate; }
 	bool IsStereo() const { return m_IsStereo; }

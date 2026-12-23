@@ -40,6 +40,11 @@ namespace Spumoni
 		return System::Inspect(path,true,st) && st.Type==System::RegularFile;
 	}
 
+	bool Path::IsSame(const string &one, const string &other)
+	{
+		return System::SameFile(one,other);
+	}
+
 	// Sorted child names, "." and ".." left out. False when unreadable.
 	bool Path::List(const string &path, vector<string> &names)
 	{

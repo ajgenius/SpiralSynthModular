@@ -25,6 +25,9 @@
 #include <math.h>
 #include <algorithm>
 #include "RiffWav.h"
+#include "Directory.h"
+#include "Folder.h"
+#include <cstring>
 #include "Compatibility.h"
 #include "File.h"
 //#include "SpiralInfo.h"
@@ -439,6 +442,25 @@ int WavFile::Close()
 	m_File = NULL;
 	return complete && closed;
 #endif
+}
+
+bool WavFile::SaveSampleAsset(const string &path, const string &source, Sample &buffer, int rate)
+{
+	WavFile original;
+	if (!source.empty() && Spumoni::Path::IsFile(source) && original.Open(source, READ)
+		&& original.GetSize() == buffer.GetLength() && buffer.GetLength() > 0)
+	{
+		Sample decoded(buffer.GetLength());
+		if (original.Load(decoded) && !std::memcmp(buffer.GetBuffer(), decoded.GetBuffer(), buffer.GetLengthInBytes()))
+		{
+			string error;
+			return Spumoni::Path::IsSame(source, path) || Spumoni::Directory::CopyFile(source, path, error);
+		}
+	}
+
+	WavFile output;
+	output.SetSamplerate(rate);
+	return output.Open(path, WRITE, MONO) && output.Save(buffer) && output.Close();
 }
 
 int WavFile::Save(Sample &data)

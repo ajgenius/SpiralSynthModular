@@ -75,6 +75,7 @@ public:
 	virtual PluginInfo &Initialise(const HostInfo *Host);
 	virtual void Execute();
 	virtual void Reset();
+	virtual void SetVoice(SpiralPlugin *first, unsigned voice, unsigned voices);
 
 	virtual void ExecuteCommands();
 	virtual void Describe(Spiral::Core::Description &d);
@@ -229,6 +230,7 @@ private:
 	bool m_Fired[MAX_TRIGGERS];
 	Spiral::Core::SignedProperty m_TriggerCount;
 
+	bool m_NamedSample;
 	std::string m_Sample;
 
 	Spiral::Core::SampleLoad m_Load;

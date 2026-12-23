@@ -57,6 +57,7 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 ///////////////////////////////////////////////////////
 
 PoshSamplerPlugin::PoshSamplerPlugin() :
+m_NamedSamples(0),
 m_OlderSave(false),
 m_RecordSlot(-1),
 m_FirstBlock(false),
@@ -102,7 +103,7 @@ m_Loaded(0)
 	m_Samples = VectorProperty (Property::WriteOnly);
 
 	for (int n=0; n<NUM_SAMPLES; n++)
-		m_Samples.Add (NewSampleSettings (n));
+		m_Samples.Adopt (NewSampleSettings (n));
 
 	RegisterSharedProperty (m_Samples, "Samples", "Per-sample settings");
 	{
@@ -499,18 +500,18 @@ VectorProperty *PoshSamplerPlugin::NewSampleSettings (int Note)
 {
 	VectorProperty *s = new VectorProperty (Property::WriteOnly);
 
-	s->Add (new FloatProperty  (DefaultLinearFlags, 1.0f, 0.0f, 2.0f, 0.001f, 0.1f));
-	s->Add (new FloatProperty  (DefaultLinearFlags, 1.0f, 0.0f, 10.0f, 0.001f, 0.1f));
-	s->Add (new ToggleProperty (Property::WriteOnly, false));
-	s->Add (new ToggleProperty (Property::WriteOnly, false));
-	s->Add (new SignedProperty (DefaultLinearFlags, Note, 0, 131, 1, 1));
-	s->Add (new SignedProperty (DefaultLinearFlags, 0, -6, 6, 1, 1));
+	s->Adopt (new FloatProperty  (DefaultLinearFlags, 1.0f, 0.0f, 2.0f, 0.001f, 0.1f));
+	s->Adopt (new FloatProperty  (DefaultLinearFlags, 1.0f, 0.0f, 10.0f, 0.001f, 0.1f));
+	s->Adopt (new ToggleProperty (Property::WriteOnly, false));
+	s->Adopt (new ToggleProperty (Property::WriteOnly, false));
+	s->Adopt (new SignedProperty (DefaultLinearFlags, Note, 0, 131, 1, 1));
+	s->Adopt (new SignedProperty (DefaultLinearFlags, 0, -6, 6, 1, 1));
 
-	s->Add (new FloatProperty  (Property::ReadOnly, -1, -1, INT_MAX, 1, 1));
-	s->Add (new SignedProperty (Property::ReadOnly, 0, 0, INT_MAX, 1, 1));
-	s->Add (new SignedProperty (Property::ReadOnly, 0, 0, INT_MAX, 1, 1));
-	s->Add (new SignedProperty (Property::ReadOnly, INT_MAX, 0, INT_MAX, 1, 1));
-	s->Add (new ToggleProperty (Property::WriteOnly, true));
+	s->Adopt (new FloatProperty  (Property::ReadOnly, -1, -1, INT_MAX, 1, 1));
+	s->Adopt (new SignedProperty (Property::ReadOnly, 0, 0, INT_MAX, 1, 1));
+	s->Adopt (new SignedProperty (Property::ReadOnly, 0, 0, INT_MAX, 1, 1));
+	s->Adopt (new SignedProperty (Property::ReadOnly, INT_MAX, 0, INT_MAX, 1, 1));
+	s->Adopt (new ToggleProperty (Property::WriteOnly, true));
 
 	return s;
 }
@@ -532,21 +533,30 @@ Sample *PoshSamplerPlugin::VoiceOutput(unsigned port, unsigned voice)
 }
 
 void PoshSamplerPlugin::Describe(Spiral::Core::Description &d) {
-     d.Value(DeviceVersion).Separator(" ");
-     for (int n=0; n<NUM_SAMPLES; n++) {
-         d.Value(SlotFloat (n, SLOT_VOLUME)).Separator(" ")
-              .Value(SlotFloat (n, SLOT_PITCHMOD)).Separator(" ")
-              .Value(SlotBool (n, SLOT_LOOP)).Separator(" ")
-              .Value(SlotBool (n, SLOT_PINGPONG)).Separator(" ")
-              .Value(SlotSigned (n, SLOT_NOTE)).Separator(" ")
-              .Value(SlotSigned (n, SLOT_OCTAVE)).Separator(" ")
-              .Value(SlotFloat (n, SLOT_SAMPLEPOS)).Separator(" ")
-              .Value(SlotSigned (n, SLOT_PLAYSTART)).Separator(" ")
-              .Value(SlotSigned (n, SLOT_LOOPSTART)).Separator(" ")
-              .Value(SlotSigned (n, SLOT_LOOPEND)).Separator(" ")
-              .Value(SlotSigned (n, SLOT_NOTE)).Separator(" ")
-              .Value(SlotBool (n, SLOT_RETRIG)).Separator(" ");
-     }
+	d.Value(DeviceVersion).Separator(" ");
+	if (!d.PositionalText())
+	{
+		for (int n=0; n<NUM_SAMPLES; ++n)
+			for (int field=0; field<SLOT_COUNT; ++field)
+				Slot(n, (SampleSlot)field)->Describe(d);
+		return;
+	}
+
+	for (int n = 0; n < NUM_SAMPLES; n++)
+	{
+		d.Value(SlotFloat (n, SLOT_VOLUME)).Separator(" ")
+		    .Value(SlotFloat (n, SLOT_PITCHMOD)).Separator(" ")
+		    .Value(SlotBool (n, SLOT_LOOP)).Separator(" ")
+		    .Value(SlotBool (n, SLOT_PINGPONG)).Separator(" ")
+		    .Value(SlotSigned (n, SLOT_NOTE)).Separator(" ")
+		    .Value(SlotSigned (n, SLOT_OCTAVE)).Separator(" ")
+		    .Value(SlotFloat (n, SLOT_SAMPLEPOS)).Separator(" ")
+		    .Value(SlotSigned (n, SLOT_PLAYSTART)).Separator(" ")
+		    .Value(SlotSigned (n, SLOT_LOOPSTART)).Separator(" ")
+		    .Value(SlotSigned (n, SLOT_LOOPEND)).Separator(" ")
+		    .Value(SlotSigned (n, SLOT_NOTE)).Separator(" ")
+		    .Value(SlotBool (n, SLOT_RETRIG)).Separator(" ");
+	}
 }
 
 void PoshSamplerPlugin::Migrate(Spiral::Core::Description &d) {
@@ -589,18 +599,26 @@ void PoshSamplerPlugin::Apply(Spiral::Core::Description::Reader &r) {
      int version = 0;
      r.Value(version);
 	m_OlderSave = version < 5;
+	m_NamedSamples = 0;
+
 	for (int n=0; n<NUM_SAMPLES; n++) {
-         r.Value(SlotFloat (n, SLOT_VOLUME))
-              .Value(SlotFloat (n, SLOT_PITCHMOD))
-              .Value(SlotBool (n, SLOT_LOOP))
-              .Value(SlotBool (n, SLOT_PINGPONG))
-              .Value(SlotSigned (n, SLOT_NOTE))
-              .Value(SlotSigned (n, SLOT_OCTAVE))
-              .Value(SlotFloat (n, SLOT_SAMPLEPOS))
-              .Value(SlotSigned (n, SLOT_PLAYSTART))
-              .Value(SlotSigned (n, SLOT_LOOPSTART))
-              .Value(SlotSigned (n, SLOT_LOOPEND))
-              .Value(SlotSigned (n, SLOT_NOTE));
+		if (r.Named())
+		{
+			for (int field=0; field<SLOT_COUNT; ++field)
+				if (!Slot(n, (SampleSlot)field)->Restore(r) || r.Failed())
+					return;
+		}
+		else r.Value(SlotFloat (n, SLOT_VOLUME))
+			    .Value(SlotFloat (n, SLOT_PITCHMOD))
+			    .Value(SlotBool (n, SLOT_LOOP))
+			    .Value(SlotBool (n, SLOT_PINGPONG))
+			    .Value(SlotSigned (n, SLOT_NOTE))
+			    .Value(SlotSigned (n, SLOT_OCTAVE))
+			    .Value(SlotFloat (n, SLOT_SAMPLEPOS))
+			    .Value(SlotSigned (n, SLOT_PLAYSTART))
+			    .Value(SlotSigned (n, SLOT_LOOPSTART))
+			    .Value(SlotSigned (n, SLOT_LOOPEND))
+			    .Value(SlotSigned (n, SLOT_NOTE));
 		SampleSigned (n, SLOT_NOTE) = std::max(0L, std::min(131L, (long)SampleSigned (n, SLOT_NOTE)));
          if (version < 3 && !r.Named()) {
             int size;
@@ -614,11 +632,22 @@ void PoshSamplerPlugin::Apply(Spiral::Core::Description::Reader &r) {
 			}
          }
 
-         if (version > 3)
-			 r.Value(SlotBool(n, SLOT_RETRIG));
-         else
-			 SampleBool(n, SLOT_RETRIG) = true;
-     }
+         if (version <= 3)
+			SampleBool(n, SLOT_RETRIG) = true;
+		else if (!r.Named())
+			r.Value(SlotBool(n, SLOT_RETRIG));
+		const int file = r.Find(std::string("FILE") + char('0' + n));
+		std::string path;
+
+		if (file >= 0 && r.At(file, path))
+		{
+			m_NamedSamples |= 1u << n;
+			if (path.empty())
+				m_SampleVec[n]->Allocate(0);
+			else
+				RestoreSample(n, path);
+		}
+	}
 }
 
 void PoshSamplerPlugin::LoadSample (int n, const string &Name, bool Wait) {
@@ -633,6 +662,7 @@ void PoshSamplerPlugin::TakeSample (int n) {
      if (m_Loads[n].Arrived () && m_Loads[n].IsOpen ()) {
         m_Loads[n].Swap (*m_SampleVec[n]);
         m_Loaded++;
+        m_SourceFiles[n] = m_Loads[n].GetFilename();
         // andy preston - if this is not commented out, when we load a patch this overwrites the
         //                loaded data with the defaults
         // InitializeSampleDescription (m_SampleDescVec[n], n, n);
@@ -758,15 +788,19 @@ void PoshSamplerPlugin::Amp(int n, long s, long e)
 }
 
 bool PoshSamplerPlugin::SaveExternalFiles (const string &Dir) {
-     for (int n=0; n<NUM_SAMPLES; n++) {
-         // if it's not empty
-         if (m_SampleVec[n]->GetLength() != 0) {
-            ostringstream temp;
-            temp << Dir << "PoshSampler" << GetID() << "_" << n << ".wav";
-            SaveSample (n, temp.str());
-         }
-     }
-     return true;
+	for (int n = 0; n < NUM_SAMPLES; n++)
+	{
+		// if it's not empty
+		if (m_SampleVec[n]->GetLength() != 0)
+		{
+			ostringstream temp;
+			temp << Dir << "PoshSampler" << GetID() << "_" << n << ".wav";
+			if (!WavFile::SaveSampleAsset(temp.str(), m_SourceFiles[n], *m_SampleVec[n],
+			        m_SampleDescVec[n]->SampleRate))
+				return false;
+		}
+	}
+	return true;
 }
 
 void PoshSamplerPlugin::RestoreSample(int slot, const string &file)
@@ -782,14 +816,18 @@ void PoshSamplerPlugin::RestoreSample(int slot, const string &file)
 }
 
 void PoshSamplerPlugin::LoadExternalFiles(const string &Dir, int withID) {
-     int UseID = (withID==-1) ? GetID() : withID;
-     for (int n=0; n<NUM_SAMPLES; n++) {
-         ostringstream temp;
-         temp << Dir << "PoshSampler" << UseID << "_" << n << ".wav";
-         if (GetLoopEnd (n) == INT_MAX && !Spumoni::Path::IsFile(temp.str()))
-            continue;
-         RestoreSample(n, temp.str());
-     }
+	int UseID = (withID==-1) ? GetID() : withID;
+	for (int n = 0; n < NUM_SAMPLES; n++)
+	{
+		ostringstream temp;
+		if (m_NamedSamples & (1u << n))
+			continue;
 
-     m_OlderSave = false;
+		temp << Dir << "PoshSampler" << UseID << "_" << n << ".wav";
+		if (GetLoopEnd(n) == INT_MAX && !Spumoni::Path::IsFile(temp.str()))
+			continue;
+		RestoreSample(n, temp.str());
+	}
+
+	m_OlderSave = false;
 }
