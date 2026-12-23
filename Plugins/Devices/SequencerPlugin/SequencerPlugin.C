@@ -50,7 +50,6 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 SequencerPlugin::SequencerPlugin() :
 m_Revision(1),
-m_Update(true),
 m_InPattern(0),
 m_Value(0),
 m_CurrentNoteCV(0),
@@ -85,7 +84,6 @@ m_Triggered(false)
 	m_AudioCH->RegisterCommand("LENGTH",LENGTH,arg);
 	m_AudioCH->RegisterCommand("SPEED",SPEED,arg);
 	m_AudioCH->RegisterCommand("ZOOM",ZOOM,arg);
-	m_AudioCH->RegisterCommand("UPDATE",UPDATE,arg);
 	m_AudioCH->RegisterCommand("CUT",NOTE_CUT,arg);
 	m_AudioCH->RegisterCommand("CLEAR",CLEAR,vector<string>());
 	m_AudioCH->Register("Start",&m_NoteStart);
@@ -106,7 +104,6 @@ m_Triggered(false)
 	m_AudioCH->Register("Speed",&m_ShowSpeed,ChannelHandler::OUTPUT);
 	m_AudioCH->Register("Zoom",&m_ShowZoom,ChannelHandler::OUTPUT);
 	m_AudioCH->Register("Pixels",&m_ShowPixels,ChannelHandler::OUTPUT);
-	m_AudioCH->Register("Update",&m_ShowUpdate,ChannelHandler::OUTPUT);
 	m_AudioCH->Register("NoteCut",&m_ShowCut,ChannelHandler::OUTPUT);
 	m_AudioCH->Register("Position",&m_ShowTime,ChannelHandler::OUTPUT);
 	m_AudioCH->RegisterTable("NoteRows");
@@ -160,7 +157,6 @@ void SequencerPlugin::Publish()
 	m_View.map=m_Eventmap[AsSigned(m_CurrentPattern)];
 	m_View.length=AsFloat(m_Length);
 	m_View.speed=AsFloat(m_SpeedMod);
-	m_View.update=m_Update;
 	m_View.cut=AsBoolean(m_NoteCut);
 	m_View.revision=m_Revision;
 }
@@ -235,7 +231,6 @@ void SequencerPlugin::Show()
 	m_ShowSpeed=AsFloat(m_SpeedMod);
 	m_ShowZoom=map.zoom;
 	m_ShowPixels=map.pixels;
-	m_ShowUpdate=m_Update;
 	m_ShowCut=AsBoolean(m_NoteCut);
 	m_ShowTime=AsFloat(m_Time);
 	if (m_Shown == m_Revision)
@@ -276,9 +271,6 @@ void SequencerPlugin::ExecuteCommands()
 		case ZOOM:
 			map.zoom=std::max(.01f,std::min(2.f,m_Value));
 			map.pixels=int(100/map.zoom);
-			break;
-		case UPDATE:
-			m_Update = m_Value != 0;
 			break;
 		case NOTE_CUT:
 			AsBoolean(m_NoteCut) = m_Value != 0;

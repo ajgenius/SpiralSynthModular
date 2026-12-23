@@ -41,7 +41,6 @@
           "playhead": "POSITION",
           "sequence": "PATTERN",
           "end": "LENGTH",
-          "cursor": "UPDATE",
           "pixels_per_second": "PIXELS",
           "auto_grid": true,
           "centre_notes": true,
@@ -232,30 +231,6 @@
           "text": "Zoom"
         },
         {
-          "name": "update",
-          "type": "Button",
-          "bounds": [
-            0,
-            211,
-            45,
-            20
-          ],
-          "text": "Update",
-          "toggle": true,
-          "on": {
-            "value_changed": [
-              {
-                "value": "UPDATE",
-                "write": "COMMAND",
-                "with": [
-                  "value"
-                ]
-              }
-            ]
-          },
-          "property": "UPDATE"
-        },
-        {
           "name": "cut",
           "type": "Button",
           "bounds": [
@@ -409,16 +384,6 @@
         "read_only": true,
         "step": 0.01,
         "type": "number"
-      },
-      {
-        "class": "ToggleProperty",
-        "default": true,
-        "display_name": "Update",
-        "hint": "Update",
-        "internal": false,
-        "property": "UPDATE",
-        "read_only": true,
-        "type": "boolean"
       },
       {
         "class": "FloatProperty",

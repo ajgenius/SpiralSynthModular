@@ -73,7 +73,6 @@ private:
 	Snapshot m_View;
 	Pattern m_Eventmap[NUM_PATTERNS];
 	unsigned m_Revision;
-	bool m_Update;
 	int m_InPattern;
 	float m_Value;
 	void Publish();
@@ -86,7 +85,7 @@ private:
 	float m_NoteStart=0, m_NoteEnd=0, m_NoteKey=0, m_NoteIndex=0;
 	float m_ShowPattern=0, m_ShowLength=10, m_ShowSpeed=1, m_ShowZoom=1, m_ShowPixels=100;
 	float m_ShowTime=0;
-	bool m_ShowUpdate=true, m_ShowCut=false;
+	bool m_ShowCut=false;
 
 	Spiral::Core::FloatProperty  m_Time;
 	Spiral::Core::FloatProperty  m_Length;
