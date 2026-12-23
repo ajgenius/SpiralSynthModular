@@ -180,7 +180,8 @@ namespace Spiral
 					continue;
 				}
 
-				const bool names = keys[i] == "property" || keys[i] == "write" || keys[i] == "delta";
+				const bool names = keys[i] == "property" || keys[i] == "pow2" ||
+						   keys[i] == "write" || keys[i] == "delta";
 				object->SetOwned(keys[i], OnRow(held, fields, names));
 			}
 
