@@ -285,7 +285,7 @@
         }
       ],
       "height": 124,
-      "help": "Select one MIDI channel (0-15 for channels 1-16). Note Cut clears pitch on release. Continuous Notes keeps the gate high between overlapping notes. The header settings button selects the MIDI backend, input source and output destination for this device. Default follows the host MIDI route.",
+      "help": "Select one MIDI channel (0-15 for channels 1-16). Note Cut clears pitch on release. Continuous Notes keeps the gate high between overlapping notes. The header settings button selects the MIDI route for this device. Default follows the host MIDI route. At one voice, enable the allocator to close the gate when the sounding key is released. Disable it to return to the last held key.",
       "layouts": [
         {
           "height": 124,

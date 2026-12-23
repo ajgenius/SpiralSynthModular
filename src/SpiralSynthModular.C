@@ -1623,7 +1623,9 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y, bool unavailable)
 	nlw->m_DeviceGUI = new Fl_DeviceGUI(Info, temp, Pix, nlw->m_Device->IsTerminal());
 	if (Spiral::Panels::PanelWindow *panel = dynamic_cast<Spiral::Panels::PanelWindow *>(temp))
 	{
-		if (dynamic_cast<OutputPlugin *>(nlw->m_Device))
+		if (dynamic_cast<Spiral::Core::MidiRoutable *>(nlw->m_Device))
+			panel->SetConfigAction(cb_MidiSettings, nlw->m_DeviceGUI, "MIDI settings");
+		else if (dynamic_cast<OutputPlugin *>(nlw->m_Device))
 			panel->SetConfigAction(cb_OutputSettings, nlw->m_DeviceGUI, "Output settings");
 	}
 	nlw->m_DeviceGUI->end();
@@ -2442,6 +2444,116 @@ namespace
 			dialog->hide();
 		}
 	};
+
+	class MidiRouteDialog: public Fl_Window
+	{
+	public:
+		MidiRouteDialog(Spiral::Core::MidiRoutable &device, pthread_mutex_t &lock):
+			Fl_Window(260, 215, "MIDI settings"), m_Device(device), m_Lock(lock),
+			m_Backend(8, 25, 244, 22, "Backend"), m_Source(8, 68, 244, 22, "Source"),
+			m_Destination(8, 111, 244, 22, "Destination"), m_Close(194, 162, 58, 20, "Close")
+		{
+			Fl_Choice *choices[] = {&m_Backend, &m_Source, &m_Destination};
+			for (unsigned i = 0; i < 3; ++i)
+			{
+				choices[i]->align(FL_ALIGN_TOP);
+				choices[i]->textsize(12);
+				choices[i]->labelsize(12);
+				choices[i]->callback(Changed, this);
+			}
+
+			m_Backend.tooltip("Default follows the MIDI route in host settings.");
+			m_Close.callback(Close, this);
+			end();
+			set_modal();
+			Refresh();
+			Fl::add_timeout(0.5, Poll, this);
+		}
+
+		~MidiRouteDialog()
+		{
+			Fl::remove_timeout(Poll, this);
+		}
+
+	private:
+		static void Poll(void *data)
+		{
+			static_cast<MidiRouteDialog *>(data)->Refresh();
+			Fl::repeat_timeout(0.5, Poll, data);
+		}
+
+		Spiral::Core::MidiRoutable &m_Device;
+		pthread_mutex_t &m_Lock;
+		Fl_Choice m_Backend, m_Source, m_Destination;
+		Fl_Button m_Close;
+
+		static void Fill(Fl_Choice &choice, vector<string> items, const string &first, const string &selected)
+		{
+			items.insert(items.begin(), first);
+			if (!selected.empty() && std::find(items.begin(), items.end(), selected) == items.end())
+				items.push_back(selected);
+			bool same = choice.size() == (int)items.size() + 1;
+
+			for (size_t i = 0; same && i < items.size(); ++i)
+				same = items[i] == choice.text((int)i);
+			if (!same)
+				choice.clear();
+			for (size_t i = 0; i < items.size(); ++i)
+			{
+				const int index = (int)i;
+				if (!same)
+				{
+					choice.add("x");
+					choice.replace(index, items[i].c_str());
+				}
+
+				if (items[i] == selected || (selected.empty() && i == 0))
+					choice.value(index);
+			}
+		}
+
+		void Refresh()
+		{
+			const Spiral::Core::MidiRoute route = m_Device.Route();
+			const bool own = route.Backend != "Default";
+			const string host = own ? "" : Spiral::Core::MidiDevice::GetDeviceName();
+			Fill(m_Backend, Spiral::Core::MidiBackendRegistry::Get()->Names(), "Default", route.Backend);
+			Fill(m_Source, m_Device.MidiPorts(false), "(None)", own ? route.Source : host);
+			Fill(m_Destination, m_Device.MidiPorts(true), "(None)", own ? route.Destination : host);
+			if (own)
+			{
+				m_Source.activate();
+				m_Destination.activate();
+			}
+			else
+			{
+				m_Source.deactivate();
+				m_Destination.deactivate();
+			}
+		}
+
+		static void Changed(Fl_Widget *widget, void *data)
+		{
+			MidiRouteDialog *dialog = static_cast<MidiRouteDialog *>(data);
+			Spiral::Core::MidiRoute route = dialog->m_Device.Route();
+			if (widget == &dialog->m_Backend)
+				route.Backend = dialog->m_Backend.text();
+			else if (widget == &dialog->m_Source)
+				route.Source = dialog->m_Source.value() ? dialog->m_Source.text() : "";
+			else
+				route.Destination = dialog->m_Destination.value() ? dialog->m_Destination.text() : "";
+
+			pthread_mutex_lock(&dialog->m_Lock);
+			dialog->m_Device.SetRoute(route);
+			pthread_mutex_unlock(&dialog->m_Lock);
+			dialog->Refresh();
+		}
+
+		static void Close(Fl_Widget *, void *data)
+		{
+			static_cast<MidiRouteDialog *>(data)->hide();
+		}
+	};
 }
 
 void SynthModular::cb_OutputSettings(Fl_Widget *, void *data)
@@ -2460,6 +2572,28 @@ void SynthModular::cb_OutputSettings(Fl_Widget *, void *data)
 	Fl_Group *previous = Fl_Group::current();
 	Fl_Group::current(NULL);
 	OutputRouteDialog dialog(*output, host->m_CycleLock);
+	Fl_Group::current(previous);
+	dialog.show();
+	while (dialog.shown())
+		Fl::wait();
+}
+
+void SynthModular::cb_MidiSettings(Fl_Widget *, void *data)
+{
+	Fl_DeviceGUI *view = static_cast<Fl_DeviceGUI *>(data);
+	Fl_Canvas *canvas = static_cast<Fl_Canvas *>(view->parent());
+	SynthModular *host = static_cast<SynthModular *>(canvas->user_data());
+	map<int, DeviceWin *>::iterator found = host->m_DeviceWinMap.find(view->GetID());
+	if (found == host->m_DeviceWinMap.end())
+		return;
+
+	Spiral::Core::MidiRoutable *device = dynamic_cast<Spiral::Core::MidiRoutable *>(found->second->m_Device);
+	if (!device)
+		return;
+
+	Fl_Group *previous = Fl_Group::current();
+	Fl_Group::current(NULL);
+	MidiRouteDialog dialog(*device, host->m_CycleLock);
 	Fl_Group::current(previous);
 	dialog.show();
 	while (dialog.shown())
