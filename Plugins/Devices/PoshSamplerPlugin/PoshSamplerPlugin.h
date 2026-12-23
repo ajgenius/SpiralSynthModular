@@ -47,14 +47,11 @@ class PoshSamplerPlugin : public Spiral::Core::Device {
       virtual void Migrate(Spiral::Core::Description &d);
       virtual bool SaveExternalFiles (const std::string &Dir);
       virtual void LoadExternalFiles (const std::string &Dir, int withID=-1);
-      enum GUICommands {NONE, LOAD, SAVE, SETVOL, SETPITCH, SETLOOP, SETPING, SETNOTE, SETOCT,
-                        SETPLAYPOINTS, SETREC, CUT, COPY, PASTE, CROP, MIX, REV, AMP, SETCURRENT,
-	                GETSAMPLE, SETRETRIG, GETLOOP, GETPING, GETRETRIG, GETVOL, GETPITCH, GETOCT,
-                        GETNOTE, DRAW};
+      enum GUICommands {NONE, LOAD, SAVE, SETPLAYPOINTS, SETREC, CUT, COPY, PASTE, CROP, MIX,
+		REV, AMP, SETCURRENT, GETSAMPLE, DRAW};
       struct GUIArgs {
-         int Num, Int, IntEcho;
-         float Value, ValEcho;
-         bool Boole, BoolEcho;
+         int Num;
+         bool Boole;
          long Start, End, LoopStart;
          char Name[256];
       };
@@ -193,7 +190,7 @@ private:
 	int m_RecordSlot;
 	bool m_FirstBlock;
 	char m_SampleBuffer[TRANSBUF_SIZE];
-	long m_SampleSize, m_CurrentPlayPos;
+	long m_SampleSize;
 	Spiral::Core::SampleLoad m_Loads[NUM_SAMPLES];
 	int m_Loaded;
 	float m_InitialPitch[NUM_SAMPLES];

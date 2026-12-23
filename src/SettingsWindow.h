@@ -59,7 +59,6 @@ private:
 	Fl_Choice    *m_CurvedWires;
 	// Only built on macOS; NULL elsewhere.
 	Fl_Choice    *m_ShowMenuBar;
-	Fl_Choice    *m_DeviceWindows;
 	Fl_Button    *m_Save;
 	Fl_Button    *m_Apply;
 

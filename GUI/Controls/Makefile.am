@@ -28,11 +28,6 @@ libSpiralControls_la_SOURCES = \
 	Fl_WaveDisplay.H \
 	Fl_WaveDisplay.cxx \
 	Fl_DamageArea.H \
-	Fl_EventMap.h \
-	PatternView.h \
-	Fl_EventMap.C \
-	Fl_SEvent.h \
-	Fl_SEvent.C \
 	PawfalInput.h \
 	PawfalInput.C \
 	PawfalYesNo.h \

@@ -73,8 +73,6 @@ public:
       // in the system menu bar either way, so the strip starts hidden there.
       static bool   SHOWMENUBAR;
 
-	static bool   USEPANELS;
-
 	static SpiralInfo* Get();
 	void SetColours();
 	static string PLUGIN_PATH;

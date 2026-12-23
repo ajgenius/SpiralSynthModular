@@ -33,7 +33,7 @@ static const int OPTION_ROW = 20;
 
 static int OptionRows()
 {
-	return 11;
+	return 10;
 	// Show Menubar is offered everywhere now, so the count is the same.
 }
 
@@ -51,8 +51,7 @@ static int PanelHeight()
 SettingsWindow::SettingsWindow() :
 Fl_Double_Window(250,PanelHeight(),"SSM Options"),
 m_App(NULL),
-m_ShowMenuBar(NULL),
-m_DeviceWindows(NULL)
+m_ShowMenuBar(NULL)
 {
 	color(SpiralInfo::GUICOL_Tool);
 	box(FL_FLAT_BOX);
@@ -245,22 +244,6 @@ m_DeviceWindows(NULL)
 	Line->end();
 	m_Options->add(Line);
 
-	Line = new Fl_Pack(0,0,100,20,"");
-	Line->type(FL_HORIZONTAL);
-	Name = new Fl_Box(55,0,150,20,"Device Windows");
-	Name->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
-	Name->labelsize(10);
-	Line->add(Name);
-	m_DeviceWindows = new Fl_Choice(0,0,80,20,"");
-	m_DeviceWindows->labelsize(10);
-	m_DeviceWindows->tooltip("Show a device's panel or its compiled editor in devices added from now on");
-	m_DeviceWindows->add("Editors");
-	m_DeviceWindows->add("Panels");
-	m_DeviceWindows->value(SpiralInfo::USEPANELS ? 1 : 0);
-	Line->add(m_DeviceWindows);
-	Line->end();
-	m_Options->add(Line);
-
 	m_Options->end();
 
 	const int ButtonY = 115 + OptionsHeight() + 15;
@@ -285,7 +268,6 @@ void SettingsWindow::show()
 	ListAudioClients();
 	ListMidiBackends();
 	m_CurvedWires->value(SpiralInfo::CURVEDWIRES ? 1 : 0);
-	m_DeviceWindows->value(SpiralInfo::USEPANELS ? 1 : 0);
 
 	if (m_ShowMenuBar)
 		m_ShowMenuBar->value(SpiralInfo::SHOWMENUBAR ? 1 : 0);
@@ -353,7 +335,6 @@ inline void SettingsWindow::cb_Apply_i(Fl_Button* o, void* v)
 	SpiralInfo::MIDIBACKEND=m_MidiBackend->value() ? m_MidiBackend->text() : "";
 	SpiralInfo::MIDIFILE=m_MidiDevice->value();
 	SpiralInfo::CURVEDWIRES=m_CurvedWires->value()!=0;
-	SpiralInfo::USEPANELS=m_DeviceWindows->value()!=0;
 
 	if (m_ShowMenuBar)
 		SpiralInfo::SHOWMENUBAR=m_ShowMenuBar->value()!=0;
@@ -387,7 +368,6 @@ inline void SettingsWindow::cb_Save_i(Fl_Button* o, void* v)
 	SpiralInfo::MIDIFILE=m_MidiDevice->value();
 	// SavePrefs does not carry the view options yet; Save still applies them.
 	SpiralInfo::CURVEDWIRES=m_CurvedWires->value()!=0;
-	SpiralInfo::USEPANELS=m_DeviceWindows->value()!=0;
 
 	if (m_ShowMenuBar)
 		SpiralInfo::SHOWMENUBAR=m_ShowMenuBar->value()!=0;

@@ -1336,8 +1336,7 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y, bool unavailable)
 	   during the click handler — crash or a window that cannot expand. */
 	Fl_Group *prev = Fl_Group::current();
 	Fl_Group::current(0);
-	const Spiral::Core::PanelClass *Panel =
-		(missing || !SpiralInfo::USEPANELS) ? NULL : Spiral::Core::PanelRegistry::Get()->Find(n);
+	const Spiral::Core::PanelClass *Panel = missing ? NULL : Spiral::Core::PanelRegistry::Get()->Find(n);
 	// A device with no editor gets a bare device window; a missing plugin
 	// gets no editor and no icon.
 	const Spiral::Core::EditorClass *Editor = missing ? NULL : Spiral::Core::EditorClassRegistry::Get()->Find(n);

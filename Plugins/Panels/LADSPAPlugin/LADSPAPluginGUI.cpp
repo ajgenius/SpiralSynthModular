@@ -224,7 +224,7 @@ void LADSPAPluginGUI::Update(void)
 	char temp[256];
 	bool state_changed = false;
 
-	m_GUICH->GetData("Ports", &(m_InputPortCount));
+	m_GUICH->GetData("GetInputPortCount", &(m_InputPortCount));
 	m_GUICH->GetData("GetInputPortValues", m_InputPortValues);
 	m_GUICH->GetData("Default", m_InputPortDefaults);
 
@@ -458,7 +458,7 @@ void LADSPAPluginGUI::SelectPlugin(void)
 // Now get the new values to populate GUI controls
 	m_GUICH->GetData("PluginName", m_Name);
 	m_GUICH->GetData("Maker", m_Maker);
-	m_GUICH->GetData("Ports", &(m_InputPortCount));
+	m_GUICH->GetData("GetInputPortCount", &(m_InputPortCount));
 	m_GUICH->GetData("PortName", m_InputPortNames);
 	m_GUICH->GetData("GetInputPortSettings", m_InputPortSettings);
 	m_GUICH->GetData("Default", m_InputPortDefaults);

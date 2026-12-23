@@ -119,11 +119,6 @@ void  KeyboardPlugin::ExecuteCommands()
 	{
 		switch (m_AudioCH->GetCommand())
 		{
-			case SELECT_NOTE:
-				m_HeldCount = 0;
-				Play(AsSigned(m_Note));
-				break;
-
 			case NOTE_ON  :
 			{
 				const int note=AsSigned(m_Note);

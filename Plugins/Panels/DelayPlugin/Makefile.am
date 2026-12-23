@@ -1,9 +1,0 @@
-AM_CPPFLAGS = $(SPIRALGUI_CFLAGS) $(SPIRALCORE_CFLAGS) -I$(top_srcdir) -I$(top_srcdir)/Plugins/Devices/DelayPlugin $(FLTK_CFLAGS) $(FLTK_CXXFLAGS)
-plugindir = @PLUGINDIR@/panels/DelayPlugin
-dist_plugin_DATA = info.json
-plugin_LTLIBRARIES = DelayPlugin_GUI.la
-DelayPlugin_GUI_la_SOURCES = DelayPluginGUI.cpp DelayPluginGUI.h
-DelayPlugin_GUI_la_LDFLAGS = -module -avoid-version -shared -no-undefined
-DelayPlugin_GUI_la_LIBADD = $(top_builddir)/GUI/Widgets/libSpiralWidgets.la $(top_builddir)/libs/libspiralcore/libspiralcore.la $(top_builddir)/GUI/Controls/libSpiralControls.la $(FLTK_LIBS) -lm
-
-include $(top_srcdir)/Plugins/module.am

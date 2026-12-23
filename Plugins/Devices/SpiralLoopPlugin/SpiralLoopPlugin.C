@@ -339,14 +339,6 @@ void SpiralLoopPlugin::ExecuteCommands()
 				AddTrigger(m_GUIArgs.End, m_GUIArgs.Length);
 				break;
 			}
-		case UPDATE_TRIGGER	: 
-			{
-				if (m_GUIArgs.Start < 0 || (size_t)m_GUIArgs.Start >= m_Triggers.size())
-					break;
-
-				AsSigned(TriggerChannel(m_GUIArgs.Start)) = m_GUIArgs.End;
-				AsFloat(TriggerTime(m_GUIArgs.Start))    = m_GUIArgs.Length;
-			} break;
 		case GETSAMPLE    	: 
 			{
 				// it's finished with whatever it was copying before

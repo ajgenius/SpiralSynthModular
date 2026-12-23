@@ -857,20 +857,7 @@ GUI_PLUGINLIST=""
 if test "$build_ladspa" = "y"; then
     GUI_PLUGINLIST="LADSPAPlugin"
 fi
-for plugin in $PLUGINLIST; do
-    case "$plugin" in
-        SampleHoldPlugin) ;;
-        *) GUI_PLUGINLIST="$GUI_PLUGINLIST $plugin" ;;
-    esac
-done
-dnl The same exclusion over every plugin, for the distribution list.
 ALL_GUI_PLUGINLIST="LADSPAPlugin"
-for plugin in $ALL_PLUGINLIST; do
-    case "$plugin" in
-        SampleHoldPlugin) ;;
-        *) ALL_GUI_PLUGINLIST="$ALL_GUI_PLUGINLIST $plugin" ;;
-    esac
-done
 AC_SUBST(GUI_PLUGINLIST)
 AC_SUBST(PLUGINLIST)
 AC_SUBST(ALL_GUI_PLUGINLIST)
@@ -913,61 +900,11 @@ Plugins/Midi/JACK/Makefile
 Plugins/Midi/CoreMIDI/Makefile
 Plugins/Midi/OSS/Makefile
 Plugins/Devices/Makefile
+Plugins/Panels/LADSPAPlugin/Makefile
 Plugins/Panels/Makefile
 third-party/swh-plugins/Makefile
 third-party/cmt/Makefile
 third-party/blop/Makefile
-Plugins/Panels/AmpPlugin/Makefile
-Plugins/Panels/AnotherFilterPlugin/Makefile
-Plugins/Panels/BeatMatchPlugin/Makefile
-Plugins/Panels/ComplexEnvelopePlugin/Makefile
-Plugins/Panels/ControllerPlugin/Makefile
-Plugins/Panels/CounterPlugin/Makefile
-Plugins/Panels/DelayPlugin/Makefile
-Plugins/Panels/DiskWriterPlugin/Makefile
-Plugins/Panels/DistributorPlugin/Makefile
-Plugins/Panels/EchoPlugin/Makefile
-Plugins/Panels/EnvFollowerPlugin/Makefile
-Plugins/Panels/EnvelopePlugin/Makefile
-Plugins/Panels/FilterPlugin/Makefile
-Plugins/Panels/FlipflopPlugin/Makefile
-Plugins/Panels/FormantFilterPlugin/Makefile
-Plugins/Panels/JackPlugin/Makefile
-Plugins/Panels/JoystickPlugin/Makefile
-Plugins/Panels/KeyboardPlugin/Makefile
-Plugins/Panels/LADSPAPlugin/Makefile
-Plugins/Panels/LFOPlugin/Makefile
-Plugins/Panels/LogicPlugin/Makefile
-Plugins/Panels/MasherPlugin/Makefile
-Plugins/Panels/MatrixPlugin/Makefile
-Plugins/Panels/MeterPlugin/Makefile
-Plugins/Panels/MidiPlugin/Makefile
-Plugins/Panels/MixSwitchPlugin/Makefile
-Plugins/Panels/MixerPlugin/Makefile
-Plugins/Panels/MoogFilterPlugin/Makefile
-Plugins/Panels/NoisePlugin/Makefile
-Plugins/Panels/NoteSnapPlugin/Makefile
-Plugins/Panels/OperatorPlugin/Makefile
-Plugins/Panels/OscillatorPlugin/Makefile
-Plugins/Panels/PoshSamplerPlugin/Makefile
-Plugins/Panels/RingModPlugin/Makefile
-Plugins/Panels/SVFilterPlugin/Makefile
-Plugins/Panels/ScopePlugin/Makefile
-Plugins/Panels/SeqPlugin/Makefile
-Plugins/Panels/SeqSelectorPlugin/Makefile
-Plugins/Panels/SmoothPlugin/Makefile
-Plugins/Panels/SpiralLoopPlugin/Makefile
-Plugins/Panels/SplitSwitchPlugin/Makefile
-Plugins/Panels/SplitterPlugin/Makefile
-Plugins/Panels/StereoMixerPlugin/Makefile
-Plugins/Panels/StreamPlugin/Makefile
-Plugins/Panels/SwitchPlugin/Makefile
-Plugins/Panels/TranslatePlugin/Makefile
-Plugins/Panels/TransposePlugin/Makefile
-Plugins/Panels/TrigPlugin/Makefile
-Plugins/Panels/WaveShaperPlugin/Makefile
-Plugins/Panels/WaveTablePlugin/Makefile
-Plugins/Panels/XFadePlugin/Makefile
 tools/embed-manifest/Makefile
 Plugins/Devices/AmpPlugin/Makefile
 Plugins/Devices/AnotherFilterPlugin/Makefile
