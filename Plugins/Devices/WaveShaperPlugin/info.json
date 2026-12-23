@@ -88,6 +88,7 @@
           "name": "coef-0-knob",
           "property": "COEF0",
           "tooltip": "Coefficient 1",
+          "step": 0.01,
           "type": "Knob"
         },
         {
@@ -112,6 +113,7 @@
           "name": "coef-1-knob",
           "property": "COEF1",
           "tooltip": "Coefficient 2",
+          "step": 0.01,
           "type": "Knob"
         },
         {
@@ -136,6 +138,7 @@
           "name": "coef-2-knob",
           "property": "COEF2",
           "tooltip": "Coefficient 3",
+          "step": 0.01,
           "type": "Knob"
         },
         {
@@ -160,6 +163,7 @@
           "name": "coef-3-knob",
           "property": "COEF3",
           "tooltip": "Coefficient 4",
+          "step": 0.01,
           "type": "Knob"
         },
         {
@@ -184,6 +188,7 @@
           "name": "coef-4-knob",
           "property": "COEF4",
           "tooltip": "Coefficient 5",
+          "step": 0.01,
           "type": "Knob"
         },
         {
@@ -208,6 +213,7 @@
           "name": "coef-5-knob",
           "property": "COEF5",
           "tooltip": "Coefficient 6",
+          "step": 0.01,
           "type": "Knob"
         },
         {

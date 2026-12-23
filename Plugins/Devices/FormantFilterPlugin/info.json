@@ -32,6 +32,7 @@
           ],
           "name": "vowel-knob",
           "property": "VOWEL",
+          "step": 0.0001,
           "type": "Knob"
         },
         {

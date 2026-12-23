@@ -43,6 +43,7 @@
                   ],
                   "name": "delay-knob",
                   "property": "DELAY",
+                  "step": 0.001,
                   "type": "Knob"
                 },
                 {
@@ -65,6 +66,7 @@
                   ],
                   "name": "mix-knob",
                   "property": "MIX",
+                  "step": 0.01,
                   "type": "Knob"
                 },
                 {

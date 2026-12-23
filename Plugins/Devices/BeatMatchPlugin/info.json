@@ -31,7 +31,6 @@
           ],
           "name": "sensitivity-knob",
           "property": "SENSITIVITY",
-          "step": 0,
           "type": "Knob"
         },
         {

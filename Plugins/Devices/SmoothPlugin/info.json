@@ -31,6 +31,7 @@
           ],
           "name": "up-knob",
           "property": "UP",
+          "step": 0.001,
           "type": "Knob"
         },
         {
@@ -53,6 +54,7 @@
           ],
           "name": "down-knob",
           "property": "DOWN",
+          "step": 0.001,
           "type": "Knob"
         },
         {

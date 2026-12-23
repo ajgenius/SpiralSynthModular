@@ -147,8 +147,13 @@ namespace Spiral
 
 			m_Knob->SetRange(std::min(Mapped(m_Min), Mapped(m_Max)), std::max(Mapped(m_Min), Mapped(m_Max)));
 
-			if (m_Step > 0)
-				m_Knob->SetStep(m_Step);
+			if (const Spumoni::JSON *step = node.Get("step"))
+			{
+				if (step->GetType() == Spumoni::JSON::Number && m_Step > 0)
+					m_Knob->SetStep(m_Step);
+				else
+					panel.Report(Name() + ".step: expected a positive knob step");
+			}
 
 			Adopt(m_Knob);
 		}

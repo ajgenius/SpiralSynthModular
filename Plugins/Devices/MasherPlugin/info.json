@@ -31,6 +31,7 @@
           ],
           "name": "grainpitch-knob",
           "property": "GRAINPITCH",
+          "step": 0.001,
           "type": "Knob"
         },
         {
@@ -53,6 +54,7 @@
           ],
           "name": "randomness-knob",
           "property": "RANDOMNESS",
+          "step": 1,
           "type": "Knob"
         },
         {
@@ -77,6 +79,7 @@
           "min": 1,
           "name": "grainstoresize-knob",
           "property": "GRAINSTORESIZE",
+          "step": 1,
           "type": "Knob"
         },
         {
@@ -99,6 +102,7 @@
           ],
           "name": "density-knob",
           "property": "DENSITY",
+          "step": 1,
           "type": "Knob"
         },
         {

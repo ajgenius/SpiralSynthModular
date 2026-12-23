@@ -55,6 +55,7 @@
           ],
           "name": "resonance-knob",
           "property": "RESONANCE",
+          "step": 0.00001,
           "type": "Knob"
         },
         {

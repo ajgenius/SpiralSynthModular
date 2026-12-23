@@ -44,6 +44,7 @@
                   ],
                   "name": "delay-knob",
                   "property": "DELAY",
+                  "step": 0.001,
                   "type": "Knob"
                 },
                 {
@@ -68,6 +69,7 @@
                   "min": 0,
                   "name": "feedback-knob",
                   "property": "FEEDBACK",
+                  "step": 0.01,
                   "type": "Knob"
                 },
                 {

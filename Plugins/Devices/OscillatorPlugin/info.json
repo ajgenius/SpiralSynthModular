@@ -94,6 +94,7 @@
                   "name": "fine-knob",
                   "property": "FINE TUNE",
                   "scale_ticks": 20,
+                  "step": 0.000001,
                   "type": "Knob"
                 },
                 {
@@ -117,6 +118,7 @@
                   "cursor": 50,
                   "name": "octave-knob",
                   "property": "OCTAVE",
+                  "step": 1,
                   "type": "Knob"
                 },
                 {
@@ -139,6 +141,7 @@
                   ],
                   "name": "mod-knob",
                   "property": "MODAMOUNT",
+                  "step": 0.001,
                   "type": "Knob"
                 },
                 {
