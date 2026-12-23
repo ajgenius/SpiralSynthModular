@@ -174,7 +174,7 @@ void StreamPluginGUI::Update() {
      }
      SetMaxTime (m_GUICH->GetFloat ("MaxTime"));
      if (m_Playing != m_GUICH->GetBool ("Playing")) UpdatePlayStatus ();
-     m_GUICH->GetData ("EchoFileName", (void*)m_TextBuf);
+     m_GUICH->GetData ("FileName", (void*)m_TextBuf);
      if (*m_TextBuf == 0) {
 		if (strcmp(m_FileName->value(), "Nothing Loaded"))
 		{
@@ -250,13 +250,14 @@ void StreamPluginGUI::cb_Pos (Fl_Slider* o, void* v) {
 // load
 
 inline void StreamPluginGUI::cb_Load_i (Fl_Button* o, void* v) {
-       char *fn=WaveFileName ();
-       if (fn && *fn!='\0') {
-          strcpy (m_TextBuf, fn);
-	  m_GUICH->SetData ("FileName", (void*)m_TextBuf);
-	  m_GUICH->SetCommand (StreamPlugin::LOAD);
-	  m_GUICH->Wait();
-	  SetMaxTime (m_GUICH->GetFloat ("MaxTime"));
+	char *fn=WaveFileName ();
+	if (fn && *fn != '\0')
+	{
+		strcpy (m_TextBuf, fn);
+		m_GUICH->SetData ("File", (void*)m_TextBuf);
+		m_GUICH->SetCommand (StreamPlugin::LOAD);
+		m_GUICH->Wait();
+		SetMaxTime (m_GUICH->GetFloat ("MaxTime"));
 	}
 }
 

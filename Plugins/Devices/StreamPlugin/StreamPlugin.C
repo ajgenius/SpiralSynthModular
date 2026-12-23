@@ -73,8 +73,7 @@ m_Mode(STOPM)
 	m_PluginInfo.PortTips.push_back ("Position CV");
 	AsFloat(m_Volume) = 1.0f;
 	AsFloat(m_PitchMod) = 1.0f;
-        m_GUIArgs.PlayOut = false;
-        m_GUIArgs.Time = m_GUIArgs.TimeOut = m_GUIArgs.MaxTime = 0;
+        m_GUIArgs.Time = 0;
         strcpy (m_GUIArgs.FileName, "");
 	SetUnsigned(DeviceVersion, 1);
 
@@ -83,6 +82,14 @@ m_Mode(STOPM)
 
 	RegisterSharedProperty(m_Volume, "Volume", "Volume");
 	RegisterSharedProperty(m_PitchMod, "Pitch", "Pitch Modulation");
+	m_TimeOut = FloatProperty(Property::ReadOnly, 0, 0, 86400, 0.01, 1);
+	m_MaxTime = FloatProperty(Property::ReadOnly, 0, 0, 86400, 0.01, 1);
+	m_Playing = ToggleProperty(Property::ReadOnly, false);
+	RegisterSharedProperty(m_TimeOut, "TimeOut", "Current playback time");
+	RegisterSharedProperty(m_MaxTime, "MaxTime", "Loaded stream length");
+	RegisterSharedProperty(m_Playing, "Playing", "Playback state");
+     m_FileName = StringProperty(Property::WriteOnly, "");
+     RegisterSharedPropertyWithKey(m_FileName, "FILENAME", "File Name", "Loaded WAV file");
      m_Pos = FloatProperty(Property::Internal, 0, 0, 0x7FFFFF, 1, 1);
      m_StreamPos = SignedProperty(Property::Internal, 0, 0, 0x7FFFFFFF, 1, 1);
      m_GlobalPos = FloatProperty(Property::Internal, 0, 0, 0x7FFFFF, 1, 1);
@@ -91,16 +98,19 @@ m_Mode(STOPM)
      RegisterSharedProperty(m_StreamPos, "StreamPos", "Chunk position in the file");
      RegisterSharedProperty(m_GlobalPos, "GlobalPos", "Position in the file");
      RegisterSharedProperty(m_Pitch, "Pitch Scale", "Sample rate ratio");
-     m_FileName = StringProperty(Property::WriteOnly, "");
-     RegisterSharedPropertyWithKey(m_FileName, "FILENAME", "File Name", "Loaded WAV file");
-	m_AudioCH->RegisterData ("FileName", ChannelHandler::INPUT,
+	m_AudioCH->RegisterData ("File", ChannelHandler::INPUT,
                                              &m_GUIArgs.FileName, sizeof (m_GUIArgs.FileName));
-	m_AudioCH->RegisterData ("EchoFileName", ChannelHandler::OUTPUT,
+	m_AudioCH->RegisterData ("FileName", ChannelHandler::OUTPUT,
                                              &m_GUIArgs.FileName, sizeof (m_GUIArgs.FileName));
 	m_AudioCH->Register ("Time", &m_GUIArgs.Time);
-	m_AudioCH->Register ("TimeOut", &m_GUIArgs.TimeOut, ChannelHandler::OUTPUT);
-	m_AudioCH->Register ("MaxTime", &m_GUIArgs.MaxTime, ChannelHandler::OUTPUT);
-	m_AudioCH->Register ("Playing", &m_GUIArgs.PlayOut, ChannelHandler::OUTPUT);
+	std::vector<std::string> none, file, time;
+	file.push_back ("File");
+	time.push_back ("Time");
+	m_AudioCH->RegisterCommand ("SET_TIME", SET_TIME, time);
+	m_AudioCH->RegisterCommand ("LOAD", LOAD, file);
+	m_AudioCH->RegisterCommand ("RESTART", RESTART, none);
+	m_AudioCH->RegisterCommand ("STOP", STOP, none);
+	m_AudioCH->RegisterCommand ("PLAY", PLAY, none);
 }
 
 StreamPlugin::~StreamPlugin()
@@ -201,8 +211,17 @@ void StreamPlugin::Execute() {
             }
         }
 
-        m_GUIArgs.TimeOut = AsFloat(m_GlobalPos) / (float)m_SampleRate;
-        m_GUIArgs.PlayOut = m_Mode==PLAYM;
+		AsFloat(m_TimeOut) = AsFloat(m_GlobalPos) / (float)m_SampleRate;
+		AsBoolean(m_Playing) = m_Mode==PLAYM;
+     }
+     else
+     {
+        // nothing to play, or not yet: a trigger still counts for when there is
+        for (int port=0; port<5; port++) GetOutputBuf (port)->Zero ();
+        for (int n=0; n<m_HostInfo->BUFSIZE; n++) {
+            if (GetInput (1, n) > 0) m_Mode = PLAYM;
+            if (GetInput (2, n) > 0) m_Mode = STOPM;
+        }
      }
 }
 
@@ -243,7 +262,7 @@ void StreamPlugin::SetTime (float seconds)
 	if (!m_File.IsOpen() || m_SampleSize <= 0 || !Spiral::Core::IsFinite (seconds))
 		return;
 
-	seconds = std::max (0.0f, std::min (seconds, m_GUIArgs.MaxTime));
+	seconds = std::max (0.0f, std::min (seconds, AsFloat(m_MaxTime)));
 	AsFloat(m_GlobalPos) = m_SampleRate * seconds;
 
 	const int last = m_File.GetSize() - 1;
@@ -256,33 +275,35 @@ void StreamPlugin::SetTime (float seconds)
 }
 
 void StreamPlugin::OpenStream (void) {
-     m_SampleSize = 0;
-     m_GUIArgs.MaxTime = 0;
-     m_File.Ask (m_FileName.Value.c_str());
+	AsFloat(m_MaxTime) = 0;
+	AsSigned(m_StreamPos) = 0;
+	AsFloat(m_GlobalPos) = 0;
+     AsFloat(m_Pos) = 0;
+
+	m_SampleSize = 0;
+	m_File.Ask (m_FileName.Value.c_str());
 }
 
 void StreamPlugin::StreamArrived (void) {
-     AsSigned(m_StreamPos) = 0;
-     AsFloat(m_GlobalPos) = 0;
-     AsFloat(m_Pos) = 0;
+	if (!m_File.IsOpen())
+		return;
 
-     if (!m_File.IsOpen ())
-         return;
+	m_SampleRate = m_File.GetSamplerate();
 
-     m_SampleRate = m_File.GetSamplerate();
-
-     if (m_File.GetSize() < 256)
-       m_SampleSize = m_File.GetSize();
-     else
-       m_SampleSize = 256;
+	if (m_File.GetSize() < 256)
+		m_SampleSize = m_File.GetSize();
+	else
+		m_SampleSize = 256;
 
      ReadChunk (0);
      AsFloat(m_Pitch) = m_SampleRate / (float)m_HostInfo->SAMPLERATE;
-     if (m_File.IsStereo ()) {
-        AsFloat(m_Pitch) *= 2;
-        m_GUIArgs.MaxTime = GetLength();
-     }
-     else m_GUIArgs.MaxTime = GetLength() / 2;
+	if (m_File.IsStereo())
+	{
+		AsFloat(m_Pitch) *= 2;
+		AsFloat(m_MaxTime) = GetLength();
+	}
+	else
+		AsFloat(m_MaxTime) = GetLength() / 2;
 }
 
 float StreamPlugin::GetLength (void) {
