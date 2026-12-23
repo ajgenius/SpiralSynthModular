@@ -169,6 +169,7 @@ namespace Core
 
 			if (lane >= 0 && unsigned(lane) < count)
 				selected = unsigned(lane);
+
 			Voice &voice = lanes[selected];
 			voice.Retrigger = voice.Level != 0 || voice.Released;
 			voice.ID = event.ID;
@@ -186,6 +187,7 @@ namespace Core
 			if (voice.Level == 0)
 				return;
 
+			voice.Age = ++serial;
 			voice.Level = 0;
 			voice.Released = true;
 		}
