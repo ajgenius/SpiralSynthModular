@@ -729,21 +729,15 @@ namespace Spiral
 				return false;
 
 			m_Items = value;
-			m_Values.clear();
-			m_Indices.clear();
-			menu->ClearItems();
-
+			m_Values.resize(value.rows.size());
+			m_Indices.resize(value.rows.size());
 			for (size_t i = 0; i < value.rows.size(); ++i)
 			{
-				const int index = m_Choice->AddItem(value.rows[i].second, true);
-				if (index < 0)
-					continue;
-
-				m_Indices.push_back(index);
-				m_Values.resize(index + 1);
-				m_Values[index] = value.rows[i].first;
+				m_Indices[i] = (int)i;
+				m_Values[i] = value.rows[i].first;
 			}
 
+			menu->SetItems(m_Items.rows);
 			Load();
 			return true;
 		}

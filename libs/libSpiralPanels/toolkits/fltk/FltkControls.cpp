@@ -37,6 +37,8 @@
 #include <FL/fl_draw.H>
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <vector>
 
 namespace Spiral
 {
@@ -280,11 +282,7 @@ namespace Spiral
 					}
 				}
 
-				void ClearItems()
-				{
-					m_Choice->clear();
-					m_Checked = -1;
-				}
+				void SetItems(const Spiral::Data::ControlValue::Rows &rows);
 
 			private:
 				Fl_Choice *m_Choice;
@@ -741,10 +739,47 @@ namespace Spiral
 				return new FltkText(input);
 			}
 
+			struct ChoiceItems
+			{
+				Spiral::Data::ControlValue::Rows Rows;
+				std::vector<Fl_Menu_Item> Menu;
+
+				ChoiceItems(const Spiral::Data::ControlValue::Rows &rows, bool gear, bool rhythm):
+					Rows(rows), Menu(rows.size() + 1)
+				{
+					for (size_t i = 0; i < Rows.size(); ++i)
+					{
+						Menu[i].label(Rows[i].second.c_str());
+						if (gear)
+							Menu[i].flags = FL_MENU_RADIO;
+						if (rhythm)
+							Menu[i].labeltype(FL_FREE_LABELTYPE);
+					}
+				}
+			};
+
 			class MenuChoice: public Fl_Choice
 			{
 			public:
 				MenuChoice(int x, int y, int w, int h): Fl_Choice(x, y, w, h) {}
+
+				std::shared_ptr<ChoiceItems> Bound;
+
+				int handle(int event)
+				{
+					if (!Bound || !menu() || !menu()->text)
+						return Fl_Choice::handle(event);
+
+					const bool space = event == FL_KEYBOARD && Fl::event_key() == ' ' &&
+					                   !Fl::event_state(FL_SHIFT | FL_CTRL | FL_ALT | FL_META);
+					if (event != FL_PUSH && !space && !(event == FL_SHORTCUT && Fl_Widget::test_shortcut()))
+						return Fl_Choice::handle(event);
+
+					if (Fl::visible_focus())
+						Fl::focus(this);
+					FltkView::PopupChoice(*this, *this);
+					return 1;
+				}
 
 				void draw()
 				{
@@ -772,6 +807,15 @@ namespace Spiral
 						draw_focus();
 				}
 			};
+
+			void FltkChoice::SetItems(const Spiral::Data::ControlValue::Rows &rows)
+			{
+				MenuChoice *choice = static_cast<MenuChoice *>(m_Choice);
+				std::shared_ptr<ChoiceItems> items = std::make_shared<ChoiceItems>(rows, m_Gear, m_Rhythm);
+				choice->menu(rows.empty() ? NULL : &items->Menu[0]);
+				choice->Bound = items;
+				m_Checked = -1;
+			}
 
 			class GearChoice: public MenuChoice
 			{
@@ -969,6 +1013,35 @@ namespace Spiral
 			ViewRegistry::Entry s_FileChoosingButton("FileChoosingButton", &MakeFileChoosingButton);
 			ViewRegistry::Entry s_Notebook("Notebook", &MakeNotebook);
 			ViewRegistry::Entry s_ScrollArea("VirtualScrollArea", &MakeScrollArea);
+		}
+
+		void FltkView::PopupChoice(Fl_Choice &choice, const Fl_Widget &anchor)
+		{
+			if (!choice.menu())
+				return;
+
+			Fl_Widget_Tracker tracker(&choice);
+			MenuChoice *menu = dynamic_cast<MenuChoice *>(&choice);
+			const std::shared_ptr<ChoiceItems> shown = menu ? menu->Bound : nullptr;
+			const Fl_Menu_Item *picked = choice.menu()->pulldown(anchor.x(), anchor.y(), anchor.w(), anchor.h(),
+			                                                    choice.mvalue(), &choice);
+			if (!picked || tracker.deleted())
+				return;
+
+			if (!shown || shown == menu->Bound)
+			{
+				choice.picked(picked);
+				return;
+			}
+
+			const double value = shown->Rows[picked - &shown->Menu[0]].first;
+			const Spiral::Data::ControlValue::Rows &current = menu->Bound->Rows;
+			for (size_t i = 0; i < current.size(); ++i)
+				if (current[i].first == value)
+				{
+					choice.picked(choice.menu() + i);
+					return;
+				}
 		}
 	}
 }

@@ -7,6 +7,7 @@
 #include <FL/Fl_Double_Window.H>
 
 class Fl_Widget;
+class Fl_Choice;
 
 namespace Spiral
 {
@@ -23,6 +24,7 @@ namespace Spiral
 
 			Fl_Widget *Widget() const { return m_Widget; }
 			static Fl_Widget *WidgetOf(const PanelControl &control);
+			static void PopupChoice(Fl_Choice &choice, const Fl_Widget &anchor);
 
 			void Enable(bool enabled);
 			bool Enabled() const;

@@ -109,7 +109,7 @@ namespace Spiral
 		class DynamicChoiceView: public virtual ChoiceView
 		{
 		public:
-			virtual void ClearItems() = 0;
+			virtual void SetItems(const Spiral::Data::ControlValue::Rows &rows) = 0;
 		};
 
 		class ButtonView: public virtual ControlView

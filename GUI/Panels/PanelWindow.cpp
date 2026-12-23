@@ -317,14 +317,7 @@ namespace Spiral
 
 			if (Fl_Choice *choice = dynamic_cast<Fl_Choice *>(item))
 			{
-				if (!choice->menu())
-					return;
-
-				const Fl_Menu_Item *picked = choice->menu()->pulldown(button->x(), button->y(), button->w(),
-					button->h(),
-					choice->mvalue(), choice);
-				if (picked)
-					choice->picked(picked);
+				FltkView::PopupChoice(*choice, *button);
 			}
 			else if (Fl_Button *action = dynamic_cast<Fl_Button *>(item))
 			{
