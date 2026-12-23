@@ -21,49 +21,11 @@
 #ifndef TranslatePLUGIN
 #define TranslatePLUGIN
 
-class TranslatePlugin;
-
-class TranslateClass {
-   public:
-      virtual ~TranslateClass() {}
-      virtual float Translate (float i) = 0;
-};
-
-class TranslatePass : public TranslateClass {
-   public:
-      virtual float Translate (float i);
-};
-
-class TranslateNoteToFreq : public TranslateClass {
-   public:
-      virtual float Translate (float i);
-};
-
-class TranslateFreqToNote : public TranslateClass {
-   public:
-      virtual float Translate (float i);
-};
-
-class TranslateNoteToVolt : public TranslateClass {
-   public:
-      virtual float Translate (float i);
-};
-
-class TranslateVoltToNote : public TranslateClass {
-   public:
-      virtual float Translate (float i);
-};
-
-////////////////////////////////////////////////////////////////////////
-
 class TranslatePlugin : public Spiral::Core::Device {
    public:
       TranslatePlugin();
-      virtual ~TranslatePlugin ();
-      virtual PluginInfo& Initialise (const HostInfo *Host);
       virtual void Execute ();
       enum GUICommands { NOCMD, SETMETHOD };
-      virtual void ExecuteCommands ();
       virtual void Describe(Spiral::Core::Description &d);
       virtual void Apply(Spiral::Core::Description::Reader &r);
 	virtual void Migrate(Spiral::Core::Description &d);
@@ -75,8 +37,6 @@ class TranslatePlugin : public Spiral::Core::Device {
 
    private:
       Spiral::Core::SetProperty m_Method;
-      TranslateClass *m_Translator;
-      void SetUpTranslatorClass (void);
 };
 
 #endif

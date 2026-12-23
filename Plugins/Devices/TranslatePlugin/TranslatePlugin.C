@@ -47,19 +47,21 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 ///////////////////////////////////////////////////////
 
-float TranslatePass::Translate (float i) {
+static const unsigned MidiPitchVersion = 3;
+
+static float PassThrough (float i) {
       return i;
 }
 
-float TranslateNoteToFreq::Translate (float i) {
+static float PitchToFrequency (float i) {
       return (i + 1.0f) * (MAX_FREQ / 2);
 }
 
-float TranslateFreqToNote::Translate (float i) {
+static float FrequencyToPitch (float i) {
       return (i / MAX_FREQ * 2) - 1.0f;
 }
 
-float TranslateNoteToVolt::Translate (float i) {
+static float LegacyPitchToNoteNumber (float i) {
       float Freq = (i + 1.0f) * (MAX_FREQ / 2);
       float Dif, MinDif = 30000;
       int Match=0;
@@ -72,15 +74,19 @@ float TranslateNoteToVolt::Translate (float i) {
       return (float)Match;
 }
 
-float TranslateVoltToNote::Translate (float i) {
+static float PitchToMidiNote(float pitch)
+{
+	return NearestMidiNote(PitchToFrequency(pitch));
+}
+
+static float NoteNumberToPitch (float i) {
       const int note = Spiral::Core::IsFinite (i) ? int (std::max (0.0f, std::min (131.0f, i))) : 0;
       return (NoteTable[note] / MAX_FREQ * 2) - 1.0f;
 }
 
 ///////////////////////////////////////////////////////
 
-TranslatePlugin::TranslatePlugin () :
-m_Translator (NULL)
+TranslatePlugin::TranslatePlugin ()
 {
 	const NumericPropertyValue MethodSet[] = {DefaultUnsigned(tr_Pass), DefaultUnsigned(tr_NoteToFreq),
 		DefaultUnsigned(tr_FreqToNote), DefaultUnsigned(tr_NoteToVolt), DefaultUnsigned(tr_VoltToNote)};
@@ -91,7 +97,7 @@ m_Translator (NULL)
 		m_AudioCH->RegisterCommand("SETMETHOD", SETMETHOD, none);
 	}
 
-	SetUnsigned(DeviceVersion, 2);
+	SetUnsigned(DeviceVersion, MidiPitchVersion);
     m_PluginInfo.Name = "Translate";
     m_PluginInfo.Width = 150;
     m_PluginInfo.Height = 60;
@@ -99,57 +105,21 @@ m_Translator (NULL)
     m_PluginInfo.NumOutputs = 1;
     m_PluginInfo.PortTips.push_back ("Input");
     m_PluginInfo.PortTips.push_back ("Output");
-    SetUpTranslatorClass ();
 }
 
-TranslatePlugin::~TranslatePlugin () {
-    if (m_Translator) delete m_Translator;
-}
+void TranslatePlugin::Execute()
+{
+	typedef float (*Conversion)(float);
+	static const Conversion methods[] = {PassThrough, PitchToFrequency, FrequencyToPitch, PitchToMidiNote,
+		NoteNumberToPitch};
 
-PluginInfo &TranslatePlugin::Initialise (const HostInfo *Host) {
-    return SpiralPlugin::Initialise (Host);
-}
+	const unsigned method = AsUnsigned(m_Method);
+	Conversion convert = method <= tr_VoltToNote ? methods[method] : PassThrough;
+	if (method == tr_NoteToVolt && AsUnsigned(DeviceVersion) < MidiPitchVersion)
+		convert = LegacyPitchToNoteNumber;
 
-void TranslatePlugin::SetUpTranslatorClass (void) {
-     if (m_Translator) {
-        delete m_Translator;
-        m_Translator = NULL;
-     }
-
-     switch (AsUnsigned(m_Method))
-	 {
-       case tr_Pass:
-            m_Translator = new TranslatePass;
-            break;
-       case tr_NoteToFreq:
-            m_Translator = new TranslateNoteToFreq;
-            break;
-       case tr_FreqToNote:
-            m_Translator = new TranslateFreqToNote;
-            break;
-       case tr_NoteToVolt:
-            m_Translator = new TranslateNoteToVolt;
-            break;
-       case tr_VoltToNote:
-            m_Translator = new TranslateVoltToNote;
-            break;
-     }
-}
-
-void TranslatePlugin::ExecuteCommands () {
-     if (m_AudioCH->IsCommandWaiting ()) {
-        switch (m_AudioCH->GetCommand()) {
-          case SETMETHOD:
-               SetUpTranslatorClass ();
-               break;
-        }
-     }
-}
-
-void TranslatePlugin::Execute () {
-     for (int n=0; n<m_HostInfo->BUFSIZE; n++) {
-         SetOutput (0, n, m_Translator->Translate (GetInput (0, n)));
-     }
+	for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
+		SetOutput(0, n, convert(GetInput(0, n)));
 }
 
 void TranslatePlugin::Describe(Spiral::Core::Description &d) {
@@ -158,15 +128,15 @@ void TranslatePlugin::Describe(Spiral::Core::Description &d) {
 }
 
 void TranslatePlugin::Apply(Spiral::Core::Description::Reader &r) {
-     int version;
+     int version = 0;
      r.Value(version);
+     SetUnsigned(DeviceVersion, version >= int(MidiPitchVersion) ? MidiPitchVersion : 2);
      r.Value(m_Method);
-     SetUpTranslatorClass ();
 }
 
 void TranslatePlugin::Migrate(Spiral::Core::Description &d)
 {
-	if (d.Version() < 0 || d.Version() >= 2)
+	if (d.Keys().empty() || !d.Keys().front().empty() || d.Version() < 0 || d.Version() >= 2)
 		return;
 
 	int method = d.Field(1, "Method");

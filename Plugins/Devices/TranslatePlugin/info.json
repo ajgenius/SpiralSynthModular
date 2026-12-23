@@ -80,7 +80,7 @@
       },
       {
         "class": "UnsignedProperty",
-        "default": 1,
+        "default": 3,
         "display_name": "DeviceVersion",
         "hint": "DeviceVersion",
         "internal": false,
