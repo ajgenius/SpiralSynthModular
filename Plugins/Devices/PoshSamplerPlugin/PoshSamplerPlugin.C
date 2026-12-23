@@ -33,8 +33,7 @@ using namespace Spiral::Core;
 
 static const int NOTETRIG = NUM_SAMPLES * 2 + 1;
 static const int REC_INPUT = 16;
-static const int S1_INPUT = 18;
-static const int S3_INPUT = 20;
+static const int FIRST_START_INPUT = 18;
 
 #include <config.h>
 
@@ -228,7 +227,7 @@ void PoshSamplerPlugin::Reset()
 	{
 		SampleDesc &slot = *m_SampleDescVec[s];
 		slot.Backwards = false;
-		slot.Pitch = m_InitialPitch[s] * slot.SampleRate / (float)m_HostInfo->SAMPLERATE;
+		slot.Pitch = m_InitialPitch[s];
 		const long length = GetSample(s)->GetLength();
 		if (length > 0 && (GetLoopEnd(s) <= 0 || GetLoopEnd(s) >= length))
 			SampleSigned(s, SLOT_LOOPEND) = length;
@@ -283,72 +282,38 @@ struct PoshSamplerPlugin::PlaybackRange
 	}
 };
 
-void PoshSamplerPlugin::UpdateTrigger(int s, int frame, float notePitch, const PlaybackRange &range)
+long PoshSamplerPlugin::TriggerStart(int slot, int frame)
 {
-	SampleDesc &slot = *m_SampleDescVec[s];
-	const int note = GetNote(s);
-	const float trigger = GetInput(s * 2 + 1, frame);
-	const bool matches = note >= 0 && note < int(sizeof NoteTable / sizeof *NoteTable) &&
-	                     feq(notePitch, NoteTable[note], 0.01f);
-	if (!(trigger > 0 || matches))
+	long start = SampleSigned(slot, SLOT_PLAYSTART);
+	if (slot < 3 && InputExists(FIRST_START_INPUT + slot))
 	{
-		slot.TriggerUp = true;
-		if (range.loop)
+		const float cv = GetInput(FIRST_START_INPUT + slot, frame);
+		if (Spiral::Core::IsFinite(cv))
 		{
-			slot.Position = -1;
-			slot.Backwards = false;
-		}
-		return;
-	}
-
-	if (!slot.TriggerUp)
-		return;
-
-	const int input = S1_INPUT + s;
-	if (input <= S3_INPUT && InputExists(input))
-	{
-		const float cv = GetInput(input, frame);
-		if (std::isfinite(cv))
-		{
-			const double fraction = std::max(0.0, std::min(1.0, cv * 0.5 + 0.5));
-			const int offset = fraction * (range.end - range.first);
-			SampleSigned(s, SLOT_PLAYSTART) = range.first + offset;
+			const double fraction = .5 * (1.0 + std::max(-1.f, std::min(1.f, cv)));
+			const long begin = SampleSigned(slot, SLOT_LOOPSTART);
+			const long end = SampleSigned(slot, SLOT_LOOPEND);
+			start = static_cast<long>(begin + fraction * (static_cast<double>(end) - begin));
 		}
 	}
 
-	slot.Position = std::max(0L, GetPlayStart(s));
-	slot.Backwards = false;
-	if (range.loop && slot.Position >= range.end)
-	{
-		// A +1 start CV selects the end marker, even when it equals the file length.
-		slot.Backwards = range.ping;
-		slot.Position = range.ping ? std::min(range.end, GetSample(s)->GetLength() - 1)
-		                           : range.first;
-	}
-
-	slot.TriggerUp = false;
-	slot.Velocity = trigger;
+	return std::max(0L, start);
 }
 
 void PoshSamplerPlugin::Execute()
 {
-	for (int s = 0; s < NUM_SAMPLES + 1; ++s)
-		GetOutputBuf(s)->Zero();
+	for (int port = 0; port <= NUM_SAMPLES; ++port)
+		GetOutputBuf(port)->Zero();
 
+	float rateScale[NUM_SAMPLES];
 	PlaybackRange ranges[NUM_SAMPLES] = {};
 	for (int s = 0; s < NUM_SAMPLES; ++s)
 	{
+		SampleDesc &slot = *m_SampleDescVec[s];
+		rateScale[s] = slot.SampleRate / (float)m_HostInfo->SAMPLERATE;
 		const int length = GetSample(s)->GetLength();
 		if (!length)
 			continue;
-
-		SampleDesc &slot = *m_SampleDescVec[s];
-		slot.Position = SampleFloat(s, SLOT_SAMPLEPOS);
-		if (!std::isfinite(slot.Position) || slot.Position < 0)
-		{
-			slot.Position = -1;
-			slot.Backwards = false;
-		}
 
 		PlaybackRange &range = ranges[s];
 		const long end = GetLoopEnd(s);
@@ -356,8 +321,10 @@ void PoshSamplerPlugin::Execute()
 		range.first = std::max(0L, std::min(GetLoopStart(s), range.end - 1L));
 		range.loop = GetLoop(s);
 		range.ping = range.loop && GetPingPong(s);
-		if (slot.Position >= 0)
-			slot.Position = range.Fold(slot.Position, slot.Backwards);
+
+		float &pos = SampleFloat(s, SLOT_SAMPLEPOS);
+		if (pos >= 0)
+			pos = range.Fold(pos, slot.Backwards);
 	}
 
 	for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
@@ -365,51 +332,72 @@ void PoshSamplerPlugin::Execute()
 		const float notePitch = GetInputPitch(NOTETRIG, n);
 		for (int s = 0; s < NUM_SAMPLES; ++s)
 		{
-			const PlaybackRange &range = ranges[s];
-			if (!range.end)
-				continue;
-
 			SampleDesc &slot = *m_SampleDescVec[s];
-			float &position = slot.Position;
+			float &pos = SampleFloat(s, SLOT_SAMPLEPOS);
+			const long length = GetSample(s)->GetLength();
+			const int note = SampleSigned(s, SLOT_NOTE);
+			const float gate = GetInput(s * 2 + 1, n);
+			const bool direct = gate > 0 && Spiral::Core::IsFinite(gate);
+			const bool high = direct || (note >= 0 && note < 128 && feq(notePitch, NoteTable[note], .01f));
+			const bool edge = high && slot.TriggerUp;
+			slot.TriggerUp = !high;
 
-			if (GetReTrig(s) || position == -1)
-				UpdateTrigger(s, n, notePitch, range);
-
-			// With Retrig off, check the gate before marking the one-shot idle.
-			if (!range.loop && position >= range.end)
-				position = -1;
-			if (position < 0 || position >= GetSample(s)->GetLength())
+			if (!length)
+			{
+				pos = -1;
 				continue;
+			}
+
+			const PlaybackRange &range = ranges[s];
+			const bool loop = range.loop;
+			const long end = GetLoopEnd(s);
+			const bool accept = GetReTrig(s) || pos == -1 || (!loop && (pos >= end || pos >= length));
+
+			if (edge && accept)
+			{
+				pos = TriggerStart(s, n);
+				slot.Velocity = direct ? gate : 1.f;
+				slot.Backwards = false;
+			}
+			else if (!high && loop && accept)
+				pos = -1;
+
+			if (pos >= end || pos >= length)
+			{
+				if (!loop)
+					pos = -1;
+				else if (range.ping)
+				{
+					pos = std::min(range.end, int(length - 1));
+					slot.Backwards = true;
+				}
+				else
+					pos = range.first;
+			}
+
+			if (!Spiral::Core::IsFinite(pos))
+				pos = -1;
+			if (pos == -1)
+				continue;
+			if (pos < 0)
+				pos = 0;
+			else if (pos >= length)
+				pos = length - 1;
 
 			if (InputExists(s * 2))
-			{
 				slot.Pitch = GetInputPitch(s * 2, n) / 440;
-				slot.Pitch *= slot.SampleRate / (float)m_HostInfo->SAMPLERATE;
-			}
+			const float value = range.Read(*GetSample(s), pos) * GetVolume(s);
+			MixOutput(0, n, value * slot.Velocity);
+			SetOutput(s + 1, n, value);
+			const float step = ldexpf(slot.Pitch * rateScale[s], SampleSigned(s, SLOT_OCTAVE)) * GetPitch(s);
 
-			const float sample = range.Read(*GetSample(s), position) * GetVolume(s);
-			MixOutput(0, n, sample * slot.Velocity);
-			SetOutput(s + 1, n, sample);
-
-			const int octave = SampleSigned(s, SLOT_OCTAVE);
-			const float pitch = octave ? std::ldexp(slot.Pitch, octave) : slot.Pitch;
-			const float scale = GetPitch(s);
-			const float step = pitch * scale;
-			if (step < 0 || !std::isfinite(step))
+			if (Spiral::Core::IsFinite(step))
 			{
-				position = -1;
-				continue;
+				const float next = pos + (slot.Backwards ? -step : step);
+				pos = range.Fold(next, slot.Backwards);
 			}
-
-			// Keep the one-shot multiply and add together for the original rounding.
-			const float next = range.loop ? position + (slot.Backwards ? -step : step)
-			                              : position + pitch * scale;
-			position = range.Fold(next, slot.Backwards);
 		}
 	}
-	for (int s = 0; s < NUM_SAMPLES; ++s)
-		if (ranges[s].end)
-			SampleFloat(s, SLOT_SAMPLEPOS) = m_SampleDescVec[s]->Position;
 
 	// record
 	if (m_RecordSlot >= 0 && InputExists(REC_INPUT))
@@ -529,7 +517,6 @@ VectorProperty *PoshSamplerPlugin::NewSampleSettings (int Note)
 
 void PoshSamplerPlugin::InitializeSampleDescription (SampleDesc* NewDesc, int num, int Note) {
        if (NewDesc) {
-          NewDesc->Position = -1;
           NewDesc->Velocity = 1.0f;
           NewDesc->Pitch = 1.0f;
           NewDesc->TriggerUp = true;
@@ -537,6 +524,11 @@ void PoshSamplerPlugin::InitializeSampleDescription (SampleDesc* NewDesc, int nu
           NewDesc->SampleRate = 44100;
           NewDesc->Stereo = false;
        }
+}
+
+Sample *PoshSamplerPlugin::VoiceOutput(unsigned port, unsigned voice)
+{
+	return voice || port > NUM_SAMPLES ? NULL : GetOutputBuf(port);
 }
 
 void PoshSamplerPlugin::Describe(Spiral::Core::Description &d) {
@@ -648,8 +640,8 @@ void PoshSamplerPlugin::TakeSample (int n) {
         m_SampleDescVec[n]->SampleRate = m_Loads[n].GetSamplerate();
         m_SampleDescVec[n]->Stereo = m_Loads[n].IsStereo();
         m_InitialPitch[n] = 1.0f;
-        m_SampleDescVec[n]->Pitch = m_InitialPitch[n] * m_SampleDescVec[n]->SampleRate / (float)m_HostInfo->SAMPLERATE;
-        SampleSigned (n, SLOT_LOOPEND) = m_SampleVec[n]->GetLength()-1;
+        m_SampleDescVec[n]->Pitch = m_InitialPitch[n];
+        SampleSigned (n, SLOT_LOOPEND) = m_SampleVec[n]->GetLength();
      }
 }
 

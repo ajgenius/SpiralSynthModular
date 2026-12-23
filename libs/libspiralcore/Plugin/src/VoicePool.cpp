@@ -56,13 +56,16 @@ void VoicePool::Add(int id, SpiralPlugin *device, const Spiral::Core::DeviceClas
 		copy->Initialise(info);
 		Spiral::Core::Description::Reader values(state);
 		copy->Apply(values);
-		copy->LoadExternalFiles(sidecars, id);
 		copies.push_back(copy);
 	}
 
 	device->SetVoice(device, 0, copies.size() + 1);
 	for (size_t v = 0; v < copies.size(); ++v)
+	{
 		copies[v]->SetVoice(device, v + 1, copies.size() + 1);
+		copies[v]->LoadExternalFiles(sidecars, id);
+	}
+
 	std::ostringstream text;
 	state.Write(text);
 	m_Members[id].State = text.str();
@@ -74,8 +77,9 @@ void VoicePool::Add(int id, SpiralPlugin *device, const Spiral::Core::DeviceClas
 void VoicePool::SumOut(const Wire &wire, int size)
 {
 	VoiceOutputSource *single = dynamic_cast<VoiceOutputSource *>(Find(wire.OutputID));
+	SpiralPlugin *dest = Find(wire.InputID);
 
-	if (single && !single->SumsVoices(wire.OutputPort))
+	if (dynamic_cast<FirstVoiceInput *>(dest) || (single && !single->SumsVoices(wire.OutputPort)))
 		return;
 
 	std::vector<Sum> &sums = m_Sums[wire.OutputID];
@@ -89,8 +93,7 @@ void VoicePool::SumOut(const Wire &wire, int size)
 		sums.push_back(added);
 		sum = added.Buffer;
 	}
-
-	if (SpiralPlugin *dest = Find(wire.InputID))
+	if (dest)
 		dest->SetInput(wire.InputPort, sum);
 	m_Restore.push_back(wire);
 }

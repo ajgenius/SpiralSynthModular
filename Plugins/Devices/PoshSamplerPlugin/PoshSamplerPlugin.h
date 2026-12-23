@@ -21,12 +21,12 @@
 
 #include "AsyncSampleLoader.h"
 #include "Device.h"
+#include "VoicePool.h"
 
 static const int NUM_SAMPLES = 8;
 static const int TRANSBUF_SIZE = 0x10000;
 
 struct SampleDesc {
-       float Position;
        float Velocity, Pitch;
        bool TriggerUp;
        bool Backwards;
@@ -34,7 +34,7 @@ struct SampleDesc {
        bool Stereo;
 };
 
-class PoshSamplerPlugin : public Spiral::Core::Device {
+class PoshSamplerPlugin : public Spiral::Core::Device, public VoiceOutputSource, public FirstVoiceInput {
    public:
       PoshSamplerPlugin();
       virtual ~PoshSamplerPlugin();
@@ -42,7 +42,9 @@ class PoshSamplerPlugin : public Spiral::Core::Device {
       virtual void Execute();
       virtual void Reset();
       virtual void ExecuteCommands();
-      virtual void Describe(Spiral::Core::Description &d);
+	virtual Sample *VoiceOutput(unsigned port, unsigned voice);
+
+	virtual void Describe(Spiral::Core::Description &d);
       virtual void Apply(Spiral::Core::Description::Reader &r);
       virtual void Migrate(Spiral::Core::Description &d);
       virtual bool SaveExternalFiles (const std::string &Dir);
@@ -136,7 +138,7 @@ class PoshSamplerPlugin : public Spiral::Core::Device {
 
       Spiral::Core::Property *Slot (int n, SampleSlot s)
       {
-		  return (*(Spiral::Core::VectorProperty *)m_Samples[n])[s];
+		  return (*static_cast<Spiral::Core::VectorProperty *>(m_Samples[n]))[s];
 	  }
 
       Spiral::Core::FloatType &SampleFloat (int n, SampleSlot s)
@@ -171,7 +173,9 @@ class PoshSamplerPlugin : public Spiral::Core::Device {
 
 private:
 	struct PlaybackRange;
-	void UpdateTrigger(int slot, int frame, float notePitch, const PlaybackRange &range);
+	long TriggerStart(int slot, int frame);
+	bool m_OlderSave;
+	void RestoreSample(int slot, const std::string &file);
 	void InitializeSampleDescription (SampleDesc* NewDesc, int num, int Note);
 	bool ClampRange (int n, long &s, long &e) const;
 	void LengthChanged (int n, long previous);
@@ -187,8 +191,6 @@ private:
 	int m_Current;
 	GUIArgs m_GUIArgs;
 	Sample m_CopyBuffer;
-	bool m_OlderSave;
-	void RestoreSample(int slot, const std::string &file);
 	int m_RecordSlot;
 	bool m_FirstBlock;
 	char m_SampleBuffer[TRANSBUF_SIZE];
