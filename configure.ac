@@ -88,11 +88,23 @@ if test "x$enable_output_alsa" = "xyes"; then
 fi
 if test "x$have_output_alsa" = "xyes"; then
     AC_DEFINE([HAVE_OUTPUT_ALSA], [1], [Build ALSA PCM audio backend module])
+
+    save_CPPFLAGS="$CPPFLAGS"
+    save_LIBS="$LIBS"
+    CPPFLAGS="$CPPFLAGS $ALSA_CFLAGS"
+    LIBS="$ALSA_LIBS $LIBS"
+    AC_MSG_CHECKING([for monotonic ALSA PCM timestamps])
+    AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <alsa/asoundlib.h>]], [[
+        return snd_pcm_sw_params_set_tstamp_type(0, 0, SND_PCM_TSTAMP_TYPE_MONOTONIC);
+    ]])], [
+        AC_DEFINE([HAVE_ALSA_MONOTONIC_TIMESTAMP], [1], [ALSA supports monotonic PCM timestamps])
+        AC_MSG_RESULT([yes])
+    ], [AC_MSG_RESULT([no])])
+    CPPFLAGS="$save_CPPFLAGS"
+    LIBS="$save_LIBS"
 fi
 AC_SUBST([ALSA_CFLAGS])
 AC_SUBST([ALSA_LIBS])
-AC_CHECK_LIB(asound, snd_pcm_sw_params_set_tstamp_type,
-   [AC_DEFINE([HAVE_ALSA_MONOTONIC_TIMESTAMP], [1], [ALSA supports monotonic PCM timestamps])])
 AM_CONDITIONAL([HAVE_OUTPUT_ALSA], [test "x$have_output_alsa" = "xyes"])
 
 AC_ARG_ENABLE([oss-output],
