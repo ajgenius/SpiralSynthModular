@@ -105,7 +105,7 @@ void MidiDevice::SetBackendName(const string &name)
 	{
 		pthread_mutex_lock(m_Singleton->m_Mutex);
 		m_Singleton->CloseBackend();
-		m_Singleton->OpenBackend();
+		m_Singleton->OpenBackend(MidiRoute(name, m_DeviceName, m_DeviceName), true);
 		pthread_mutex_unlock(m_Singleton->m_Mutex);
 	}
 }
@@ -168,7 +168,25 @@ m_Backend (NULL)
 {
      m_Mutex = new pthread_mutex_t;
      pthread_mutex_init (m_Mutex, NULL);
-     OpenBackend();
+     OpenBackend(MidiRoute(m_WantedBackend, m_DeviceName, m_DeviceName), true);
+}
+
+MidiDevice::MidiDevice(const MidiRoute &route):
+	m_Poly(1), m_Clock(1.0f), m_ClockCount(0), m_PatchInput(NULL), m_Backend(NULL)
+{
+	m_Mutex = new pthread_mutex_t;
+	pthread_mutex_init(m_Mutex, NULL);
+	OpenBackend(route, false);
+}
+
+void MidiDevice::SelectPorts(const string &source, const string &destination)
+{
+	pthread_mutex_lock(m_Mutex);
+	ReleaseNoteOutputsLocked();
+	ClearEvents();
+	if (m_Backend)
+		m_Backend->Select(source, destination);
+	pthread_mutex_unlock(m_Mutex);
 }
 
 MidiDevice::~MidiDevice() {
@@ -184,10 +202,10 @@ MidiDevice::~MidiDevice() {
 
 // The named backend, else the first registered that is not the dummy,
 // else the dummy; connected to whatever device name is set.
-void MidiDevice::OpenBackend()
+void MidiDevice::OpenBackend(const MidiRoute &route, bool host)
 {
 	MidiBackendRegistry *registry=MidiBackendRegistry::Get();
-	m_BackendName = HostMidiBackend(m_WantedBackend);
+	m_BackendName = host ? HostMidiBackend(route.Backend) : route.Backend;
 	m_Backend=registry->Create(m_BackendName);
 	if (!m_Backend)
 	{
@@ -195,7 +213,7 @@ void MidiDevice::OpenBackend()
 		return;
 	}
 	cerr<<"MidiDevice: using "<<m_BackendName<<" backend"<<endl;
-	m_Backend->Select(m_DeviceName,m_DeviceName);
+	m_Backend->Select(route.Source, route.Destination);
 }
 
 void MidiDevice::CloseBackend()
@@ -220,17 +238,22 @@ void MidiDevice::ClearEvents()
 string MidiDevice::GetStatus()
 {
 	pthread_mutex_lock(m_Mutex);
-	string status=m_Backend ? m_Backend->Status() : "no midi backend";
+	string status=m_Backend ? m_Backend->Status() : "Missing MIDI backend " + m_BackendName;
 	pthread_mutex_unlock(m_Mutex);
 	return status;
 }
 
 vector<string> MidiDevice::Sources()
 {
+	return Ports(false);
+}
+
+vector<string> MidiDevice::Ports(bool output)
+{
 	pthread_mutex_lock(m_Mutex);
 	vector<string> ports;
 	if (m_Backend)
-		ports = m_Backend->Ports(false);
+		ports = m_Backend->Ports(output);
 	pthread_mutex_unlock(m_Mutex);
 
 	return ports;

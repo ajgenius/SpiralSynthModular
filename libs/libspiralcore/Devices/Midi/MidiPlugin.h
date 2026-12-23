@@ -17,6 +17,7 @@
 */
 
 #include "Device.h"
+#include "Midi.h"
 #include "VoicePool.h"
 #include "EventVoices.h"
 
@@ -35,7 +36,8 @@ namespace Core
 class MidiPlugin : public Spiral::Core::Device,
 				   public VoiceOutputSource,
 				   public LiveAudioFormat,
-				   public MusicalInputListener
+				   public MusicalInputListener,
+				   public Spiral::Core::MidiRoutable
 {
 public:
 	MidiPlugin();
@@ -49,6 +51,13 @@ public:
 	virtual void Reset();
 	virtual void ChangeAudioFormat();
 	virtual void        ExecuteCommands();
+	virtual Spiral::Core::MidiRoute Route() const { return m_Route; }
+	virtual void SetRoute(const Spiral::Core::MidiRoute &route);
+	virtual std::vector<std::string> MidiPorts(bool output)
+	{
+		return m_Endpoint->Ports(output);
+	}
+
 	virtual void	    Describe(Spiral::Core::Description &d);
 	virtual void	    Apply(Spiral::Core::Description::Reader &r);
 
@@ -99,6 +108,8 @@ private:
 	std::vector<VoiceCV> m_ExtraVoices;
 	void ClearVoiceOutputs();
 	void ResizeVoiceOutputs();
+	Spiral::Core::MidiRoute m_Route;
+	Spiral::Core::MidiDevice *m_Endpoint;
 	Spiral::Core::MidiNoteOutput *m_Playback;
 	virtual void MusicalInputChanged(unsigned port);
 	void SendEvents();

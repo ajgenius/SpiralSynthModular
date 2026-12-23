@@ -92,7 +92,8 @@ m_ResetEvents(false)
 	}
 
 	m_RefCount++;
-	m_Playback = new MidiNoteOutput(*MidiDevice::Get());
+	m_Endpoint = MidiDevice::Get();
+	m_Playback = new MidiNoteOutput(*m_Endpoint);
 
 	m_PluginInfo.Name="Midi";
 	m_PluginInfo.Width=80;
@@ -145,7 +146,9 @@ MidiPlugin::~MidiPlugin()
 {
 	delete m_Playback;
 	ReleaseOutputNote();
-        m_RefCount--;
+	if (m_Endpoint != MidiDevice::Get())
+		delete m_Endpoint;
+	m_RefCount--;
 	if (m_RefCount==0 && m_OpenedDevice)
 	{
 		MidiDevice::PackUpAndGoHome();
@@ -156,7 +159,8 @@ MidiPlugin::~MidiPlugin()
 PluginInfo &MidiPlugin::Initialise(const HostInfo *Host)
 {
 	PluginInfo& Info= SpiralPlugin::Initialise(Host);
-	MidiDevice::SetDeviceName(Host->MIDIFILE);
+	if (m_OpenedDevice && m_RefCount == 1)
+		MidiDevice::SetDeviceName(Host->MIDIFILE);
 	PlacePortTypes();
 
 	return Info;
@@ -245,9 +249,35 @@ void MidiPlugin::RenderVoices(const EventBuffer &events)
 	}
 }
 
+void MidiPlugin::SetRoute(const MidiRoute &route)
+{
+	if (route.Backend == m_Route.Backend && route.Source == m_Route.Source && route.Destination == m_Route.Destination)
+		return;
+
+	m_Playback->Release();
+	ReleaseOutputNote();
+	if (route.Backend != m_Route.Backend)
+	{
+		delete m_Playback;
+		if (m_Endpoint != MidiDevice::Get())
+			delete m_Endpoint;
+		m_Endpoint = route.Backend == "Default" ? MidiDevice::Get() : new MidiDevice(route);
+		m_Playback = new MidiNoteOutput(*m_Endpoint);
+	}
+	else if (route.Backend != "Default")
+		m_Endpoint->SelectPorts(route.Source, route.Destination);
+
+	m_Route = route;
+	m_ResetEvents = m_LastChannel >= 0;
+	m_PitchBendLevel = m_ChannelPressureLevel = m_AfterTouchLevel = 0;
+	std::fill(m_ControlLevel, m_ControlLevel + 128, 0);
+	ClearVoiceOutputs();
+	TellStatus();
+}
+
 void MidiPlugin::TellStatus()
 {
-	const std::string status = MidiDevice::Get()->GetStatus();
+	const std::string status = m_Endpoint->GetStatus();
 
 	strncpy(m_Status, status.c_str(), sizeof(m_Status) - 1);
 	m_Status[sizeof(m_Status) - 1] = 0;
@@ -266,8 +296,8 @@ void MidiPlugin::TellMapped()
 
 void MidiPlugin::ReleaseOutputNote()
 {
-	if (m_OutNote >= 0 && MidiDevice::Get())
-		MidiDevice::Get()->SendEvent(m_OutChannel, MidiEvent(MidiEvent::OFF, m_OutNote, 0));
+	if (m_OutNote >= 0)
+		m_Endpoint->SendEvent(m_OutChannel, MidiEvent(MidiEvent::OFF, m_OutNote, 0));
 	m_OutNote = -1;
 }
 
@@ -303,7 +333,7 @@ void MidiPlugin::ProcessCVOutput(int channel)
 		m_OutNote = NearestMidiNote(frequency);
 		m_OutChannel = channel;
 		const int velocity = std::max(1, int(std::min(gate, 1.0f) * 127));
-		MidiDevice::Get()->SendEvent(channel, MidiEvent(MidiEvent::ON, m_OutNote, velocity));
+		m_Endpoint->SendEvent(channel, MidiEvent(MidiEvent::ON, m_OutNote, velocity));
 	}
 }
 
@@ -358,7 +388,7 @@ void MidiPlugin::Execute()
 
 	ProcessCVOutput(channel);
 
-	MidiEvent Event=MidiDevice::Get()->GetEvent(AsSigned(m_DeviceNum));
+	MidiEvent Event=m_Endpoint->GetEvent(AsSigned(m_DeviceNum));
 	// get all the midi events since the last check
 	while(Event.GetType()!=MidiEvent::NONE)
 	{
@@ -405,8 +435,6 @@ void MidiPlugin::Execute()
 				m_ControlLevel[Event.GetNote()]=Event.GetVolume()/127.0f;
 			}
 		}
-
-		Event=MidiDevice::Get()->GetEvent(AsSigned(m_DeviceNum));
 	}
 
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
@@ -414,7 +442,7 @@ void MidiPlugin::Execute()
 		SetOutput(2,n,m_PitchBendLevel);
 		SetOutput(3,n,m_ChannelPressureLevel);
 		SetOutput(4,n,m_AfterTouchLevel);
-		SetOutput(5,n,MidiDevice::Get()->GetClock());
+		SetOutput(5,n,m_Endpoint->GetClock());
 	}
 
 	for (unsigned int c=0; c<m_Controls.size(); c++)
@@ -607,7 +635,12 @@ void MidiPlugin::Describe(Spiral::Core::Description &d)
 			.Line();
 
 	if (!d.PositionalText())
+	{
 		d.Value(m_ContinuousNotes);
+		d.Value(m_Route.Backend).Key("BACKEND", "StringProperty");
+		d.Value(m_Route.Source).Key("SOURCE", "StringProperty");
+		d.Value(m_Route.Destination).Key("DESTINATION", "StringProperty");
+	}
 }
 
 void MidiPlugin::Apply(Spiral::Core::Description::Reader &r)
@@ -695,6 +728,17 @@ void MidiPlugin::Apply(Spiral::Core::Description::Reader &r)
 		}
 	}
 
+	MidiRoute route;
+	if (r.Named() && r.Find("BACKEND") >= 0)
+	{
+		r.At(r.Find("BACKEND"), route.Backend);
+		if (r.Find("SOURCE") >= 0)
+			r.At(r.Find("SOURCE"), route.Source);
+		if (r.Find("DESTINATION") >= 0)
+			r.At(r.Find("DESTINATION"), route.Destination);
+	}
+
+	SetRoute(route);
 	while (m_Controls.size() > mappings.size())
 		DeleteControl();
 	for (size_t i = 0; i < mappings.size(); ++i)

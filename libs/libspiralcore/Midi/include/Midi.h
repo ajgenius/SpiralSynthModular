@@ -79,12 +79,30 @@ private:
 	int m_Channel;
 };
 
+class MidiRoute
+{
+public:
+	string Backend, Source, Destination;
+	MidiRoute(const string &backend = "Default", const string &source = "", const string &destination = ""):
+		Backend(backend), Source(source), Destination(destination) {}
+};
+
+class MidiRoutable
+{
+public:
+	virtual ~MidiRoutable() {}
+	virtual MidiRoute Route() const = 0;
+	virtual void SetRoute(const MidiRoute &route) = 0;
+	virtual vector<string> MidiPorts(bool output) = 0;
+};
+
 /* The synth's view of MIDI: events per channel, a clock, and sends. The
    bytes come and go through a MidiBackend from the registry, chosen by
    name; this class knows no hardware API. */
 class MidiDevice
 {
 public:
+	explicit MidiDevice(const MidiRoute &route);
 	~MidiDevice();
 
 	enum Type{READ,WRITE};
@@ -105,6 +123,8 @@ public:
 	string GetBackendName() { return m_BackendName; }
 	string GetStatus();
 	vector<string> Sources();
+	vector<string> Ports(bool output);
+	void SelectPorts(const string &source, const string &destination);
 	static string GetDeviceName();
 
 	void Collect();
@@ -112,7 +132,7 @@ public:
 
 private:
 	MidiDevice(Type t);
-	void OpenBackend();
+	void OpenBackend(const MidiRoute &route, bool host);
 	friend class MidiNoteOutput;
 	bool SendEventLocked(int channel, const MidiEvent &event);
 	void ReleaseNoteOutputsLocked();
