@@ -36,6 +36,10 @@ m_PlayPos(0),
 m_PlayStart(0),
 m_LoopStart(0),
 m_LoopEnd(INT_MAX),
+m_Button(0),
+m_Holding(0),
+m_DragX(0),
+m_Anchor(0),
 m_PosMarker(true),
 m_Drew(false),
 m_DrawnPos(0),
@@ -53,11 +57,17 @@ Fl_WaveDisplay::~Fl_WaveDisplay()
 
 void Fl_WaveDisplay::SetSample (const float *s, long len) {
      m_Sample.assign (s, s + len);
+     m_ViewStart = 0;
+     m_ViewEnd = len - 1;
+     m_StartPos = std::min(m_StartPos, len);
+     m_EndPos = std::min(m_EndPos, len);
      m_EnvValid = false;
 }
 
 void Fl_WaveDisplay::ClearSample (void) {
      m_Sample.clear ();
+     m_Button = 0;
+     m_StartPos = m_EndPos = 0;
      m_EnvValid = false;
 }
 
@@ -195,7 +205,7 @@ void Fl_WaveDisplay::draw()
 
 	for (int i = 0; i < 3; ++i)
 	{
-		const int col = Column(markers[i]);
+		const int col = i == 2 && markers[i] == m_ViewEnd + 1 ? w() - 1 : Column(markers[i]);
 		if (col < 0)
 			continue;
 
@@ -209,147 +219,112 @@ void Fl_WaveDisplay::draw()
 
 int Fl_WaveDisplay::handle(int event)
 {
-	int xx=Fl::event_x();
-	int yy=Fl::event_y();
-	static int DragX,DragY;
-	static int Mousebutton=0;
-	static int Holding=0;
-	static int GrabDist=10;
-
-	if (m_Sample.empty())
+	if (m_Sample.empty() || w() <= 0 || h() <= 0)
 		return 1;
 
-	const long length=(long)m_Sample.size();
+	const int xx = Fl::event_x() - x(), yy = Fl::event_y() - y();
+	const long length = (long)m_Sample.size();
+	const long span = m_ViewEnd - m_ViewStart + 1;
+	const long point = std::min(length, SampleAt(xx));
 
-	if (event==FL_PUSH)
+	if (event == FL_PUSH)
 	{
-		GrabDist=(int)((m_ViewEnd-m_ViewStart)*0.03f);
-		Mousebutton=Fl::event_button();
-		DragX=xx;
-		DragY=yy;
-
-		if (Mousebutton==1)
+		m_Button = Fl::event_button();
+		m_DragX = xx;
+		m_Holding = 0;
+		if (m_Button == 1)
 		{
-			long MousePos=std::min(length - 1, SampleAt(xx - x()));
-			Holding=0;
-			if (abs(MousePos-m_StartPos)<GrabDist)    Holding=1;
-			else if (abs(MousePos-m_EndPos)<GrabDist) Holding=2;
-			else if (abs(MousePos-m_PlayStart)<GrabDist) Holding=3;
-			else if (abs(MousePos-m_LoopStart)<GrabDist) Holding=4;
-			else if (abs(MousePos-m_LoopEnd)<GrabDist) Holding=5;
-			else
+			const double distance = std::max(1.0, span * .03);
+			const int row = (h() - yy) / 10;
+			const long marks[] = {m_PlayStart, m_LoopStart, m_LoopEnd};
+			m_Anchor = point;
+			if (m_StartPos < m_EndPos)
 			{
-				m_StartPos=MousePos;
-				m_EndPos=MousePos;
+				if (std::abs(point - m_StartPos) < distance)
+					m_Anchor = m_EndPos;
+				else if (std::abs(point - m_EndPos) < distance)
+					m_Anchor = m_StartPos;
 			}
+
+			for (int i = 0; i < 3; ++i)
+				if (std::abs(point - marks[i]) < distance && (row == i || (row >= 3 && m_Anchor == point)))
+				{
+					m_Holding = i + 1;
+					break;
+				}
+
+			if (!m_Holding && m_Anchor == point)
+				m_StartPos = m_EndPos = point;
 		}
 	}
-
-	if (event==FL_DRAG)
+	else if (event == FL_DRAG && m_Button)
 	{
-		if (Mousebutton==1)
+		if (m_Button == 1)
 		{
-			long MousePos=std::min(length - 1, SampleAt(xx - x()));
-
-			switch (Holding)
+			switch (m_Holding)
 			{
-				case 0:
-				{
-					if (MousePos>m_EndPos) m_EndPos=MousePos;
-					else m_StartPos=MousePos;
-				} break;
-
 				case 1:
-				{
-					m_StartPos=MousePos;
-					if (m_StartPos>m_EndPos) Holding=2; // swap
-				} break;
-
-
+					m_PlayStart = std::min(point, length - 1);
+					break;
 				case 2:
-				{
-					m_EndPos=MousePos;
-					if (m_StartPos>m_EndPos) Holding=1; // swap
-				} break;
-
-				case 3: m_PlayStart=MousePos; break;
-				case 4: m_LoopStart=MousePos; break;
-				case 5: m_LoopEnd=MousePos; break;
+					m_LoopStart = std::min(std::min(point, length - 1), m_LoopEnd);
+					break;
+				case 3:
+					m_LoopEnd = std::max(point, m_LoopStart);
+					break;
+				default:
+					m_StartPos = std::min(m_Anchor, point);
+					m_EndPos = std::max(m_Anchor, point);
 			}
 		}
-
-		if (Mousebutton==2)
+		else if (m_Button == 2)
 		{
-			int Dist=(DragX-xx)*((m_ViewEnd-m_ViewStart)/w());
-			if (m_ViewStart>0 && m_ViewEnd<length-1)
-			{
-				m_ViewStart+=Dist;
-				m_ViewEnd+=Dist;
-			}
-			else // stop it sticking when at end/beginning
-			{
-				if ((Dist>0 && m_ViewStart<=0) ||
-				    (Dist<0 && m_ViewEnd>=length-1))
-				{
-					m_ViewStart+=Dist;
-					m_ViewEnd+=Dist;
-				}
-			}
-			DragX=xx;
-			DragY=yy;
+			const long shift = (long)((m_DragX - xx) * (double)span / w());
+			m_ViewStart = std::max(0L, std::min(m_ViewStart + shift, length - span));
+			m_ViewEnd = m_ViewStart + span - 1;
+			m_DragX = xx;
 		}
-
-		if (Mousebutton==3)
+		else if (m_Button == 3 && span <= w())
 		{
-			// only draw wave at 1 pixel = 1 sample
-			if ((m_ViewEnd-m_ViewStart)/w()==1)
-			{
-				long MousePos=std::min(length - 1, SampleAt(xx - x()));
-				float Value=-(yy-y())/((float)h()/2.0f)+1.0f;
-				if (Value > 1.0f)
-					Value = 1.0f;
-				if (Value < -1.0f)
-					Value = -1.0f;
-				if (MousePos>=0 && MousePos<length)
-				{
-					m_Sample[MousePos]=Value;
-					m_Drew=true;
-					m_DrawnPos=MousePos;
-					m_DrawnValue=Value;
-				}
-
-				m_EnvValid=false;
-				redraw();
-			}
+			m_DrawnPos = std::min(length - 1, point);
+			m_DrawnValue = std::max(-1.f, std::min(1.f, 1.f - 2.f * yy / h()));
+			m_Sample[m_DrawnPos] = m_DrawnValue;
+			m_Drew = true;
+			m_EnvValid = false;
+			do_callback();
 		}
-
-		do_callback();
 		redraw();
 	}
-
-	if (m_EndPos >= length)
-		m_EndPos = length - 1;
-
+	else if (event == FL_RELEASE)
+	{
+		const bool edited = m_Button == 1 && m_Holding;
+		m_Button = 0;
+		if (edited)
+			do_callback();
+	}
 	return 1;
 }
 
 void Fl_WaveDisplay::ZoomIn()
 {
-	int Zoom=(int)((m_ViewEnd-m_ViewStart)*0.03f);
-	if ((m_ViewEnd-m_ViewStart)/w()>1)
-	{
-		m_ViewStart+=Zoom;
-		m_ViewEnd-=Zoom;
-	}
+	const long span = m_ViewEnd - m_ViewStart + 1;
+	const long step = std::max(1L, (long)(span * .03));
+	if (m_Sample.empty() || m_Button || span <= w() || span <= 2 * step)
+		return;
 
+	m_ViewStart += step;
+	m_ViewEnd -= step;
 	redraw();
 }
 
 void Fl_WaveDisplay::ZoomOut()
 {
-	int Zoom=(int)((m_ViewEnd-m_ViewStart)*0.03f);
-	m_ViewStart-=Zoom;
-	m_ViewEnd+=Zoom;
+	if (m_Sample.empty() || m_Button)
+		return;
+
+	const long step = std::max(1L, (long)((m_ViewEnd - m_ViewStart + 1) * .03));
+	m_ViewStart = std::max(0L, m_ViewStart - step);
+	m_ViewEnd = std::min((long)m_Sample.size() - 1, m_ViewEnd + step);
 	redraw();
 }
 

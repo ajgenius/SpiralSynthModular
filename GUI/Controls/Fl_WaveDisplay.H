@@ -83,6 +83,8 @@ private:
 	std::string m_EmptyText;
 	long m_StartPos, m_EndPos, m_ViewStart, m_ViewEnd;
 	long m_PlayPos, m_PlayStart, m_LoopStart, m_LoopEnd;
+	int m_Button, m_Holding, m_DragX;
+	long m_Anchor;
 	bool m_PosMarker;
 	bool m_Drew;
 	long m_DrawnPos;
