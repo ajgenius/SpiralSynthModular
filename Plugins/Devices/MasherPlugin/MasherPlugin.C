@@ -25,11 +25,6 @@
 using namespace std;
 using namespace Spiral::Core;
 
-float RandRange(float L, float H)
-{
-	return ((rand()%10000/10000.0f)*(H-L))+L;
-}
-
 #include <config.h>
 
 extern "C" const char *SpiralPlugin_GetHostABI()
@@ -51,7 +46,8 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 ///////////////////////////////////////////////////////
 
-MasherPlugin::MasherPlugin() :
+MasherPlugin::MasherPlugin(Spiral::VoiceRandom *random) :
+RandomVoiceDevice(random),
 m_ReadGrain(0),
 m_WriteGrain(0)
 {
@@ -157,13 +153,13 @@ void MasherPlugin::Execute()
 		int Density = AsSigned(m_Density);
 		if (InputExists(2)) Density=(int)(Density*GetInput(2,n));
 		
-		if(n>=NextGrain || rand()%1000<Density)
+		if (n>=NextGrain || NextRandom()%1000<Density)
 		{
 			int GrainNum = m_ReadGrain%store;
 			float Pitch=AsFloat(m_GrainPitch);
 			if (InputExists(1)) Pitch*=fabs(GetInput(1,n));
 			MixPitch(m_GrainStore[GrainNum],*GetOutputBuf(0),n,Pitch);
-			int GrainLength = (int)(m_GrainStore[GrainNum].GetLength()*Pitch);
+			const float GrainLength = floorf(m_GrainStore[GrainNum].GetLength()*Pitch);
 			
 			NextGrain=n+m_GrainStore[GrainNum].GetLength();
 			
@@ -176,8 +172,8 @@ void MasherPlugin::Execute()
 				m_OverlapVec.push_back(new_grain);
 			}
 			
-			if (AsSigned(m_Randomness))
-				m_ReadGrain += 1 + rand() % AsSigned(m_Randomness);
+			if (AsSigned(m_Randomness) > 0)
+				m_ReadGrain += 1 + NextRandom() % AsSigned(m_Randomness);
 			else m_ReadGrain++;
 		}
 	}		

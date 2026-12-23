@@ -16,17 +16,17 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "Device.h"
-
 #ifndef MasherPLUGIN
 #define MasherPLUGIN
 
+#include "../RandomVoiceDevice.h"
+
 static const int MAX_GRAINSTORE_SIZE = 1000;
 
-class MasherPlugin : public Spiral::Core::Device
+class MasherPlugin : public Spiral::RandomVoiceDevice<MasherPlugin>
 {
 public:
- 	MasherPlugin();
+	explicit MasherPlugin(Spiral::VoiceRandom *random = NULL);
 	virtual ~MasherPlugin();
 	
 	virtual PluginInfo &Initialise(const HostInfo *Host);
