@@ -56,6 +56,16 @@ bool SpiralPlugin::Kill()
 	return true;
 }
 
+void LiveAudioFormat::Apply(SpiralPlugin &device)
+{
+	LiveAudioFormat *live = dynamic_cast<LiveAudioFormat *>(&device);
+
+	if (live)
+		live->ChangeAudioFormat();
+	else
+		device.Reset();
+}
+
 // Anchor the protocol's RTTI in libspiralcore so RTLD_LOCAL devices and
 // the host share one identity, including with libc++ on macOS.
 StablePortLayout::~StablePortLayout() {}

@@ -93,6 +93,16 @@ struct HostInfo
 
 /////////////////////////////////////////////////////////////////////
 
+class SpiralPlugin;
+
+class LiveAudioFormat
+{
+public:
+	virtual ~LiveAudioFormat() {}
+	virtual void ChangeAudioFormat() = 0;
+	static void Apply(SpiralPlugin &device);
+};
+
 // Opt-in for plugins that retain port indices and sample buffers when resized.
 class StablePortLayout
 {

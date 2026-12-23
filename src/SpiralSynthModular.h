@@ -235,6 +235,7 @@ private:
 	bool InsertGainAmp(int sourceID, int port, float gain, bool select);
 	DeviceWin* NewComment(int n, int x, int y);
 
+	void ChangeAudioFormat();
 	void RenderAudio();
 	void RunDevice(int id);
 	static void cb_RunDevice(int id, void *host);
