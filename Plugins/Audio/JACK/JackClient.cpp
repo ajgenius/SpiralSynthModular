@@ -137,7 +137,7 @@ namespace
 	struct RetainedGroup
 	{
 		JackClient *client;
-		void (*dispose)(JackClient *);
+		void (*dispose)(RoutedAudioClient *);
 	};
 	typedef map<string, RetainedGroup> RetainedGroups;
 	map<const void *, RetainedGroups> replacements;
@@ -358,7 +358,7 @@ void JackClient::EndReplacement(const void *scope)
 		it->second.dispose(it->second.client);
 }
 
-bool JackClient::Retain(const void *scope, const string &key, void (*dispose)(JackClient *))
+bool JackClient::Retain(const void *scope, const string &key, void (*dispose)(RoutedAudioClient *))
 {
 	if (!HasPortGroup() || !IsAttached())
 		return false;
@@ -383,7 +383,7 @@ bool JackClient::Retain(const void *scope, const string &key, void (*dispose)(Ja
 	return true;
 }
 
-JackClient *JackClient::Reclaim(const void *scope, const string &key)
+RoutedAudioClient *JackClient::Reclaim(const void *scope, const string &key)
 {
 	SessionLock lock;
 	map<const void *, RetainedGroups>::iterator it = replacements.find(scope);

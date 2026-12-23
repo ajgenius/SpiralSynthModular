@@ -37,6 +37,11 @@ public:
 	// BackendSessions::Service does the work, and TakeRoutes fetches the answer.
 	virtual void RequestRoutes(int port, unsigned ticket, const std::string &peer = "", bool connect = false) = 0;
 	virtual bool TakeRoutes(std::string &result) = 0;
+
+	// While a patch is being replaced, a client can be left with its server for the new
+	// patch's device to reclaim. dispose is given one that nobody has reclaimed.
+	virtual bool Retain(const void *scope, const std::string &key, void (*dispose)(RoutedAudioClient *)) = 0;
+	virtual RoutedAudioClient *Reclaim(const void *scope, const std::string &key) = 0;
 };
 }
 }
