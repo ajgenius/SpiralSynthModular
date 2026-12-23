@@ -75,6 +75,12 @@ public:
 private:
 	GUIArgs m_GUIArgs;
 
+	char m_Status[256];
+	char m_Mapped[1024];
+	long m_StatusAge;
+	void TellStatus();
+	void TellMapped();
+
 	void AddControl(int s,const std::string &Name);
 	void DeleteControl();
 

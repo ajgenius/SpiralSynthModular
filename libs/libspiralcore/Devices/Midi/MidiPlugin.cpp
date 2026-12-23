@@ -124,6 +124,11 @@ m_ResetEvents(false)
 	RegisterSharedProperty(m_ContinuousNotes, "ContinuousNotes", "Keep the trigger up between notes");
 	m_Controls = VectorProperty(Property::WriteOnly);
 	RegisterSharedPropertyWithKey(m_Controls, "CONTROLS", "Controls", "Controller output mappings");
+	m_Status[0] = m_Mapped[0] = 0;
+	m_StatusAge = 0;
+	m_AudioCH->RegisterData("Status", ChannelHandler::OUTPUT, m_Status, sizeof(m_Status));
+	m_AudioCH->RegisterData("Mapped", ChannelHandler::OUTPUT, m_Mapped, sizeof(m_Mapped));
+	TellStatus();
 	m_AudioCH->Register("CC",&m_GUIArgs.s);
 	m_AudioCH->RegisterData("Name",ChannelHandler::INPUT,
 		&m_GUIArgs.Name,sizeof(m_GUIArgs.Name));
@@ -286,8 +291,35 @@ void MidiPlugin::RenderVoices(const EventBuffer &events)
 	}
 }
 
+void MidiPlugin::TellStatus()
+{
+	const std::string status = MidiDevice::Get()->GetStatus();
+
+	strncpy(m_Status, status.c_str(), sizeof(m_Status) - 1);
+	m_Status[sizeof(m_Status) - 1] = 0;
+}
+
+void MidiPlugin::TellMapped()
+{
+	std::string names;
+
+	for (unsigned n = 0; n < m_Controls.size(); n++)
+		names += (n ? ", " : "") + ControlName(n).Value;
+
+	strncpy(m_Mapped, names.c_str(), sizeof(m_Mapped) - 1);
+	m_Mapped[sizeof(m_Mapped) - 1] = 0;
+}
+
 void MidiPlugin::Execute()
 {
+	m_StatusAge += m_HostInfo->BUFSIZE;
+
+	if (m_StatusAge >= 2L * m_HostInfo->SAMPLERATE)
+	{
+		m_StatusAge = 0;
+		TellStatus();
+	}
+
 
 	// Done to clear IsEmpty field...
 	GetOutputBuf(0)->Zero();
@@ -435,6 +467,7 @@ void MidiPlugin::AddControl(int s, const string &Name)
 	m_PluginInfo.PortTips.push_back("Events");
 	PlacePortTypes();
 	UpdatePluginInfoWithHost();
+	TellMapped();
 }
 
 void MidiPlugin::DeleteControl()
@@ -452,6 +485,7 @@ void MidiPlugin::DeleteControl()
 	m_PluginInfo.PortTips.push_back("Events");
 	PlacePortTypes();
 	UpdatePluginInfoWithHost();
+	TellMapped();
 }
 
 void MidiPlugin::PlacePortTypes()
@@ -612,4 +646,6 @@ void MidiPlugin::Apply(Spiral::Core::Description::Reader &r)
 			}
 		}
 	}
+
+	TellMapped();
 }
