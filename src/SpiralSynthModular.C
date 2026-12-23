@@ -3222,11 +3222,6 @@ bool SynthModular::ApplyPage(
 				const string title = object.Value("text").empty() ? string("SubPatch") : object.Value("text");
 				DeviceWin *temp = NewSubPatch(x, y, title, box, device.Config);
 				temp->m_DeviceGUI->SetID(ID);
-				if (temp->m_DeviceGUI->GetPluginWindow() && object.Value("collapsed") == "false")
-				{
-					temp->m_DeviceGUI->Maximise();
-					temp->m_DeviceGUI->position(x, y);
-				}
 
 				m_DeviceWinMap[ID] = temp;
 				m_Canvas->SetPageOf(ID, page);
@@ -3257,6 +3252,15 @@ bool SynthModular::ApplyPage(
 				}
 
 				m_Canvas->SetBox(ID, box);
+
+				if (temp->m_DeviceGUI->GetPluginWindow() && object.Value("collapsed") == "false")
+				{
+					if (Spiral::Panels::PanelWindow *panel =
+							dynamic_cast<Spiral::Panels::PanelWindow *>(temp->m_DeviceGUI->GetPluginWindow()))
+						panel->Update();
+					temp->m_DeviceGUI->Maximise();
+					temp->m_DeviceGUI->position(x, y);
+				}
 
 				if (!shown)
 					temp->m_DeviceGUI->hide();
