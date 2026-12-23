@@ -33,61 +33,65 @@ static void cb_ClearPeak (Fl_Widget *o, void *) {
 ////////////////////////////////////////////
 
 MixerPluginGUI::ChanGUI::ChanGUI (int ChanNum, MixerPluginGUI *p, Fl_Color SelColour) {
-    m_SliderGroup = new Fl_Group (0, 0, 20, 108, "");
-    m_SliderGroup->user_data ((void *)p);
+	m_SliderGroup = new Fl_Group (0, 0, 20, 108, "");
+	m_SliderGroup->user_data ((void *)p);
 
-    m_PeakInd = new Fl_LED_Button (0, -8, 20, 20, "");
+	m_PeakInd = new Fl_LED_Button (0, -8, 20, 20, "");
 	m_PeakInd->callback (cb_ClearPeak);
     m_SliderGroup->add (m_PeakInd);
 
-    m_Chan = new Fl_Slider (0, 8, 20, 100, "");
-    m_Chan->type (FL_VERT_NICE_SLIDER);
-    m_Chan->box (FL_PLASTIC_DOWN_BOX);
-    m_Chan->selection_color (SelColour);
-    m_Chan->maximum (2);
-    m_Chan->step (0.01);
-    m_Chan->value (default_slider_value);
-    m_Chan->labelsize (10);
-    m_Chan->callback ((Fl_Callback*)MixerPluginGUI::cb_Chan, (void*)&Numbers[ChanNum]);
-    m_SliderGroup->add(m_Chan);
+	m_Chan = new Fl_Slider (0, 8, 20, 100, "");
+	m_Chan->type (FL_VERT_NICE_SLIDER);
+	m_Chan->box (FL_PLASTIC_DOWN_BOX);
+	m_Chan->selection_color (SelColour);
+	m_Chan->maximum (2);
+	m_Chan->step (0.01);
+	m_Chan->value (default_slider_value);
+	m_Chan->labelsize (10);
+	m_Chan->callback ((Fl_Callback*)MixerPluginGUI::cb_Chan, (void*)&Numbers[ChanNum]);
+	m_SliderGroup->add(m_Chan);
 }
 
 ////////////////////////////////////////////
 
 MixerPluginGUI::MixerPluginGUI (int w, int h, MixerPlugin *o, ChannelHandler *ch, const HostInfo *Info) :
-SpiralPluginGUI (w, h, o, ch), m_Mixer(o)
+SpiralPluginGUI (w, h, o, ch)
 {
-        m_GUIColour = (Fl_Color)Info->GUI_COLOUR;
-        for (int c=0; c<MAX_CHANNELS; c++) Numbers[c]=c;
+	m_GUIColour = (Fl_Color)Info->GUI_COLOUR;
+	for (int c = 0; c < MAX_CHANNELS; c++)
+		Numbers[c] = c;
 
 	m_MainPack = new Fl_Pack (0, 15, w, 108);
 	m_MainPack->type (FL_HORIZONTAL);
-        add (m_MainPack);
+	add (m_MainPack);
 
-        // start with four...
-	AddChan(); AddChan(); AddChan(); AddChan();
+	// start with four...
+	AddChan();
+	AddChan();
+	AddChan();
+	AddChan();
 
-        m_Buttons = new Fl_Pack (0, 126, 62, 20);
-        m_Buttons->type (FL_HORIZONTAL);
-        add (m_Buttons);
+	m_Buttons = new Fl_Pack (0, 126, 62, 20);
+	m_Buttons->type (FL_HORIZONTAL);
+	add (m_Buttons);
 
-        m_Delete = new Fl_Button (2, 0, 20, 20, "-");
-        m_Delete->user_data ((void*)(this));
-        m_Delete->box (FL_PLASTIC_UP_BOX);
-        m_Delete->color (Info->GUI_COLOUR);
-        m_Delete->selection_color (Info->GUI_COLOUR);
+	m_Delete = new Fl_Button (2, 0, 20, 20, "-");
+	m_Delete->user_data ((void*)(this));
+	m_Delete->box (FL_PLASTIC_UP_BOX);
+	m_Delete->color (Info->GUI_COLOUR);
+	m_Delete->selection_color (Info->GUI_COLOUR);
 	m_Delete->callback ((Fl_Callback*)cb_Delete);
 	m_Buttons->add (m_Delete);
 
-        m_Add = new Fl_Button (22, 0, 20, 20, "+");
-        m_Add->user_data ((void*)(this));
-        m_Add->box (FL_PLASTIC_UP_BOX);
-        m_Add->color (Info->GUI_COLOUR);
-        m_Add->selection_color (Info->GUI_COLOUR);
+	m_Add = new Fl_Button (22, 0, 20, 20, "+");
+	m_Add->user_data ((void*)(this));
+	m_Add->box (FL_PLASTIC_UP_BOX);
+	m_Add->color (Info->GUI_COLOUR);
+	m_Add->selection_color (Info->GUI_COLOUR);
 	m_Add->callback ((Fl_Callback*)cb_Add);
 	m_Buttons->add (m_Add);
 
-        m_PeakInd = new Fl_LED_Button (42, 0, 20, 20, "");
+	m_PeakInd = new Fl_LED_Button (42, 0, 20, 20, "");
 	m_PeakInd->callback (cb_ClearPeak);
         m_Buttons->add (m_PeakInd);
 }
@@ -104,7 +108,7 @@ void MixerPluginGUI::AddChan (bool SendData, bool ResizeIt) {
      m_GUIVec.push_back (NewChan);
      m_MainPack->add (NewChan->m_SliderGroup);
      if (SendData) {
-        m_GUICH->SetCommand (MixerPlugin::ADDCHAN);
+        m_GUICH->Set ("Channels", (int)m_GUIVec.size());
         m_GUICH->Wait ();
         SetVolume (num, 2.0f - default_slider_value);
      }
@@ -112,18 +116,16 @@ void MixerPluginGUI::AddChan (bool SendData, bool ResizeIt) {
 }
 
 void MixerPluginGUI::DeleteChan (bool SendData) {
-     if (SendData) {
-        m_GUICH->SetCommand (MixerPlugin::REMOVECHAN);
-        m_GUICH->Wait ();
-        if (m_Mixer->GetChannels() >= (int)m_GUIVec.size())
-			return;
-     }
      vector<ChanGUI*>::iterator i = m_GUIVec.end();
      i--;
      m_MainPack->remove ((*i)->m_SliderGroup);
      delete *i;
      m_GUIVec.erase (i);
      int num = (int)m_GUIVec.size();
+     if (SendData) {
+        m_GUICH->Set ("Channels", num);
+        m_GUICH->Wait ();
+     }
      if (num > 2) Resize (w()-20, h());
 }
 
@@ -138,11 +140,15 @@ void MixerPluginGUI::UpdateValues(SpiralPlugin *o) {
 }
 
 void MixerPluginGUI::Update () {
-     if (m_GUICH->GetBool ("Peak")) m_PeakInd->value (true);
-     m_GUICH->GetData ("inPeak", m_inPeak);
-     for (unsigned int c=0; c<m_GUIVec.size(); c++) {
-         if (m_inPeak[c]) m_GUIVec[c]->m_PeakInd->value (true);
-     }
+	if (m_GUICH->GetBool("Peak"))
+		m_PeakInd->value(true);
+	for (unsigned int c = 0; c < m_GUIVec.size(); c++)
+	{
+		char key[16];
+		snprintf (key, sizeof key, "Peak%u", c);
+		if (m_GUICH->GetBool(key))
+			m_GUIVec[c]->m_PeakInd->value(true);
+	}
 }
 
 inline void MixerPluginGUI::cb_Add_i (Fl_Button* o, void* v) {
@@ -183,7 +189,7 @@ const string MixerPluginGUI::GetHelpText (const string &loc){
       + "at peak level, click on them, or change appropriate\n"
       + "levels to reset them.\n"
       + "Add up to 16 channels using the '+' button.\n"
-      + "Use '-' to remove the last channel. Disconnect its cable first.\n";
+      + "Use the '-' button to remove unwanted channels.\n";
 }
 
 #include <config.h>

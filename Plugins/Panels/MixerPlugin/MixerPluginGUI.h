@@ -37,8 +37,6 @@ class MixerPluginGUI : public SpiralPluginGUI
    protected:
       const std::string GetHelpText(const std::string &loc);
    private:
-      MixerPlugin *m_Mixer;
-      bool m_inPeak[MAX_CHANNELS];
       class ChanGUI {
          public:
             ChanGUI (int ChanNum, MixerPluginGUI *p, Fl_Color SelColour);
