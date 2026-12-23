@@ -81,8 +81,12 @@ bool PluginManifest::Take(Spumoni::JSON *root, std::string &error)
 		ok = ok && gui && gui->GetType() == JSONValue::Object && text(gui, "name", guiName) &&
 		     text(gui, "abi", guiABI) && text(gui, "version", guiVersion);
 		ok = ok && (registration == "builtin" || registration == "module" || registration == "reference");
-	} else
-		ok = ok && (registration == "module" || reference) && !root->Get("gui_stack");
+	} else {
+		ok = ok && (registration == "module" || registration == "builtin" || reference) && !root->Get("gui_stack");
+		if (ok && registration == "builtin")
+			ok = text(root, "builtin", builtin);
+	}
+
 	if (registration == "module")
 		ok = ok && text(root, "module", module) && basename(module);
 	else

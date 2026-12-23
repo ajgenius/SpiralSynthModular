@@ -66,7 +66,7 @@ void DeviceClassRegistry::PackUpAndGoHome()
 
 SpiralPlugin *DeviceClass::CreateInstance() const
 {
-	SpiralPlugin *plugin = Create ? Create() : NULL;
+	SpiralPlugin *plugin = Build ? Build(*this) : (Create ? Create() : NULL);
 
 	if (plugin)
 		plugin->Named(Name);
