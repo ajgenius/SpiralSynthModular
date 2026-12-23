@@ -28,12 +28,11 @@ namespace Spiral
 		public:
 			static PanelControl *Create(Panel &panel, const Spumoni::JSON &node);
 			virtual void Load();
-			virtual void Refresh();
 
 		private:
 			TimingNotationControl(Panel &panel, const Spumoni::JSON &node);
 			TimingNotationView *m_Display;
-			const PanelProperty *m_Tempo, *m_Note, *m_Beats, *m_Unit;
+			double m_Tempo, m_Note, m_Beats, m_Unit;
 		};
 
 		class ReadoutView: public virtual ControlView

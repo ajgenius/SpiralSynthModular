@@ -537,7 +537,7 @@ namespace Spiral
 				const PanelProperty *property = m_Controls[i]->Property();
 				Spiral::Data::RowSource *rows = Rows(m_Controls[i]->RowSourceName());
 
-				m_Controls[i]->BindAttributes(m_Binder, m_Source->Data());
+				m_Controls[i]->BindAttributes(m_Binder, m_Source->Data(), m_State);
 
 				if (rows && property && rows->FindField(m_Controls[i]->m_RowField) >= 0)
 					m_Controls[i]->BindTo(m_Binder, *rows);

@@ -279,8 +279,17 @@ namespace Spiral
 		{
 		}
 
+		void PanelControl::NumberInput(const char *name, double &value)
+		{
+			const Input input = {{name, ControlValue::Number, false}, &value};
+			m_Inputs.push_back(input);
+		}
+
 		const Spiral::Data::Attribute *PanelControl::FindAttribute(const std::string &name) const
 		{
+			for (size_t i = 0; i < m_Inputs.size(); ++i)
+				if (name == m_Inputs[i].Endpoint.Name)
+					return &m_Inputs[i].Endpoint;
 			return name == "value" ? ValueAttribute() : NULL;
 		}
 
@@ -291,6 +300,13 @@ namespace Spiral
 
 		bool PanelControl::GetAttribute(const Spiral::Data::Attribute &attribute, ControlValue &out) const
 		{
+			for (size_t i = 0; i < m_Inputs.size(); ++i)
+				if (&attribute == &m_Inputs[i].Endpoint)
+				{
+					out = ControlValue(*m_Inputs[i].Value);
+					return true;
+				}
+
 			if (&attribute != ValueAttribute())
 				return false;
 
@@ -300,6 +316,17 @@ namespace Spiral
 
 		bool PanelControl::SetAttribute(const Spiral::Data::Attribute &attribute, const ControlValue &value)
 		{
+			for (size_t i = 0; i < m_Inputs.size(); ++i)
+				if (&attribute == &m_Inputs[i].Endpoint && value.type == attribute.Type)
+				{
+					if (*m_Inputs[i].Value != value.number)
+					{
+						*m_Inputs[i].Value = value.number;
+						Load();
+					}
+					return true;
+				}
+
 			if (&attribute != ValueAttribute())
 				return false;
 
@@ -308,25 +335,53 @@ namespace Spiral
 			return true;
 		}
 
-		void PanelControl::BindAttributes(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source)
+		static bool Accepts(ControlValue::Type input, ControlValue::Type field)
 		{
-			const std::vector<std::string> keys = m_Node->Keys();
+			return input == field || (input == ControlValue::Number &&
+				(field == ControlValue::Integer || field == ControlValue::Boolean));
+		}
 
+		void PanelControl::BindAttributes(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source,
+						  Spiral::Data::DataSource *state)
+		{
+			for (size_t i = 0; i < m_Inputs.size(); ++i)
+			{
+				const char *name = m_Inputs[i].Endpoint.Name;
+				if (!m_Node->Get(name))
+					m_Panel.Report(m_Name + "." + name + ": required");
+			}
+
+			const std::vector<std::string> keys = m_Node->Keys();
 			for (size_t i = 0; i < keys.size(); ++i)
 			{
 				const Spiral::Data::Attribute *attribute = FindAttribute(keys[i]);
-				const Spumoni::JSON *binding = m_Node->Get(keys[i]);
-
-				if (!attribute || attribute == ValueAttribute() || binding->GetType() != Spumoni::JSON::Object)
+				if (!attribute || attribute == ValueAttribute())
 					continue;
 
-				const std::string key = TextOf(binding->Get("property"));
-				const int field = source.FindField(key);
+				const Spumoni::JSON *binding = m_Node->Get(keys[i]);
+				if (attribute->Type == ControlValue::Number && binding->GetType() == Spumoni::JSON::Number)
+				{
+					SetAttribute(*attribute, ControlValue(NumberOf(binding, 0)));
+					continue;
+				}
 
-				if (key.empty() || binding->Keys().size() != 1 || field < 0
-					|| source.Field(field).Type != attribute->Type
-					||
-				    !binder.Bind(this, attribute->Name, &source, key))
+				if (attribute->Type == ControlValue::Items && binding->GetType() == Spumoni::JSON::Array)
+					continue;
+
+				const Spumoni::JSON *property = binding->Get("property");
+				if (!property || property->GetType() != Spumoni::JSON::String || binding->Keys().size() != 1 ||
+				    property->Text().empty() || property->Text().find('\0') != std::string::npos)
+				{
+					m_Panel.Report(m_Name + "." + keys[i] + ": expected a property binding");
+					continue;
+				}
+
+				const std::string key = property->Text();
+				Spiral::Data::DataSource &data = state && state->FindField(key) >= 0 ? *state : source;
+				const int field = data.FindField(key);
+
+				if (field < 0 || !Accepts(attribute->Type, data.Field(field).Type) ||
+				    !binder.Bind(this, attribute->Name, &data, key))
 					m_Panel.Report(m_Name + "." + keys[i] + ": incompatible field " + key);
 			}
 		}
@@ -393,9 +448,16 @@ namespace Spiral
 		{
 		}
 
-		bool PanelControl::GetAttribute(const std::string &, double &) const
+		bool PanelControl::GetAttribute(const std::string &name, double &value) const
 		{
-			return false;
+			const Spiral::Data::Attribute *input = FindAttribute(name);
+			ControlValue result;
+			if (!input || input == ValueAttribute() || input->Type != ControlValue::Number
+				|| !GetAttribute(*input, result))
+				return false;
+
+			value = result.number;
+			return true;
 		}
 
 		void PanelControl::Link(double value)

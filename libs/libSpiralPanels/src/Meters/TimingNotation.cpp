@@ -16,26 +16,19 @@ namespace Spiral
 		TimingNotationControl::TimingNotationControl(Panel &panel, const Spumoni::JSON &node):
 			PanelControl(panel, node),
 			m_Display(MakeView<TimingNotationView>("TimingNotation", *this, node)),
-			m_Tempo(panel.FindProperty(TextOf(node.Get("tempo")))),
-			m_Note(panel.FindProperty(TextOf(node.Get("tempo_note")))),
-			m_Beats(panel.FindProperty(TextOf(node.Get("beats")))),
-			m_Unit(panel.FindProperty(TextOf(node.Get("beat_unit"))))
+			m_Tempo(120), m_Note(0), m_Beats(4), m_Unit(4)
 		{
-			if (m_Display)
-				Adopt(m_Display);
+			NumberInput("tempo", m_Tempo);
+			NumberInput("tempo_note", m_Note);
+			NumberInput("beats", m_Beats);
+			NumberInput("beat_unit", m_Unit);
+			Adopt(m_Display);
 		}
 
 		void TimingNotationControl::Load()
 		{
-			if (m_Tempo && m_Note && m_Beats && m_Unit)
-				m_Display->SetTiming(m_Panel.Read(*m_Tempo), int(m_Panel.Read(*m_Note)),
-					int(m_Panel.Read(*m_Beats)), int(m_Panel.Read(*m_Unit)));
-		}
-
-		void TimingNotationControl::Refresh()
-		{
-			PanelControl::Refresh();
-			Load();
+			if (m_Display)
+				m_Display->SetTiming(m_Tempo, int(m_Note), int(m_Beats), int(m_Unit));
 		}
 	}
 }

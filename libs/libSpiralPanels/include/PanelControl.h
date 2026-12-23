@@ -78,7 +78,8 @@ namespace Spiral
 			virtual bool GetAttribute(const Spiral::Data::Attribute &attribute, Spiral::Data::ControlValue &out) const;
 			virtual bool SetAttribute(const Spiral::Data::Attribute &attribute,
 				const Spiral::Data::ControlValue &value);
-			void BindAttributes(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source);
+			void BindAttributes(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source,
+				Spiral::Data::DataSource *state);
 			void BindTo(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source);
 			const PanelProperty *Property() const { return m_Property; }
 			bool Bound() const
@@ -111,6 +112,7 @@ namespace Spiral
 		protected:
 			PanelControl(Panel &panel, const Spumoni::JSON &node);
 
+			void NumberInput(const char *name, double &value);
 			void Adopt(ControlView *view);
 			unsigned GUIColour() const;
 			void Commit(double value);
@@ -166,6 +168,12 @@ namespace Spiral
 			const Spumoni::JSON *m_Node;
 			class HandlerSink;
 			friend class HandlerSink;
+			struct Input
+			{
+				Spiral::Data::Attribute Endpoint;
+				double *Value;
+			};
+			std::vector<Input> m_Inputs;
 			Spiral::Data::Binding *m_Binding;
 			Spiral::Data::ControlValue m_Value;
 			bool m_DrivenOn;

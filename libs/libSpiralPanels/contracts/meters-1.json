@@ -54,11 +54,12 @@
     },
     "TimingNotation": {
       "extends": "Controls::Control",
+      "required": ["tempo", "tempo_note", "beats", "beat_unit"],
       "attributes": {
-        "tempo": ["string"],
-        "tempo_note": ["string"],
-        "beats": ["string"],
-        "beat_unit": ["string"]
+        "tempo": ["number", "field"],
+        "tempo_note": ["number", "field"],
+        "beats": ["number", "field"],
+        "beat_unit": ["number", "field"]
       }
     },
     "Scope": {

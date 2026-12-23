@@ -31,10 +31,18 @@
             322,
             76
           ],
-          "tempo": "BPM",
-          "tempo_note": "TEMPONOTE",
-          "beats": "BEATS",
-          "beat_unit": "BEATUNIT"
+          "tempo": {
+            "property": "BPM"
+          },
+          "tempo_note": {
+            "property": "TEMPONOTE"
+          },
+          "beats": {
+            "property": "BEATS"
+          },
+          "beat_unit": {
+            "property": "BEATUNIT"
+          }
         },
         {
           "type": "Label",
