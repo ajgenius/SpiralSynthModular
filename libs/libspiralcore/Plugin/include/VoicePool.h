@@ -8,6 +8,13 @@
 
 #include "SpiralPlugin.h"
 
+class VoiceStateKey
+{
+public:
+	virtual ~VoiceStateKey() {}
+	virtual void DescribeVoiceKey(Spiral::Core::Description &key) const = 0;
+};
+
 class VoicePool
 {
 public:
@@ -41,7 +48,7 @@ private:
 	struct Member
 	{
 		std::vector<SpiralPlugin *> Copies;
-		std::string State;
+		std::string State, Key;
 	};
 	struct Sum
 	{
