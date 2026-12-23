@@ -435,6 +435,9 @@ namespace Spiral
 			if (!ch || channel.empty())
 				return false;
 
+			if (ch->ChannelKind(channel) == 'B')
+				return ch->ReadByteSnapshot(channel, bytes);
+
 			const int size = ch->ChannelSize(channel);
 			if (size <= 0)
 				return false;

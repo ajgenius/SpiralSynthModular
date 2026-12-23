@@ -210,6 +210,10 @@ namespace Spiral
 						buttons.push_back(button);
 					}
 
+					pack->size(pack->w(), count * 30);
+					const int limit = std::max(0, 30 * std::max(PortCount(0), PortCount(1)) - m_Scroll->h());
+					if (m_Scroll->yposition() > limit)
+						m_Scroll->scroll_to(m_Scroll->xposition(), limit);
 					pack->redraw();
 					m_Scroll->redraw();
 				}
@@ -228,6 +232,7 @@ namespace Spiral
 					button->value(connected);
 					button->copy_label(name.empty() ? "None" : name.c_str());
 					button->redraw();
+					m_Packs[column]->redraw();
 				}
 
 				void SetRoutes(int column, int index, const std::vector<std::string> &peers, bool attached)
