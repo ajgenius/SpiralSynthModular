@@ -15,45 +15,75 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
-#pragma once
+#ifndef COMPLEX_ENVELOPE_PLUGIN_H
+#define COMPLEX_ENVELOPE_PLUGIN_H
+
 #include "ClassicEnvelope.h"
-#include "Device.h"
-#include <algorithm>
 #include <atomic>
 #include <mutex>
+#include "Device.h"
+#include "BreakpointCurve.h"
 #include <vector>
 
-class ComplexEnvelopePlugin : public Spiral::Core::Device, public Spiral::Core::ClassicEnvelope
+class ComplexEnvelopePlugin: public Spiral::Core::Device, public Spiral::Core::ClassicEnvelope
 {
 public:
+	static const unsigned MaxPoints = 16;
+	static const int CurveSections = 10;
+
 	ComplexEnvelopePlugin();
-	void Execute() override;
-	void ExecuteCommands() override;
-	void Describe(Spiral::Core::Description &d) override;
-	void Apply(Spiral::Core::Description::Reader &r) override;
+	virtual ~ComplexEnvelopePlugin();
 
-	bool UsesClassicCurve() const override { return true; }
+	virtual PluginInfo &Initialise(const HostInfo *Host);
+	virtual void Execute();
+	virtual void Reset();
+	virtual void Describe(Spiral::Core::Description &d);
+	virtual void Apply(Spiral::Core::Description::Reader &r);
 
+	bool UsesClassicCurve() const override { return m_Classic; }
 	float Playhead() const override
 	{
-		return m_Playhead.load(std::memory_order_relaxed);
+		return m_ClassicHead.load(std::memory_order_relaxed);
 	}
 
-	Spiral::Core::EnvelopeShape ReadShape() override {
-		std::lock_guard<std::mutex> lock(m_Exchange);
-		return m_Changed ? m_Pending : m_Shape;
-	}
+	Spiral::Core::EnvelopeShape ReadShape() override;
+	void Edit(const Spiral::Core::EnvelopeShape &shape) override;
 
-	void Edit(const Spiral::Core::EnvelopeShape &shape) override {
-		std::lock_guard<std::mutex> lock(m_Exchange);
-		m_Pending=shape;
-		m_Changed=true;
-	}
-private:
+protected:
+	void ReadClassic(Spiral::Core::Description::Reader &r);
+	void DescribeClassic(Spiral::Core::Description &d);
+	void ExecuteClassic();
+
+	bool m_Classic = false;
+	bool m_Changed = false;
+	size_t m_Segment = 1;
+	std::atomic<float> m_ClassicHead{-1.0f};
 	std::mutex m_Exchange;
 	Spiral::Core::EnvelopeShape m_Shape, m_Pending;
-	bool m_Changed=false, m_Triggered=false;
-	std::atomic<float> m_Playhead{-1.f};
-	int m_Position=-1;
-	size_t m_Segment=1;
+
+	unsigned LiveCount() const;
+	void Reserve();
+	void BuildEnvelope();
+
+	unsigned long m_Changes;
+
+	Spiral::Core::SignedProperty m_Count;
+	Spiral::Core::FloatProperty m_Length;
+	Spiral::Core::SignedProperty m_Mode;
+	Spiral::Core::FloatProperty m_PointX[MaxPoints], m_PointY[MaxPoints];
+	Spiral::Core::FloatProperty m_TangentX[MaxPoints], m_TangentY[MaxPoints];
+	Spiral::Core::FloatProperty m_Playhead;
+
+	std::vector<float> m_Envelope;
+	size_t m_EnvelopeLength;
+	std::vector<Spiral::CurvePoint> m_Points;
+	std::vector<Spiral::CurvePoint> m_Tangents;
+	std::vector<Spiral::CurvePoint> m_Curve;
+	int m_ReservedRate;
+	bool m_Stale;
+
+	long m_Position;
+	bool m_Triggered;
 };
+
+#endif

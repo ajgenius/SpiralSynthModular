@@ -19,6 +19,7 @@
 #ifndef SPIRAL_PANELS_PANEL_WINDOW_H
 #define SPIRAL_PANELS_PANEL_WINDOW_H
 
+#include "ClassicCurvePanel.h"
 #include "SpiralPluginGUI.h"
 #include <map>
 #include <string>
@@ -73,6 +74,8 @@ namespace Spiral
 			static FltkPanel *Build(SpiralPlugin *plugin, const std::string &panel, const std::string &directory,
 					const std::string &documentPath, bool &generated);
 			void Rebuild();
+			Spiral::Core::ClassicEnvelope *m_Envelope;
+			ClassicCurvePanel *m_Curve = nullptr;
 			FltkPanel *m_Host;
 			Panel *m_Panel;
 			int m_Inputs, m_Outputs, m_Height;

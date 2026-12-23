@@ -16,6 +16,7 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
+#include "ClassicEnvelope.h"
 #include "PanelWindow.h"
 #include <iomanip>
 #include "libs/libSpiralPanels/include/Panel.h"
@@ -45,6 +46,7 @@ namespace Spiral
 			SpiralPluginGUI(w, h, plugin, plugin->GetChannelHandler()),
 			m_Layout(NULL),
 			m_Mode(NULL),
+			m_Envelope(dynamic_cast<Spiral::Core::ClassicEnvelope *>(plugin)),
 			m_Host(NULL),
 			m_Panel(NULL),
 			m_Inputs(plugin->GetPluginInfo().NumInputs),
@@ -137,7 +139,6 @@ namespace Spiral
 		}
 
 		SpiralGUIType *OpenJoystick(SpiralPlugin *plugin, const Core::DeviceClass &device);
-		SpiralGUIType *OpenClassicCurve(SpiralPlugin *plugin, const Core::DeviceClass &device);
 
 		void PanelWindow::Provide()
 		{
@@ -149,16 +150,35 @@ namespace Spiral
 			control.Toolkit = "fltk";
 			control.CreatePanel = OpenJoystick;
 			panels->Register(control);
-
-			Core::PanelClass curve;
-			curve.ForDevice = 33;
-			curve.Toolkit = "fltk";
-			curve.CreatePanel = OpenClassicCurve;
-			panels->Register(curve);
 		}
 
 		void PanelWindow::UpdateValues(SpiralPlugin *)
 		{
+			if (m_Envelope && m_Envelope->UsesClassicCurve())
+			{
+				if (!m_Curve)
+				{
+					m_Curve = ClassicCurvePanel::Create(m_Host->w(), m_Host->h(), m_Envelope,
+						Plugin()->GetHostInfo()->GUI_COLOUR);
+					m_Curve->position(m_Host->x(), m_Host->y());
+					m_Host->hide();
+					add(m_Curve);
+					m_Panel = nullptr;
+				}
+				else
+					m_Curve->Reload();
+				return;
+			}
+
+			if (m_Curve)
+			{
+				remove(m_Curve);
+				delete m_Curve;
+				m_Curve = nullptr;
+				m_Host->show();
+				m_Panel = &m_Host->Model();
+			}
+
 			if (m_Panel)
 			{
 				m_Panel->Load(true);
@@ -324,6 +344,14 @@ namespace Spiral
 
 		void PanelWindow::Update()
 		{
+			if (m_Envelope && m_Envelope->UsesClassicCurve() != (m_Curve != nullptr))
+				UpdateValues(Plugin());
+			if (m_Curve)
+			{
+				m_Curve->Update();
+				return;
+			}
+
 			if (m_Generated && Plugin() && Plugin()->PanelGeneration() != m_Generation)
 				Rebuild();
 			if (m_Panel && OnScreen(this))
@@ -384,6 +412,9 @@ namespace Spiral
 
 		const std::string PanelWindow::GetHelpText(const std::string &loc)
 		{
+			if (m_Curve)
+				return m_Curve->Help();
+
 			if (m_Panel && !m_Panel->Help().empty())
 				return m_Panel->Help();
 			return SpiralPluginGUI::GetHelpText(loc);

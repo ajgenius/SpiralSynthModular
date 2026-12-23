@@ -17,8 +17,6 @@
 */
 #include "ClassicCurvePanel.h"
 #include "ClassicEnvelope.h"
-#include "PanelRegistry.h"
-#include "SpiralPluginGUI.h"
 #include "Fl_Knob.H"
 #include "Fl_LED_Button.H"
 #include "Fl_Plastic_Counter.H"
@@ -521,37 +519,4 @@ ClassicCurvePanel *ClassicCurvePanel::Create(int w, int h, ClassicEnvelope *mode
 	Fl_Group::current(parent);
 
 	return controls;
-}
-
-namespace
-{
-class ClassicCurveWindow : public SpiralPluginGUI
-{
-	ClassicCurvePanel *m_Curve;
-
-public:
-	ClassicCurveWindow(SpiralPlugin *p, ClassicEnvelope *model):
-		SpiralPluginGUI(p->GetPluginInfo().Width, p->GetPluginInfo().Height, p, p->GetChannelHandler())
-	{
-		m_Curve = ClassicCurvePanel::Create(w(), h(), model, p->GetHostInfo()->GUI_COLOUR);
-		add(m_Curve);
-		end();
-	}
-
-	void UpdateValues(SpiralPlugin *) override { m_Curve->Reload(); }
-	void Update() override { m_Curve->Update(); }
-	const std::string GetHelpText(const std::string &) override { return m_Curve->Help(); }
-};
-}
-
-namespace Spiral
-{
-namespace Panels
-{
-SpiralGUIType *OpenClassicCurve(SpiralPlugin *plugin, const Core::DeviceClass &)
-{
-	auto *model = dynamic_cast<Core::ClassicEnvelope *>(plugin);
-	return model ? new ClassicCurveWindow(plugin, model) : nullptr;
-}
-}
 }
