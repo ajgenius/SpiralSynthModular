@@ -420,7 +420,7 @@ void MatrixPluginGUI::cb_PlayPattern(Fl_Counter* o, void* v) {
 
 inline void MatrixPluginGUI::cb_Length_i (Fl_Counter* o, void* v)
 {
-	m_GUICH->Set ("Length", (int)o->value());
+	m_GUICH->Set ("SetLength", (int)o->value());
 	m_GUICH->SetCommand (MatrixPlugin::MAT_LENGTH);
 }
 
@@ -429,7 +429,7 @@ void MatrixPluginGUI::cb_Length (Fl_Counter* o, void* v) {
 }
 
 inline void MatrixPluginGUI::cb_Octave_i (Fl_Counter* o, void* v) {
-	m_GUICH->Set ("Octave", (int)o->value());
+	m_GUICH->Set ("SetOctave", (int)o->value());
 	m_GUICH->SetCommand (MatrixPlugin::MAT_OCTAVE);
 }
 
@@ -442,7 +442,7 @@ inline void MatrixPluginGUI::cb_Speed_i (Fl_Knob* o, void* v)
 	// Round off value, but it should be a float for tweaking
 	float value = o->value() + ((int)o->value() - o->value());
 	m_SpeedVal->value (value);
-	m_GUICH->Set ("Speed", (float)value / 8.0f);
+	m_GUICH->Set ("SetSpeed", (float)value / 8.0f);
 	m_GUICH->SetCommand (MatrixPlugin::MAT_SPEED);
 }
 
@@ -454,7 +454,7 @@ inline void MatrixPluginGUI::cb_SpeedVal_i (Fl_Counter* o, void* v)
 {
 	float value = o->value();
 	m_Speed->value (value);
-	m_GUICH->Set ("Speed", (float)value / 8.0f);
+	m_GUICH->Set ("SetSpeed", (float)value / 8.0f);
 	m_GUICH->SetCommand (MatrixPlugin::MAT_SPEED);
 }
 

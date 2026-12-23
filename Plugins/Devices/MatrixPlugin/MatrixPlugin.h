@@ -106,6 +106,12 @@ private:
     bool CanTransposeDown();
 	
 	float m_TickTime;
+	void RefreshEcho();
+	bool EchoStale();
+	int   m_Echoed;
+	bool  m_EchoGrid[MATX][MATY];
+	float m_EchoVolume[MATX][MATY];
+	int   m_EchoPatSeq[NUM_PATSEQ];
 	float m_StepTime;
 	Spiral::Core::FloatProperty  m_Time;
 	Spiral::Core::SignedProperty m_Step;
@@ -113,7 +119,16 @@ private:
 	Spiral::Core::ToggleProperty m_NoteCut;
 	
 	Spiral::Core::SignedProperty m_Current;
-	int   m_GUICurrent;
+	Spiral::Core::SignedProperty m_Pattern;
+	int Edited() const
+	{
+		const int n = m_Pattern.Value.AsSigned;
+		return n >= 0 && n < NUM_PATTERNS ? n : 0;
+	}
+
+	Spiral::Core::SignedProperty m_Length;
+	Spiral::Core::FloatProperty  m_Speed;
+	Spiral::Core::SignedProperty m_Octave;
 	Pattern m_Matrix[NUM_PATTERNS];
 	float m_TriggerLevel[MATY];
 	Spiral::Core::VectorProperty m_PatSeq;
