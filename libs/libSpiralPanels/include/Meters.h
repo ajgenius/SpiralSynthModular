@@ -198,6 +198,8 @@ namespace Spiral
 			static PanelControl *Create(Panel &panel, const Spumoni::JSON &node);
 			virtual ~ScopeControl();
 
+			virtual void Load();
+
 			virtual void Refresh();
 			virtual void SetAttribute(const std::string &attribute, double value);
 			virtual bool GetAttribute(const std::string &attribute, double &value) const;

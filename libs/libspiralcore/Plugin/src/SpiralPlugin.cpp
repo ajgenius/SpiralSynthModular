@@ -253,25 +253,40 @@ void SpiralPlugin::SetOutPortType(PluginInfo &pinfo, int port, Sample::SampleTyp
 	}
 }
 
-Spiral::Core::SampleFeed *SpiralPlugin::RequestFeed(bool output, int port)
+Spiral::Core::SampleFeed *SpiralPlugin::RequestFeed(bool output, int port, bool ordered, FeedKind kind)
 {
+	if (port < 0 || port >= (output ? m_PluginInfo.NumOutputs : m_PluginInfo.NumInputs))
+		return NULL;
+
+	const size_t at = (output ? m_PluginInfo.NumInputs : 0) + (size_t)port;
+	if (at >= m_PluginInfo.PortTypes.size())
+		return NULL;
+
+	const int type = m_PluginInfo.PortTypes[at];
+	const bool control = output && type == Sample::CONTROL && kind == FeedKind::Signal;
+	if (type != Sample::AUDIO && !control)
+		return NULL;
+
 	for (int n=0; n<m_FeedCount; n++)
 	{
-		if (m_Feeds[n].Output==output && m_Feeds[n].Port==port)
+		if (m_Feeds[n].Output == output && m_Feeds[n].Port == port && m_Feeds[n].Feed->Ordered() == ordered)
 		{
+			if (!__atomic_load_n(&m_Feeds[n].Users, __ATOMIC_ACQUIRE))
+				m_Feeds[n].Feed->Discard();
+
 			__sync_fetch_and_add(&m_Feeds[n].Users, 1);
 			__sync_fetch_and_add(&m_FeedUsers, 1);
 			return m_Feeds[n].Feed;
 		}
 	}
 
-	if (m_FeedCount >= MaxFeeds || port < 0)
+	if (m_FeedCount >= MaxFeeds)
 		return NULL;
 
 	FeedSlot &slot=m_Feeds[m_FeedCount];
 	slot.Output=output;
 	slot.Port=port;
-	slot.Feed=new Spiral::Core::SampleFeed;
+	slot.Feed = new Spiral::Core::SampleFeed(ordered);
 	slot.Users=1;
 	__sync_synchronize();
 	__sync_fetch_and_add(&m_FeedCount, 1);
@@ -295,13 +310,12 @@ void SpiralPlugin::ReleaseFeed(Spiral::Core::SampleFeed *feed)
 
 void SpiralPlugin::PublishHeldFeeds()
 {
-	const int count=m_FeedCount;
-	__sync_synchronize();
+	const int count = __atomic_load_n(&m_FeedCount, __ATOMIC_ACQUIRE);
 
 	for (int n=0; n<count; n++)
 	{
 		const FeedSlot &slot=m_Feeds[n];
-		if (!slot.Users)
+		if (!__atomic_load_n(&slot.Users, __ATOMIC_ACQUIRE))
 			continue;
 
 		const Sample *block=NULL;

@@ -45,39 +45,34 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 ///////////////////////////////////////////////////////
 
 WaveShaperPlugin::WaveShaperPlugin () {
-	int i;
-	m_PluginInfo.Name = "WaveShaper";
-	m_PluginInfo.Width = 278;
-	m_PluginInfo.Height = 260;
-	m_PluginInfo.NumInputs = 1;
-	m_PluginInfo.NumOutputs = 1;
-	m_PluginInfo.PortTips.push_back ("Input");
-	m_PluginInfo.PortTips.push_back ("Out");
-	m_wt = new float[512];
-	for (i = 0; i < 512; i++)
-		m_wt[i] = (i / 256.0 - 1.0);
-	m_FuncPlot = new float[256];
-	for (i = 0; i < 256; i++)
-		m_FuncPlot[i] = m_wt[i * 2];
-	SetUnsigned(DeviceVersion, 1);
+  int i;
+  m_PluginInfo.Name = "WaveShaper";
+  m_PluginInfo.Width = 278;
+  m_PluginInfo.Height = 260;
+  m_PluginInfo.NumInputs = 1;
+  m_PluginInfo.NumOutputs = 1;
+  m_PluginInfo.PortTips.push_back ("Input");
+  m_PluginInfo.PortTips.push_back ("Out");
+  m_wt = new float[512];
+  for (i=0; i<512; i++) m_wt[i] = (i / 256.0 - 1.0);
+  SetUnsigned(DeviceVersion, 1);
 
-	m_Wave = SignedProperty(Property::WriteOnly, 1, 0, 1, 1, 1);
-	for (i=0; i<6; i++)
-	{
-		char key[16], hint[32];
-		snprintf (key, sizeof key, "Coef%d", i);
-		snprintf (hint, sizeof hint, "Coefficient %d", i);
-		m_Coefs[i] = FloatProperty(DefaultLinearFlags, i == 0 ? 1.0f : 0.0f, -1.0f, 1.0f, 0.01f, 0.1f);
-		RegisterSharedProperty(m_Coefs[i], key, hint);
-	}
+  m_Wave = SignedProperty(Property::WriteOnly, 1, 0, 1, 1, 1);
+  for (i=0; i<6; i++)
+  {
+    char key[16], hint[32];
+    snprintf (key, sizeof key, "Coef%d", i);
+    snprintf (hint, sizeof hint, "Coefficient %d", i);
+    m_Coefs[i] = FloatProperty(DefaultLinearFlags, i == 0 ? 1.0f : 0.0f, -1.0f, 1.0f, 0.01f, 0.1f);
+    RegisterSharedProperty(m_Coefs[i], key, hint);
+  }
 
-	m_AudioCH->RegisterData ("WT", ChannelHandler::OUTPUT, m_FuncPlot, 256 * sizeof (float));
+  m_AudioCH->RegisterData ("WT", ChannelHandler::OUTPUT, m_wt, 512 * sizeof (float), 'F');
   // The state the GUI shows after a load, read through the channel.
   RegisterSharedProperty(m_Wave, "WaveType", "Polynomial wave shaping");
 }
 
 WaveShaperPlugin::~WaveShaperPlugin() {
-  delete [] m_FuncPlot;
   delete [] m_wt;
 }
 
@@ -178,9 +173,6 @@ void WaveShaperPlugin::calc (void) {
       set(i, y);
     }
   }
-
-	for (i=0; i<256; i++)
-		m_FuncPlot[i] = m_wt[i*2];
 }
 
 // Streaming

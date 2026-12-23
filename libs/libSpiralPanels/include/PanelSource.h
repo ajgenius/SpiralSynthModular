@@ -41,7 +41,7 @@ namespace Spiral
 			virtual int SnapshotRevision(const std::string &) const { return 0; }
 			virtual bool FetchFloats(const std::string &key, std::vector<float> &values) = 0;
 			virtual void Wait() = 0;
-			virtual Feed *RequestFeed(bool output, int port) = 0;
+			virtual Feed *RequestFeed(bool output, int port, bool ordered = false) = 0;
 			virtual void ReleaseFeed(Feed *feed) = 0;
 			virtual unsigned Colour() const = 0;
 

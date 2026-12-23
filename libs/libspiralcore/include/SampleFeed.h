@@ -40,8 +40,16 @@ namespace Core
 	public:
 		static const unsigned MaxSamples = 8192;
 
+		explicit SampleFeed(bool ordered = false): m_Queue(ordered ? Slots : 0), m_Read(0), m_Write(0) {}
+
+		bool Ordered() const
+		{
+			return !m_Queue.empty();
+		}
+
 		void Publish(const float *samples, unsigned count);
 		bool Take(std::vector<float> &out);
+		void Discard();
 
 	protected:
 		struct Block
@@ -53,6 +61,10 @@ namespace Core
 		};
 
 		Spicy::AtomicTripleBuffer<Block> m_Blocks;
+
+		static const unsigned Slots = 8;
+		std::vector<Block> m_Queue;
+		unsigned m_Read, m_Write;
 	};
 }
 }

@@ -532,15 +532,6 @@ namespace Spiral
 			return true;
 		}
 
-		void PanelControl::Link(double value)
-		{
-			const Spiral::Data::Handlers::Actions &actions = m_Handlers.For("value_changed");
-			for (size_t i = 0; i < actions.size(); ++i)
-				if (actions[i].verb == Spiral::Data::Handlers::Action::Set)
-					if (PanelControl *target = m_Panel.FindControl(actions[i].control))
-						target->SetAttribute(actions[i].attribute, value);
-		}
-
 		bool PanelControl::LinkedValue(double &value) const
 		{
 			const Spiral::Data::Handlers::Actions &actions = m_Handlers.For("value_changed");

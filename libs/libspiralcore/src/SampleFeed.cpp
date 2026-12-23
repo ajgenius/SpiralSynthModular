@@ -25,7 +25,11 @@ namespace Core
 {
 	void SampleFeed::Publish(const float *samples, unsigned count)
 	{
-		Block &block = m_Blocks.writer_slot();
+		const unsigned next = (m_Write + 1) % Slots;
+		if (Ordered() && next == __atomic_load_n(&m_Read, __ATOMIC_ACQUIRE))
+			return;
+
+		Block &block = Ordered() ? m_Queue[m_Write] : m_Blocks.writer_slot();
 		if (count > MaxSamples)
 			count = MaxSamples;
 		if (samples && count)
@@ -33,11 +37,34 @@ namespace Core
 		else
 			count = 0;
 		block.Count = count;
-		m_Blocks.publish();
+
+		if (Ordered())
+			__atomic_store_n(&m_Write, next, __ATOMIC_RELEASE);
+		else
+			m_Blocks.publish();
+	}
+
+	void SampleFeed::Discard()
+	{
+		if (Ordered())
+			__atomic_store_n(&m_Read, __atomic_load_n(&m_Write, __ATOMIC_ACQUIRE), __ATOMIC_RELEASE);
+		else
+			m_Blocks.consume();
 	}
 
 	bool SampleFeed::Take(std::vector<float> &out)
 	{
+		if (Ordered())
+		{
+			if (m_Read == __atomic_load_n(&m_Write, __ATOMIC_ACQUIRE))
+				return false;
+
+			const Block &block = m_Queue[m_Read];
+			out.assign(block.Samples, block.Samples + block.Count);
+			__atomic_store_n(&m_Read, (m_Read + 1) % Slots, __ATOMIC_RELEASE);
+			return true;
+		}
+
 		if (!m_Blocks.consume())
 			return false;
 

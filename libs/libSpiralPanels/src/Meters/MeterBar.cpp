@@ -16,18 +16,24 @@ namespace Spiral
 
 		MeterBarControl::MeterBarControl(Panel &panel, const Spumoni::JSON &node):
 			PanelControl(panel, node),
-			m_Meter(MakeView<MeterView>("MeterBar", *this, node)),
-			m_Feed(NULL),
+			m_Meter(NULL),
+			m_Feed(RequestFeed(panel, node, true)),
 			m_VU(true),
 			m_Bypass(false),
 			m_Datum(0),
-			m_Low(10),
-			m_High(-10)
+			m_Low(1),
+			m_High(0)
 		{
+			if (!m_Feed)
+			{
+				panel.Report(Name() + ".samples: expected a live audio port");
+				return;
+			}
+
+			m_Meter = MakeView<MeterView>("MeterBar", *this, node);
 			if (!m_Meter)
 				return;
 
-			m_Feed = RequestFeed(m_Panel, node);
 			m_Meter->SetMode(true);
 			Adopt(m_Meter);
 		}
@@ -40,13 +46,13 @@ namespace Spiral
 
 		void MeterBarControl::Reset()
 		{
-			m_Low = 10;
-			m_High = -10;
+			m_Low = 1;
+			m_High = 0;
 		}
 
 		void MeterBarControl::Load()
 		{
-			if (!Property())
+			if (!m_Meter || !Property())
 				return;
 
 			const bool vu = Physical() != 0;
@@ -61,34 +67,42 @@ namespace Spiral
 
 		void MeterBarControl::Refresh()
 		{
-			Load();
-
-			if (m_Bypass || !m_Feed)
+			if (!m_Meter || !m_Feed)
 				return;
 
-			m_Feed->Take(m_Samples);
-			if (m_Samples.empty())
-				m_Samples.assign(1, 0.0f);
+			Load();
 
-			float datum = 0;
-
-			for (size_t i = 0; i < m_Samples.size(); ++i)
+			bool changed = false;
+			for (unsigned block = 0; block < 7 && m_Feed->Take(m_Samples); ++block)
 			{
-				datum = m_Samples[i];
+				if (m_Bypass)
+					continue;
 
-				if (m_VU)
-					datum = std::fabs(datum);
+				if (m_Samples.empty())
+					m_Samples.push_back(0);
 
-				if (datum < m_Low)
-					m_Low = datum;
+				for (size_t i = 0; i < m_Samples.size(); ++i)
+				{
+					const float sample = m_Samples[i];
+					if (sample != sample)
+						continue;
 
-				if (datum > m_High)
-					m_High = datum;
+					m_Datum = m_VU ? std::fabs(sample) : sample;
+					if (m_Low > m_High)
+						m_Low = m_High = m_Datum;
+					if (m_Datum < m_Low)
+						m_Low = m_Datum;
+					if (m_Datum > m_High)
+						m_High = m_Datum;
+					changed = true;
+				}
 			}
 
-			m_Datum = datum;
-			m_Meter->SetRange(m_VU ? 0.0f : (float)m_Low, m_VU ? 1.0f : (float)m_High);
-			m_Meter->SetLevel(datum);
+			if (changed)
+			{
+				m_Meter->SetRange(m_VU ? 0.0f : (float)m_Low, m_VU ? 1.0f : (float)m_High);
+				m_Meter->SetLevel((float)m_Datum);
+			}
 		}
 
 		void MeterBarControl::SetAttribute(const std::string &attribute, double value)

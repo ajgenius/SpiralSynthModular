@@ -15,18 +15,33 @@ namespace Spiral
 
 		FunctionPlotControl::FunctionPlotControl(Panel &panel, const Spumoni::JSON &node):
 			PanelControl(panel, node),
-			m_Plot(MakeView<PlotView>("FunctionPlot", *this, node)),
-			m_Channel(node.Get("samples") ? TextOf(node.Get("samples")->Get("property")) : TextOf(node.Get("channel")))
+			m_Plot(NULL)
 		{
+			const Spumoni::JSON *samples = node.Get("samples");
+			const Spumoni::JSON *key = samples ? samples->Get("property") : NULL;
+
+			if (key && key->GetType() == Spumoni::JSON::String && samples->Keys().size() == 1)
+				m_Channel = key->Text();
+
+			if (m_Channel.empty() || !panel.Source() || !panel.Source()->ReadFloats(m_Channel, m_Values))
+			{
+				panel.Report(Name() + ".samples: expected a float table property: " + m_Channel);
+				return;
+			}
+
+			m_Plot = MakeView<PlotView>("FunctionPlot", *this, node);
 			if (m_Plot)
+			{
 				Adopt(m_Plot);
+				m_Plot->SetValues(m_Values);
+			}
 		}
 
 		void FunctionPlotControl::Load()
 		{
 			std::vector<float> values;
 
-			if (m_Panel.Source() && m_Panel.Source()->ReadFloats(m_Channel, values) && values != m_Values)
+			if (m_Plot && m_Panel.Source() && m_Panel.Source()->ReadFloats(m_Channel, values) && values != m_Values)
 			{
 				m_Values = values;
 				m_Plot->SetValues(m_Values);

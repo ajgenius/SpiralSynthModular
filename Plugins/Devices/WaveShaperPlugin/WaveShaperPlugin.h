@@ -34,7 +34,6 @@ class WaveShaperPlugin : public Spiral::Core::Device {
     virtual void Apply(Spiral::Core::Description::Reader &r);
   private:
     float *m_wt;
-    float *m_FuncPlot;
   Spiral::Core::FloatProperty m_Coefs[6];
     Spiral::Core::SignedProperty m_Wave;
     float m_CalcCoefs[6];

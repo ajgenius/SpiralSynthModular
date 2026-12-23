@@ -4,6 +4,7 @@
   "controls": {
     "FunctionPlot": {
       "extends": "Controls::Control",
+      "required": ["samples"],
       "attributes": {
         "samples": ["object"]
       }
@@ -38,6 +39,7 @@
     },
     "MeterBar": {
       "extends": "Controls::Control",
+      "required": ["samples"],
       "attributes": {
         "property": ["string"],
         "samples": ["object"]
@@ -66,9 +68,11 @@
     },
     "Scope": {
       "extends": "Controls::Control",
+      "required": ["samples"],
       "attributes": {
         "samples": ["object"],
-        "time_base": ["integer"]
+        "attenuation": ["number", "field"],
+        "time_base": ["number", "field"]
       }
     },
     "SevenSegment": {

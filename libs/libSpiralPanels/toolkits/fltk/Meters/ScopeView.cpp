@@ -18,6 +18,7 @@
 */
 #include "ScopeView.h"
 #include <FL/fl_draw.H>
+#include <algorithm>
 
 namespace Spiral
 {
@@ -52,7 +53,7 @@ namespace Spiral
 
 		void ScopeView::SetTimeBase(double timeBase)
 		{
-			const double base = timeBase > 0 ? timeBase : 0.001;
+			const double base = timeBase > 0 ? timeBase : 0;
 
 			if (base == m_TimeBase)
 				return;
@@ -63,24 +64,47 @@ namespace Spiral
 
 		void ScopeView::draw()
 		{
+			if (w() <= 0 || h() <= 0)
+				return;
+
 			const int middle = h() / 2;
+			const int range = std::max(0, middle - 1);
 			fl_color(color());
 			fl_rectf(x(), y(), w(), h());
 			fl_color(m_Look.Colour("marker"));
-			fl_line(x(), y() + middle, x() + w(), y() + middle);
+			fl_line(x(), y() + middle, x() + w() - 1, y() + middle);
 
 			fl_push_clip(x(), y(), w(), h());
 			fl_color(m_Look.Colour("trace"));
 			const float gain = (float)(1.0 - m_Attenuation);
-			const float timeBase = (float)m_TimeBase;
-			float previous = 0, next = 0;
+			const bool fit = m_TimeBase == 0;
+			const size_t points = fit ? m_Samples.size() : (size_t)w();
+			int previousX = 0, previousY = 0;
+			bool joined = false;
 
-			for (int n = 0; n < w(); ++n)
+			for (size_t n = 0; n < points; ++n)
 			{
-				const size_t p = (size_t)(int)((float)n * timeBase);
-				previous = next;
-				next = p < m_Samples.size() ? m_Samples[p] * gain * middle : 0.0f;
-				fl_line(x() + n - 2, (int)(y() + middle - previous), x() + n - 1, (int)(y() + middle - next));
+				const double index = fit ? n : n * m_TimeBase;
+				if (index >= m_Samples.size())
+					break;
+
+				const float sample = m_Samples[(size_t)index] * gain;
+				if (sample != sample || sample > 1e30 || sample < -1e30)
+				{
+					joined = false;
+					continue;
+				}
+
+				const int px = fit && points > 1 ? x() + (int)(n * (w() - 1) / (points - 1)) : x() + (int)n;
+				const float level = std::max(-1.0f, std::min(1.0f, sample));
+				const int py = (int)(y() + middle - level * range);
+
+				if (joined)
+					fl_line(previousX, previousY, px, py);
+
+				previousX = px;
+				previousY = py;
+				joined = true;
 			}
 			fl_pop_clip();
 		}

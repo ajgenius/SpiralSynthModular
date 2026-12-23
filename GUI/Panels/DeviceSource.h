@@ -33,6 +33,7 @@ namespace Spiral
 namespace Core
 {
 	class Property;
+	class SampleFeed;
 }
 }
 
@@ -70,13 +71,27 @@ namespace Spiral
 			int SnapshotRevision(const std::string &key) const;
 			bool FetchFloats(const std::string &key, std::vector<float> &values);
 			void Wait();
-			Feed *RequestFeed(bool output, int port);
+			Feed *RequestFeed(bool output, int port, bool ordered = false);
 			void ReleaseFeed(Feed *feed);
 			unsigned Colour() const;
 			SpiralPlugin *Plugin() const { return m_Plugin; }
 
 		protected:
 			static PanelProperty *FromRegistered(Spiral::Core::Property &property);
+
+			struct FeedBatch
+			{
+				FeedBatch(): Readers(0), Count(0), Done(false) {}
+
+				unsigned Readers, Count;
+				bool Done;
+				std::vector<std::vector<float> > Blocks;
+			};
+
+			class FeedReader;
+			typedef std::map<Core::SampleFeed *, FeedBatch> Feeds;
+			Feeds m_Feeds;
+			unsigned m_Refresh;
 
 			struct Declared
 			{

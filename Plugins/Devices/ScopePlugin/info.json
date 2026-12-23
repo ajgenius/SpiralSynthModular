@@ -43,9 +43,14 @@
           ],
           "name": "scope",
           "samples": {
-            "shadow": 0
+            "port": "in:0"
           },
-          "time_base": 1,
+          "attenuation": {
+            "property": "ATTENUATION"
+          },
+          "time_base": {
+            "property": "TIMEBASE"
+          },
           "type": "Meters::Scope"
         },
         {
@@ -58,14 +63,6 @@
           "max": 1,
           "min": 0,
           "name": "attenuation-knob",
-          "on": {
-            "value_changed": [
-              {
-                "attribute": "attenuation",
-                "set": "scope"
-              }
-            ]
-          },
           "property": "ATTENUATION",
           "step": 0.001,
           "tooltip": "Attenuation",
@@ -93,14 +90,6 @@
           "max": 1,
           "min": 0.001,
           "name": "time-base-knob",
-          "on": {
-            "value_changed": [
-              {
-                "attribute": "time_base",
-                "set": "scope"
-              }
-            ]
-          },
           "property": "TIMEBASE",
           "step": 0.001,
           "tooltip": "Time Base",

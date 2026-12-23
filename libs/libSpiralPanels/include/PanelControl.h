@@ -122,7 +122,6 @@ namespace Spiral
 			double Physical() const;
 			std::string Text() const;
 			bool LinkedValue(double &value) const;
-			void Link(double value);
 			double Mapped(double value) const;
 			double Unmapped(double value) const;
 			double Scale() const;

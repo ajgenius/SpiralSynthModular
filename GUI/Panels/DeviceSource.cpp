@@ -45,6 +45,7 @@ namespace Spiral
 		DeviceSource::DeviceSource(SpiralPlugin *plugin):
 			Spiral::Data::PropertySource(dynamic_cast<Spiral::Core::Device *>(plugin),
 				  plugin ? plugin->GetChannelHandler() : NULL),
+			m_Refresh(0),
 			m_Plugin(plugin)
 		{
 		}
@@ -407,6 +408,13 @@ namespace Spiral
 
 		void DeviceSource::Refresh()
 		{
+			++m_Refresh;
+			for (Feeds::iterator i = m_Feeds.begin(); i != m_Feeds.end(); ++i)
+			{
+				i->second.Count = 0;
+				i->second.Done = false;
+			}
+
 			PropertySource::Refresh();
 			const int base = PropertySource::FieldCount();
 			for (size_t i = 0; i < m_Elements.size(); ++i)
@@ -683,17 +691,16 @@ namespace Spiral
 		bool DeviceSource::ReadFloats(const std::string &name, std::vector<float> &values) const
 		{
 			ChannelHandler *ch = m_Plugin ? m_Plugin->GetChannelHandler() : NULL;
-			const std::string channel = name.empty() ? std::string() : ChannelNamed(name);
-
-			if (!ch || channel.empty())
+			if (!ch || name.empty() || ch->ChannelKind(name) != 'F')
 				return false;
 
-			const int size = ch->ChannelSize(channel);
-			if (size <= 0 || size % (int)sizeof(float))
+			ChannelHandler::Type type;
+			const int size = ch->ChannelSize(name, &type);
+			if (size <= 0 || type != ChannelHandler::OUTPUT || size % (int)sizeof(float))
 				return false;
 
 			values.resize(size / sizeof(float));
-			return ch->Peek(channel, 0, &values[0], size);
+			return ch->Peek(name, 0, &values[0], size);
 		}
 
 		bool DeviceSource::HasFloatSnapshot(const std::string &key) const
@@ -742,36 +749,71 @@ namespace Spiral
 				m_Plugin->GetChannelHandler()->Wait();
 		}
 
-		namespace
+		class DeviceSource::FeedReader: public Feed
 		{
-			class SampleFeedOf: public Feed
+		public:
+			FeedReader(DeviceSource &source, Core::SampleFeed *feed):
+				Source(source), Input(feed), Batch(source.m_Feeds[feed]), Refresh(source.m_Refresh), Position(0)
 			{
-			public:
-				explicit SampleFeedOf(Spiral::Core::SampleFeed *feed): m_Feed(feed) {}
-				bool Take(std::vector<float> &out)
+				++Batch.Readers;
+			}
+
+			~FeedReader()
+			{
+				if (!--Batch.Readers)
+					Source.m_Feeds.erase(Input);
+				Source.m_Plugin->ReleaseFeed(Input);
+			}
+
+			bool Take(std::vector<float> &out)
+			{
+				if (Batch.Readers == 1)
+					return Input->Take(out);
+
+				if (Refresh != Source.m_Refresh)
 				{
-					return m_Feed->Take(out);
+					Refresh = Source.m_Refresh;
+					Position = 0;
 				}
 
-				Spiral::Core::SampleFeed *m_Feed;
-			};
-		}
+				if (Position == Batch.Count && !Batch.Done)
+				{
+					if (Position == Batch.Blocks.size())
+						Batch.Blocks.resize(Position + 1);
 
-		Feed *DeviceSource::RequestFeed(bool output, int port)
+					if (Input->Take(Batch.Blocks[Position]))
+						++Batch.Count;
+					else
+						Batch.Done = true;
+				}
+
+				if (Position >= Batch.Count)
+					return false;
+
+				out = Batch.Blocks[Position++];
+				return true;
+			}
+
+		private:
+			DeviceSource &Source;
+			Core::SampleFeed *Input;
+			FeedBatch &Batch;
+			unsigned Refresh, Position;
+		};
+
+		Feed *DeviceSource::RequestFeed(bool output, int port, bool ordered)
 		{
-			Spiral::Core::SampleFeed *feed = m_Plugin ? m_Plugin->RequestFeed(output, port) : NULL;
+			if (!m_Plugin)
+				return NULL;
 
-			return feed ? new SampleFeedOf(feed) : NULL;
+			Core::SampleFeed *feed = m_Plugin->RequestFeed(output, port, ordered, SpiralPlugin::FeedKind::Audio);
+
+			return feed ? new FeedReader(*this, feed) : NULL;
 		}
 
 		void DeviceSource::ReleaseFeed(Feed *feed)
 		{
-			SampleFeedOf *of = static_cast<SampleFeedOf *>(feed);
-
-			if (of && m_Plugin)
-				m_Plugin->ReleaseFeed(of->m_Feed);
-
-			delete of;
+			delete feed;
 		}
 
 		unsigned DeviceSource::Colour() const

@@ -167,11 +167,7 @@ namespace Spiral
 			double linked;
 
 			if (Property())
-			{
-				const double value = Value();
-				m_Knob->SetValue(value);
-				Link(value);
-			}
+				m_Knob->SetValue(Value());
 			else if (LinkedValue(linked))
 				m_Knob->SetValue(linked);
 		}

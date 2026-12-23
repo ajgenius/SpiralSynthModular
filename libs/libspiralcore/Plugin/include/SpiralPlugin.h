@@ -189,11 +189,14 @@ public:
 	bool IsDead() { return m_IsDead; }
 	 
 	ChannelHandler *GetChannelHandler() { return m_AudioCH; }
-	Spiral::Core::SampleFeed *RequestFeed(bool output, int port);
+	enum class FeedKind { Signal, Audio };
+
+	Spiral::Core::SampleFeed *RequestFeed(bool output, int port, bool ordered = false,
+		FeedKind kind = FeedKind::Signal);
 	void ReleaseFeed(Spiral::Core::SampleFeed *feed);
 	void PublishFeeds()
 	{
-		if (m_FeedUsers)
+		if (__atomic_load_n(&m_FeedUsers, __ATOMIC_ACQUIRE))
 			PublishHeldFeeds();
 	}
 
