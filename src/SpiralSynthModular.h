@@ -263,6 +263,9 @@ private:
         int m_NextID;
 	map<int, VoicePool *> m_VoicePools;
 	unsigned m_VoiceTopology;
+	std::set<std::pair<int, int> > m_BufferedInputs;
+	void RouteBufferedOutput(const CanvasWire &wire, SubPatchOutputRoute &route);
+	void ConfigureBufferedOutputs();
 	string m_Sidecars;
 	unsigned m_PatchVoices;
 	VoicePool m_PatchPool;

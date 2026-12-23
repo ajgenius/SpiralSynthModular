@@ -3,6 +3,7 @@
 #define SUBPATCH_DEVICE_H
 
 #include "Device.h"
+#include "EventBuffer.h"
 #include "GraphSort.h"
 #include "PatchDescription.h"
 #include "VoicePool.h"
@@ -45,11 +46,17 @@ public:
 	void PortsChanged();
 
 	GraphSort &Graph() { return m_Graph; }
-	void ClearGraph()
+	void ClearGraph();
+	bool UsesBuffers() const
 	{
-		m_Graph = GraphSort();
+		return m_Config.Mode == "Isolated" && m_Config.Link == "Buffer";
 	}
 
+	void ClearBuffers();
+	void ConfigureBuffers(long requested);
+	void ResizeBuffers();
+	const Sample *Buffer(const Sample *source);
+	const Spiral::Core::EventBuffer *Buffer(const Spiral::Core::EventBuffer *source);
 	typedef void (*MemberStep)(int id, void *host);
 	void SetMemberStep(MemberStep step, void *host)
 	{
@@ -62,6 +69,20 @@ public:
 private:
 	void RunMembers();
 
+	template<class T> struct BufferedOutput
+	{
+		T Published;
+		std::vector<T> Blocks;
+	};
+
+	typedef std::map<const Sample *, BufferedOutput<Sample> > AudioBuffers;
+	typedef std::map<const Spiral::Core::EventBuffer *, BufferedOutput<Spiral::Core::EventBuffer> > EventBuffers;
+	AudioBuffers m_AudioBuffers;
+	EventBuffers m_EventBuffers;
+	void SilenceBuffers();
+	size_t m_BlockIndex, m_FilledBlocks, m_DelayBlocks;
+	long m_RequestedFrames;
+	bool m_BuffersValid;
 	GraphSort m_Graph;
 	VoicePool m_Pool;
 	MemberStep m_Step;

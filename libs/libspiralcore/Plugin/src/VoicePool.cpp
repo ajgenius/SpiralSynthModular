@@ -105,6 +105,11 @@ void VoicePool::Feed(const Wire &wire, bool sourceHere)
 
 void VoicePool::FeedFrom(const Wire &wire, const VoicePool *sourcePool)
 {
+	FeedFrom(wire, sourcePool, SubPatchOutputRoute());
+}
+
+void VoicePool::FeedFrom(const Wire &wire, const VoicePool *sourcePool, const SubPatchOutputRoute &route)
+{
 	std::map<int, Member>::iterator into = m_Members.find(wire.InputID);
 	SpiralPlugin *visible = Find(wire.InputID);
 
@@ -125,7 +130,7 @@ void VoicePool::FeedFrom(const Wire &wire, const VoicePool *sourcePool)
 	{
 		for (size_t v = 0; v < copies.size(); ++v)
 			copies[v]->SetEventInput(wire.InputPort, sources && v < sources->size()
-				? (*sources)[v]->GetEventOutput(wire.OutputPort)
+				? route.Buffer((*sources)[v]->GetEventOutput(wire.OutputPort))
 				: visible->GetEventInput(wire.InputPort));
 		return;
 	}
@@ -146,7 +151,7 @@ void VoicePool::FeedFrom(const Wire &wire, const VoicePool *sourcePool)
 			if (!out)
 				break;
 
-			sink->SetVoiceInput(wire.InputPort, v, out);
+			sink->SetVoiceInput(wire.InputPort, v, route.Buffer(out));
 		}
 
 	for (size_t v = 0; v < copies.size(); ++v)
@@ -154,9 +159,9 @@ void VoicePool::FeedFrom(const Wire &wire, const VoicePool *sourcePool)
 		const Sample *in = visible->GetInput(wire.InputPort);
 		Sample *out = 0;
 		if (outputs && (out = outputs->VoiceOutput(wire.OutputPort, v + 1)))
-			in = out;
+			in = route.Buffer(out);
 		else if (sources && !sources->empty())
-			in = v < sources->size() && (*sources)[v]->GetOutput(wire.OutputPort, &out) ? out : NULL;
+			in = v < sources->size() && (*sources)[v]->GetOutput(wire.OutputPort, &out) ? route.Buffer(out) : NULL;
 		else if (outputs && outputs->VoiceOutput(wire.OutputPort, 1))
 			in = NULL;
 		copies[v]->SetInput(wire.InputPort, in);

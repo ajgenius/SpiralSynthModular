@@ -50,6 +50,15 @@ public:
 	virtual ~VoiceSumInput() {}
 };
 
+class SubPatchDevice;
+
+struct SubPatchOutputRoute
+{
+	std::vector<SubPatchDevice *> Boxes;
+	const Sample *Buffer(const Sample *source) const;
+	const Spiral::Core::EventBuffer *Buffer(const Spiral::Core::EventBuffer *source) const;
+};
+
 class VoicePool
 {
 public:
@@ -73,6 +82,7 @@ public:
 	void SumOut(const Wire &wire, int size);
 	void Feed(const Wire &wire, bool sourceHere);
 	void FeedFrom(const Wire &wire, const VoicePool *sourcePool);
+	void FeedFrom(const Wire &wire, const VoicePool *sourcePool, const SubPatchOutputRoute &route);
 
 	void Run(int id, SpiralPlugin *device, bool copies, bool reset, unsigned long frame);
 

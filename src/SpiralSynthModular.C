@@ -527,6 +527,9 @@ void SynthModular::Update()
 		m_Info.SAMPLERATE = rate;
 		if (!m_ResetingAudioThread)
 			ChangeAudioFormat();
+		for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
+			if (SubPatchDevice *box = m_Canvas->Box(i->first))
+				box->ResizeBuffers();
 	}
 
 	const bool render = hub->PreparePeriod();
@@ -1883,6 +1886,22 @@ void SynthModular::ClearVoices(bool rebuilding)
 		(*p)->Clear(rebuilding);
 
 	m_VoicePools.clear();
+
+	if (m_BufferedInputs.empty())
+		return;
+
+	const vector<CanvasWire> &wires = m_Canvas->Wires();
+	for (size_t w = 0; w < wires.size(); ++w)
+		if (m_BufferedInputs.count(std::make_pair(wires[w].InputID, wires[w].InputPort)))
+		{
+			CanvasWire wire = wires[w];
+			cb_Connection_i(m_Canvas, &wire);
+		}
+
+	m_BufferedInputs.clear();
+	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
+		if (SubPatchDevice *box = m_Canvas->Box(i->first))
+			box->ClearBuffers();
 }
 
 void SynthModular::SetPatchVoices(unsigned voices)
@@ -1942,24 +1961,77 @@ namespace
 	}
 }
 
+void SynthModular::RouteBufferedOutput(const CanvasWire &wire, SubPatchOutputRoute &route)
+{
+	int page = m_Canvas->PageOf(wire.OutputID);
+	for (unsigned depth = 0; page != -1 && depth < 64; ++depth, page = m_Canvas->PageOf(page))
+	{
+		if (m_Canvas->Holder(wire.InputID, page) != -1)
+			break;
+
+		SubPatchDevice *box = m_Canvas->Box(page);
+		if (box && box->UsesBuffers())
+			route.Boxes.push_back(box);
+	}
+
+	SpiralPlugin *input = cb_FindDevice(wire.InputID, this);
+	if (input && !route.Boxes.empty())
+	{
+		if (input->IsEventPort(true, wire.InputPort))
+			input->SetEventInput(wire.InputPort, route.Buffer(input->GetEventInput(wire.InputPort)));
+		else
+			input->SetInput(wire.InputPort, route.Buffer(input->GetInput(wire.InputPort)));
+		m_BufferedInputs.insert(std::make_pair(wire.InputID, wire.InputPort));
+	}
+}
+
+void SynthModular::ConfigureBufferedOutputs()
+{
+	if (m_BufferedInputs.empty())
+		return;
+	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
+		if (SubPatchDevice *box = m_Canvas->Box(i->first))
+			if (box->UsesBuffers())
+				box->ConfigureBuffers(box->Config().BufferFrames);
+}
+
 void SynthModular::RebuildVoices()
 {
 	m_VoicesStale = false;
 	bool pooled = !m_VoicePools.empty();
+	bool buffered = !m_BufferedInputs.empty();
+	pthread_mutex_lock(&m_CycleLock);
 
 	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); !pooled && i != m_DeviceWinMap.end(); ++i)
 	{
 		long width;
 		PoolFor(i->first, width);
+		SubPatchDevice *box = m_Canvas->Box(i->first);
 		pooled = width > 1;
+		buffered = buffered || (box && box->UsesBuffers());
 	}
 
 	const vector<CanvasWire> &wires = m_Canvas->Wires();
 	if (!pooled)
 	{
+		if (buffered)
+		{
+			ClearVoices();
+			for (size_t w = 0; w < wires.size(); ++w)
+			{
+				SubPatchOutputRoute route;
+				RouteBufferedOutput(wires[w], route);
+			}
+
+			ConfigureBufferedOutputs();
+		}
+
 		m_VoiceTopology = m_Canvas->Topology();
+		pthread_mutex_unlock(&m_CycleLock);
 		return;
 	}
+
+	pthread_mutex_unlock(&m_CycleLock);
 
 	FinishLoading();
 	FreezeAll();
@@ -2032,12 +2104,25 @@ void SynthModular::RebuildVoices()
 			VoicePool *from = source == m_VoicePools.end() ? NULL : source->second;
 			const VoicePool::Wire wire = {wires[w].OutputID, wires[w].OutputPort, wires[w].InputID, wires[w].InputPort};
 
-			if (pass == 0 && from && !separate[w])
-				from->SumOut(wire, m_Info.BUFSIZE);
-			else if (pass == 1 && dest != m_VoicePools.end())
-				dest->second->FeedFrom(wire, separate[w] ? from : NULL);
+			SpiralPlugin *input = cb_FindDevice(wire.InputID, this);
+			if (!input)
+				continue;
+
+			const bool events = input->IsEventPort(true, wire.InputPort);
+			if (pass == 0)
+			{
+				if (from && !separate[w] && !events)
+					from->SumOut(wire, m_Info.BUFSIZE);
+				continue;
+			}
+
+			SubPatchOutputRoute route;
+			RouteBufferedOutput(wires[w], route);
+			if (dest != m_VoicePools.end())
+				dest->second->FeedFrom(wire, separate[w] ? from : NULL, route);
 		}
 
+	ConfigureBufferedOutputs();
 	m_VoiceTopology = m_Canvas->Topology();
 	ThawAll();
 }

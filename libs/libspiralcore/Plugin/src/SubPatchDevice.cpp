@@ -36,7 +36,9 @@ namespace
 	}
 }
 
-SubPatchDevice::SubPatchDevice(): m_Step(NULL), m_Host(NULL)
+SubPatchDevice::SubPatchDevice()
+	: m_BlockIndex(0), m_FilledBlocks(0), m_DelayBlocks(0), m_RequestedFrames(0), m_BuffersValid(false),
+	  m_Step(NULL), m_Host(NULL)
 {
 	const NamedPropertyValue modes[] = {
 		{"Virtual", DefaultUnsigned(0)},
@@ -105,13 +107,131 @@ void SubPatchDevice::SetConfig(const SubPatchConfig &config)
 	m_LinkName.Value = config.LinkName;
 }
 
+const Sample *SubPatchOutputRoute::Buffer(const Sample *source) const
+{
+	for (size_t i = 0; source && i < Boxes.size(); ++i)
+		source = Boxes[i]->Buffer(source);
+	return source;
+}
+
+const EventBuffer *SubPatchOutputRoute::Buffer(const EventBuffer *source) const
+{
+	for (size_t i = 0; source && i < Boxes.size(); ++i)
+		source = Boxes[i]->Buffer(source);
+	return source;
+}
+
+void SubPatchDevice::ClearGraph()
+{
+	m_Graph = GraphSort();
+	if (m_BuffersValid)
+		SilenceBuffers();
+	m_BuffersValid = false;
+}
+
+void SubPatchDevice::ClearBuffers()
+{
+	m_AudioBuffers.clear();
+	m_EventBuffers.clear();
+	m_BuffersValid = false;
+}
+
+void SubPatchDevice::ConfigureBuffers(long requested)
+{
+	const unsigned frames = m_HostInfo->BUFSIZE;
+	m_RequestedFrames = requested;
+	m_DelayBlocks = frames && requested > 0 ? 1 + (requested - 1) / frames : 2;
+	const size_t budget = 128u * 1024 * 1024;
+	m_BuffersValid = frames && frames <= 65536 && requested >= 0 && requested <= 65536
+		&& m_DelayBlocks <= 1024
+		&& m_AudioBuffers.size() <= budget / sizeof(AudioType) / frames / (1 + m_DelayBlocks)
+		&& m_EventBuffers.size() <= budget / sizeof(EventBuffer) / (1 + m_DelayBlocks);
+	m_BlockIndex = m_FilledBlocks = 0;
+	for (AudioBuffers::iterator i = m_AudioBuffers.begin(); i != m_AudioBuffers.end(); ++i)
+	{
+		i->second.Published.Allocate(frames);
+		i->second.Blocks.assign(m_BuffersValid ? m_DelayBlocks : 0, Sample(frames));
+	}
+
+	for (EventBuffers::iterator i = m_EventBuffers.begin(); i != m_EventBuffers.end(); ++i)
+	{
+		i->second.Published.Clear(frames);
+		i->second.Blocks.clear();
+
+		if (m_BuffersValid)
+			i->second.Blocks.resize(m_DelayBlocks);
+	}
+
+	if (!m_BuffersValid)
+		std::cerr << "Isolated SubPatch buffer exceeds its capacity" << std::endl;
+}
+
+void SubPatchDevice::ResizeBuffers()
+{
+	if (m_BuffersValid)
+		ConfigureBuffers(m_RequestedFrames);
+}
+
+const Sample *SubPatchDevice::Buffer(const Sample *source)
+{
+	if (source->getSampleType() == Sample::EVENT)
+		return source;
+	return &m_AudioBuffers[source].Published;
+}
+
+const EventBuffer *SubPatchDevice::Buffer(const EventBuffer *source)
+{
+	return &m_EventBuffers[source].Published;
+}
+
+static void CopyEvents(EventBuffer &to, const EventBuffer &from, unsigned frames)
+{
+	to.Clear(frames);
+	for (unsigned i = 0; i < from.Count(); ++i)
+		to.Append(from.Frame(i), from.At(i));
+}
+
 void SubPatchDevice::Execute()
 {
 	RunMembers();
+	if (!m_BuffersValid || (m_AudioBuffers.empty() && m_EventBuffers.empty()))
+		return;
+
+	for (AudioBuffers::iterator i = m_AudioBuffers.begin(); i != m_AudioBuffers.end(); ++i)
+	{
+		Sample &slot = i->second.Blocks[m_BlockIndex];
+		if (m_FilledBlocks == m_DelayBlocks)
+			i->second.Published = slot;
+		i->second.Published.Stamp(m_HostInfo->FRAME);
+		slot = *i->first;
+	}
+
+	for (EventBuffers::iterator i = m_EventBuffers.begin(); i != m_EventBuffers.end(); ++i)
+	{
+		EventBuffer &slot = i->second.Blocks[m_BlockIndex];
+		if (m_FilledBlocks == m_DelayBlocks)
+			CopyEvents(i->second.Published, slot, m_HostInfo->BUFSIZE);
+		CopyEvents(slot, *i->first, m_HostInfo->BUFSIZE);
+	}
+
+	if (m_FilledBlocks < m_DelayBlocks)
+		++m_FilledBlocks;
+	m_BlockIndex = (m_BlockIndex + 1) % m_DelayBlocks;
+}
+
+void SubPatchDevice::SilenceBuffers()
+{
+	m_FilledBlocks = 0;
+	for (AudioBuffers::iterator i = m_AudioBuffers.begin(); i != m_AudioBuffers.end(); ++i)
+		i->second.Published.Zero();
+	for (EventBuffers::iterator i = m_EventBuffers.begin(); i != m_EventBuffers.end(); ++i)
+		i->second.Published.Clear(m_HostInfo->BUFSIZE);
 }
 
 void SubPatchDevice::Reset()
 {
+	if (m_BuffersValid)
+		SilenceBuffers();
 	RunMembers();
 }
 

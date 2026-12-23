@@ -79,7 +79,7 @@ public:
 	void setSpecificData(void *ptr) { m_PluginSpecificData=ptr; }
 	void *getSpecificData() { return m_PluginSpecificData; }
 	void setSampleType(SampleType t) { m_SampleType=t; }
-	SampleType getSampleType() { return m_SampleType; }
+	SampleType getSampleType() const { return m_SampleType; }
 
 	// Engine frame of the period this buffer holds, set by whoever
 	// filled it, so every reader agrees on position.
