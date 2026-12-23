@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "AudioTimeline.h"
 #include <algorithm>
+#include <cmath>
 #include <limits>
 using namespace std;
 using namespace Spiral::Core;
@@ -26,10 +27,7 @@ void AudioTimeline::Unregister(AudioStream *stream)
 
 	m_Streams.erase(entry);
 	if (m_Master == stream)
-	{
 		m_Master = NULL;
-		m_Presentation.Reset();
-	}
 }
 
 static unsigned long TransportFrames(unsigned long frame, double from, double to)
@@ -65,11 +63,33 @@ AudioClient *AudioTimeline::TransportClient(unsigned long &frame, bool &rolling)
 	return NULL;
 }
 
+bool AudioTimeline::Playing(double &delay) const
+{
+	const unsigned generation = m_Presentation.Generation();
+	if (m_Master && m_Master->OutputDelay(generation, delay))
+		return true;
+
+	for (unsigned n = 0; n < m_Streams.size(); ++n)
+		if (m_Streams[n]->OutputDelay(generation, delay))
+			return true;
+
+	return false;
+}
+
 bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStream *preferred)
 {
 	if (!frames || !(rate >= 8000 && rate <= 384000)) return false;
 
-	m_Rate = rate;
+	double playingDelay = 0;
+	if (rate != m_Rate)
+	{
+		// An output that adopts its device's rate keeps playing through the change.
+		// When every stream was rebuilt instead, restart on the new rate's samples.
+		if (!Playing(playingDelay))
+			m_Presentation.Reset();
+		m_Rate = rate;
+	}
+
 	const double period = double(frames) / rate;
 	double nativePeriod = period, inputLatency = 0, lookahead = 0;
 	AudioStream *master = NULL;
@@ -98,14 +118,15 @@ bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStrea
 
 	}
 
-	const bool changed = master != m_Master;
-	if (changed)
-	{
-		m_Master = master;
-		m_Presentation.Reset();
-	}
+	m_Master = master;
 
-	const double masterLatency = max(0.0, masterTiming.RouteLatency);
+	// A stream that joins lines up with those already playing. Only a new
+	// generation takes its reference from the master's current route.
+	const unsigned generation = m_Presentation.Generation();
+	const double masterRoute = max(0.0, masterTiming.RouteLatency);
+	bool joining = Playing(playingDelay);
+	double masterLatency = joining ? playingDelay : masterRoute;
+
 	double outputLatency = 0;
 	for (unsigned n = 0; n < m_Streams.size(); ++n)
 	{
@@ -115,19 +136,23 @@ bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStrea
 		if (client->GetSampleRate() < 8000 || client->GetSampleRate() > 384000 || !client->GetBufferSize())
 			continue;
 
-		outputLatency =
-			max(outputLatency, stream->OutputLead(changed ? 0 : m_Presentation.Generation(), masterLatency));
+		outputLatency = max(outputLatency, stream->OutputLead(generation, masterLatency));
 	}
 
 	const double ahead = max(0.005, outputLatency + 2 * nativePeriod + 2 * period + lookahead);
-	if (!m_Presentation.Prepare(now, frames, rate,
-		master ? &masterTiming : NULL, ahead, m_PlaybackStamp)) return false;
+	if (!m_Presentation.Prepare(now, frames, rate, ahead, m_PlaybackStamp)) return false;
+
+	if (m_PlaybackStamp.Generation != generation)
+	{
+		joining = false;
+		masterLatency = masterRoute;
+	}
 
 	m_CaptureStamp = m_PlaybackStamp;
-	m_CaptureStamp.Time -= ahead + inputLatency + 2 * nativePeriod + lookahead;
+	m_CaptureStamp.Time -= std::ceil((ahead + inputLatency + 2 * nativePeriod + lookahead) * rate) / rate;
 	for (unsigned n = 0; n < m_Streams.size(); ++n)
-		m_Streams[n]->SetGeneration(m_PlaybackStamp.Generation, m_PlaybackStamp.Time, m_Streams[n] == m_Master,
-			masterLatency);
+		m_Streams[n]->SetGeneration(m_PlaybackStamp.Generation, m_PlaybackStamp.Time,
+			!joining && m_Streams[n] == m_Master, masterLatency);
 
 	return true;
 }

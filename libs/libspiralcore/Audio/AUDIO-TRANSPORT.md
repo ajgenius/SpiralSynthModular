@@ -11,13 +11,14 @@ Spicy dependency and remain C++03 compatible.
 seconds on `AudioMonotonicTime()`. `GetChannelTime` accounts for different port
 latencies. Callback arrival, musical transport position, and physical playback
 time are distinct. Drivers without hardware timestamps identify their queue-depth
-estimate with `Estimated`; a native timestamp source takes precedence as master.
+estimate with `Estimated`.
 
 `AudioStamp` gives a graph block's monotonically increasing frame, generation,
 first presentation time, and seconds per sample. A musical locate never rewinds
-this frame counter. A new stream, clock switch, format change, native clock
-discontinuity, or long engine stall establishes a new generation. Readers reject
-expired generations and preserve future ones until the engine selects them.
+this frame counter. A locate, a format change that rebuilds every stream, or a
+long engine stall establishes a new generation. A device joining, leaving or
+jumping does not: the others keep playing. Readers reject expired generations
+and preserve future ones until the engine selects them.
 
 The host cycle gate protects stream registration, graph execution, control,
 configuration, and destruction. The host copies only a scalar sleep duration
@@ -38,8 +39,8 @@ The host renders ahead of the maximum attached output latency, native/engine
 periods, and resampler lookahead. All outputs receive the same presentation stamp.
 A callback reads the samples for its own DAC time, including per-channel latency,
 using a windowed-sinc converter. Different rates and callback phases therefore do
-not acquire separate FIFO delays. Native timestamps estimate sample-clock drift;
-phase correction is bounded to 500 ppm, while a discontinuity starts a new epoch.
+not acquire separate FIFO delays. No device leads: stamps advance by the nominal
+rate on the shared clock, and native timestamps place each device against them.
 
 Capture uses the same timeline with a common explicit input-to-output delay. Its
 lookback includes render-ahead, maximum input latency, native periods and filter
@@ -69,11 +70,11 @@ audio timestamps are its monotonic seconds. Linux needs no ALSA timer for this.
 Each blocking worker has its own waiter, so a timeout cannot wake a second
 client or advance its transport. Dummy can be used without an audio device.
 
-The presentation scheduler still chooses the render deadline from stream
-timestamps and latency. A device callback publishes timing and never waits
-for a timer tick. The engine releases the graph lock before sleeping. With
-no usable stream, deadlines follow the nominal frame rate. A stopped or
-relocated musical transport leaves the monotonic timebase running.
+Render deadlines follow the nominal frame rate from a whole sample of that
+clock, less the lead the attached streams need. A device callback publishes
+timing and never waits for a timer tick. The engine releases the graph lock
+before sleeping. A stopped or relocated musical transport leaves the
+monotonic timebase running.
 
 ## Backend extraction boundary
 

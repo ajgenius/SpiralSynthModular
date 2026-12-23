@@ -31,6 +31,9 @@ public:
 	void Capture(float *samples, unsigned frames, const AudioStamp &stamp);
 	void SetGeneration(unsigned value, double firstOutputTime = 0, bool master = false, double masterLatency = 0);
 	double OutputLead(unsigned generation, double masterLatency) const;
+
+	// Delay from a stamp's time to the converter, for a stream already playing this generation.
+	bool OutputDelay(unsigned generation, double &delay) const;
 	bool Timing(AudioCycleTiming &timing);
 	AudioClient *Client() const { return m_Client; }
 	unsigned Capacity() const { return m_Capacity; }
@@ -57,8 +60,6 @@ private:
 	mutable unsigned m_Errors;
 	mutable int m_Failed;
 	unsigned m_Generation;
-	SSMCompat::Atomic<unsigned> m_MasterEpoch;
-	std::vector<double> m_NextOutputTime;
 	AudioTimingMailbox m_Mailbox;
 	bool m_CallbackOutput;
 	AudioTimingMailbox m_GraphStarts;
