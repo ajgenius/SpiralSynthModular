@@ -269,23 +269,11 @@ void  JackPluginGUI::cb_Remove_i(Fl_Button* o)
 
 		m_GUICH->Set ("Inputs", int(m_OutputName.size()));
 		m_GUICH->Set ("Outputs", n-1);
-		m_GUICH->SetCommand (JackPlugin::SET_PORT_COUNT);
                 m_GUICH->Wait ();
-                
-                if (n > 19) {
-			resize (x(), y(), w(), h()-7);
 
-			m_Indicator->resize (x()+w()/2 - 15,y()+15,30,30);
-			m_Remove->resize (x()+5,y()+15,25,25);
-			m_Add->resize (x()+30,y()+15,25,25);
-			m_Attach->resize (x()+5,y()+45,w() - 10,20);
-			m_Detach->resize (x()+5,y()+65,w() - 10,20);
-			m_Scroll->resize (x()+5, y()+90, w() - 10, h() - 102);
-			m_OutputPack->resize (x()+15, y()+90, 85, h() - 102);
-			m_InputPack->resize (x()+110, y()+90, 85, h() - 102);
+		Resize(w(), h());
                }  
-        }	
-}
+        }
 
 void  JackPluginGUI::cb_Add_i(Fl_Button* o)
 { 
@@ -295,24 +283,12 @@ void  JackPluginGUI::cb_Add_i(Fl_Button* o)
        {
 		m_GUICH->Set ("Inputs", n+1);
 		m_GUICH->Set ("Outputs", int(m_InputName.size()) + 1);
-		m_GUICH->SetCommand (JackPlugin::SET_PORT_COUNT);
                 m_GUICH->Wait ();
                 
 	        AddOutput() ;		
 	        AddInput() ;	
 
-		if (n > 20) {
-			resize (x(), y(), w(), h()+12);
-
-			m_Indicator->resize (x()+w()/2 - 15,y()+15,30,30);
-			m_Remove->resize (x()+5,y()+15,25,25);
-			m_Add->resize (x()+30,y()+15,25,25);
-			m_Attach->resize (x()+5,y()+45,w() - 10,20);
-			m_Detach->resize (x()+5,y()+65,w() - 10,20);
-			m_Scroll->resize (x()+5, y()+90, w() - 10, h() - 102);
-			m_OutputPack->resize (x()+15, y()+90, 85, h() - 102);
-			m_InputPack->resize (x()+110, y()+90, 85, h() - 102);
-		}	
+		Resize(w(), h());
        }	
 }
 
