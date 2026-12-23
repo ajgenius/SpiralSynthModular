@@ -45,11 +45,13 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 ///////////////////////////////////////////////////////
 
 SplitSwitchPlugin::SplitSwitchPlugin () :
+m_ClockStart(Property::WriteOnly | Property::Internal, -1, -1, 256, 1, 1),
 m_Position (0),
 m_Triggered (false)
 {
 	m_SwitchPos = SignedProperty(DefaultLinearFlags, 1, 0, 100, 1, 1);
 	RegisterSharedProperty(m_SwitchPos, "Switch", "Selected output");
+	RegisterSharedProperty(m_ClockStart, "Clock Start", "Initial output when clocked");
   m_Chans = SignedProperty(DefaultLinearFlags, 2, 2, 256, 1, 1);
   RegisterSharedPropertyWithKey(m_Chans, "Chans", "Chans", "Number of channels");
   m_Echo = UnsignedProperty(Property::ReadOnly, 0, 0, 0, 0, 0);
@@ -108,7 +110,7 @@ void SplitSwitchPlugin::Reset()
 {
 	ResetPorts();
 	m_Triggered=false;
-	m_Position = AsSigned(m_SwitchPos);
+	m_Position = ClockStart();
 	AsUnsigned(m_Echo) = m_Position;
 }
 
@@ -153,15 +155,39 @@ void SplitSwitchPlugin::Execute() {
   }
 }
 
-void SplitSwitchPlugin::Describe(Spiral::Core::Description &d) {
-  d.Value(m_Version).Separator(" ").Value(m_Chans).Separator(" ").Value(m_SwitchPos).Separator(" ");
+int SplitSwitchPlugin::ClockStart()
+{
+	const int start = AsSigned(m_ClockStart);
+	return start >= 0 && start <= GetChans() ? start : GetSwitch();
 }
 
-void SplitSwitchPlugin::Apply(Spiral::Core::Description::Reader &r) {
-  int Version;
-  r.Value(Version).Value(m_Chans).Value(m_SwitchPos);
-  m_Chans.Clamp();
-  SetChans (AsSigned(m_Chans));
-  m_Position = AsSigned(m_SwitchPos);
-  AsUnsigned(m_Echo) = m_Position;
+void SplitSwitchPlugin::Describe(Spiral::Core::Description &d)
+{
+	d.Value(m_Version).Separator(" ").Value(m_Chans).Separator(" ").Value(m_SwitchPos).Separator(" ");
+	if (AsSigned(m_ClockStart) >= 0 && AsSigned(m_ClockStart) <= GetChans())
+		d.Value(m_ClockStart).Separator(" ");
+}
+
+void SplitSwitchPlugin::Apply(Spiral::Core::Description::Reader &r)
+{
+	int version;
+	r.Value(version).Value(m_Chans);
+	m_Chans.Clamp();
+	SetChans(AsSigned(m_Chans));
+
+	AsSigned(m_SwitchPos) = 1;
+	AsSigned(m_ClockStart) = -1;
+	if (r.Named())
+	{
+		r.Value(m_SwitchPos);
+		if (GetSwitch() < 0)
+			AsSigned(m_SwitchPos) = 1;
+	}
+
+	r.Value(m_ClockStart);
+	if (AsSigned(m_ClockStart) < 0 || AsSigned(m_ClockStart) > GetChans())
+		AsSigned(m_ClockStart) = -1;
+
+	m_Position = ClockStart();
+	AsUnsigned(m_Echo) = m_Position;
 }

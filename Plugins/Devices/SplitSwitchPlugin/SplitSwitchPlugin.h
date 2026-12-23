@@ -37,6 +37,8 @@ class SplitSwitchPlugin : public Spiral::Core::Device {
     void SetChans (int n);
   Spiral::Core::SignedProperty m_Chans;
     Spiral::Core::SignedProperty m_SwitchPos;
+	Spiral::Core::SignedProperty m_ClockStart;
+	int ClockStart();
     Spiral::Core::UnsignedProperty m_Echo;
     Spiral::Core::ToggleProperty m_Auto;
     int m_Position;
