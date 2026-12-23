@@ -52,6 +52,25 @@ bool   SpiralInfo::WANTMIDI    = false;
 int    SpiralInfo::FILTERGRAN  = 50;
 string SpiralInfo::AUDIOCLIENT = DEFAULT_OUTPUT_AUDIO_CLIENT;
 string SpiralInfo::OUTPUTFILE  = "default";
+map<string, string> SpiralInfo::AUDIO_DESTINATIONS;
+string SpiralInfo::AudioDestination(const string &driver)
+{
+	if (driver == AUDIOCLIENT)
+		return OUTPUTFILE;
+
+	map<string, string>::const_iterator entry = AUDIO_DESTINATIONS.find(driver);
+	return entry == AUDIO_DESTINATIONS.end() ? "default" : entry->second;
+}
+
+void SpiralInfo::SetAudioRoute(const string &driver, const string &destination)
+{
+	if (!AUDIOCLIENT.empty())
+		AUDIO_DESTINATIONS[AUDIOCLIENT] = OUTPUTFILE;
+	AUDIOCLIENT = driver;
+	OUTPUTFILE = destination;
+	AUDIO_DESTINATIONS[driver] = destination;
+}
+
 string SpiralInfo::MIDIFILE    = "/dev/midi";
 // Empty: the first backend registered that is not the dummy.
 string SpiralInfo::MIDIBACKEND = "";
@@ -117,6 +136,7 @@ void SpiralInfo::LoadPrefs()
      /* Missing AudioClient is how old version-2 files are distinguished
         from the multi-backend preference set. */
      AUDIOCLIENT.clear();
+	AUDIO_DESTINATIONS.clear();
 
 	string prefs, error;
 
@@ -255,6 +275,10 @@ void SpiralInfo::StreamOutAudioSettingsPrefs (ostream &s)
 	s << "FilterGranularity = " << FILTERGRAN << endl;
 	s << "AudioClient       = " << AUDIOCLIENT << endl;
 	s << "Output            = " << OUTPUTFILE << endl;
+	for (map<string, string>::const_iterator i = AUDIO_DESTINATIONS.begin(); i != AUDIO_DESTINATIONS.end();
+		++i)
+		if (i->first != AUDIOCLIENT)
+			s << "Output." << i->first << " = " << i->second << endl;
 	s << "Midi              = " << MIDIFILE << endl;
 	s << "MidiBackend       = " << MIDIBACKEND << endl;
 	s << "UsePluginList     = " << USEPLUGINLIST << endl;
@@ -289,16 +313,14 @@ bool SpiralInfo::StreamInAudioSettingsPrefs (istream &s, string &section, string
 			s >> FILTERGRAN;
 		else if (ident == "AudioClient")
 			s >> AUDIOCLIENT;
-		else if (ident == "Output")
+		else if (ident == "Output" || ident.compare(0, 7, "Output.") == 0)
 		{
-			std::getline(s, OUTPUTFILE);
-
-			if (s && !s.eof()) s.unget(); // the outer parser consumes the newline
-			const string::size_type first=OUTPUTFILE.find_first_not_of(" \t");
-			OUTPUTFILE.erase(0,first==string::npos ? OUTPUTFILE.size() : first);
-
-			if (!OUTPUTFILE.empty() && OUTPUTFILE[OUTPUTFILE.size()-1] == '\r')
-				OUTPUTFILE.erase(OUTPUTFILE.size()-1);
+			string &target = ident == "Output" ? OUTPUTFILE : AUDIO_DESTINATIONS[ident.substr(7)];
+			std::getline(s, target);
+			if (s && !s.eof()) s.unget();
+			target.erase(0, target.find_first_not_of(" \t"));
+			if (!target.empty() && target[target.size() - 1] == '\r')
+				target.erase(target.size() - 1);
 		}
 		else if (ident == "Midi")
 		{

@@ -47,12 +47,16 @@ public:
 	virtual AudioProcessType ProcessType() { return AudioDriver::NEVER; }
 	virtual void ProcessAudio() {}
 	virtual void ServiceAudio();
-	virtual void TransportModeChanged(int mode) { m_ReportedMode=mode; }
+	virtual int RequestedTransportMode() const { return m_DeviceMode; }
+	virtual void TransportModeChanged(int mode);
 
 	enum GUICommands {NONE, OPENREAD, OPENWRITE, OPENDUPLEX, CLOSE, SET_VOLUME, CLEAR_NOTIFY};
 	float m_Volume;
 
-	Mode GetMode() { return (Mode)m_Hub->GetMode(); }
+	Mode GetMode() const
+	{
+		return static_cast<Mode>(m_ReportedMode);
+	}
 
 	virtual void Describe(Spiral::Core::Description &d);
 	virtual void Apply(Spiral::Core::Description::Reader &r);
@@ -60,7 +64,8 @@ private:
 	AudioTransportHub *m_Hub;
 	bool m_NotifyOpenOut;
 	int m_ReportedMode;
-	bool m_CheckedAlready;
+	Mode m_DeviceMode;
+	void SelectMode(Mode mode);
 
 	bool m_Registered;
 };

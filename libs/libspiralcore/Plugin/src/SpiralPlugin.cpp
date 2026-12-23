@@ -71,6 +71,7 @@ void SpiralPlugin::ResetPorts()
 void SpiralPlugin::StreamOut(std::ostream &s)
 {
 	Spiral::Core::Description d;
+	d.UsePositionalText();
 	Describe(d);
 	d.Write(s);
 }

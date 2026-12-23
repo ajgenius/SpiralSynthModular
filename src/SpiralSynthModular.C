@@ -294,6 +294,7 @@ m_MenuPackage(false)
 		Numbers[n]=n;
 
 	m_CH.Register("Frozen",&m_Frozen);
+	AudioTransportHub::Get()->SetDestinationDefaults(SpiralInfo::AUDIO_DESTINATIONS);
 	AudioTransportHub::Get()->SetHost(&m_Info);
 }
 
@@ -322,8 +323,7 @@ void SynthModular::StopAudioForExit()
 {
 	pthread_mutex_lock(&m_CycleLock);
 	AudioTransportHub *hub = AudioTransportHub::Get();
-	if (hub->GetMode() != AudioTransportHub::NO_MODE && hub->GetMode() != AudioTransportHub::CLOSED)
-		hub->Close();
+	hub->Close();
 	pthread_mutex_unlock(&m_CycleLock);
 	FreezeAll();
 }
@@ -1762,6 +1762,7 @@ void SynthModular::ApplyEngineSettings()
 void SynthModular::UpdateHostInfo()
 {
 	pthread_mutex_lock(&m_CycleLock);
+	AudioTransportHub::Get()->SetDestinationDefaults(SpiralInfo::AUDIO_DESTINATIONS);
 	const bool sameDevices =
 		m_Info.AUDIOCLIENT == SpiralInfo::AUDIOCLIENT && m_Info.OUTPUTFILE == SpiralInfo::OUTPUTFILE
 		&&

@@ -16,25 +16,8 @@
 using namespace std;
 using namespace Spiral::Core;
 
-OutputAudioClient *OutputAudioClient::m_Singleton = NULL;
-const HostInfo *OutputAudioClient::host = NULL;
-
-OutputAudioClient *OutputAudioClient::Get()
-{
-	if (!m_Singleton) m_Singleton = new OutputAudioClient;
-	return m_Singleton;
-}
-
-void OutputAudioClient::PackUpAndGoHome()
-{
-	if (m_Singleton)
-	{
-		delete m_Singleton;
-		m_Singleton = NULL;
-	}
-}
-
-OutputAudioClient::OutputAudioClient() :
+OutputAudioClient::OutputAudioClient(const HostInfo *info) :
+	host(info),
 	m_Client(NULL),
 	m_ClientName(""),
 	m_Destination("default"),
@@ -113,7 +96,9 @@ bool OutputAudioClient::Configure(const string &client, const string &destinatio
 		if (!requested.empty())
 			cerr << "OutputPlugin: audio client '" << requested
 			     << "' is not available; selecting a fallback" << endl;
-		if (!SelectFallback())
+		const bool explicitDriver = host && !requested.empty() && requested != host->AUDIOCLIENT;
+
+		if (!(explicitDriver ? Select("dummy") : SelectFallback()))
 		{
 			cerr << "OutputPlugin: no audio output backend was configured at build time" << endl;
 			return false;

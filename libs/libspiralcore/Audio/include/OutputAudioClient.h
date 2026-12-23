@@ -17,8 +17,7 @@ using Spiral::Core::Sample;
 class OutputAudioClient
 {
 public:
-	static OutputAudioClient *Get();
-	static void PackUpAndGoHome();
+	explicit OutputAudioClient(const HostInfo *host);
 	~OutputAudioClient();
 
 	bool Configure(const std::string &client, const std::string &destination);
@@ -61,18 +60,15 @@ public:
 
 	unsigned long SampleRate() const { return m_Client ? m_Client->GetSampleRate() : 0; }
 
-	static const HostInfo *host;
 
 private:
-	OutputAudioClient();
+	const HostInfo *host;
 	bool Select(const std::string &client);
 	bool SelectFallback();
 	void DestroyBackend();
 	bool OpenMode(unsigned int inChans, unsigned int outChans);
 	bool AttachMode(unsigned int inChans, unsigned int outChans);
 	Spiral::Core::AudioClientOptions MakeOptions(unsigned int inChans, unsigned int outChans) const;
-
-	static OutputAudioClient *m_Singleton;
 	Spiral::Core::AudioClient *m_Client;
 	std::string m_ClientName;
 	std::string m_Destination;

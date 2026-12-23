@@ -27,6 +27,12 @@ namespace Core
 	{
 	public:
 		Description();
+		void UsePositionalText()
+		{
+			m_PositionalText = true;
+		}
+
+		bool PositionalText() const { return m_PositionalText; }
 
 		// One operand of the old chain: s << v.
 		template <class T> Description &Value(const T &v)
@@ -209,7 +215,7 @@ namespace Core
 		std::map<std::string, int> m_Index;
 		std::vector<std::string> m_Keys;
 		std::vector<std::string> m_Classes;
-		bool m_Named;
+		bool m_Named, m_PositionalText;
 		long m_SavedAs;
 	};
 }

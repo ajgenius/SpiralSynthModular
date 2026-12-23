@@ -55,12 +55,12 @@ static const Spiral::Core::BuiltinDevice Registration(OutputPlugin::Class);
 OutputPlugin::OutputPlugin() :
 m_Volume(1.0f),
 m_Hub(AudioTransportHub::Get()),
+m_DeviceMode(OUTPUT),
 m_Registered(false)
 {
 	m_IsTerminal=true;
 	m_NotifyOpenOut=false;
-	m_Volume = m_Hub->Transport()->GetVolume();
-	m_ReportedMode=(int)m_Hub->GetMode();
+	TransportModeChanged(SessionMode());
 	m_AudioCH->Register("Mode",&m_ReportedMode,ChannelHandler::OUTPUT);
 	m_PluginInfo.Name="Output";
 	m_PluginInfo.Width=100;
@@ -91,6 +91,8 @@ PluginInfo &OutputPlugin::Initialise(const HostInfo *Host)
 	PluginInfo& Info= SpiralPlugin::Initialise(Host);
 	m_Hub->Attach(this,Host);
 	m_Registered=true;
+	TransportModeChanged(SessionMode());
+
 	return Info;
 }
 
@@ -121,41 +123,101 @@ void OutputPlugin::Execute()
 
 	const Mode mode=GetMode();
 	if (mode==OUTPUT || mode==DUPLEX)
-		m_Hub->Transport()->SendStereo(GetInput(0),GetInput(1));
+		Client()->SendStereo(GetInput(0),GetInput(1));
 
 	if (mode==INPUT || mode==DUPLEX)
-		m_Hub->Transport()->GetStereo(GetOutputBuf(0),GetOutputBuf(1));
+		Client()->GetStereo(GetOutputBuf(0),GetOutputBuf(1));
+	else
+	{
+		for (int i = 0; i < 2; ++i)
+			if (!GetOutputBuf(i)->IsEmpty())
+				GetOutputBuf(i)->Zero();
+	}
+}
+
+void OutputPlugin::TransportModeChanged(int transport)
+{
+	const int directions = transport & m_DeviceMode & DUPLEX;
+	m_ReportedMode = transport == NO_MODE ? NO_MODE : directions ? directions : CLOSED;
+}
+
+void OutputPlugin::SelectMode(Mode mode)
+{
+	m_DeviceMode = mode;
+	if (m_Registered)
+		m_Hub->UpdateMemberModes(this);
+	TransportModeChanged(SessionMode());
 }
 
 void OutputPlugin::ExecuteCommands()
 {
 	if (m_IsDead || !m_AudioCH->IsCommandWaiting()) return;
 	switch(m_AudioCH->GetCommand()) {
-		case OPENREAD: m_Hub->OpenMode(AudioTransportHub::INPUT); break;
-		case OPENWRITE: m_Hub->OpenMode(AudioTransportHub::OUTPUT); break;
-		case OPENDUPLEX: m_Hub->OpenMode(AudioTransportHub::DUPLEX); break;
-		case CLOSE: m_Hub->Close(); break;
-		case SET_VOLUME: m_Hub->Transport()->SetVolume(m_Volume); break;
-		case CLEAR_NOTIFY: m_NotifyOpenOut=false; break;
-		default: break;
+		case OPENREAD:
+			SelectMode(INPUT);
+			break;
+		case OPENWRITE:
+			SelectMode(OUTPUT);
+			break;
+		case OPENDUPLEX:
+			SelectMode(DUPLEX);
+			break;
+		case CLOSE:
+			SelectMode(CLOSED);
+			break;
+		case SET_VOLUME:
+			Client()->SetVolume(m_Volume);
+			return;
+		case CLEAR_NOTIFY:
+			m_NotifyOpenOut = false;
+			return;
+		default:
+			return;
 	}
+
+	if (m_Registered)
+		m_Hub->UpdateMemberModes(this, true);
 }
 
 void OutputPlugin::Describe(Spiral::Core::Description &d)
 {
 	d.Value(1).Separator(" ");
-	d.Value(m_Hub->Transport()->GetVolume()).Key("VOLUME", "FloatProperty");
+	d.Value(Client() ? Client()->GetVolume() : m_Volume).Key("VOLUME", "FloatProperty");
+	if (!d.PositionalText())
+	{
+		d.Value(static_cast<int>(m_DeviceMode)).Key("MODE", "SignedProperty");
+		d.Value(Backend()).Key("BACKEND", "StringProperty");
+		d.Value(Destination()).Key("DESTINATION", "StringProperty");
+	}
 }
 
 void OutputPlugin::Apply(Spiral::Core::Description::Reader &r)
 {
+	const int backendAt = r.Find("BACKEND");
+	const int destinationAt = r.Find("DESTINATION");
+	if (backendAt >= 0 || destinationAt >= 0)
+	{
+		std::string backend = "Default", destination = "Default";
+		if (backendAt >= 0)
+			r.At(backendAt, backend);
+		if (destinationAt >= 0)
+			r.At(destinationAt, destination);
+		SetRoute(backend, destination);
+	}
+
+	const int modeAt = r.Find("MODE");
+	float mode;
+	if (modeAt >= 0 && r.At(modeAt, mode) && mode >= INPUT && mode <= CLOSED && mode == int(mode))
+		SelectMode(static_cast<Mode>(static_cast<int>(mode)));
+
 	const int at = r.Find("VOLUME");
 	float volume = 0;
 	if (at < 0 || !r.At((size_t)at, volume) || !Spiral::Core::IsFinite(volume))
 		return;
 
 	m_Volume = std::max(0.0f, std::min(1.0f, volume));
-	m_Hub->Transport()->SetVolume(m_Volume);
+	if (Client())
+		Client()->SetVolume(m_Volume);
 }
 
 void OutputPlugin::ServiceAudio()

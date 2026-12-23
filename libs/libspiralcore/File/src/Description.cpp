@@ -14,7 +14,7 @@ namespace Spiral
 namespace Core
 {
 	Description::Description()
-		: m_Named(false), m_SavedAs(-1)
+		: m_Named(false), m_PositionalText(false), m_SavedAs(-1)
 	{
 		m_Between.push_back("");
 	}

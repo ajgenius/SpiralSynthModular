@@ -20,6 +20,7 @@
 #define SpiralINFO
 
 #include <iostream>
+#include <map>
 #include <string>
 #include <vector>
 #include <stdlib.h>
@@ -56,6 +57,9 @@ public:
 	static int    FILTERGRAN;
 	static string AUDIOCLIENT;
 	static string OUTPUTFILE;
+	static map<string, string> AUDIO_DESTINATIONS;
+	static string AudioDestination(const string &driver);
+	static void SetAudioRoute(const string &driver, const string &destination);
 	static string MIDIFILE;
 	static string MIDIBACKEND;
 	static bool   USEPLUGINLIST;
