@@ -55,6 +55,7 @@ namespace Spiral
 			void LoadState(const std::map<std::string, Spiral::Core::StateValue> &state);
 			SpiralPlugin *Plugin() const;
 			void SetLayout(size_t index);
+			void OfferModes();
 			void SetMode(size_t index);
 
 		protected:

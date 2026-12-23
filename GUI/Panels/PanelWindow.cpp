@@ -125,6 +125,7 @@ namespace Spiral
 				window->add(window->m_Layout);
 			}
 
+			window->OfferModes();
 			window->end();
 			return window;
 		}
@@ -322,7 +323,34 @@ namespace Spiral
 			Resize(host->w() + 2 * Margin, host->h() + TitleHeight + Margin);
 			if (m_Layout)
 				m_Layout->position(x() + w() - 24, y() + 2);
+			OfferModes();
 			redraw();
+		}
+
+		void PanelWindow::OfferModes()
+		{
+			if (!m_Panel || m_Panel->ModeCount() < 2)
+			{
+				if (m_Mode)
+					m_Mode->hide();
+
+				return;
+			}
+
+			if (!m_Mode)
+			{
+				m_Mode = new Fl_Button(0, 0, 10, 10, "@square");
+				m_Mode->labeltype(FL_ENGRAVED_LABEL);
+				m_Mode->labelsize(10);
+				m_Mode->box(FL_NO_BOX);
+				m_Mode->down_box(FL_NO_BOX);
+				m_Mode->callback(NextMode, this);
+				add(m_Mode);
+			}
+
+			m_Mode->position(x() + w() - (m_Layout ? 38 : 24), y() + 2);
+			m_Mode->copy_tooltip(("Panel: " + m_Panel->ModeName(m_Panel->Mode())).c_str());
+			m_Mode->show();
 		}
 
 		const std::string PanelWindow::GetHelpText(const std::string &loc)
