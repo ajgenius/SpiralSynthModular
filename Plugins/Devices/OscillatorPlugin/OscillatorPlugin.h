@@ -16,15 +16,15 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
-#include "Device.h"
-
 #ifndef OscillatorPLUGIN
 #define OscillatorPLUGIN
 
-class OscillatorPlugin : public Spiral::Core::Device, public LiveAudioFormat
+#include "../RandomVoiceDevice.h"
+
+class OscillatorPlugin : public Spiral::RandomVoiceDevice<OscillatorPlugin>, public LiveAudioFormat
 {
 public:
- 	OscillatorPlugin();
+	explicit OscillatorPlugin(Spiral::VoiceRandom *random = NULL);
 	virtual ~OscillatorPlugin();
 
 	virtual PluginInfo &Initialise(const HostInfo *Host);

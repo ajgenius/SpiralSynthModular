@@ -52,7 +52,8 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 ///////////////////////////////////////////////////////
 
-OscillatorPlugin::OscillatorPlugin() :
+OscillatorPlugin::OscillatorPlugin(Spiral::VoiceRandom *random) :
+RandomVoiceDevice(random),
 m_Noisev(0),
 m_FreqModBuf(NULL),
 m_PulseWidthModBuf(NULL),
@@ -132,7 +133,6 @@ static int BoundedCycleOffset(float value)
 
 void OscillatorPlugin::Execute()
 {
-	short noisev=0;
 	float Freq=0;
 	float CycleLen=0;
 	int samplelen, PW;
@@ -197,7 +197,7 @@ void OscillatorPlugin::Execute()
 			// do sample & hold on the noise
 			if (m_CyclePos>samplelen)
 			{
-				m_Noisev=(short)((rand()%SHRT_MAX*2)-SHRT_MAX);
+				m_Noisev=(short)((NextRandom()%SHRT_MAX*2)-SHRT_MAX);
 				m_CyclePos=0;
 			}
 			SetOutput(OUT_MAIN,n,m_Noisev/(float)SHRT_MAX);

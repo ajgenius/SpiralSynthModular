@@ -45,7 +45,7 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 ///////////////////////////////////////////////////////
 
-NoisePlugin::NoisePlugin()
+NoisePlugin::NoisePlugin(Spiral::VoiceRandom *random) : RandomVoiceDevice(random)
 {
 	const NamedPropertyValue NoiseTypes[] =
 	{
@@ -85,7 +85,7 @@ void NoisePlugin::Execute()
 	{
 		for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 		{
-			White=(1.0f-((rand()%RAND_MAX)/(float)RAND_MAX)*2.0)*0.2f;
+			White=(1.0f-((NextRandom()%INT_MAX)/(float)INT_MAX)*2.0)*0.2f;
 		
 			b0 = 0.99886f * b0 + White * 0.0555179f;
  		 	b1 = 0.99332f * b1 + White * 0.0750759f;
@@ -103,7 +103,7 @@ void NoisePlugin::Execute()
 	{
 		for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 		{
-			SetOutput(0,n,1.0f-((rand()%RAND_MAX)/(float)RAND_MAX)*2.0);
+			SetOutput(0,n,1.0f-((NextRandom()%INT_MAX)/(float)INT_MAX)*2.0);
 		}
 	}
 }

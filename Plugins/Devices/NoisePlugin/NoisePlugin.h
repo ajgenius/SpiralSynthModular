@@ -16,15 +16,15 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "Device.h"
-
 #ifndef PLUGIN
 #define PLUGIN
 
-class NoisePlugin : public Spiral::Core::Device
+#include "../RandomVoiceDevice.h"
+
+class NoisePlugin : public Spiral::RandomVoiceDevice<NoisePlugin>
 {
 public:
- 	NoisePlugin();
+	explicit NoisePlugin(Spiral::VoiceRandom *random = NULL);
 	virtual ~NoisePlugin();
 
 	virtual PluginInfo &Initialise(const HostInfo *Host);
