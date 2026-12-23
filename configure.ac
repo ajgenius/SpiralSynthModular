@@ -169,23 +169,23 @@ pipewire_message="manually disabled"
 if test "x$enable_output_pipewire" = "xyes"; then
     PKG_CHECK_MODULES([PIPEWIRE], [libpipewire-0.3 >= 0.3.50], [
         ssm_saved_CPPFLAGS="$CPPFLAGS"
-        ssm_saved_CXXFLAGS="$CXXFLAGS"
         ssm_saved_LIBS="$LIBS"
         CPPFLAGS="$CPPFLAGS $PIPEWIRE_CFLAGS"
-        CXXFLAGS="$CXXFLAGS -std=c++11"
         LIBS="$PIPEWIRE_LIBS $LIBS"
         AC_LANG_PUSH([C++])
         AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+            #include <atomic>
             #include <pipewire/pipewire.h>
         ]], [[
+            std::atomic<unsigned> frames(0);
             struct pw_time timing;
             pw_init(0, 0);
+            (void)frames.load();
             pw_stream_get_time_n(0, &timing, sizeof(timing));
         ]])], [have_output_pipewire="yes"; pipewire_message="found"],
             [pipewire_message="C++11 headers or native symbols unavailable"])
         AC_LANG_POP([C++])
         CPPFLAGS="$ssm_saved_CPPFLAGS"
-        CXXFLAGS="$ssm_saved_CXXFLAGS"
         LIBS="$ssm_saved_LIBS"
     ], [pipewire_message="libpipewire-0.3 >= 0.3.50 not found"])
 fi
@@ -216,10 +216,34 @@ have_rtmidi=no
 RTMIDI_CFLAGS=""
 RTMIDI_LIBS=""
 if test "x$enable_rtmidi" != xno; then
+  AC_LANG_PUSH([C++])
   PKG_CHECK_MODULES([RTMIDI], [rtmidi >= 4.0], [have_rtmidi=yes],
     [AC_CHECK_HEADER([rtmidi/RtMidi.h],
       [AC_CHECK_LIB([rtmidi], [main], [have_rtmidi=yes; RTMIDI_LIBS="-lrtmidi"
          AC_DEFINE([HAVE_RTMIDI_SUBDIR_HEADER], [1], [RtMidi.h lives under rtmidi/])])])])
+  if test "x$have_rtmidi" = xyes; then
+    ssm_saved_CPPFLAGS="$CPPFLAGS"
+    ssm_saved_LIBS="$LIBS"
+    CPPFLAGS="$CPPFLAGS $RTMIDI_CFLAGS"
+    LIBS="$RTMIDI_LIBS -lpthread $LIBS"
+    AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+      #include <atomic>
+      #include <thread>
+      #ifdef HAVE_RTMIDI_SUBDIR_HEADER
+      #include <rtmidi/RtMidi.h>
+      #else
+      #include <RtMidi.h>
+      #endif
+    ]], [[
+      std::atomic<bool> stop(false);
+      std::thread worker;
+      RtMidiIn input;
+      return stop.load() || worker.joinable() || input.getPortCount();
+    ]])], [], [have_rtmidi=no])
+    CPPFLAGS="$ssm_saved_CPPFLAGS"
+    LIBS="$ssm_saved_LIBS"
+  fi
+  AC_LANG_POP([C++])
 fi
 AC_SUBST([RTMIDI_CFLAGS])
 AC_SUBST([RTMIDI_LIBS])
