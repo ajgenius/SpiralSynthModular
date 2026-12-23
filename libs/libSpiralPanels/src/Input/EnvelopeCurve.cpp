@@ -89,26 +89,42 @@ namespace Spiral
 			m_Curve(NULL),
 			m_MaxCount(0),
 			m_ModeShown(SmoothCurve),
-			m_PlayheadShown(0),
-			m_LengthShown(1),
+			m_PlayheadShown(-1),
+			m_LengthShown(2),
 			m_Drag(-1),
 			m_DragSide(0)
 		{
+			const double mode = NumberOf(node.Get("mode"), SmoothCurve);
+
+			m_LengthShown = NumberOf(node.Get("length"), m_LengthShown);
+			m_PlayheadShown = NumberOf(node.Get("playhead"), m_PlayheadShown);
+
+			if (mode < StraightCurve || mode > BezierCurve || mode != std::floor(mode) || m_LengthShown <= 0)
+			{
+				panel.Report(Name() + ": expected a curve mode and positive length");
+				return;
+			}
+
+			m_ModeShown = (int)mode;
 			const char *attributes[] = {"mode", "playhead", "length"};
 			std::string *names[] = {&m_Mode, &m_Playhead, &m_Length};
 
 			for (unsigned i = 0; i < 3; ++i)
-				if (const Spumoni::JSON *binding = node.Get(attributes[i]))
-				{
-					*names[i] = TextOf(binding->Get("property"));
-					const PanelProperty *p = panel.FindProperty(*names[i]);
+			{
+				const Spumoni::JSON *binding = node.Get(attributes[i]);
 
-					if (!p || (p->Type != PanelProperty::Number && p->Type != PanelProperty::Integer))
-					{
-						panel.Report(Name() + "." + attributes[i] + ": expected a numeric property");
-						return;
-					}
+				if (!binding || binding->GetType() == Spumoni::JSON::Number)
+					continue;
+
+				*names[i] = TextOf(binding->Get("property"));
+				const PanelProperty *p = panel.FindProperty(*names[i]);
+
+				if (!p || (p->Type != PanelProperty::Number && p->Type != PanelProperty::Integer))
+				{
+					panel.Report(Name() + "." + attributes[i] + ": expected a numeric property");
+					return;
 				}
+			}
 
 			const Spumoni::JSON *points = node.Get("points");
 
@@ -182,7 +198,7 @@ namespace Spiral
 			if (!HasTangents() && tangents.size() == m_Tangents.size() && !m_Panel.LoadingPatch())
 				tangents = m_Tangents;
 
-			const int mode = (int)ReadNamed(m_Mode, SmoothCurve);
+			const int mode = (int)ReadNamed(m_Mode, m_ModeShown);
 			bool changed = !Same(points, m_Points) || !Same(tangents, m_Tangents) || mode != m_ModeShown;
 			m_Points = points;
 			m_Tangents = tangents;
@@ -196,8 +212,8 @@ namespace Spiral
 
 		void EnvelopeCurveControl::ShowPlayhead()
 		{
-			const double playhead = ReadNamed(m_Playhead, 0);
-			const double length = ReadNamed(m_Length, 1);
+			const double playhead = ReadNamed(m_Playhead, m_PlayheadShown);
+			const double length = ReadNamed(m_Length, m_LengthShown);
 
 			if (playhead == m_PlayheadShown && length == m_LengthShown)
 				return;
@@ -216,7 +232,7 @@ namespace Spiral
 				return;
 			}
 
-			const int mode = (int)ReadNamed(m_Mode, SmoothCurve);
+			const int mode = (int)ReadNamed(m_Mode, m_ModeShown);
 
 			if (m_ModeShown != mode)
 			{

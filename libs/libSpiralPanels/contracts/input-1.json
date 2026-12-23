@@ -11,9 +11,9 @@
     "EnvelopeCurve": {
       "extends": "Controls::Control",
       "attributes": {
-        "length": ["field"],
-        "mode": ["field"],
-        "playhead": ["field"],
+        "length": ["field", "number"],
+        "mode": ["field", "number"],
+        "playhead": ["field", "number"],
         "points": ["object"]
       }
     },
