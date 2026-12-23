@@ -187,6 +187,8 @@ private:
 	int m_Current;
 	GUIArgs m_GUIArgs;
 	Sample m_CopyBuffer;
+	bool m_OlderSave;
+	void RestoreSample(int slot, const std::string &file);
 	int m_RecordSlot;
 	bool m_FirstBlock;
 	char m_SampleBuffer[TRANSBUF_SIZE];

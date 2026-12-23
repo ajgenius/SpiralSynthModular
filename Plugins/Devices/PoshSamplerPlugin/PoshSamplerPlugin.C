@@ -58,6 +58,7 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 ///////////////////////////////////////////////////////
 
 PoshSamplerPlugin::PoshSamplerPlugin() :
+m_OlderSave(false),
 m_RecordSlot(-1),
 m_FirstBlock(false),
 m_Loaded(0)
@@ -132,8 +133,8 @@ m_Loaded(0)
 		InitializeSampleDescription (NewDesc, n, n);
 		m_SampleDescVec.push_back (NewDesc);
 	}
-	m_Version = 4;
-	SetUnsigned(DeviceVersion, 4);
+	m_Version = 5;
+	SetUnsigned(DeviceVersion, 5);
 	m_Current = 0;
 	m_AudioCH->Register ("Num", &m_GUIArgs.Num);
 	m_AudioCH->Register ("Bool", &m_GUIArgs.Boole);
@@ -230,7 +231,7 @@ void PoshSamplerPlugin::Reset()
 		slot.Pitch = m_InitialPitch[s] * slot.SampleRate / (float)m_HostInfo->SAMPLERATE;
 		const long length = GetSample(s)->GetLength();
 		if (length > 0 && (GetLoopEnd(s) <= 0 || GetLoopEnd(s) >= length))
-			SampleSigned(s, SLOT_LOOPEND) = length - 1;
+			SampleSigned(s, SLOT_LOOPEND) = length;
 	}
 }
 
@@ -593,9 +594,10 @@ void PoshSamplerPlugin::Migrate(Spiral::Core::Description &d) {
 }
 
 void PoshSamplerPlugin::Apply(Spiral::Core::Description::Reader &r) {
-     int version;
+     int version = 0;
      r.Value(version);
-     for (int n=0; n<NUM_SAMPLES; n++) {
+	m_OlderSave = version < 5;
+	for (int n=0; n<NUM_SAMPLES; n++) {
          r.Value(SlotFloat (n, SLOT_VOLUME))
               .Value(SlotFloat (n, SLOT_PITCHMOD))
               .Value(SlotBool (n, SLOT_LOOP))
@@ -616,11 +618,8 @@ void PoshSamplerPlugin::Apply(Spiral::Core::Description::Reader &r) {
 
 			if (size > 0 && Buf.size() == (size_t)size)
 			{
-               long loopEnd = SampleSigned (n, SLOT_LOOPEND);
-               LoadSample (n, Buf);
-               if (loopEnd > 0 && loopEnd < m_SampleVec[n]->GetLength())
-                  SampleSigned (n, SLOT_LOOPEND) = loopEnd;
-            }
+				RestoreSample(n, Buf);
+			}
          }
 
          if (version > 3)
@@ -778,16 +777,27 @@ bool PoshSamplerPlugin::SaveExternalFiles (const string &Dir) {
      return true;
 }
 
+void PoshSamplerPlugin::RestoreSample(int slot, const string &file)
+{
+	const long end = GetLoopEnd(slot);
+	LoadSample(slot, file);
+	const long length = GetSample(slot)->GetLength();
+
+	if (length > 0 && end > 0 && end < length && !(m_OlderSave && end == length - 1))
+		SampleSigned(slot, SLOT_LOOPEND) = end;
+	else if (length > 0)
+		SampleSigned(slot, SLOT_LOOPEND) = length;
+}
+
 void PoshSamplerPlugin::LoadExternalFiles(const string &Dir, int withID) {
      int UseID = (withID==-1) ? GetID() : withID;
-     for (int n=0; n<NUM_SAMPLES;  n++) {
+     for (int n=0; n<NUM_SAMPLES; n++) {
          ostringstream temp;
          temp << Dir << "PoshSampler" << UseID << "_" << n << ".wav";
-         const long loopEnd = SampleSigned (n, SLOT_LOOPEND);
-         if (loopEnd == INT_MAX && !Spumoni::Path::IsFile(temp.str()))
+         if (GetLoopEnd (n) == INT_MAX && !Spumoni::Path::IsFile(temp.str()))
             continue;
-         LoadSample (n, temp.str());
-         if (loopEnd > 0 && loopEnd < m_SampleVec[n]->GetLength())
-            SampleSigned (n, SLOT_LOOPEND) = loopEnd;
+         RestoreSample(n, temp.str());
      }
+
+     m_OlderSave = false;
 }
