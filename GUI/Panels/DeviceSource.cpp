@@ -86,7 +86,7 @@ namespace Spiral
 			if (!p)
 				return NULL;
 
-			if (dynamic_cast<Core::StringProperty *>(p))
+			if (p->ClassName() == "StringProperty")
 			{
 				PanelProperty *text = new PanelProperty(p->GetKey(), PanelProperty::String);
 				text->Label = p->GetLabel();
@@ -481,8 +481,7 @@ namespace Spiral
 		{
 			for (int i = 0; i < FieldCount(); ++i)
 			{
-				Spiral::Core::Property *registered = PropertySource::Describe(i);
-				PanelProperty *field = registered ? FromRegistered(*registered) : NULL;
+				PanelProperty *field = DescribeBinding(i);
 				if (field && !properties.count(field->Name()))
 					properties[field->Name()] = field;
 				else
