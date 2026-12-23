@@ -22,6 +22,7 @@
 #include <map>
 #include <vector>
 #include <iostream>
+#include "CommandRingBuffer.h"
 
 namespace Spiral
 {
@@ -31,34 +32,57 @@ namespace Core
 class ChannelHandler
 {
 public:
-    enum Type{INPUT,OUTPUT,OUTPUT_REQUEST};
+	enum Type{INPUT,OUTPUT,OUTPUT_REQUEST};
 
-    ChannelHandler();
-    ~ChannelHandler();
+	ChannelHandler();
+	~ChannelHandler();
 
-    // only call these from the audio thread
+	// only call these from the audio thread
 
 	// don't call Register*() when the audio thread is running
-    void     RegisterData(const std::string &ID, Type t, void *pData, int size);
-    void     Register(const std::string &ID, bool* pData,  Type t=ChannelHandler::INPUT)    
-		{ RegisterData(ID, t,(bool*)pData,sizeof(bool)); }
-    void     Register(const std::string &ID, char* pData,  Type t=ChannelHandler::INPUT)    
-		{ RegisterData(ID, t,(char*)pData,sizeof(char)); }
-    void     Register(const std::string &ID, int* pData,   Type t=ChannelHandler::INPUT)
-		{ RegisterData(ID, t,(int*)pData,sizeof(int)); }
-    void     Register(const std::string &ID, long* pData,   Type t=ChannelHandler::INPUT)    
-		{ RegisterData(ID, t,(long*)pData,sizeof(long)); }
-    void     Register(const std::string &ID, short* pData, Type t=ChannelHandler::INPUT)    
-		{ RegisterData(ID, t,(short*)pData,sizeof(short)); }
-    void     Register(const std::string &ID, float* pData, Type t=ChannelHandler::INPUT)    
-		{ RegisterData(ID, t,(float*)pData,sizeof(float)); }
-    void     Register(const std::string &ID, double* pData, Type t=ChannelHandler::INPUT)    
-		{ RegisterData(ID, t,(double*)pData,sizeof(double)); }
-    void     RegisterString(const std::string &ID, char *pData, Type t=ChannelHandler::INPUT)
-		{ RegisterData(ID, t,(char*)pData,sizeof(char)*4096); }
-    void     Register(const std::string &ID, void** pData, Type t=ChannelHandler::INPUT)    
-		{ RegisterData(ID, t,(void**)pData,sizeof(void*)); }
-	// The frame stamps the snapshot the gui thread will read next.
+	void     RegisterData(const std::string &ID, Type t, void *pData, int size, char kind=0);
+	void     Register(const std::string &ID, bool* pData,  Type t=ChannelHandler::INPUT)
+	{
+		RegisterData(ID, t, (bool *)pData, sizeof(bool), 'i');
+	}
+
+	void     Register(const std::string &ID, char* pData,  Type t=ChannelHandler::INPUT)
+	{
+		RegisterData(ID, t, (char *)pData, sizeof(char), 'i');
+	}
+
+	void     Register(const std::string &ID, int* pData,   Type t=ChannelHandler::INPUT)
+	{
+		RegisterData(ID, t, (int *)pData, sizeof(int), 'i');
+	}
+
+	void     Register(const std::string &ID, long* pData,   Type t=ChannelHandler::INPUT)
+	{
+		RegisterData(ID, t, (long *)pData, sizeof(long), 'i');
+	}
+
+	void     Register(const std::string &ID, short* pData, Type t=ChannelHandler::INPUT)
+	{
+		RegisterData(ID, t, (short *)pData, sizeof(short), 'i');
+	}
+
+	void     Register(const std::string &ID, float* pData, Type t=ChannelHandler::INPUT)
+	{
+		RegisterData(ID, t, (float *)pData, sizeof(float), 'f');
+	}
+
+	void     Register(const std::string &ID, double* pData, Type t=ChannelHandler::INPUT)
+	{
+		RegisterData(ID, t, (double *)pData, sizeof(double), 'f');
+	}
+
+	void     RegisterString(const std::string &ID, char *pData, Type t=ChannelHandler::INPUT)
+	{
+		RegisterData(ID, t, (char *)pData, sizeof(char) * 4096, 's');
+	}
+
+	void     Register(const std::string &ID, void** pData, Type t=ChannelHandler::INPUT)
+	{ RegisterData(ID, t,(void**)pData,sizeof(void*)); }
 	void     UpdateDataNow(unsigned long frame=0);
 	unsigned long GetFrame() const { return m_Frame; }
 		
@@ -68,31 +92,72 @@ public:
 	// use bulk transfers to copy variable and large sized data to the gui
 	void	 SetupBulkTransfer(void *source) { m_BulkSrc=source; }
 	
-    // only call these from the gui thread
-    // the ID comes from the order the channel is registered in
-    void          GetData(const std::string &ID, void *data);
-    const bool    GetBool(const std::string &ID)              { bool t; GetData(ID,&t); return t; }
-    const char    GetChar(const std::string &ID)              { char t; GetData(ID,&t); return t; }
-    const int     GetInt(const std::string &ID)               { int t; GetData(ID,&t); return t; }
-    const long    GetLong(const std::string &ID)              { long t; GetData(ID,&t); return t; }
-    const short   GetShort(const std::string &ID)             { short t; GetData(ID,&t); return t; }
-    const float   GetFloat(const std::string &ID)             { float t; GetData(ID,&t); return t; }
-    const double  GetDouble(const std::string &ID)            { double t; GetData(ID,&t); return t; }
-    const void   *GetPtr(const std::string &ID)               { void *t; GetData(ID,&t); return t; }
-    void   GetString(const std::string &ID,char* str)      { GetData(ID,str); }
+	// only call these from the gui thread
+	// the ID comes from the order the channel is registered in
+	void          GetData(const std::string &ID, void *data);
+	const bool GetBool(const std::string &ID)
+	{
+		bool t;
+		GetData(ID, &t);
+		return t;
+	}
+	const char GetChar(const std::string &ID)
+	{
+		char t;
+		GetData(ID, &t);
+		return t;
+	}
+	const int GetInt(const std::string &ID)
+	{
+		int t;
+		GetData(ID, &t);
+		return t;
+	}
+	const long GetLong(const std::string &ID)
+	{
+		long t;
+		GetData(ID, &t);
+		return t;
+	}
+	const short GetShort(const std::string &ID)
+	{
+		short t;
+		GetData(ID, &t);
+		return t;
+	}
+	const float GetFloat(const std::string &ID)
+	{
+		float t;
+		GetData(ID, &t);
+		return t;
+	}
+	const double GetDouble(const std::string &ID)
+	{
+		double t;
+		GetData(ID, &t);
+		return t;
+	}
+	const void *GetPtr(const std::string &ID)
+	{
+		void *t;
+		GetData(ID, &t);
+		return t;
+	}
 
-    void          ReplaceData(const std::string &ID, void *pData, int size);
+	void   GetString(const std::string &ID,char* str)      { GetData(ID,str); }
 
-    void          SetData(const std::string &ID, void *s);
-    void          Set(const std::string &ID, const bool& s)     { SetData(ID,(void*)&s); }
-    void          Set(const std::string &ID, const char& s)     { SetData(ID,(void*)&s); }
-    void          Set(const std::string &ID, const int& s)      { SetData(ID,(void*)&s); }
-    void          Set(const std::string &ID, const long& s)     { SetData(ID,(void*)&s); }
-    void          Set(const std::string &ID, const short& s)    { SetData(ID,(void*)&s); }
-    void          Set(const std::string &ID, const float& s)    { SetData(ID,(void*)&s); }
-    void          Set(const std::string &ID, const double& s)   { SetData(ID,(void*)&s); }
-    void          SetString(const std::string &ID, const char* s);
-    void          SetPtr(const std::string &ID, const void* s)   { SetData(ID,(void*)&s); }
+	void          ReplaceData(const std::string &ID, void *pData, int size);
+
+	void          SetData(const std::string &ID, void *s);
+	void          Set(const std::string &ID, const bool& s)     { SetData(ID,(void*)&s); }
+	void          Set(const std::string &ID, const char& s)     { SetData(ID,(void*)&s); }
+	void          Set(const std::string &ID, const int& s)      { SetData(ID,(void*)&s); }
+	void          Set(const std::string &ID, const long& s)     { SetData(ID,(void*)&s); }
+	void          Set(const std::string &ID, const short& s)    { SetData(ID,(void*)&s); }
+	void          Set(const std::string &ID, const float& s)    { SetData(ID,(void*)&s); }
+	void          Set(const std::string &ID, const double& s)   { SetData(ID,(void*)&s); }
+	void          SetString(const std::string &ID, const char* s);
+	void          SetPtr(const std::string &ID, const void* s)   { SetData(ID,(void*)&s); }
 
 	void          SetCommand(char command);
 
@@ -119,32 +184,56 @@ public:
 	// delays for one or more updates. use for syncing commands
 	void          Wait();
 
+	void RegisterCommand(const std::string &name, char command, const std::vector<std::string> &channels,
+	    const std::string &types = "");
+	bool CommandArguments(const std::string &name, std::vector<std::string> &channels,
+	    std::string *types = NULL) const;
+	bool          SendCommand(const CommandRingBuffer::Command &command);
+	bool CommandsQueued()
+	{
+		return m_Commands && !m_Commands->Empty();
+	}
+
 	int           ChannelSize(const std::string &ID, Type *t=NULL);
 	void          ChannelNames(std::vector<std::string> &names) const;
 	bool          Peek(const std::string &ID, int offset, void *dest, int size);
 	bool          SetDataAt(const std::string &ID, int offset, const void *src, int size);
+	unsigned long Changes() const { return m_Changes; }
 	
 private:
 
-    class Channel
-    {
-    public:
-        Channel(Type t) { type=t; }
+	class Channel
+	{
+public:
+		Channel(Type t) { type=t; }
 
-        Type type;
-        void *data_buf;
-        int   size;
-        void *data;
+		Type type;
+		void *data_buf;
+		int   size;
+		void *data;
+		char  kind;
 		bool requested;
 		bool updated;
-    };
+	};
 
-    std::map<std::string,Channel*> m_ChannelMap;
-    std::vector<std::map<std::string,Channel*>::iterator> m_Order;
+	std::map<std::string,Channel*> m_ChannelMap;
+	std::vector<std::map<std::string,Channel*>::iterator> m_Order;
 	char m_Command[2];
+
+	struct NamedCommand
+	{
+		char Command;
+		std::vector<std::string> Channels;
+		std::string Types;
+	};
+	std::map<std::string,NamedCommand> m_NamedCommands;
+	CommandRingBuffer *m_Commands;
+	void TakeCommand();
 	unsigned long m_Frame;
 	
 	bool m_UpdateIndicator;
+	bool m_Pending;
+	unsigned long m_Changes;
 	
 	void *m_BulkSrc;
 	
@@ -152,7 +241,7 @@ private:
 	int   m_BulkPos;
 	std::string m_BulkID;
 	
-    pthread_mutex_t* m_Mutex;	
+	pthread_mutex_t* m_Mutex;
 };
 }
 }

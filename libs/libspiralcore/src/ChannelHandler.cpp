@@ -24,8 +24,13 @@ using namespace Spiral::Core;
 
 //#define CHANNEL_DEBUG
 
+static const unsigned int COMMAND_QUEUE_LENGTH = 16;
+
 ChannelHandler::ChannelHandler() :
-m_UpdateIndicator(false)
+m_UpdateIndicator(false),
+m_Pending(false),
+m_Changes(0),
+m_Commands(NULL)
 {
 	m_Mutex = new pthread_mutex_t;
 	m_Command[0]=0;
@@ -46,6 +51,8 @@ ChannelHandler::~ChannelHandler()
         delete i->second;
     }
 
+	delete m_Commands;
+
     pthread_mutex_destroy(m_Mutex);
 	delete m_Mutex;
 }
@@ -61,40 +68,43 @@ void ChannelHandler::UpdateDataNow(unsigned long frame)
 	// we can't get a lock on the data
 	m_Command[0]=0;
 
-    if (pthread_mutex_trylock(m_Mutex) == 0)
-    {
+	if (pthread_mutex_trylock(m_Mutex) == 0)
+	{
 		#ifdef CHANNEL_DEBUG
 		cerr<<"Got lock"<<endl;
 		#endif
 		
 		m_UpdateIndicator=!m_UpdateIndicator;
 
-        for(size_t c=0; c<m_Order.size(); c++)
-        {
+		if (!m_Command[1])
+			TakeCommand();
+
+		for(size_t c=0; c<m_Order.size(); c++)
+		{
 			map<string, Channel*>::iterator i=m_Order[c];
 			Channel *ch = i->second;
 
-            switch (ch->type)
+			switch (ch->type)
 			{
 				case INPUT :
-            	{
+				{
 					#ifdef CHANNEL_DEBUG
 					cerr<<"memcpy input channel: ["<<i->first<<"]"<<endl;
 					#endif
-	               	memcpy(ch->data,ch->data_buf,ch->size);
-            	} break;
+					memcpy(ch->data,ch->data_buf,ch->size);
+				} break;
 				
 				case OUTPUT :
-			    {
+				{
 					#ifdef CHANNEL_DEBUG
 					cerr<<"memcpy output channel: ["<<i->first<<"]"<<endl;
 					#endif
-            	    memcpy(ch->data_buf,ch->data,ch->size);
-            	} break;
+					memcpy(ch->data_buf,ch->data,ch->size);
+				} break;
 				
 				// one off request type
 				case OUTPUT_REQUEST :
-			    {
+				{
 					if (m_BulkID==i->first && ch->requested)
 					{
 						if (m_BulkPos!=-1)
@@ -126,7 +136,7 @@ void ChannelHandler::UpdateDataNow(unsigned long frame)
 					else
 					{
 						// normal request transfer
-		           	    if (ch->requested)
+						if (ch->requested)
 						{					
 							#ifdef CHANNEL_DEBUG
 							cerr<<"memcpy output channel: ["<<i->first<<"]"<<endl;
@@ -136,31 +146,37 @@ void ChannelHandler::UpdateDataNow(unsigned long frame)
 							ch->requested=false;
 						}
 					}
-            	} break;
+				} break;
 			}
-        }
+		}
 		
+		if (m_Pending)
+		{
+			m_Pending=false;
+			++m_Changes;
+		}
+
 		m_Command[0]=m_Command[1];
 		// make sure the command only lasts one update
 		m_Command[1]=0;
 		m_Frame=frame;
 		
-        pthread_mutex_unlock(m_Mutex);
-			//cerr<<"audio out mutex"<<endl;
+		pthread_mutex_unlock(m_Mutex);
+		//cerr<<"audio out mutex"<<endl;
 	
 		//cerr<<"Update succeeded"<<endl;
-    }
-    else
-    {
-        //cerr<<"Couldn't get lock"<<endl;
-    }	
+	}
+	else
+	{
+		//cerr<<"Couldn't get lock"<<endl;
+	}
 	
 	#ifdef CHANNEL_DEBUG
 	cerr<<"Ended update"<<endl;
 	#endif
 }
 
-void ChannelHandler::RegisterData(const string &ID, Type t,void* pData, int size)
+void ChannelHandler::RegisterData(const string &ID, Type t,void* pData, int size, char kind)
 {
 	// probably don't need to lock here, as if get/set are called before
 	// the channels have been set up they won't work anyway, but...
@@ -183,6 +199,7 @@ void ChannelHandler::RegisterData(const string &ID, Type t,void* pData, int size
 #endif
 	NewCh->size      = size;
 	NewCh->data      = pData;
+	NewCh->kind      = kind;
 	NewCh->requested = false;
 	NewCh->updated   = false;
 	memcpy(NewCh->data_buf,NewCh->data,size);
@@ -268,6 +285,7 @@ void ChannelHandler::SetData(const string &ID, void *s)
 		cerr<<"setting "<<i->second->data_buf<<" from "<<s<<" "<<i->second->size<<endl;
 #endif
         memcpy(i->second->data_buf,s,i->second->size);
+        m_Pending=true;
     }
     else
     {
@@ -281,6 +299,109 @@ void ChannelHandler::SetCommand(char command)
 	pthread_mutex_lock(m_Mutex);
 	m_Command[1]=command;
 	pthread_mutex_unlock(m_Mutex);	
+}
+
+void ChannelHandler::RegisterCommand(const string &name, char command, const vector<string> &channels,
+	const string &types)
+{
+	pthread_mutex_lock(m_Mutex);
+	if (!m_Commands)
+		m_Commands = new CommandRingBuffer(sizeof(CommandRingBuffer::Command) * COMMAND_QUEUE_LENGTH);
+	NamedCommand &named=m_NamedCommands[name];
+	named.Command=command;
+	named.Channels=channels;
+	named.Types=types;
+	pthread_mutex_unlock(m_Mutex);
+}
+
+bool ChannelHandler::CommandArguments(const string &name, vector<string> &channels, string *types) const
+{
+	map<string,NamedCommand>::const_iterator named=m_NamedCommands.find(name);
+	if (named == m_NamedCommands.end())
+		return false;
+
+	channels=named->second.Channels;
+	if (types)
+	{
+		*types=named->second.Types;
+		for (unsigned int n=types->size(); n<channels.size(); n++)
+		{
+			map<string,Channel*>::const_iterator i=m_ChannelMap.find(channels[n]);
+			*types+=i!=m_ChannelMap.end() && i->second->kind ? i->second->kind : '?';
+		}
+	}
+	return true;
+}
+
+bool ChannelHandler::SendCommand(const CommandRingBuffer::Command &command)
+{
+	if (!m_Commands)
+		return false;
+	return m_Commands->Send(command);
+}
+
+void ChannelHandler::TakeCommand()
+{
+	CommandRingBuffer::Command command;
+	if (!m_Commands || !m_Commands->Get(command))
+		return;
+
+	map<string,NamedCommand>::iterator named=m_NamedCommands.find(command.Name);
+	if (named == m_NamedCommands.end())
+		return;
+
+	for (unsigned int n=0; n<command.Size() && n<named->second.Channels.size(); n++)
+	{
+		map<string,Channel*>::iterator i=m_ChannelMap.find(named->second.Channels[n]);
+		if (i == m_ChannelMap.end() || i->second->type != INPUT)
+			continue;
+
+		Channel *ch=i->second;
+		switch (command.Types[n])
+		{
+			case 'i':
+			{
+				int value=command.GetInt(n);
+				if (ch->size == sizeof(int))
+					memcpy(ch->data_buf, &value, sizeof(int));
+				else if (ch->size == sizeof(short))
+				{
+					short narrow = static_cast<short>(value);
+					memcpy(ch->data_buf, &narrow, sizeof(narrow));
+				}
+				else if (ch->size == sizeof(char))
+					*(char *)ch->data_buf = (char)value;
+				else if (ch->size == sizeof(long))
+				{
+					long wide = value;
+					memcpy(ch->data_buf, &wide, sizeof(long));
+				}
+			} break;
+			case 'f':
+			{
+				float value=command.GetFloat(n);
+				if (ch->size == sizeof(float))
+					memcpy(ch->data_buf, &value, sizeof(float));
+				else if (ch->size == sizeof(double))
+				{
+					double wide = value;
+					memcpy(ch->data_buf, &wide, sizeof(double));
+				}
+			} break;
+			case 's':
+			{
+				const char *text=command.GetString(n);
+				if (text && ch->size>0)
+				{
+					strncpy((char*)ch->data_buf,text,ch->size-1);
+					((char*)ch->data_buf)[ch->size-1]=0;
+				}
+			} break;
+		}
+	}
+
+	m_Pending=true;
+	m_Command[1]=named->second.Command;
 }
 
 void ChannelHandler::FlushChannels()
@@ -431,6 +552,7 @@ bool ChannelHandler::SetDataAt(const string &ID, int offset, const void *src, in
 
 	pthread_mutex_lock(m_Mutex);
 	memcpy(((char*)i->second->data_buf)+offset,src,size);
+	m_Pending=true;
 	pthread_mutex_unlock(m_Mutex);
 	return true;
 }
