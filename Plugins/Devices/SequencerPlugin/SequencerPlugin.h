@@ -217,7 +217,9 @@ private:
 	Spiral::Core::FloatProperty m_Zoom, m_Pixels;
 	double m_LastTempo;
 	double SequenceTempo(unsigned index) const;
-	double SequenceGrid(unsigned index) const;
+	double m_GridTiming[2] = {};
+	double StepFrames() const;
+	void PublishGrid();
 	double GridFrames() const;
 	Spiral::Core::ToggleProperty m_ShownAutoEnd;
 	Spiral::Core::UnsignedProperty m_NoteCount;

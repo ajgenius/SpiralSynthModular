@@ -84,7 +84,7 @@ namespace Spiral
 
 			RollView *m_Roll;
 			NoteGrid m_Grid;
-			std::string m_Notes, m_KeysDown;
+			std::string m_Notes, m_KeysDown, m_GridTiming;
 			const PanelProperty *m_Playhead, *m_Sequence, *m_GridStep, *m_ColorSource, *m_Activity;
 			int m_PlayheadColor, m_RecordActivity;
 			int m_ShownSequence, m_Rows;

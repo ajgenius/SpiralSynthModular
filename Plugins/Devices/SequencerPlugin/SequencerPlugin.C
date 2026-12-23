@@ -152,6 +152,7 @@ SequencerPlugin::SequencerPlugin():
 	m_AudioCH->Register("End", &m_Args.End, ChannelHandler::INPUT);
 	m_AudioCH->RegisterTable("NoteRows");
 	m_AudioCH->RegisterTable("KeysDown");
+	m_AudioCH->RegisterData("GridTiming", ChannelHandler::OUTPUT, m_GridTiming, sizeof(m_GridTiming), 'd');
 	std::memset(m_RecordStatus, 0, sizeof(m_RecordStatus));
 	m_AudioCH->RegisterData("Record Status", ChannelHandler::OUTPUT, m_RecordStatus, sizeof(m_RecordStatus), 's');
 	std::vector<std::string> none, note, edit, index, position;
@@ -230,6 +231,7 @@ PluginInfo &SequencerPlugin::Initialise(const HostInfo *Host)
 		m_Clip.Clear(m_Rate);
 
 	Published();
+	PublishGrid();
 
 	return info;
 }
@@ -268,16 +270,29 @@ double SequencerPlugin::SequenceTempo(unsigned index) const
 	return ClipTempo::Valid(own) ? own : ClipTempo::Valid(m_LastTempo) ? m_LastTempo : 120;
 }
 
-double SequencerPlugin::SequenceGrid(unsigned index) const
+double SequencerPlugin::StepFrames() const
 {
-	static const double quarters[] = {1, 1.5, .5, .25, 2, 3};
-	const int note = index < m_Sequences.size() ? m_Sequences[index].Grid : int(Sixteenth);
-	return note < 0 || note > LastNote ? 0 : 60 / SequenceTempo(index) * quarters[note];
+	static const int sixteenths[] = {4, 6, 2, 1, 8, 12};
+	const int note = m_Selected < m_Sequences.size() ? m_Sequences[m_Selected].Grid : int(Sixteenth);
+	if (note < 0 || note > LastNote)
+		return 0;
+
+	return 15.0 * sixteenths[note] * m_Clip.Rate() / SequenceTempo(m_Selected);
+}
+
+void SequencerPlugin::PublishGrid()
+{
+	const double rate = m_Clip.Rate();
+	const double step = StepFrames();
+	m_GridTiming[0] = rate;
+	m_GridTiming[1] = step;
+	SetFloat(m_ShownGrid, float(step / rate));
+	SetSigned(m_ShownGridNote, m_Selected < m_Sequences.size() ? m_Sequences[m_Selected].Grid : int(Sixteenth));
 }
 
 double SequencerPlugin::GridFrames() const
 {
-	return ValueAsBoolean(m_RecordSnap) ? SequenceGrid(m_Selected) * m_Clip.Rate() : 0;
+	return ValueAsBoolean(m_RecordSnap) ? StepFrames() : 0;
 }
 
 uint64_t SequencerPlugin::ClipLength(unsigned index) const
@@ -875,6 +890,7 @@ void SequencerPlugin::Published()
 
 void SequencerPlugin::PublishSelection()
 {
+	PublishGrid();
 	SetUnsigned(m_ViewSequence, m_Selected + 1);
 	SetUnsigned(m_ViewRevision, (AsUnsigned(m_ViewRevision) + 1) & 65535);
 }
@@ -1458,8 +1474,7 @@ void SequencerPlugin::Execute()
 		SetSigned(m_Steps[i], m_Order.Row(i));
 	SetFloat(m_PatternLength, AutoEnd(m_Selected) ? 0 : double(ClipLength(m_Selected)) / m_Clip.Rate());
 	SetFloat(m_ShownEnd, double(ClipLength(m_Selected)) / m_Clip.Rate());
-	SetFloat(m_ShownGrid, float(SequenceGrid(m_Selected)));
-	SetSigned(m_ShownGridNote, m_Selected < m_Sequences.size() ? m_Sequences[m_Selected].Grid : int(Sixteenth));
+	PublishGrid();
 	ValueSetBoolean(m_ShownAutoEnd, AutoEnd(m_Selected));
 	ValueSetBoolean(m_PlayingState, m_Playing);
 	ValueSetBoolean(m_RecordingState, m_Armed || m_Recording);
@@ -1652,8 +1667,7 @@ void SequencerPlugin::ExecuteCommands()
 {
 				EnsureBank();
 				m_Sequences[m_Selected].Grid = m_Args.Index;
-				SetSigned(m_ShownGridNote, m_Args.Index);
-				SetFloat(m_ShownGrid, float(SequenceGrid(m_Selected)));
+				PublishGrid();
 			}
 
 			return;
@@ -1907,6 +1921,7 @@ void SequencerPlugin::Apply(Description::Reader &r)
 	m_Next = 0;
 	if (m_Sequences.empty())
 		Published();
+	PublishGrid();
 	if (r.Find(m_ResumeSequence.GetKey()) >= 0 || r.Find(m_ResumeFrame.GetKey())>= 0)
 	{
 		if (r.Find(m_ResumeSequence.GetKey()) < 0 || r.Find(m_ResumeFrame.GetKey()) < 0 ||

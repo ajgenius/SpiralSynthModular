@@ -106,6 +106,7 @@
           "grid": {
             "property": "GRID STEP"
           },
+          "grid_timing": "timing",
           "show_grid": false,
           "keys_down": "keys_down",
           "edit_velocity": true
@@ -876,6 +877,13 @@
         }
       ],
       "sources": {
+        "timing": {
+          "fields": [
+            "rate",
+            "step_frames"
+          ],
+          "table": "GRIDTIMING"
+        },
         "keys_down": {
           "fields": [
             "key"

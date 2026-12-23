@@ -31,6 +31,7 @@ namespace Spiral
 			m_Roll(NULL),
 			m_Notes(TextOf(node.Get("notes"))),
 			m_KeysDown(TextOf(node.Get("keys_down"))),
+			m_GridTiming(TextOf(node.Get("grid_timing"))),
 			m_Playhead(panel.FindProperty(TextOf(node.Get("playhead")))),
 			m_Sequence(panel.FindProperty(TextOf(node.Get("sequence")))),
 			m_GridStep(NULL), m_ColorSource(NULL),
@@ -220,7 +221,17 @@ namespace Spiral
 				}
 			}
 
-			if (m_GridStep)
+			if (!m_GridTiming.empty())
+			{
+				Spiral::Data::RowSource *timing = m_Panel.Rows(m_GridTiming);
+				Spiral::Data::ControlValue rate, step;
+				if (timing && timing->Count() &&
+						timing->GetAt(0, timing->FindField("rate"), rate) && rate.number > 0 &&
+						timing->GetAt(0, timing->FindField("step_frames"), step) && step.number >= 0 &&
+						m_Grid.SetTiming(rate.number, step.number))
+					changed = true;
+			}
+			else if (m_GridStep)
 			{
 				const double step = m_Panel.Read(*m_GridStep);
 
@@ -336,7 +347,12 @@ namespace Spiral
 			else if (attribute == "show_grid")
 				m_ShowGrid = value != 0;
 			else if (attribute == "grid" && value >= 0)
-				m_Grid.GridStep = value;
+			{
+				if (m_Grid.FrameRate > 0)
+					m_Grid.SetTiming(m_Grid.FrameRate, value * m_Grid.FrameRate);
+				else
+					m_Grid.GridStep = value;
+			}
 			else if (attribute == "span" && value > 0)
 				m_Grid.Span = value;
 			else if (attribute == "selected_velocity")

@@ -44,6 +44,7 @@ namespace Spiral
 			double Width, Height, Gutter, Header;
 			int LowRow, Rows;
 			double First, Span, GridStep;
+			double FrameRate = 0, StepFrames = 0;
 			bool ShowPlayhead = true, Follow = true;
 			bool Snap, Editable, Toggle, ClickRemoves, Movable, Resizable, VelocityDrag;
 			double Playhead;
@@ -52,6 +53,7 @@ namespace Spiral
 			int Selected;
 
 			double RowHeight() const;
+			bool SetTiming(double rate, double step);
 			double X(double time) const;
 			double TimeAt(double x) const;
 			int RowAt(double y) const;

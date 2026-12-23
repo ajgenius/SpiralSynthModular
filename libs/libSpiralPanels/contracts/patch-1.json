@@ -50,6 +50,7 @@
         "click_removes": ["boolean"],
         "edit_velocity": ["boolean"],
         "grid": ["number", "object"],
+        "grid_timing": ["string"],
         "gutter": ["integer"],
         "header": ["integer"],
         "keys": ["integer"],

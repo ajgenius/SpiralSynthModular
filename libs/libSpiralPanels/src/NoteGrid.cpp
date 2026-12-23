@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "NoteGrid.h"
+#include "../../FrameGrid.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -69,8 +70,27 @@ namespace Spiral
 			return Header + (LowRow + Rows - 1 - row) * RowHeight();
 		}
 
+		bool NoteGrid::SetTiming(double rate, double step)
+		{
+			if (rate == FrameRate && step == StepFrames)
+				return false;
+			if (!(rate > 0 && step >= 0) || !std::isfinite(rate) || !std::isfinite(step))
+				return false;
+
+			FrameRate = rate;
+			StepFrames = step;
+			GridStep = step / rate;
+			return true;
+		}
+
 		double NoteGrid::Snapped(double time) const
 		{
+			if (FrameRate > 0)
+			{
+				const double frame = FrameGrid::Rounded(std::max(0.0, time) * FrameRate);
+				return FrameGrid::Nearest(frame, Snap ? StepFrames : 0) / FrameRate;
+			}
+
 			if (!Snap || GridStep <= 0)
 				return time;
 
@@ -110,6 +130,19 @@ namespace Spiral
 				return lines;
 
 			const double stride = std::max(1.0, std::ceil(Span / step / std::max(1, most)));
+			if (FrameRate > 0 && StepFrames > 0 && step == GridStep)
+			{
+				const double first = std::max(0.0, std::ceil((First * FrameRate - .5) / StepFrames / stride));
+				for (int i = 0; i <= std::max(1, most); ++i)
+				{
+					const double time = FrameGrid::At((first + i) * stride, StepFrames) / FrameRate;
+					if (time > First + Span)
+						break;
+					if (time >= First)
+						lines.push_back(time);
+				}
+				return lines;
+			}
 			const double spacing = step * stride;
 
 			for (double time = std::ceil(First / spacing) * spacing; time <= First + Span; time += spacing)
@@ -180,7 +213,15 @@ namespace Spiral
 			m_Draft.Row = m_PressRow;
 			m_Draft.Velocity = Toggle ? 1.0f : 100 / 127.0f;
 			m_Draft.Start = Toggle ? std::floor(TimeAt(x) / GridStep) * GridStep : Snapped(TimeAt(x));
-			m_Draft.End = m_Draft.Start + (GridStep > 0 ? GridStep : Span / 16);
+			if (FrameRate > 0 && Snap && StepFrames > 0)
+			{
+				const double line = FrameGrid::Line(m_Draft.Start * FrameRate, StepFrames);
+				m_Draft.End = FrameGrid::At(line + 1, StepFrames) / FrameRate;
+			}
+			else if (FrameRate > 0 && StepFrames > 0)
+				m_Draft.End = m_Draft.Start + FrameGrid::Rounded(StepFrames) / FrameRate;
+			else
+				m_Draft.End = m_Draft.Start + (GridStep > 0 ? GridStep : Span / 16);
 			m_Original = m_Draft;
 			m_Drag = Create;
 
