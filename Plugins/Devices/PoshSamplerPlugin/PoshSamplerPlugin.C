@@ -181,6 +181,7 @@ m_Loaded(0)
 		args.push_back("End");
 		m_AudioCH->RegisterCommand("CUT", CUT, args, "iii");
 		m_AudioCH->RegisterCommand("GETSAMPLE", GETSAMPLE, none);
+		m_AudioCH->RegisterFloatSnapshot("SAMPLEBUFFER", "GETSAMPLE", "SampleSize", "SampleBuffer", "Loaded");
 		args.clear();
 		args.push_back("Num");
 		args.push_back("Name");

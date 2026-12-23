@@ -89,11 +89,10 @@ public:
 					 MOVE,CROP,KEEPDUB,UNDODUB,CHANGE_LENGTH,NEW_TRIGGER,
 					 GETSAMPLE,SEEK};
 	
-	bool LoadWav(const char *Filename, bool sidecar = false);
+	bool LoadWav(const char *Filename, bool restore = false);
 	void SaveWav(const char *Filename);
 	bool GetOutput(Sample &data);
 	void AllocateMem(int Length);
-	void FitLength(int Length);
 	void Clear();
 	void MixDub()   { m_StoreBuffer.Mix(m_DubBuffer,0); ClearDub(); }
 	void ClearDub() { m_DubBuffer.Zero(); }
@@ -179,7 +178,7 @@ public:
 		
 private:
 
-	void TakeWav();
+	bool TakeWav(bool restore);
 
 	struct GUIArgs
 	{
@@ -207,6 +206,7 @@ private:
 	Spiral::Core::FloatProperty  m_Volume;
 	const float *m_RecordingSource;
 	Sample m_StoreBuffer;
+	int m_SampleRateHz;
 	Sample m_DubBuffer;
 	Sample m_RecBuffer;
 	Sample m_CopyBuffer;

@@ -395,17 +395,47 @@ void ChannelHandler::SetCommand(char command)
 	pthread_mutex_unlock(m_Mutex);	
 }
 
+void ChannelHandler::ReserveCommands(unsigned short count)
+{
+	if (!m_Commands && count)
+		m_Commands = new CommandRingBuffer(sizeof(CommandRingBuffer::Command) * count + 1);
+}
+
 void ChannelHandler::RegisterCommand(const string &name, char command, const vector<string> &channels,
 	const string &types)
 {
 	pthread_mutex_lock(m_Mutex);
-	if (!m_Commands)
-		m_Commands = new CommandRingBuffer(sizeof(CommandRingBuffer::Command) * COMMAND_QUEUE_LENGTH);
+	ReserveCommands(COMMAND_QUEUE_LENGTH);
 	NamedCommand &named=m_NamedCommands[name];
 	named.Command=command;
 	named.Channels=channels;
 	named.Types=types;
 	pthread_mutex_unlock(m_Mutex);
+}
+
+void ChannelHandler::RegisterFloatSnapshot(const string &key, const string &command,
+	const string &size, const string &buffer, const string &revision)
+{
+	Type sizeType, bufferType, revisionType;
+	vector<string> args;
+
+	if (!CommandArguments(command, args) || !args.empty() ||
+		ChannelSize(size, &sizeType) != sizeof(long) || sizeType != OUTPUT_REQUEST || ChannelKind(size) != 'i' ||
+		ChannelSize(buffer, &bufferType) <= 0 || bufferType != OUTPUT_REQUEST || size == buffer)
+		return;
+
+	if (!revision.empty() && (ChannelSize(revision, &revisionType) != sizeof(int) || revisionType != OUTPUT))
+		return;
+
+	const FloatSnapshot snapshot = {command, size, buffer, revision};
+	m_FloatSnapshots[key] = snapshot;
+}
+
+const ChannelHandler::FloatSnapshot *ChannelHandler::FindFloatSnapshot(const string &key) const
+{
+	map<string, FloatSnapshot>::const_iterator found = m_FloatSnapshots.find(key);
+
+	return found == m_FloatSnapshots.end() ? NULL : &found->second;
 }
 
 bool ChannelHandler::CommandArguments(const string &name, vector<string> &channels, string *types) const

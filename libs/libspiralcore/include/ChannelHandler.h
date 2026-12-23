@@ -84,6 +84,17 @@ public:
 	void     Register(const std::string &ID, void** pData, Type t=ChannelHandler::INPUT)
 	{ RegisterData(ID, t,(void**)pData,sizeof(void*)); }
 	void     UpdateDataNow(unsigned long frame=0);
+	struct FloatSnapshot
+	{
+		std::string Command, Size, Buffer, Revision;
+	};
+
+	// The revision is an int output the device changes when a reader should
+	// take the snapshot again without being told to.
+	void RegisterFloatSnapshot(const std::string &key, const std::string &command,
+		const std::string &size, const std::string &buffer, const std::string &revision = std::string());
+	const FloatSnapshot *FindFloatSnapshot(const std::string &key) const;
+
 	void RegisterTable(const std::string &ID);
 	void RegisterByteSnapshot(const std::string &ID);
 	void PublishBytes(const std::string &ID, std::string &bytes);
@@ -191,6 +202,7 @@ public:
 	// delays for one or more updates. use for syncing commands
 	void          Wait();
 
+	void          ReserveCommands(unsigned short count);
 	void RegisterCommand(const std::string &name, char command, const std::vector<std::string> &channels,
 	    const std::string &types = "");
 	bool CommandArguments(const std::string &name, std::vector<std::string> &channels,
@@ -259,6 +271,7 @@ public:
 		std::vector<std::string> Channels;
 		std::string Types;
 	};
+	std::map<std::string, FloatSnapshot> m_FloatSnapshots;
 	std::map<std::string,NamedCommand> m_NamedCommands;
 	CommandRingBuffer *m_Commands;
 	void TakeCommand();
