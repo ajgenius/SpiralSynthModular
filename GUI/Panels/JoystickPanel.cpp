@@ -1,4 +1,4 @@
-/*  JoystickPlugin
+/*  JoystickInput
  *  Copyleft (C) 2002 William Bland <wjb@abstractnonsense.com>
  *
  *  This program is free software; you can redistribute it and/or modify
@@ -15,7 +15,8 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
-#include "JoystickPlugin.h"
+#include "JoystickInput.h"
+#include "PanelRegistry.h"
 #include "SpiralPluginGUI.h"
 #include "config.h"
 #include <FL/fl_draw.H>
@@ -24,6 +25,7 @@
 #include <algorithm>
 
 namespace {
+using Spiral::Core::JoystickInput;
 class StickPad : public Fl_Widget
 {
 	enum Drag { NONE, XY, Z };
@@ -71,7 +73,7 @@ class StickPad : public Fl_Widget
 		do_callback();
 	}
 public:
-	JoystickPlugin::State state;
+	JoystickInput::State state;
 	bool spring=false;
 	unsigned keys=0;
 	Fl_Color trace=FL_GREEN, marker=FL_DARK_YELLOW, indicator=FL_YELLOW, selection=FL_WHITE;
@@ -186,9 +188,9 @@ public:
 	}
 };
 
-class JoystickGUI : public SpiralPluginGUI
+class JoystickPanel : public SpiralPluginGUI
 {
-	JoystickPlugin *m_Plugin;
+	JoystickInput *m_Plugin;
 	StickPad *m_Pad;
 	Fl_Button *m_Invert[3], *m_Button[3], *m_Spring, *m_Centre;
 	Fl_Box *m_Values[3];
@@ -218,7 +220,7 @@ class JoystickGUI : public SpiralPluginGUI
 	}
 
 	static void Changed(Fl_Widget *w,void *data) {
-		auto self=static_cast<JoystickGUI *>(data);
+		auto self=static_cast<JoystickPanel *>(data);
 		self->m_Pad->spring=self->m_Spring->value();
 		if (w==self->m_Centre)
 			for (float &v : self->m_Pad->state.axis)
@@ -238,8 +240,8 @@ class JoystickGUI : public SpiralPluginGUI
 		return b;
 	}
 public:
-	JoystickGUI(JoystickPlugin *p): SpiralPluginGUI(p->GetPluginInfo().Width,
-		p->GetPluginInfo().Height,p,p->GetChannelHandler()),m_Plugin(p) {
+	JoystickPanel(SpiralPlugin *p, JoystickInput *model): SpiralPluginGUI(p->GetPluginInfo().Width,
+		p->GetPluginInfo().Height,p,p->GetChannelHandler()),m_Plugin(model) {
 		const HostInfo *info=p->GetHostInfo();
 		m_Pad=new StickPad(7,18,w()-14,180);
 		m_Pad->color(info->SCOPE_BG_COLOUR);
@@ -281,21 +283,14 @@ public:
 };
 }
 
-extern "C" const char *SpiralPlugin_GetHostABI()
+namespace Spiral
 {
-	return SSM_HOST_ABI;
+namespace Panels
+{
+SpiralGUIType *OpenJoystick(SpiralPlugin *plugin, const Core::DeviceClass &)
+{
+	auto *model = dynamic_cast<Core::JoystickInput *>(plugin);
+	return model ? new JoystickPanel(plugin, model) : nullptr;
 }
-
-static SpiralGUIType *CreateGUI(SpiralPlugin *plugin)
-{
-	return new JoystickGUI(static_cast<JoystickPlugin *>(plugin));
 }
-
-static const EditorDescriptor Descriptor = {
-	112, CreateGUI
-};
-
-extern "C" const EditorDescriptor *SpiralPlugin_GetEditor()
-{
-	return &Descriptor;
 }

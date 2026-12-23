@@ -25,6 +25,7 @@
 #include "JSON.h"
 #include "PanelDocument.h"
 #include "DeviceClassRegistry.h"
+#include "JoystickInput.h"
 #include "PanelRegistry.h"
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Window.H>
@@ -135,9 +136,18 @@ namespace Spiral
 			return Create(plugin, device);
 		}
 
+		SpiralGUIType *OpenJoystick(SpiralPlugin *plugin, const Core::DeviceClass &device);
+
 		void PanelWindow::Provide()
 		{
-			Spiral::Core::PanelRegistry::Get()->ProvidePanels("fltk", CreateForDevice);
+			auto *panels = Core::PanelRegistry::Get();
+			panels->ProvidePanels("fltk", CreateForDevice);
+
+			Core::PanelClass control;
+			control.ForDevice = Core::JoystickInput::DeviceID;
+			control.Toolkit = "fltk";
+			control.CreatePanel = OpenJoystick;
+			panels->Register(control);
 		}
 
 		void PanelWindow::UpdateValues(SpiralPlugin *)

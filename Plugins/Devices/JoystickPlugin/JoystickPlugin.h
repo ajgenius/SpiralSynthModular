@@ -17,33 +17,14 @@
 */
 #pragma once
 #include "Device.h"
+#include "JoystickInput.h"
 #include "ThreadCompatibility.h"
 
-class JoystickPlugin : public Spiral::Core::Device
+class JoystickPlugin : public Spiral::Core::Device, public Spiral::Core::JoystickInput
 {
 public:
-	struct State {
-		float axis[3];
-		bool invert[3];
-		unsigned buttons;
-
-		State() : buttons(0)
-		{
-			for (int i = 0; i < 3; ++i)
-			{
-				axis[i] = 0;
-				invert[i] = false;
-			}
-		}
-
-		float Value(int i) const
-		{
-			return invert[i] ? -axis[i] : axis[i];
-		}
-	};
-
 	JoystickPlugin();
-	void SetController(const State &state) {
+	void SetController(const State &state) override {
 		SSMCompat::Lock lock(m_Mutex);
 		m_Controller=state;
 	}
