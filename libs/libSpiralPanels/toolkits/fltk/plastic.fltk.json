@@ -322,6 +322,14 @@
   },
   "overrides": [
     {
+      "device": 17,
+      "name": "Sequencer",
+      "types": ["Knob"],
+      "look": {
+        "knob_type": "dot"
+      }
+    },
+    {
       "device": 31,
       "controls": ["attach", "detach"],
       "look": {

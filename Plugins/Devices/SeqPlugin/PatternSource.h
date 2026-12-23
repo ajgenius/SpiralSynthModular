@@ -29,7 +29,7 @@ public:
 		Snapshot() : pattern(0), revision(0), time(0), speed(1), length(10),
 		    cut(false), update(true) {}
 	};
-	enum Command { PATTERN=1, LENGTH, SPEED, ZOOM, UPDATE, NOTE_CUT, CLEAR };
+	enum Command { PATTERN=1, LENGTH, SPEED, ZOOM, UPDATE, NOTE_CUT, CLEAR, ADD_NOTE, EDIT_NOTE, DELETE_NOTE };
 	virtual void Erase(int pattern, int index)=0;
 	virtual ~PatternSource() {}
 	virtual bool Read(Snapshot &out)=0;

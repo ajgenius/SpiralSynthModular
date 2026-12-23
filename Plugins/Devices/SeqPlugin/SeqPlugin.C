@@ -80,7 +80,38 @@ m_Triggered(false)
 	RegisterSharedProperty(m_Patterns, "Patterns", "Patterns");
 	PatternsFromMaps();
 	m_AudioCH->Register("Value",&m_Value);
+	const vector<string> arg(1,"Value");
+	m_AudioCH->RegisterCommand("PATTERN",PATTERN,arg);
+	m_AudioCH->RegisterCommand("LENGTH",LENGTH,arg);
+	m_AudioCH->RegisterCommand("SPEED",SPEED,arg);
+	m_AudioCH->RegisterCommand("ZOOM",ZOOM,arg);
+	m_AudioCH->RegisterCommand("UPDATE",UPDATE,arg);
+	m_AudioCH->RegisterCommand("CUT",NOTE_CUT,arg);
+	m_AudioCH->RegisterCommand("CLEAR",CLEAR,vector<string>());
+	m_AudioCH->Register("Start",&m_NoteStart);
+	m_AudioCH->Register("End",&m_NoteEnd);
+	m_AudioCH->Register("Key",&m_NoteKey);
+	m_AudioCH->Register("Index",&m_NoteIndex);
+	vector<string> note;
+	note.push_back("Start");
+	note.push_back("End");
+	note.push_back("Key");
+	vector<string> change(1,"Index");
+	change.insert(change.end(),note.begin(),note.end());
+	m_AudioCH->RegisterCommand("ADD_NOTE",ADD_NOTE,note);
+	m_AudioCH->RegisterCommand("EDIT_NOTE",EDIT_NOTE,change);
+	m_AudioCH->RegisterCommand("DELETE_NOTE",DELETE_NOTE,vector<string>(1,"Index"));
+	m_AudioCH->Register("Pattern",&m_ShowPattern,ChannelHandler::OUTPUT);
+	m_AudioCH->Register("Length",&m_ShowLength,ChannelHandler::OUTPUT);
+	m_AudioCH->Register("Speed",&m_ShowSpeed,ChannelHandler::OUTPUT);
+	m_AudioCH->Register("Zoom",&m_ShowZoom,ChannelHandler::OUTPUT);
+	m_AudioCH->Register("Pixels",&m_ShowPixels,ChannelHandler::OUTPUT);
+	m_AudioCH->Register("Update",&m_ShowUpdate,ChannelHandler::OUTPUT);
+	m_AudioCH->Register("NoteCut",&m_ShowCut,ChannelHandler::OUTPUT);
+	m_AudioCH->Register("Position",&m_ShowTime,ChannelHandler::OUTPUT);
+	m_AudioCH->RegisterTable("NoteRows");
 	Publish();
+	Show();
 
 	m_PluginInfo.Name="Sequencer";
 	m_PluginInfo.Width=540;
@@ -140,9 +171,14 @@ void SeqPlugin::ApplyEdits()
 	if (!lock.Acquired())
 		return;
 
-	for (size_t i = 0; i < m_Edits.size(); ++i)
+	ApplyEdits(m_Edits);
+}
+
+void SeqPlugin::ApplyEdits(std::vector<EditNote> &edits)
+{
+	for (size_t i = 0; i < edits.size(); ++i)
 	{
-		const EditNote &edit = m_Edits[i];
+		const EditNote &edit = edits[i];
 		if (edit.pattern < 0 || edit.pattern >= NUM_PATTERNS)
 			continue;
 
@@ -188,7 +224,36 @@ void SeqPlugin::ApplyEdits()
 		++m_Revision;
 	}
 
-	m_Edits.clear();
+	edits.clear();
+}
+
+void SeqPlugin::Show()
+{
+	const Pattern &map=m_Eventmap[AsSigned(m_CurrentPattern)];
+	m_ShowPattern=AsSigned(m_CurrentPattern);
+	m_ShowLength=AsFloat(m_Length);
+	m_ShowSpeed=AsFloat(m_SpeedMod);
+	m_ShowZoom=map.zoom;
+	m_ShowPixels=map.pixels;
+	m_ShowUpdate=m_Update;
+	m_ShowCut=AsBoolean(m_NoteCut);
+	m_ShowTime=AsFloat(m_Time);
+	if (m_Shown == m_Revision)
+		return;
+
+	m_Rows.clear();
+	for (size_t i = 0; i < map.notes.size(); ++i)
+	{
+		const Note &note=map.notes[i];
+		m_Rows.push_back(note.start);
+		m_Rows.push_back(note.start+note.length);
+		m_Rows.push_back(note.key);
+		m_Rows.push_back(1);
+		m_Rows.push_back(i);
+	}
+
+	m_AudioCH->PublishTable("NoteRows",m_Rows);
+	m_Shown=m_Revision;
 }
 
 void SeqPlugin::ExecuteCommands()
@@ -218,6 +283,27 @@ void SeqPlugin::ExecuteCommands()
 		case NOTE_CUT:
 			AsBoolean(m_NoteCut) = m_Value != 0;
 			break;
+		case ADD_NOTE:
+			m_NoteIndex=float(map.notes.size());
+			// fall through
+		case EDIT_NOTE:
+			if (std::isfinite(m_NoteStart) && std::isfinite(m_NoteEnd) && std::isfinite(m_NoteKey) &&
+			    std::isfinite(m_NoteIndex) && m_NoteStart >= 0 && m_NoteEnd > m_NoteStart &&
+			    m_NoteIndex >= 0 && m_NoteIndex <= map.notes.size())
+			{
+				const int index=int(m_NoteIndex);
+				Note note(m_NoteStart,int(m_NoteKey),m_NoteEnd-m_NoteStart,1);
+				if (index < int(map.notes.size()))
+					note.type=map.notes[index].type;
+				m_PanelEdits.push_back({AsSigned(m_CurrentPattern),index,note,false});
+			}
+			ApplyEdits(m_PanelEdits);
+			break;
+		case DELETE_NOTE:
+			if (std::isfinite(m_NoteIndex))
+				m_PanelEdits.push_back({AsSigned(m_CurrentPattern),int(m_NoteIndex),Note(0,0,0,0),true});
+			ApplyEdits(m_PanelEdits);
+			break;
 		case CLEAR:
 			map.notes.clear();
 			m_SoundingNote=-1;
@@ -232,6 +318,7 @@ void SeqPlugin::ExecuteCommands()
 	}
 
 	Publish();
+	Show();
 }
 
 void SeqPlugin::Execute()

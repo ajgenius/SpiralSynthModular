@@ -78,6 +78,15 @@ private:
 	float m_Value;
 	void Publish();
 	void ApplyEdits();
+	void ApplyEdits(std::vector<EditNote> &edits);
+	void Show();
+	std::vector<EditNote> m_PanelEdits;
+	std::vector<double> m_Rows;
+	unsigned m_Shown=0;
+	float m_NoteStart=0, m_NoteEnd=0, m_NoteKey=0, m_NoteIndex=0;
+	float m_ShowPattern=0, m_ShowLength=10, m_ShowSpeed=1, m_ShowZoom=1, m_ShowPixels=100;
+	float m_ShowTime=0;
+	bool m_ShowUpdate=true, m_ShowCut=false;
 
 	Spiral::Core::FloatProperty  m_Time;
 	Spiral::Core::FloatProperty  m_Length;

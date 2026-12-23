@@ -14,5 +14,427 @@
     "abi": "0.3.1"
   },
   "registration": "module",
-  "module": "SeqPlugin_DSP.so"
+  "module": "SeqPlugin_DSP.so",
+  "ui": {
+    "schema_version": 1,
+    "plugin_id": 17,
+    "host_version": "0.3.43",
+    "control_contracts": {
+      "Controls": 1,
+      "Patch": 1
+    },
+    "panel": {
+      "schema_version": 1,
+      "width": 536,
+      "height": 274,
+      "children": [
+        {
+          "name": "map",
+          "type": "Patch::PianoRoll",
+          "bounds": [
+            48,
+            6,
+            483,
+            264
+          ],
+          "notes": "notes",
+          "playhead": "POSITION",
+          "sequence": "PATTERN",
+          "end": "LENGTH",
+          "cursor": "UPDATE",
+          "pixels_per_second": "PIXELS",
+          "auto_grid": true,
+          "centre_notes": true,
+          "ruler": true,
+          "row_height": 8,
+          "gutter": 64,
+          "header": 20,
+          "snap": false,
+          "on": {
+            "note_added": [
+              {
+                "value": "ADD_NOTE",
+                "write": "COMMAND",
+                "with": [
+                  "start",
+                  "end",
+                  "key"
+                ]
+              }
+            ],
+            "note_changed": [
+              {
+                "value": "EDIT_NOTE",
+                "write": "COMMAND",
+                "with": [
+                  "index",
+                  "start",
+                  "end",
+                  "key"
+                ]
+              }
+            ],
+            "note_removed": [
+              {
+                "value": "DELETE_NOTE",
+                "write": "COMMAND",
+                "with": [
+                  "index"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pattern",
+          "type": "Spinner",
+          "bounds": [
+            3,
+            6,
+            40,
+            20
+          ],
+          "simple": true,
+          "min": 0,
+          "max": 15,
+          "step": 1,
+          "digits": 0,
+          "on": {
+            "value_changed": [
+              {
+                "value": "PATTERN",
+                "write": "COMMAND",
+                "with": [
+                  "value"
+                ]
+              }
+            ]
+          },
+          "property": "PATTERN"
+        },
+        {
+          "name": "pattern-label",
+          "type": "Label",
+          "bounds": [
+            0,
+            26,
+            46,
+            12
+          ],
+          "text": "Pattern"
+        },
+        {
+          "name": "length",
+          "type": "Knob",
+          "bounds": [
+            3,
+            46,
+            40,
+            40
+          ],
+          "min": 0,
+          "max": 30,
+          "step": 0.01,
+          "on": {
+            "value_changed": [
+              {
+                "value": "LENGTH",
+                "write": "COMMAND",
+                "with": [
+                  "value"
+                ]
+              }
+            ]
+          },
+          "property": "LENGTH"
+        },
+        {
+          "name": "length-label",
+          "type": "Label",
+          "bounds": [
+            0,
+            86,
+            46,
+            12
+          ],
+          "text": "Length"
+        },
+        {
+          "name": "speed",
+          "type": "Knob",
+          "bounds": [
+            3,
+            101,
+            40,
+            40
+          ],
+          "min": -2,
+          "max": 2,
+          "step": 0.01,
+          "on": {
+            "value_changed": [
+              {
+                "value": "SPEED",
+                "write": "COMMAND",
+                "with": [
+                  "value"
+                ]
+              }
+            ]
+          },
+          "property": "SPEED"
+        },
+        {
+          "name": "speed-label",
+          "type": "Label",
+          "bounds": [
+            0,
+            141,
+            46,
+            12
+          ],
+          "text": "Speed"
+        },
+        {
+          "name": "zoom",
+          "type": "Knob",
+          "bounds": [
+            3,
+            156,
+            40,
+            40
+          ],
+          "min": 0.01,
+          "max": 2,
+          "step": 0.01,
+          "on": {
+            "value_changed": [
+              {
+                "value": "ZOOM",
+                "write": "COMMAND",
+                "with": [
+                  "value"
+                ]
+              }
+            ]
+          },
+          "property": "ZOOM"
+        },
+        {
+          "name": "zoom-label",
+          "type": "Label",
+          "bounds": [
+            0,
+            196,
+            46,
+            12
+          ],
+          "text": "Zoom"
+        },
+        {
+          "name": "update",
+          "type": "Button",
+          "bounds": [
+            0,
+            211,
+            45,
+            20
+          ],
+          "text": "Update",
+          "toggle": true,
+          "on": {
+            "value_changed": [
+              {
+                "value": "UPDATE",
+                "write": "COMMAND",
+                "with": [
+                  "value"
+                ]
+              }
+            ]
+          },
+          "property": "UPDATE"
+        },
+        {
+          "name": "cut",
+          "type": "Button",
+          "bounds": [
+            0,
+            231,
+            45,
+            20
+          ],
+          "text": "NoteCut",
+          "toggle": true,
+          "on": {
+            "value_changed": [
+              {
+                "value": "CUT",
+                "write": "COMMAND",
+                "with": [
+                  "value"
+                ]
+              }
+            ]
+          },
+          "property": "NOTECUT"
+        },
+        {
+          "name": "clear",
+          "type": "Button",
+          "bounds": [
+            0,
+            251,
+            45,
+            20
+          ],
+          "text": "Clear",
+          "toggle": false,
+          "on": {
+            "pressed": [
+              {
+                "value": "CLEAR",
+                "write": "COMMAND"
+              }
+            ]
+          }
+        }
+      ],
+      "sources": {
+        "notes": {
+          "fields": [
+            "start",
+            "end",
+            "key",
+            "velocity",
+            "index"
+          ],
+          "table": "NOTEROWS"
+        }
+      }
+    },
+    "properties": [
+      {
+        "property": "COMMAND",
+        "type": "string",
+        "internal": true,
+        "read_only": false,
+        "omitted": "internal",
+        "display_name": "Command",
+        "hint": "Command",
+        "default": "",
+        "class": "StringProperty"
+      },
+      {
+        "class": "FloatProperty",
+        "default": 10,
+        "display_name": "Length",
+        "hint": "Length",
+        "internal": false,
+        "logarithmic": false,
+        "max": 30,
+        "min": 0,
+        "page": 0.01,
+        "property": "LENGTH",
+        "read_only": true,
+        "step": 0.01,
+        "type": "number"
+      },
+      {
+        "class": "ToggleProperty",
+        "default": false,
+        "display_name": "NoteCut",
+        "hint": "NoteCut",
+        "internal": false,
+        "property": "NOTECUT",
+        "read_only": true,
+        "type": "boolean"
+      },
+      {
+        "class": "FloatProperty",
+        "default": 0,
+        "display_name": "Pattern",
+        "hint": "Pattern",
+        "internal": false,
+        "logarithmic": false,
+        "max": 15,
+        "min": 0,
+        "page": 1,
+        "property": "PATTERN",
+        "read_only": true,
+        "step": 1,
+        "type": "number"
+      },
+      {
+        "class": "FloatProperty",
+        "default": 100,
+        "display_name": "Pixels per second",
+        "hint": "Pixels per second",
+        "internal": false,
+        "logarithmic": false,
+        "max": 10000,
+        "min": 1,
+        "page": 1,
+        "property": "PIXELS",
+        "read_only": true,
+        "step": 1,
+        "type": "number"
+      },
+      {
+        "class": "FloatProperty",
+        "default": 0,
+        "display_name": "Position",
+        "hint": "Position",
+        "internal": false,
+        "logarithmic": false,
+        "max": 3600,
+        "min": -3600,
+        "page": 0.001,
+        "property": "POSITION",
+        "read_only": true,
+        "step": 0.001,
+        "type": "number"
+      },
+      {
+        "class": "FloatProperty",
+        "default": 1,
+        "display_name": "Speed",
+        "hint": "Speed",
+        "internal": false,
+        "logarithmic": false,
+        "max": 2,
+        "min": -2,
+        "page": 0.01,
+        "property": "SPEED",
+        "read_only": true,
+        "step": 0.01,
+        "type": "number"
+      },
+      {
+        "class": "ToggleProperty",
+        "default": true,
+        "display_name": "Update",
+        "hint": "Update",
+        "internal": false,
+        "property": "UPDATE",
+        "read_only": true,
+        "type": "boolean"
+      },
+      {
+        "class": "FloatProperty",
+        "default": 1,
+        "display_name": "Zoom",
+        "hint": "Zoom",
+        "internal": false,
+        "logarithmic": false,
+        "max": 2,
+        "min": 0.01,
+        "page": 0.01,
+        "property": "ZOOM",
+        "read_only": true,
+        "step": 0.01,
+        "type": "number"
+      }
+    ]
+  }
 }
