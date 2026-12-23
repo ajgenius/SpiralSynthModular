@@ -48,16 +48,20 @@ namespace Spiral
 			m_Panel(NULL),
 			m_Inputs(plugin->GetPluginInfo().NumInputs),
 			m_Outputs(plugin->GetPluginInfo().NumOutputs),
-			m_Height(plugin->GetPluginInfo().Height)
+			m_Height(plugin->GetPluginInfo().Height),
+			m_Generated(false),
+			m_Generation(0)
 		{
 		}
 
-		FltkPanel *PanelWindow::Build(SpiralPlugin *plugin, const std::string &panel, const std::string &documentPath)
+		FltkPanel *PanelWindow::Build(SpiralPlugin *plugin, const std::string &panel, const std::string &directory,
+				const std::string &documentPath, bool &generated)
 		{
-			std::string error;
+			std::string error, text;
+			generated = plugin->GeneratePanel(directory, text);
 			Spiral::Panels::Document document;
 
-			if (!document.Load(panel, error))
+			if (!document.Load(generated ? text : panel, error))
 			{
 				std::cerr << "PanelWindow: " << documentPath << ": " << error << std::endl;
 
@@ -92,7 +96,8 @@ namespace Spiral
 				return NULL;
 
 			std::string directory;
-			FltkPanel *host = Build(plugin, device.Panel, device.Name);
+			bool generated = false;
+			FltkPanel *host = Build(plugin, device.Panel, directory, device.Name, generated);
 
 			if (!host)
 				return NULL;
@@ -101,6 +106,11 @@ namespace Spiral
 			PanelWindow *window = new PanelWindow(host->w() + 2 * Margin, host->h() + TitleHeight + Margin, plugin);
 			window->m_Host = host;
 			window->m_Panel = panel;
+			window->m_Document = device.Panel;
+			window->m_Directory = directory;
+			window->m_DocumentPath = device.Name;
+			window->m_Generated = generated;
+			window->m_Generation = plugin->PanelGeneration();
 			window->add(host);
 
 			if (panel->LayoutCount() > 1)
@@ -284,11 +294,35 @@ namespace Spiral
 
 		void PanelWindow::Update()
 		{
+			if (m_Generated && Plugin() && Plugin()->PanelGeneration() != m_Generation)
+				Rebuild();
 			if (m_Panel && OnScreen(this))
 			{
 				m_Panel->Refresh();
 				Fit();
 			}
+		}
+
+		void PanelWindow::Rebuild()
+		{
+			SpiralPlugin *plugin = Plugin();
+			m_Generation = plugin->PanelGeneration();
+			bool generated = false;
+			FltkPanel *host = Build(plugin, m_Document, m_Directory, m_DocumentPath, generated);
+
+			if (!host)
+				return;
+
+			remove(m_Host);
+			delete m_Host;
+			m_Host = host;
+			m_Panel = &host->Model();
+			host->position(x() + Margin, y() + TitleHeight);
+			add(host);
+			Resize(host->w() + 2 * Margin, host->h() + TitleHeight + Margin);
+			if (m_Layout)
+				m_Layout->position(x() + w() - 24, y() + 2);
+			redraw();
 		}
 
 		const std::string PanelWindow::GetHelpText(const std::string &loc)

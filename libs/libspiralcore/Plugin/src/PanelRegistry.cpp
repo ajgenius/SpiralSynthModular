@@ -77,7 +77,7 @@ void PanelRegistry::ProvidePanels(const string &toolkit, SpiralGUIType *(*create
 	const vector<DeviceClass*> &devices = DeviceClassRegistry::Get()->Classes();
 
 	for (size_t i = 0; i < devices.size(); ++i)
-		if (!devices[i]->Panel.empty())
+		if (!devices[i]->Panel.empty() || devices[i]->PanelGenerated)
 			Offer(*devices[i]);
 }
 

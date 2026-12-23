@@ -133,6 +133,13 @@ public:
 	virtual void        RestoreUnavailablePorts(int inputs, int outputs) {}
 	virtual void        Named(const std::string &name) {}
 
+	virtual bool GeneratePanel(const std::string &Directory, std::string &Document)
+	{
+		return false;
+	}
+
+	virtual unsigned    PanelGeneration() { return 0; }
+
 	const PluginInfo& GetPluginInfo() const { return m_PluginInfo; }
 	const HostInfo*     GetHostInfo() { return m_HostInfo; }
 	bool                GetOutput(unsigned int n, Sample **s);

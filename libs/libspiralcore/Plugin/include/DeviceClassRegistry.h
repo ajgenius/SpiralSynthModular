@@ -56,6 +56,9 @@ struct DeviceClass
 	std::string Module;
 	std::string IconName; // the plugin's own name, which its icon files go by
 	std::string Panel;
+	bool PanelGenerated;
+
+	DeviceClass() : ID(-1), Icon(NULL), Create(NULL), PanelGenerated(false) {}
 
 	SpiralPlugin *CreateInstance() const;
 };

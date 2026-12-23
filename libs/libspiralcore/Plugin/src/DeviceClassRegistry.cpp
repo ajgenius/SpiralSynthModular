@@ -162,7 +162,7 @@ bool DeviceClassRegistry::Register(const DeviceClass &device)
 {
 	if (device.ID < 0 || Find(device.ID)) return false;
 	m_PluginVec.push_back(new DeviceClass(device));
-	if (!device.Panel.empty())
+	if (!device.Panel.empty() || device.PanelGenerated)
 		PanelRegistry::Get()->Offer(device);
 	return true;
 }
