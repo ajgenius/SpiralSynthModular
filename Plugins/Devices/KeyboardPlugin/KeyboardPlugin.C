@@ -51,8 +51,14 @@ m_TriggerLevel(0),
 m_HeldCount(0),
 m_Retrigger(false)
 {
-	m_Note = SignedProperty(DefaultLinearFlags, 0, 0, 127, 1, 1);
+	m_Note = SignedProperty(DefaultLinearFlags, 0, 0, (int)(sizeof(NoteTable)/sizeof(NoteTable[0]))-1, 1, 1);
 	RegisterSharedProperty(m_Note, "Note", "Note being played");
+	{
+		std::vector<std::string> args;
+		args.push_back("Note");
+		m_AudioCH->RegisterCommand("NOTE_OFF", NOTE_OFF, args);
+		m_AudioCH->RegisterCommand("NOTE_ON", NOTE_ON, args);
+	}
 	m_Version=0;
 	SetUnsigned(DeviceVersion, 0);
 
