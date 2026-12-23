@@ -12,6 +12,7 @@
     "LCD": {
       "extends": "Controls::TextEntry",
       "attributes": {
+        "color_role": ["string:entry.text"],
         "output": ["boolean"],
         "placeholder": ["string"],
         "size": ["integer"],

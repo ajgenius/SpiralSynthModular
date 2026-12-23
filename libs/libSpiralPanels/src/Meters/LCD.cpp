@@ -20,6 +20,10 @@ namespace Spiral
 			m_Format(TextOf(node.Get("format"))),
 			m_Empty(TextOf(node.Get("placeholder")))
 		{
+			const Spumoni::JSON *role = node.Get("color_role");
+			if (role && (role->GetType() != Spumoni::JSON::String || role->Text() != "entry.text"))
+				panel.Report(Name() + ".color_role: expected entry.text");
+
 			const Spumoni::JSON *texts = node.Get("texts");
 
 			if (texts && texts->GetType() == Spumoni::JSON::Array)

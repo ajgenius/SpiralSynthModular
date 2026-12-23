@@ -203,6 +203,9 @@ namespace Spiral
 
 		bool KnownKind(const std::string &kind)
 		{
+			if (kind.compare(0, 7, "string:") == 0 && kind.size() > 7)
+				return true;
+
 			static const char *kinds[] = {"string", "integer", "number", "boolean", "object", "array", "null",
 					"text", "binding", "field", "handlers", "nodes", "template", "pages"};
 
@@ -218,6 +221,9 @@ namespace Spiral
 		bool IsKind(const std::string &kind, const JSON *value)
 		{
 			long integer;
+
+			if (kind.compare(0, 7, "string:") == 0)
+				return value->GetType() == JSON::String && kind.compare(7, std::string::npos, value->Text()) == 0;
 
 			if (kind == "string")
 				return value->GetType() == JSON::String;

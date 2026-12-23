@@ -145,7 +145,13 @@
     },
     "LCD": {
       "box": "plastic_down",
-      "text_size": 14
+      "text_size": 14,
+      "roles": {
+        "entry.text": {
+          "color": "background2",
+          "text_color": "foreground"
+        }
+      }
     },
     "MeterBar": {
       "color": "$display.face"
