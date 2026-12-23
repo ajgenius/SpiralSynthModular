@@ -590,62 +590,118 @@ void MidiPlugin::Describe(Spiral::Core::Description &d)
 {
 	d.Value(DeviceVersion).Separator(" ").Value(m_DeviceNum).Separator(" ").Value(m_NoteCut).Separator(" ");
 	d.Value(m_Controls.size()).Line();
-	for (unsigned int n=0; n<m_Controls.size(); n++)
-	{
+	d.Shaped("CONTROLS", "VectorProperty", "");
+	for (unsigned n = 0; n < m_Controls.size(); ++n)
 		d.Value(Control(n))
 			.Separator(" ")
 			.Value(ControlName(n).Value.size())
 			.Separator(" ")
 			.Value(ControlName(n))
 			.Line();
-	}
 
+	if (!d.PositionalText())
+		d.Value(m_ContinuousNotes);
 }
 
 void MidiPlugin::Apply(Spiral::Core::Description::Reader &r)
 {
-	int version;
+	int version = 0;
 	r.Value(version);
+	if (version < 1 || version > (r.Named() ? 4 : 2))
+		return;
 
-	switch (version)
+	r.Value(m_DeviceNum).Value(m_NoteCut);
+	m_ContinuousNotes.Value.AsBoolean = false;
+	if (r.Named())
+		r.Value(m_ContinuousNotes);
+
+	vector<pair<int, string> > mappings;
+	const int text = r.Named() ? r.Find("CONTROLS") : -1;
+
+	if (text >= 0)
 	{
-		case 1:
-			r.Value(m_DeviceNum).Value(m_NoteCut);
-			break;
+		string value, line;
+		r.At(text, value);
+		istringstream lines(value);
 
-		case 2:
+		while (getline(lines, line) && mappings.size() < 128)
 		{
-			r.Value(m_DeviceNum).Value(m_NoteCut);
+			istringstream row(line);
+			int number;
 
-			int Num = 0;
-			r.Count(m_Controls, Num);
+			if (!(row >> number) || number < 0 || number > 127)
+				continue;
 
-			if (r.Failed() || Num < 0 || (!r.Named() && (size_t)Num > r.Remaining() / 3))
+			string label;
+			if (row.peek() == '|')
+			{
+				row.get();
+				getline(row, label);
+			}
+
+			if (label.empty())
+			{
+				ostringstream name;
+				name << "CC " << number;
+				label = name.str();
+			}
+
+			mappings.push_back(make_pair(number, label));
+		}
+	}
+	else if (version >= 2)
+	{
+		int count = 0;
+		r.Count(m_Controls, count);
+		if (r.Failed() || count < 0 || (!r.Named() && (size_t)count > r.Remaining() / 3))
+		{
+			r.Fail();
+			return;
+		}
+
+		for (int i = 0; i < count && !r.Failed(); ++i)
+		{
+			int number = 0;
+			string label;
+
+			if (r.Named())
+			{
+				ostringstream key;
+				key << "CONTROLS[" << i << "]";
+
+				if (!r.At(r.Find(key.str() + "[0]"), number) || !r.At(r.Find(key.str() + "[1]"), label))
+					return;
+			}
+			else
+			{
+				int length = 0;
+				r.Value(number).Value(length).Value(label);
+			}
+
+			if (r.Failed() || number < 0 || number > 127)
 			{
 				r.Fail();
 				return;
 			}
 
-			for (int n=0; n<Num; n++)
-			{
-				AddControl(0, "");
-				int size;
-				r.Value(Control(n));
-				if (r.Failed() || AsSigned(Control(n)) < 0 || AsSigned(Control(n)) > 127)
-				{
-					DeleteControl();
-					r.Fail();
-					return;
-				}
-
-				if (!r.Named())
-					r.Value(size);
-
-				r.Value(ControlName(n));
-				m_PluginInfo.PortTips.back() = ControlName(n).Value;
-			}
+			mappings.push_back(make_pair(number, label));
 		}
 	}
 
+	while (m_Controls.size() > mappings.size())
+		DeleteControl();
+	for (size_t i = 0; i < mappings.size(); ++i)
+	{
+		if (i == m_Controls.size())
+			AddControl(mappings[i].first, mappings[i].second);
+		else
+		{
+			Control(i).Value.AsSigned = mappings[i].first;
+			ControlName(i).Value = mappings[i].second;
+			m_PluginInfo.PortTips[m_PluginInfo.NumInputs + 6 + i] = mappings[i].second;
+		}
+	}
+
+	UpdatePluginInfoWithHost();
 	TellMapped();
 }
