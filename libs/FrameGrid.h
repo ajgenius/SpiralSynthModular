@@ -2,7 +2,7 @@
 #ifndef SPIRAL_FRAME_GRID_H
 #define SPIRAL_FRAME_GRID_H
 
-#include <cmath>
+#include <math.h>
 
 namespace Spiral
 {
@@ -11,7 +11,7 @@ namespace Spiral
 		static double Rounded(double value)
 		{
 			// A fractional step can put an exact midpoint one ULP below half.
-			return std::round(std::nextafter(value, value + 1));
+			return ::round(::nextafter(value, value + 1));
 		}
 
 		static double Line(double frame, double step)
