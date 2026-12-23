@@ -45,7 +45,13 @@ private:
 	float m_NoteLevel;
 	float m_PreviousNoteLevel;
 	float m_TriggerLevel;
+
+	enum { MAX_HELD = 64 };
+	int m_Held[MAX_HELD];
+	int m_HeldCount;
 	bool m_Retrigger;
+
+	void Play(int note);
 };
 
 #endif

@@ -48,6 +48,7 @@ KeyboardPlugin::KeyboardPlugin() :
 m_NoteLevel(0),
 m_PreviousNoteLevel(0),
 m_TriggerLevel(0),
+m_HeldCount(0),
 m_Retrigger(false)
 {
 	m_Note = SignedProperty(DefaultLinearFlags, 0, 0, 127, 1, 1);
@@ -81,13 +82,28 @@ void KeyboardPlugin::Execute()
 {
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
-		// A distributor still routes the low sample to the previous voice.
-		const bool gap = m_Retrigger && n == 0;
-		SetOutputPitch(0,n,gap ? m_PreviousNoteLevel : m_NoteLevel);
-		SetOutput(1,n,gap ? 0.0f : m_TriggerLevel);
+		SetOutputPitch(0,n,m_NoteLevel);
+		SetOutput(1,n,m_TriggerLevel);
 	}
 
-	m_Retrigger=false;
+	if (m_Retrigger)
+	{
+		// A distributor still routes the low sample to the previous voice.
+		SetOutputPitch(0,0,m_PreviousNoteLevel);
+		SetOutput(1,0,0.0f);
+		m_Retrigger=false;
+	}
+}
+
+void KeyboardPlugin::Play(int note)
+{
+	if (note < 0 || note >= (int)(sizeof(NoteTable) / sizeof(NoteTable[0])))
+		return;
+
+	m_Retrigger=m_TriggerLevel>0.0f;
+	m_PreviousNoteLevel=m_NoteLevel;
+	m_NoteLevel=NoteTable[note];
+	m_TriggerLevel=1.0f;
 }
 
 void  KeyboardPlugin::ExecuteCommands()
@@ -97,19 +113,41 @@ void  KeyboardPlugin::ExecuteCommands()
 	{
 		switch (m_AudioCH->GetCommand())
 		{
-			case NOTE_ON:
-				if (AsSigned(m_Note) < 0 || AsSigned(m_Note) > 127)
-					break;
+			case NOTE_ON  :
+			{
+				const int note=AsSigned(m_Note);
+				int kept=0;
+				for (int i=0; i<m_HeldCount; i++)
+					if (m_Held[i] != note)
+						m_Held[kept++] = m_Held[i];
+				m_HeldCount=kept;
+				if (m_HeldCount==MAX_HELD)
+				{
+					for (int i = 1; i < m_HeldCount; i++)
+						m_Held[i - 1] = m_Held[i];
+					m_HeldCount--;
+				}
 
-				m_Retrigger=m_TriggerLevel>0.0f;
-				m_PreviousNoteLevel=m_NoteLevel;
-				m_NoteLevel=NoteTable[AsSigned(m_Note)];
-				m_TriggerLevel=1.0f;
+				m_Held[m_HeldCount++]=note;
+				Play(note);
 				break;
-			case NOTE_OFF:
-				m_Retrigger=false;
-				m_TriggerLevel=0.0f;
+			}
+			case NOTE_OFF :
+			{
+				const int note=AsSigned(m_Note);
+				const bool newest=m_HeldCount>0 && m_Held[m_HeldCount-1]==note;
+				int kept=0;
+
+				for (int i=0; i<m_HeldCount; i++)
+					if (m_Held[i] != note)
+						m_Held[kept++] = m_Held[i];
+				m_HeldCount=kept;
+				if (m_HeldCount == 0)
+					m_TriggerLevel = 0.0f;
+				else if (newest)
+					Play(m_Held[m_HeldCount - 1]);
 				break;
+			}
 		};
 	}
 }
