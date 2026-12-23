@@ -145,6 +145,13 @@ int main(int argc, char **argv)
 	if (!Text(*root, "name") || !Text(*root, "category") || !Text(*root, "registration"))
 		return Fail(input, "name, category and registration are required");
 
+	Spumoni::JSON *host = root->Get("host");
+	if (host && host->GetType() == Spumoni::JSON::Object)
+	{
+		host->SetOwned("abi", Spumoni::JSON::MakeString(SSM_HOST_ABI));
+		host->SetOwned("version", Spumoni::JSON::MakeString(PACKAGE_VERSION));
+	}
+
 	const Spumoni::JSON *ui = root->Get("ui");
 
 	if (ui)

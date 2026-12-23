@@ -152,7 +152,9 @@ bool PluginManager::LoadModule(PluginKind &kind, const string &path)
 
 		if (!abi || strcmp(abi, kind.HostABI()) != 0)
 		{
-			cerr << "Missing or incompatible plugin ABI: " << path << endl;
+			cerr << "Incompatible " << kind.Name() << " module " << path << " (module ABI "
+			     << (abi ? abi : "unspecified") << ", host ABI " << kind.HostABI()
+			     << "). Rebuild the module for this host." << endl;
 			System::CloseLibrary(handle);
 			return false;
 		}
