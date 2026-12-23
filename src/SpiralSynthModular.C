@@ -440,7 +440,7 @@ void SynthModular::Update()
 		return;
 	}
 
-	hub->FollowExternalTransport(SpiralInfo::JACK_TRANSPORT);
+	hub->FollowExternalTransport(m_FollowTransport);
 	m_DriverFrames = m_DriverRate = 0;
 	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); )
 	{
@@ -469,13 +469,13 @@ void SynthModular::Update()
 
 	int frames = m_SavedFrames;
 	int rate = m_SavedRate;
-	if (SpiralInfo::FOLLOW_AUDIO_FORMAT && m_DriverFrames > 0)
+	if (m_FollowFormat && m_DriverFrames > 0)
 	{
 		frames = m_DriverFrames;
 		rate = m_DriverRate;
 	}
 
-	hub->EngineFormat(SpiralInfo::FOLLOW_AUDIO_FORMAT, frames, rate);
+	hub->EngineFormat(m_FollowFormat, frames, rate);
 	if (frames != m_Info.BUFSIZE || rate != m_Info.SAMPLERATE)
 	{
 		m_Info.BUFSIZE = frames;
@@ -1754,24 +1754,12 @@ void SynthModular::ApplyEngineSettings()
 {
 	m_SavedFrames = SpiralInfo::BUFSIZE > 0 && SpiralInfo::BUFSIZE <= 65536 ? SpiralInfo::BUFSIZE : 512;
 	m_SavedRate = SpiralInfo::SAMPLERATE >= 8000 && SpiralInfo::SAMPLERATE <= 384000 ? SpiralInfo::SAMPLERATE : 44100;
-	m_AppliedMidiBackend = SpiralInfo::MIDIBACKEND;
+	m_FollowFormat = SpiralInfo::FOLLOW_AUDIO_FORMAT;
+	m_FollowTransport = SpiralInfo::JACK_TRANSPORT;
 }
 
 void SynthModular::UpdateHostInfo()
 {
-	pthread_mutex_lock(&m_CycleLock);
-	const bool sameDevices =
-		m_Info.AUDIOCLIENT == SpiralInfo::AUDIOCLIENT && m_Info.OUTPUTFILE == SpiralInfo::OUTPUTFILE
-		&&
-		m_Info.FRAGSIZE == SpiralInfo::FRAGSIZE && m_Info.FRAGCOUNT == SpiralInfo::FRAGCOUNT &&
-		m_Info.MIDIFILE == SpiralInfo::MIDIFILE && m_AppliedMidiBackend == SpiralInfo::MIDIBACKEND
-		&& m_Info.POLY == SpiralInfo::POLY;
-	if (sameDevices)
-		ApplyEngineSettings();
-	pthread_mutex_unlock(&m_CycleLock);
-	if (sameDevices)
-		return;
-
 	/* Pause Audio */
 	FreezeAll();
 
@@ -1780,7 +1768,7 @@ void SynthModular::UpdateHostInfo()
 	m_Info.BUFSIZE = m_SavedFrames;
 	m_Info.SAMPLERATE = m_SavedRate;
 	if (m_Info.AUDIOCLIENT == SpiralInfo::AUDIOCLIENT && m_Info.OUTPUTFILE == SpiralInfo::OUTPUTFILE)
-		AudioTransportHub::Get()->EngineFormat(SpiralInfo::FOLLOW_AUDIO_FORMAT, m_Info.BUFSIZE, m_Info.SAMPLERATE);
+		AudioTransportHub::Get()->EngineFormat(m_FollowFormat, m_Info.BUFSIZE, m_Info.SAMPLERATE);
 
 	/* obsolete - REMOVE SOON  */
 	m_Info.FRAGSIZE   = SpiralInfo::FRAGSIZE;
@@ -1791,8 +1779,8 @@ void SynthModular::UpdateHostInfo()
 	m_Info.POLY       = SpiralInfo::POLY;
 	Spiral::Core::MidiDevice::SetBackendName(SpiralInfo::MIDIBACKEND);
 
-	m_ResetingAudioThread = true;
-	ThawAll();
+	/* Reset all plugin ports/buffers befure Resuming */
+	ResetAudio();
 }
 
 //////////////////////////////////////////////////////////

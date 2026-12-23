@@ -239,6 +239,7 @@ private:
 	int m_DriverFrames, m_DriverRate;
 	int m_SavedFrames, m_SavedRate;
 	std::string m_AppliedMidiBackend;
+	bool m_FollowFormat, m_FollowTransport;
 	const bool m_Offline;
 	bool m_Frozen;
 	void ApplyEngineSettings();
