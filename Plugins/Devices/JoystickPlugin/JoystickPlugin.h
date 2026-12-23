@@ -24,7 +24,7 @@ class JoystickPlugin : public Spiral::Core::Device, public Spiral::Core::Joystic
 {
 public:
 	JoystickPlugin();
-	void SetController(const State &state) override {
+	void SetController(const State &state) {
 		SSMCompat::Lock lock(m_Mutex);
 		m_Controller=state;
 	}

@@ -29,7 +29,7 @@ using Spiral::Core::JoystickInput;
 class StickPad : public Fl_Widget
 {
 	enum Drag { NONE, XY, Z };
-	Drag m_Drag=NONE;
+	Drag m_Drag;
 	int Left() const
 	{
 		return x() + 18;
@@ -74,15 +74,19 @@ class StickPad : public Fl_Widget
 	}
 public:
 	JoystickInput::State state;
-	bool spring=false;
-	unsigned keys=0;
-	Fl_Color trace=FL_GREEN, marker=FL_DARK_YELLOW, indicator=FL_YELLOW, selection=FL_WHITE;
-	StickPad(int x,int y,int w,int h):Fl_Widget(x,y,w,h) {
+	bool spring;
+	unsigned keys;
+	Fl_Color trace, marker, indicator, selection;
+
+	StickPad(int x, int y, int w, int h) :
+		Fl_Widget(x, y, w, h), m_Drag(NONE), spring(false), keys(0),
+		trace(FL_GREEN), marker(FL_DARK_YELLOW), indicator(FL_YELLOW), selection(FL_WHITE)
+	{
 		box(FL_UP_BOX);
 		tooltip("Drag for X/Y. Scroll or drag the Z slider. Click the pad to play buttons with keys 1, 2 and 3.");
 	}
 
-	void draw() override {
+	void draw() {
 		draw_box();
 		fl_push_clip(x()+3,y()+3,w()-6,h()-6);
 		const int l=Left(),r=Right(),t=Top(),b=Bottom(),cx=(l+r)/2,cy=(t+b)/2;
@@ -128,7 +132,7 @@ public:
 		fl_pop_clip();
 	}
 
-	int handle(int event) override {
+	int handle(int event) {
 		switch (event)
 		{
 		case FL_ENTER:
@@ -195,7 +199,7 @@ class JoystickPanel : public SpiralPluginGUI
 	Fl_Button *m_Invert[3], *m_Button[3], *m_Spring, *m_Centre;
 	Fl_Box *m_Values[3];
 	void Send() {
-		auto &s=m_Pad->state;
+		JoystickInput::State &s = m_Pad->state;
 		s.buttons=m_Pad->keys;
 		for (int i = 0; i < 3; ++i)
 		{
@@ -220,16 +224,15 @@ class JoystickPanel : public SpiralPluginGUI
 	}
 
 	static void Changed(Fl_Widget *w,void *data) {
-		auto self=static_cast<JoystickPanel *>(data);
+		JoystickPanel *self = static_cast<JoystickPanel *>(data);
 		self->m_Pad->spring=self->m_Spring->value();
 		if (w==self->m_Centre)
-			for (float &v : self->m_Pad->state.axis)
-				v = 0;
+			std::fill(self->m_Pad->state.axis, self->m_Pad->state.axis + 3, 0.f);
 		self->Send();
 	}
 
 	Fl_Button *Button(int x,int y,int width,const char *label,bool toggle,Fl_Color colour) {
-		auto b=new Fl_Button(x,y,width,23,label);
+		Fl_Button *b = new Fl_Button(x,y,width,23,label);
 		b->labelsize(10);
 		b->box(FL_PLASTIC_UP_BOX);
 		b->color(colour);
@@ -267,14 +270,14 @@ public:
 
 		m_Spring=Button(7,284,112,"Spring X/Y",true,info->GUI_COLOUR);
 		m_Centre=Button(122,284,112,"Centre",false,info->GUI_COLOUR);
-		auto hint=new Fl_Box(237,284,112,23,"Wheel for Z");
+		Fl_Box *hint = new Fl_Box(237,284,112,23,"Wheel for Z");
 		hint->labelsize(10);
 		end();
 		Send();
 	}
 
-	void UpdateValues(SpiralPlugin *) override {}
-	const std::string GetHelpText(const std::string &) override {
+	void UpdateValues(SpiralPlugin *) {}
+	const std::string GetHelpText(const std::string &) {
 		return "Drag the pad for X and Y. Drag the slider or scroll over the pad for Z.\n"
 		       "Spring returns X and Y to zero on release. Centre resets all three axes.\n"
 		       "Hold a button or focus the pad and hold keys 1, 2 and 3 together.\n"
@@ -289,8 +292,8 @@ namespace Panels
 {
 SpiralGUIType *OpenJoystick(SpiralPlugin *plugin, const Core::DeviceClass &)
 {
-	auto *model = dynamic_cast<Core::JoystickInput *>(plugin);
-	return model ? new JoystickPanel(plugin, model) : nullptr;
+	Core::JoystickInput *model = dynamic_cast<Core::JoystickInput *>(plugin);
+	return model ? new JoystickPanel(plugin, model) : NULL;
 }
 }
 }

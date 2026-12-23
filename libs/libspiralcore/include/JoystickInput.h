@@ -25,16 +25,26 @@ class JoystickInput
 public:
 	static const int DeviceID = 112;
 	struct State {
-		float axis[3]={0,0,0};
-		bool invert[3]={false,false,false};
-		unsigned buttons=0;
+		float axis[3];
+		bool invert[3];
+		unsigned buttons;
+
+		State() : buttons(0)
+		{
+			for (int i = 0; i < 3; ++i)
+			{
+				axis[i] = 0;
+				invert[i] = false;
+			}
+		}
+
 		float Value(int i) const
 		{
 			return invert[i] ? -axis[i] : axis[i];
 		}
 	};
 
-	virtual ~JoystickInput() = default;
+	virtual ~JoystickInput() {}
 	virtual void SetController(const State &state) = 0;
 };
 }
