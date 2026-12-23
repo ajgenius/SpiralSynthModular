@@ -136,10 +136,10 @@ LADSPAPlugin::LADSPAPlugin()
 	m_AudioCH->RegisterData("SetInputPortMax", ChannelHandler::INPUT, &(m_InData.InputPortMax), sizeof(m_InData.InputPortMax));
 	m_AudioCH->RegisterData("SetInputPortClamp", ChannelHandler::INPUT, &(m_InData.InputPortClamp), sizeof(m_InData.InputPortClamp));
 
-	m_AudioCH->RegisterData("GetName",ChannelHandler::OUTPUT,m_Name,256);
-	m_AudioCH->RegisterData("GetMaker",ChannelHandler::OUTPUT,m_Maker,256);
-	m_AudioCH->RegisterData("GetMaxInputPortCount",ChannelHandler::OUTPUT,&(m_MaxInputPortCount),sizeof(m_MaxInputPortCount));
-	m_AudioCH->RegisterData("GetInputPortCount",ChannelHandler::OUTPUT,&(m_InputPortCount),sizeof(m_InputPortCount));
+	m_AudioCH->RegisterData("PluginName",ChannelHandler::OUTPUT,m_Name,256);
+	m_AudioCH->RegisterData("Maker",ChannelHandler::OUTPUT,m_Maker,256);
+	m_AudioCH->RegisterData("MaxPorts",ChannelHandler::OUTPUT,&(m_MaxInputPortCount),sizeof(m_MaxInputPortCount));
+	m_AudioCH->RegisterData("Ports",ChannelHandler::OUTPUT,&(m_InputPortCount),sizeof(m_InputPortCount));
 
 	m_OutData.InputPortNames = (char *)malloc(256 * m_MaxInputPortCount);
 	m_OutData.InputPortSettings = (PortSetting *)malloc(sizeof(PortSetting) * m_MaxInputPortCount);
@@ -153,10 +153,12 @@ LADSPAPlugin::LADSPAPlugin()
 	{
 		memset(m_OutData.InputPortNames, 0, 256 * m_MaxInputPortCount);
 		memset(m_OutData.InputPortSettings, 0, sizeof(PortSetting) * m_MaxInputPortCount);
-		m_AudioCH->RegisterData("GetInputPortNames", ChannelHandler::OUTPUT, m_OutData.InputPortNames, 256 * m_MaxInputPortCount);
+		m_AudioCH->RegisterData("PortName", ChannelHandler::OUTPUT, m_OutData.InputPortNames,
+			256 * m_MaxInputPortCount);
 		m_AudioCH->RegisterData("GetInputPortSettings", ChannelHandler::OUTPUT, m_OutData.InputPortSettings, sizeof(PortSetting) * m_MaxInputPortCount);
 		m_AudioCH->RegisterData("GetInputPortValues", ChannelHandler::OUTPUT, m_OutData.InputPortValues, sizeof(PortValue) * m_MaxInputPortCount);
-		m_AudioCH->RegisterData("GetInputPortDefaults", ChannelHandler::OUTPUT, m_OutData.InputPortDefaults, sizeof(float) * m_MaxInputPortCount);
+		m_AudioCH->RegisterData("Default", ChannelHandler::OUTPUT, m_OutData.InputPortDefaults,
+			sizeof(float) * m_MaxInputPortCount);
 	} else {
 		cerr<<"LADSPA Plugin: Memory allocation error"<<endl;
 	}
