@@ -99,7 +99,7 @@ private:
 
 	void PlacePortTypes();
 
-	void RenderVoices(const Spiral::Core::EventBuffer &events);
+	void RenderVoices(const Spiral::Core::EventBuffer &events, bool attack);
 	Spiral::Core::EventVoices m_Voices;
 	struct VoiceCV
 	{
@@ -107,6 +107,8 @@ private:
 	};
 	std::vector<VoiceCV> m_ExtraVoices;
 	void ClearVoiceOutputs();
+	void ClearMonoNotes();
+	bool UpdateMonoNotes(const Spiral::Core::MidiEvent &event);
 	void ResizeVoiceOutputs();
 	Spiral::Core::MidiRoute m_Route;
 	Spiral::Core::MidiDevice *m_Endpoint;
@@ -127,6 +129,16 @@ private:
 	float m_ControlLevel[128];
 	Spiral::Core::ToggleProperty  m_NoteCut;
 	Spiral::Core::ToggleProperty  m_ContinuousNotes;
+	Spiral::Core::ToggleProperty  m_VoiceLanes;
+
+	struct MonoKey
+	{
+		uint64_t Order;
+		float Level;
+		bool Down;
+	} m_MonoKeys[128];
+	uint64_t m_MonoOrder;
+	bool m_Sustain, m_LastVoiceLanes;
 	int	  m_CurrentNote;
 
 	struct Held

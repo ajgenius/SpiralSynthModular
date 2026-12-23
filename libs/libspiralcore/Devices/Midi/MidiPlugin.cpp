@@ -73,13 +73,14 @@ m_TriggerLevel(0),
 m_PitchBendLevel(0),
 m_ChannelPressureLevel(0),
 m_AfterTouchLevel(0),
-m_CurrentNote(0),
+m_LastVoiceLanes(true),
 m_NextID(0),
 m_LastChannel(-1),
 m_OutNote(-1),
 m_OutChannel(0),
 m_ResetEvents(false)
 {
+	ClearMonoNotes();
 	for (int n = 0; n < 1024; n++)
 		m_Held[n].ID = -1;
 
@@ -118,10 +119,12 @@ m_ResetEvents(false)
 	m_DeviceNum = SignedProperty(DefaultLinearFlags, 0, 0, 15, 1, 1);
 	m_NoteCut = ToggleProperty(Property::WriteOnly, false);
 	m_ContinuousNotes = ToggleProperty(Property::WriteOnly, false);
+	m_VoiceLanes = ToggleProperty(Property::WriteOnly, true);
 
 	RegisterSharedProperty(m_DeviceNum, "DeviceNum", "MIDI device number");
 	RegisterSharedProperty(m_NoteCut, "NoteCut", "Clear pitch on note release");
 	RegisterSharedProperty(m_ContinuousNotes, "ContinuousNotes", "Keep the trigger up between notes");
+	RegisterSharedProperty(m_VoiceLanes, "Voice Lanes", "Use the voice allocator for direct MIDI at one voice");
 	m_Controls = VectorProperty(Property::WriteOnly);
 	RegisterSharedPropertyWithKey(m_Controls, "CONTROLS", "Controls", "Controller output mappings");
 	m_Status[0] = m_Mapped[0] = 0;
@@ -198,7 +201,7 @@ void MidiPlugin::Reset()
 void MidiPlugin::ClearVoiceOutputs()
 {
 	m_Voices.Reset();
-	m_TriggerLevel = m_NoteLevel = 0;
+	ClearMonoNotes();
 	ResizeVoiceOutputs();
 	for (size_t i = 0; i < m_ExtraVoices.size(); ++i)
 	{
@@ -227,23 +230,24 @@ void MidiPlugin::ResizeVoiceOutputs()
 	}
 }
 
-void MidiPlugin::RenderVoices(const EventBuffer &events)
+void MidiPlugin::RenderVoices(const EventBuffer &events, bool attack)
 {
 	for (unsigned i = 0; i < events.Count(); ++i)
 		m_Voices.Apply(events.At(i));
 	for (unsigned v = 0; v < m_Voices.Count(); ++v)
 	{
 		const EventVoices::Voice &note = m_Voices.Get(v);
+		const bool mono = m_Voices.Count() == 1;
 		const float hz = note.ID < 0 || (AsBoolean(m_NoteCut) && note.Level == 0)
-			? 0 : note.Frequency;
+			? 0 : (mono ? NoteTable[note.Key] : note.Frequency);
 		Sample *pitch = VoiceOutput(0, v);
 		Sample *gate = VoiceOutput(1, v);
 		pitch->Set(hz / MAX_FREQ * 2 - 1);
 		gate->Set(note.Level);
 		const float edge = m_Voices.Gate(v);
 
-		if (!AsBoolean(m_ContinuousNotes) && edge != note.Level)
-			gate->Set(0, edge);
+		if (!AsBoolean(m_ContinuousNotes) && (edge != note.Level || (mono && attack)))
+			gate->Set(0, 0.f);
 		pitch->Stamp(m_HostInfo->FRAME);
 		gate->Stamp(m_HostInfo->FRAME);
 	}
@@ -337,6 +341,73 @@ void MidiPlugin::ProcessCVOutput(int channel)
 	}
 }
 
+void MidiPlugin::ClearMonoNotes()
+{
+	std::fill(m_MonoKeys, m_MonoKeys + 128, MonoKey());
+	m_MonoOrder = 0;
+	m_Sustain = false;
+	m_CurrentNote = -1;
+	m_NoteLevel = m_TriggerLevel = 0;
+}
+
+bool MidiPlugin::UpdateMonoNotes(const MidiEvent &event)
+{
+	const int key = event.GetNote();
+	if (key < 0 || key >= 128)
+		return false;
+
+	if (event.GetType() == MidiEvent::ON)
+	{
+		MonoKey &note = m_MonoKeys[key];
+		note.Down = true;
+		note.Order = ++m_MonoOrder;
+		note.Level = event.GetVolume() / 127.0f;
+		m_CurrentNote = key;
+		m_NoteLevel = NoteTable[key];
+		m_TriggerLevel = note.Level;
+
+		return true;
+	}
+
+	if (event.GetType() == MidiEvent::OFF)
+		m_MonoKeys[key].Down = false;
+	else if (event.GetType() == MidiEvent::PARAMETER)
+	{
+		if (key == 120 || key == 123)
+		{
+			ClearMonoNotes();
+			return false;
+		}
+
+		if (key != 64 && key != 121)
+			return false;
+
+		m_Sustain = key == 64 && event.GetVolume() >= 64;
+	}
+	else
+		return false;
+
+	if (m_Sustain)
+		return false;
+
+	const int previous = m_CurrentNote;
+	m_CurrentNote = -1;
+	for (int n = 0; n < 128; ++n)
+		if (m_MonoKeys[n].Down && (m_CurrentNote < 0 || m_MonoKeys[n].Order > m_MonoKeys[m_CurrentNote].Order))
+			m_CurrentNote = n;
+
+	if (m_CurrentNote >= 0)
+	{
+		m_NoteLevel = NoteTable[m_CurrentNote];
+		m_TriggerLevel = m_MonoKeys[m_CurrentNote].Level;
+		return m_CurrentNote != previous;
+	}
+	m_TriggerLevel = 0;
+	if (AsBoolean(m_NoteCut))
+		m_NoteLevel = 0;
+	return false;
+}
+
 void MidiPlugin::Execute()
 {
 	m_StatusAge += m_HostInfo->BUFSIZE;
@@ -369,11 +440,17 @@ void MidiPlugin::Execute()
 	if (Events)
 		Events->Clear(m_HostInfo->BUFSIZE);
 	const int channel = AsSigned(m_DeviceNum);
+	const bool lanes = AsBoolean(m_VoiceLanes);
+	const bool allocate = m_Voices.Count() > 1 || lanes;
 
+	if (m_Voices.Count() == 1 && lanes != m_LastVoiceLanes)
+		ClearVoiceOutputs();
+	m_LastVoiceLanes = lanes;
 	if (m_ResetEvents || (m_LastChannel >= 0 && channel != m_LastChannel))
 	{
 		m_Voices.Reset();
-		m_TriggerLevel = m_NoteLevel = 0;
+		ClearMonoNotes();
+
 		for (unsigned i = 0; i < 1024; ++i)
 			m_Held[i].ID = -1;
 		Spiral::Core::Event reset;
@@ -394,23 +471,10 @@ void MidiPlugin::Execute()
 	{
 		ReceiveEvent(Event);
 
-		if (Event.GetType()==MidiEvent::ON)
-		{
-			Triggered=true;
-			m_CurrentNote=Event.GetNote();
-			m_NoteLevel=NoteTable[m_CurrentNote];
-			m_TriggerLevel=Event.GetVolume()/127.0f;
-		}
-
-		if (Event.GetType()==MidiEvent::OFF)
-		{
-			if (Event.GetNote()==m_CurrentNote)
-			{
-				m_TriggerLevel=0;
-				if (AsBoolean(m_NoteCut))
-					m_NoteLevel = 0;
-			}
-		}
+		if (allocate)
+			Triggered = Triggered || Event.GetType() == MidiEvent::ON;
+		else if (UpdateMonoNotes(Event))
+			Triggered = true;
 
 		if (Event.GetType()==MidiEvent::PITCHBEND)
 		{
@@ -450,8 +514,8 @@ void MidiPlugin::Execute()
 		GetOutputBuf(c+6)->Set(m_ControlLevel[AsSigned(Control(c))]);
 	}
 
-	if (m_Voices.Count() > 1 && Events)
-		RenderVoices(*Events);
+	if (allocate && Events)
+		RenderVoices(*Events, Triggered);
 	else
 	{
 		GetOutputBuf(0)->Set(m_NoteLevel / MAX_FREQ * 2 - 1);
@@ -637,6 +701,7 @@ void MidiPlugin::Describe(Spiral::Core::Description &d)
 	if (!d.PositionalText())
 	{
 		d.Value(m_ContinuousNotes);
+		d.Value(m_VoiceLanes);
 		d.Value(m_Route.Backend).Key("BACKEND", "StringProperty");
 		d.Value(m_Route.Source).Key("SOURCE", "StringProperty");
 		d.Value(m_Route.Destination).Key("DESTINATION", "StringProperty");
@@ -645,15 +710,27 @@ void MidiPlugin::Describe(Spiral::Core::Description &d)
 
 void MidiPlugin::Apply(Spiral::Core::Description::Reader &r)
 {
-	int version = 0;
-	r.Value(version);
+	int version = r.Named() ? 2 : 0;
+	if (r.Named())
+	{
+		Spiral::Core::Description::Reader header(r);
+		header.Value(version);
+	}
+	else
+		r.Value(version);
 	if (version < 1 || version > (r.Named() ? 4 : 2))
 		return;
 
 	r.Value(m_DeviceNum).Value(m_NoteCut);
 	m_ContinuousNotes.Value.AsBoolean = false;
+	m_VoiceLanes.Value.AsBoolean = version < 3;
+
 	if (r.Named())
-		r.Value(m_ContinuousNotes);
+	{
+		r.Value(m_ContinuousNotes).Value(m_VoiceLanes);
+		if (version == 3 && r.Find("DEVICENUM") < 0 && r.Find("CHANNEL") >= 0)
+			r.At(r.Find("CHANNEL"), m_DeviceNum.Value.AsSigned);
+	}
 
 	vector<pair<int, string> > mappings;
 	const int text = r.Named() ? r.Find("CONTROLS") : -1;
