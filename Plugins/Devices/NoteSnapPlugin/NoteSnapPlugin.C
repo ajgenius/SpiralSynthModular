@@ -18,6 +18,7 @@
 #include "NoteSnapPlugin.h"
 #include "SpiralIcon.xpm"
 #include "NoteTable.h"
+#include "NoteSnapMask.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -43,7 +44,7 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 ///////////////////////////////////////////////////////
 
-static const std::string notes[12]={"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+static const Spiral::NoteSnapMask::PitchBoundaries keyboardPitches(NoteTable, MAX_FREQ);
 
 NoteSnapPlugin::NoteSnapPlugin() :
 m_Out(0),
@@ -52,8 +53,9 @@ m_LastNote(-1)
 {
 	for (int n=0; n<12; n++)
 	{
-		m_Filter[n] = ToggleProperty(Property::WriteOnly, false);
-		RegisterSharedProperty(m_Filter[n], notes[n], notes[n]);
+		m_Filter[n] = ToggleProperty(Property::WriteOnly, true);
+		const char *note = Spiral::NoteSnapMask::Notes[n];
+		RegisterSharedProperty(m_Filter[n], note, note);
 	}
 
 	m_PluginInfo.Name="Note Snap";
@@ -65,12 +67,7 @@ m_LastNote(-1)
 	m_PluginInfo.PortTips.push_back("Output");
 	m_PluginInfo.PortTips.push_back("Changed Trigger");
 	
-	for (int n=0; n<12; n++)
-	{
-		SetFilter(n, true);
-	}
-
-	SetUnsigned(DeviceVersion, 1);
+	SetUnsigned(DeviceVersion, Spiral::NoteSnapMask::KeyboardPitchVersion);
 	
 }
 
@@ -95,6 +92,8 @@ void NoteSnapPlugin::Reset()
 
 void NoteSnapPlugin::Execute()
 {	
+	const float *lower = AsUnsigned(DeviceVersion) >= Spiral::NoteSnapMask::KeyboardPitchVersion
+		? keyboardPitches.Lower : NoteTable;
 	float Freq=0;
 	
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
@@ -104,9 +103,9 @@ void NoteSnapPlugin::Execute()
 		SetOutput(1,n,0);	
 		if (Freq!=m_LastFreq) // if it's changed
 		{
-			for (int i=0; i<131; i++) // for every note
-			{			
-				if (GetFilter((i+1)%12) && Freq>=NoteTable[i] && Freq<NoteTable[i+1])
+			for (int i=0; i<128; i++)
+			{
+				if (GetFilter(i % 12) && Freq>=lower[i] && Freq<lower[i+1])
 				{
 					m_Out=NoteTable[i];
 					if (i!=m_LastNote) 
@@ -127,13 +126,32 @@ void NoteSnapPlugin::ExecuteCommands()
 {
 }
 	
+void NoteSnapPlugin::Apply(Spiral::Core::Description::Reader &reader)
+{
+	int version = 0;
+	if (reader.At(0, version))
+		SetUnsigned(DeviceVersion, version >= int(Spiral::NoteSnapMask::KeyboardPitchVersion)
+			? Spiral::NoteSnapMask::KeyboardPitchVersion : Spiral::NoteSnapMask::NamedMaskVersion);
+	Device::Apply(reader);
+}
+
 // Pre-version 1 - no state
 void NoteSnapPlugin::Migrate(Spiral::Core::Description &d)
 {
-	if (!d.Values().empty())
+	if (d.Version() >= int(Spiral::NoteSnapMask::NamedMaskVersion))
 		return;
 
-	d.Value(1);
-	for (int n=0; n<12; n++)
-		d.Value(true);
+	Spiral::Core::Description upgraded;
+	upgraded.Value(Spiral::NoteSnapMask::NamedMaskVersion);
+	for (unsigned pitch = 0; pitch < 12; ++pitch)
+	{
+		const unsigned key = (pitch + 1) % 12;
+		const int index = d.Field(key + 1, Spiral::NoteSnapMask::Notes[key]);
+		if (index < 0)
+			upgraded.Value(true);
+		else
+			upgraded.Value(d.Values()[index]);
+	}
+
+	d = upgraded;
 }

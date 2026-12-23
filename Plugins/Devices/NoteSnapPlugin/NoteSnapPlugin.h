@@ -32,15 +32,11 @@ public:
 	virtual void 		Reset();
 	virtual void 		ExecuteCommands();
 	virtual void	    Migrate(Spiral::Core::Description &d);
+	virtual void Apply(Spiral::Core::Description::Reader &reader);
 
 	bool GetFilter(int n)
 	{
 		return m_Filter[n].Value.AsBoolean;
-	}
-
-	void SetFilter(int n, bool v)
-	{
-		m_Filter[n].Value.AsBoolean = v;
 	}
 
 private:

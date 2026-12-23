@@ -6,7 +6,7 @@ libspiralcore_la_SOURCES = \
     include/Finite.h \
     include/ChannelHandler.h \
     Midi/include/Midi.h \
-    include/NoteTable.h \
+    include/NoteSnapMask.h include/NoteTable.h \
     include/Sample.h \
     include/Types.h \
     include/ClassicEnvelope.h \
