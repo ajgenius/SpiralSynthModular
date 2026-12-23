@@ -31,6 +31,30 @@ namespace Spiral
 {
 namespace Core
 {
+	class MidiChannelHistory
+	{
+	public:
+		enum { Capacity = 1024 };
+
+		MidiChannelHistory(): first(0), next(0), legacy(0) {}
+
+		void Append(const MidiEvent &event)
+		{
+			events[next % Capacity] = event;
+			if (++next - first > Capacity)
+				++first;
+		}
+
+		void Reset()
+		{
+			first = ++next;
+			legacy = next;
+		}
+
+		MidiEvent events[Capacity];
+		uint64_t first, next, legacy;
+	};
+
 	class PatchMidiInput : public MidiQueue
 	{
 	public:
@@ -163,6 +187,7 @@ MidiDevice::MidiDevice(Type t) :
 m_Poly (1),
 m_Clock (1.0f),
 m_ClockCount (0),
+m_Channels (new MidiChannelHistory[16]),
 m_PatchInput (new PatchMidiInput),
 m_Backend (NULL)
 {
@@ -172,7 +197,8 @@ m_Backend (NULL)
 }
 
 MidiDevice::MidiDevice(const MidiRoute &route):
-	m_Poly(1), m_Clock(1.0f), m_ClockCount(0), m_PatchInput(NULL), m_Backend(NULL)
+	m_Poly(1), m_Clock(1.0f), m_ClockCount(0), m_Channels(new MidiChannelHistory[16]), m_PatchInput(NULL),
+	  m_Backend(NULL)
 {
 	m_Mutex = new pthread_mutex_t;
 	pthread_mutex_init(m_Mutex, NULL);
@@ -183,7 +209,8 @@ void MidiDevice::SelectPorts(const string &source, const string &destination)
 {
 	pthread_mutex_lock(m_Mutex);
 	ReleaseNoteOutputsLocked();
-	ClearEvents();
+	for (int channel = 0; channel < 16; ++channel)
+		m_Channels[channel].Reset();
 	if (m_Backend)
 		m_Backend->Select(source, destination);
 	pthread_mutex_unlock(m_Mutex);
@@ -198,6 +225,7 @@ MidiDevice::~MidiDevice() {
      pthread_mutex_destroy (m_Mutex);
      delete m_Mutex;
      delete m_PatchInput;
+     delete[] m_Channels;
 }
 
 // The named backend, else the first registered that is not the dummy,
@@ -232,7 +260,7 @@ void MidiDevice::CloseBackend()
 void MidiDevice::ClearEvents()
 {
 	for (int n=0; n<16; n++)
-		while (!m_EventVec[n].empty()) m_EventVec[n].pop();
+		m_Channels[n].Reset();
 }
 
 string MidiDevice::GetStatus()
@@ -283,17 +311,52 @@ MidiEvent MidiDevice::GetEvent(int Device)
 
 	pthread_mutex_lock(m_Mutex);
 	CollectEvents();
-	if (m_EventVec[Device].size()==0)
-	{
-		pthread_mutex_unlock(m_Mutex);
-		return MidiEvent(MidiEvent::NONE,0,0);
-	}
+	MidiChannelHistory &history = m_Channels[Device];
+	history.legacy = std::max(history.first, history.legacy);
+	MidiEvent event;
 
-	MidiEvent event(m_EventVec[Device].front());
-	m_EventVec[Device].pop();
+	if (history.legacy < history.next)
+		event = history.events[history.legacy++ % MidiChannelHistory::Capacity];
 	pthread_mutex_unlock(m_Mutex);
 
 	return event;
+}
+
+MidiInputReader::MidiInputReader()
+{
+	std::fill(m_Next, m_Next + 16, 0);
+	m_Events.reserve(MidiChannelHistory::Capacity);
+}
+
+void MidiDevice::StartInput(MidiInputReader &reader)
+{
+	pthread_mutex_lock(m_Mutex);
+	reader.m_Events.clear();
+	for (int channel = 0; channel < 16; ++channel)
+		reader.m_Next[channel] = m_Channels[channel].next;
+	pthread_mutex_unlock(m_Mutex);
+}
+
+bool MidiDevice::ReadInput(MidiInputReader &reader, int channel)
+{
+	pthread_mutex_lock(m_Mutex);
+	CollectEvents();
+	reader.m_Events.clear();
+	bool continuous = true;
+
+	if (channel >= 0 && channel < 16)
+	{
+		const MidiChannelHistory &history = m_Channels[channel];
+		uint64_t pos = reader.m_Next[channel];
+		continuous = pos >= history.first;
+		for (pos = std::max(pos, history.first); pos < history.next; ++pos)
+			reader.m_Events.push_back(history.events[pos % MidiChannelHistory::Capacity]);
+	}
+
+	for (int i = 0; i < 16; ++i)
+		reader.m_Next[i] = m_Channels[i].next;
+	pthread_mutex_unlock(m_Mutex);
+	return continuous;
 }
 
 MidiNoteOutput::MidiNoteOutput(MidiDevice &device) :
@@ -503,5 +566,6 @@ void MidiDevice::AddEvent(const MidiPacket &packet)
 		return;
 	}
 
-	m_EventVec[EventDevice].push(MidiEvent(MessageType,Note,Volume));
+	if (MessageType != MidiEvent::NONE)
+		m_Channels[EventDevice].Append(MidiEvent(MessageType,Note,Volume));
 }

@@ -26,6 +26,7 @@
 #include <iostream>
 #include <limits.h>
 #include <queue>
+#include <stdint.h>
 #include <string>
 #include <vector>
 #include <pthread.h>
@@ -40,13 +41,14 @@ namespace Core
 {
 
 class PatchMidiInput;
+class MidiChannelHistory;
 
 class MidiEvent
 {
 public:
 	enum type{NONE,ON,OFF,AFTERTOUCH,PARAMETER,CHANNELPRESSURE,PITCHBEND};
 
-	MidiEvent() {m_Type=NONE;}
+	MidiEvent(): m_Volume(0), m_Type(NONE), m_Note(0) {}
 	MidiEvent(type t, int note, float v)
 		{m_Type=t; m_Note=note; m_Volume=v;}
 
@@ -60,6 +62,18 @@ private:
 };
 
 class MidiDevice;
+
+class MidiInputReader
+{
+public:
+	MidiInputReader();
+	const vector<MidiEvent> &Events() const { return m_Events; }
+
+private:
+	friend class MidiDevice;
+	uint64_t m_Next[16];
+	vector<MidiEvent> m_Events;
+};
 
 class MidiNoteOutput
 {
@@ -117,6 +131,8 @@ public:
 	static void PackUpAndGoHome() { if (m_Singleton) delete m_Singleton; m_Singleton=NULL; }
 
 	MidiEvent GetEvent(int Device);
+	void StartInput(MidiInputReader &reader);
+	bool ReadInput(MidiInputReader &reader, int channel);
 	void SendEvent(int Device,const MidiEvent &Event);
 	void SetPoly(int s) { m_Poly=s; }
 	float GetClock() { return m_Clock; }
@@ -144,7 +160,11 @@ private:
 	int  m_Poly;
 	float m_Clock;
 	int   m_ClockCount;
-	queue<MidiEvent> m_EventVec[16];
+	union
+	{
+		MidiChannelHistory *m_Channels;
+		unsigned char m_ReservedChannelQueues[sizeof(queue<MidiEvent>[16])];
+	};
 	PatchMidiInput *m_PatchInput;
 	static MidiDevice *m_Singleton;
 	pthread_mutex_t* m_Mutex;

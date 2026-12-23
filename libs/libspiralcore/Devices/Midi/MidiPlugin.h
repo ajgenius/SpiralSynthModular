@@ -112,6 +112,7 @@ private:
 	void ResizeVoiceOutputs();
 	Spiral::Core::MidiRoute m_Route;
 	Spiral::Core::MidiDevice *m_Endpoint;
+	Spiral::Core::MidiInputReader m_InputReader;
 	Spiral::Core::MidiNoteOutput *m_Playback;
 	virtual void MusicalInputChanged(unsigned port);
 	void SendEvents();

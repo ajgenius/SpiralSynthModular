@@ -94,6 +94,7 @@ m_ResetEvents(false)
 
 	m_RefCount++;
 	m_Endpoint = MidiDevice::Get();
+	m_Endpoint->StartInput(m_InputReader);
 	m_Playback = new MidiNoteOutput(*m_Endpoint);
 
 	m_PluginInfo.Name="Midi";
@@ -266,6 +267,7 @@ void MidiPlugin::SetRoute(const MidiRoute &route)
 		if (m_Endpoint != MidiDevice::Get())
 			delete m_Endpoint;
 		m_Endpoint = route.Backend == "Default" ? MidiDevice::Get() : new MidiDevice(route);
+		m_Endpoint->StartInput(m_InputReader);
 		m_Playback = new MidiNoteOutput(*m_Endpoint);
 	}
 	else if (route.Backend != "Default")
@@ -443,6 +445,8 @@ void MidiPlugin::Execute()
 	const bool lanes = AsBoolean(m_VoiceLanes);
 	const bool allocate = m_Voices.Count() > 1 || lanes;
 
+	if (!m_Endpoint->ReadInput(m_InputReader, channel))
+		m_ResetEvents = true;
 	if (m_Voices.Count() == 1 && lanes != m_LastVoiceLanes)
 		ClearVoiceOutputs();
 	m_LastVoiceLanes = lanes;
@@ -465,10 +469,10 @@ void MidiPlugin::Execute()
 
 	ProcessCVOutput(channel);
 
-	MidiEvent Event=m_Endpoint->GetEvent(AsSigned(m_DeviceNum));
-	// get all the midi events since the last check
-	while(Event.GetType()!=MidiEvent::NONE)
+	const vector<MidiEvent> &input = m_InputReader.Events();
+	for (size_t i = 0; i < input.size(); ++i)
 	{
+		const MidiEvent &Event = input[i];
 		ReceiveEvent(Event);
 
 		if (allocate)
