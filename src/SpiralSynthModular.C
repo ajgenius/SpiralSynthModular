@@ -3543,7 +3543,7 @@ static void NormalizeNamedRevision(int id, Spiral::Core::DeviceDescription &devi
 {
 	if (device.Value("version").empty() || device.Value("version") == "0")
 	{
-		if (id == 1 && device.FindProperty("MONITOR VOICE"))
+		if (id == 1 && device.FindProperty("SELECTED MONITOR VOICE"))
 			device.SetValue("version", "1");
 		else if (id == 40)
 			device.SetValue("version", "2");

@@ -181,7 +181,7 @@
             20
           ],
           "name": "monitor-voice",
-          "property": "MONITOR VOICE",
+          "property": "SELECTED MONITOR VOICE",
           "items": {
             "property": "MONITOR VOICES"
           },
@@ -236,8 +236,8 @@
         "type": "boolean"
       },
       {
-        "property": "MONITOR VOICE",
-        "display_name": "Monitor Voice",
+        "property": "SELECTED MONITOR VOICE",
+        "display_name": "Selected Monitor Voice",
         "type": "integer",
         "read_only": false,
         "default": 1,

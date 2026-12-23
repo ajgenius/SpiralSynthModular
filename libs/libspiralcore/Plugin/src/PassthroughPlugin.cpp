@@ -50,7 +50,7 @@ m_Pairs(static_cast<int>(manifest.ports.size())),
 m_StateVersion(manifest.stateVersion),
 m_Held(manifest.properties.size()),
 m_Voices(1, this),
-m_MonitorVoice(DefaultLinearFlags, 1, 0, 256, 1, 1),
+m_SelectedMonitorVoice(DefaultLinearFlags, 1, 0, 256, 1, 1),
 m_MonitorVoices(1, MonitorVoices, 1)
 {
 	m_PluginInfo.Name = manifest.name;
@@ -65,7 +65,7 @@ m_MonitorVoices(1, MonitorVoices, 1)
 
 	SetString(DeviceName, manifest.name);
 	SetUnsigned(DeviceVersion, m_StateVersion);
-	RegisterSharedProperty(m_MonitorVoice, "Monitor Voice", "Voice shown by the monitor");
+	RegisterSharedProperty(m_SelectedMonitorVoice, "Selected Monitor Voice", "Voice selected for monitoring");
 	RegisterSharedProperty(m_MonitorVoices, "Monitor Voices", "Available monitor voices");
 
 	for (size_t i = 0; i < m_Held.size(); ++i)
@@ -136,7 +136,7 @@ const Sample *PassthroughPlugin::DisplayInput(unsigned port)
 	if (m_Voices.size() == 1)
 		return mono;
 
-	const unsigned selected = m_MonitorVoice.Value.AsUnsigned;
+	const unsigned selected = m_SelectedMonitorVoice.Value.AsUnsigned;
 	if (selected)
 	{
 		if (selected <= m_Voices.size() && m_Voices[selected - 1])
@@ -179,7 +179,7 @@ void PassthroughPlugin::Describe(Description &d)
 		d.Separator(" ");
 	}
 
-	d.Value(m_MonitorVoice);
+	d.Value(m_SelectedMonitorVoice);
 }
 
 void PassthroughPlugin::Apply(Description::Reader &r)
@@ -203,7 +203,7 @@ void PassthroughPlugin::Apply(Description::Reader &r)
 	}
 
 	if (r.Named() || r.More())
-		r.Value(m_MonitorVoice);
+		r.Value(m_SelectedMonitorVoice);
 }
 
 bool PassthroughPlugin::ReadClass(const string &manifest, DeviceClass &device)

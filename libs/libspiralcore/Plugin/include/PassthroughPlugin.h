@@ -54,7 +54,7 @@ protected:
 	int m_StateVersion;
 	std::vector<Held> m_Held;
 	std::vector<PassthroughPlugin *> m_Voices;
-	Spiral::Core::UnsignedProperty m_MonitorVoice;
+	Spiral::Core::UnsignedProperty m_SelectedMonitorVoice;
 	Spiral::Core::ItemListProperty m_MonitorVoices;
 	Sample m_Mix;
 };
