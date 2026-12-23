@@ -75,6 +75,35 @@ SpiralPlugin *DeviceClass::CreateInstance() const
 	return plugin;
 }
 
+BuiltinDevice::BuiltinDevice(ClassFunction function)
+{
+	List().push_back(function);
+}
+
+vector<BuiltinDevice::ClassFunction> &BuiltinDevice::List()
+{
+	static vector<ClassFunction> list;
+
+	return list;
+}
+
+const vector<BuiltinDevice::ClassFunction> &BuiltinDevice::All()
+{
+	return List();
+}
+
+unsigned DeviceClassRegistry::RegisterBuiltins()
+{
+	unsigned count = 0;
+	const vector<BuiltinDevice::ClassFunction> &builtins = BuiltinDevice::All();
+
+	for (size_t i = 0; i < builtins.size(); ++i)
+		if (Register(builtins[i]()))
+			++count;
+
+	return count;
+}
+
 bool DeviceClassRegistry::ReadManifest(const unsigned char *data, size_t size, DeviceClass &device, string &error)
 {
 	string text;
@@ -104,7 +133,7 @@ bool DeviceClassRegistry::ReadManifest(const unsigned char *data, size_t size, D
 
 unsigned DeviceClassRegistry::LoadModules(const SearchPaths &roots)
 {
-	unsigned count = 0;
+	unsigned count = RegisterBuiltins();
 
 	for (vector<string>::const_iterator root = roots.Paths().begin(); root != roots.Paths().end(); ++root)
 	{

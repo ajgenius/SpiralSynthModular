@@ -26,7 +26,9 @@
 #include "JackPlugin.h"
 #include "AudioBackend.h"
 #include "AudioTransportHub.h"
-#include "SpiralIcon.xpm"
+#include "JackIcon.xpm"
+#include "DeviceClassRegistry.h"
+#include <iostream>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -34,22 +36,34 @@ using namespace Spiral::Core;
 int JackPlugin::JackInstanceCount = 0;
 
 
-extern "C" const char *SpiralPlugin_GetHostABI()
-{
-	return SSM_HOST_ABI;
-}
+const unsigned char *JackManifest(size_t *size);
 
 static SpiralPlugin *CreateInstance()
 {
 	return new JackPlugin;
 }
 
-static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
-
-extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
+const DeviceClass &JackPlugin::Class()
 {
-	return &Descriptor;
+	static DeviceClass device;
+
+	if (device.ID < 0)
+	{
+		size_t size = 0;
+		const unsigned char *manifest = JackManifest(&size);
+		std::string error;
+
+		if (!DeviceClassRegistry::ReadManifest(manifest, size, device, error))
+			std::cerr << "JackPlugin: " << error << std::endl;
+
+		device.Icon = SpiralIcon_xpm;
+		device.Create = CreateInstance;
+	}
+
+	return device;
 }
+
+static const BuiltinDevice Registration(JackPlugin::Class);
 
 ///////////////////////////////////////////////////////
 
@@ -107,6 +121,7 @@ m_OutputCount(4)
 	}
 
 	m_AudioCH->Register("PortIndex",&m_GUIArgs.PortIndex);
+	SetString(DeviceName, Class().Name);
 	SetUnsigned(DeviceVersion, 2);
 
 	int PortFlags = DefaultLinearFlags | Property::ForceUpdate;
@@ -131,7 +146,7 @@ m_OutputCount(4)
 	m_AudioCH->RegisterData("InputConnections",ChannelHandler::OUTPUT,&m_InputConnections,sizeof(m_InputConnections));
 
 	m_AudioCH->RegisterData("OutputConnections", ChannelHandler::OUTPUT, &m_OutputConnections,
-		sizeof(m_OutputConnections));
+	    sizeof(m_OutputConnections));
 	{
 		std::vector<std::string> none, args;
 		m_AudioCH->RegisterCommand("ATTACH", ATTACH, none);
@@ -196,11 +211,17 @@ void JackPlugin::Attach()
 		// Attach negotiates the native period before any callback can run.
 		BuildRings();
 		if (!m_Stream.Configure(m_JackClient, m_InputCount, m_OutputCount,
-			m_HostInfo->BUFSIZE, m_HostInfo->SAMPLERATE)) { Detach(); return; }
+			m_HostInfo->BUFSIZE,
+		        m_HostInfo->SAMPLERATE))
+		{
+			Detach();
+			return;
+		}
 
 		m_JackClient->SetCallback(Spiral::Core::AudioStream::Callback, &m_Stream);
 		AudioTransportHub::Get()->RegisterStream(&m_Stream);
-		if (!m_JackClient->Start()) Detach();
+		if (!m_JackClient->Start())
+			Detach();
 	}
 
 }
@@ -215,7 +236,8 @@ void JackPlugin::Detach()
 // separate native scratch and queues, configured before callbacks start.
 void JackPlugin::BuildRings()
 {
-	if (!m_JackClient || !m_HostInfo || m_HostInfo->BUFSIZE <= 0) return;
+	if (!m_JackClient || !m_HostInfo || m_HostInfo->BUFSIZE <= 0)
+		return;
 
 	m_RingFrames = m_JackClient->GetBufferSize();
 	m_NativeRate = m_JackClient->GetSampleRate();
@@ -231,7 +253,8 @@ void JackPlugin::DropRings()
 
 void JackPlugin::Execute()
 {
-	if (m_IsDead || m_EnginePeriod.empty() || !IsAttached()) return;
+	if (m_IsDead || m_EnginePeriod.empty() || !IsAttached())
+		return;
 
 	const unsigned frames = m_HostInfo->BUFSIZE;
 
@@ -247,7 +270,8 @@ void JackPlugin::Execute()
 
 void JackPlugin::ExecuteCommands()
 {
-	if (m_IsDead) return;
+	if (m_IsDead)
+		return;
 	const int inputs = std::max(MIN_PORTS, std::min(MAX_PORTS, (int)AsSigned(m_NumInputs)));
 	const int outputs = std::max(MIN_PORTS, std::min(MAX_PORTS, (int)AsSigned(m_NumOutputs)));
 
@@ -336,7 +360,8 @@ void JackPlugin::RefreshConnectionEcho()
 bool JackPlugin::Kill()
 {
 	m_IsDead=true;
-	if (m_JackClient) Detach();
+	if (m_JackClient)
+		Detach();
 
 	// The host may already have removed neighboring devices during a patch
 	// replacement. Stop callbacks here; leave port and canvas disposal to the
@@ -347,19 +372,23 @@ bool JackPlugin::Kill()
 void JackPlugin::Reset()
 {
 	ResetPorts();
-	if (!m_HostInfo) return;
+	if (!m_HostInfo)
+		return;
 
 	const bool reconnect = IsAttached();
-	if (reconnect) Detach();
+	if (reconnect)
+		Detach();
 	BuildRings();
-	if (reconnect) Attach();
+	if (reconnect)
+		Attach();
 }
 
 void JackPlugin::ServiceAudio()
 {
 	// A slave port does not set the host format; the master port does.
 	// A jack period larger than the rings were built for needs new rings.
-	if (m_IsDead || !IsAttached()) return;
+	if (m_IsDead || !IsAttached())
+		return;
 
 	if (m_JackClient->GetBufferSize() != m_RingFrames ||
 		m_JackClient->GetSampleRate() != m_NativeRate || m_Stream.Failed()) Reset();
@@ -367,12 +396,14 @@ void JackPlugin::ServiceAudio()
 
 void JackPlugin::ProcessAudio()
 {
-	if (m_IsDead || m_EnginePeriod.empty()) return;
+	if (m_IsDead || m_EnginePeriod.empty())
+		return;
 
 	const unsigned frames = m_HostInfo->BUFSIZE;
 	const bool silent = m_HostInfo->PAUSED || !IsAttached();
 	const Spiral::Core::AudioStamp &stamp = AudioTransportHub::Get()->CaptureStamp();
-	if (!silent) m_Stream.Capture(&m_EnginePeriod[0], frames, stamp);
+	if (!silent)
+		m_Stream.Capture(&m_EnginePeriod[0], frames, stamp);
 
 	m_CaptureFrame = stamp.Frame;
 	for (unsigned frame = 0; frame < frames; ++frame)
@@ -394,12 +425,17 @@ void  JackPlugin::SetNumberPorts (int nInputs, int nOutputs) {
      // Surviving inputs and output Sample addresses keep their graph wires.
      UpdatePluginInfoWithHost();
 
-     for (int n = nInputs; n < oldInputs; ++n) RemoveInput();
-     for (int n = nOutputs; n < oldOutputs; ++n) RemoveOutput();
-     for (int n = oldInputs; n < nInputs; ++n) AddInput();
-     for (int n = oldOutputs; n < nOutputs; ++n) AddOutput();
+	for (int n = nInputs; n < oldInputs; ++n)
+		RemoveInput();
+	for (int n = nOutputs; n < oldOutputs; ++n)
+		RemoveOutput();
+	for (int n = oldInputs; n < nInputs; ++n)
+		AddInput();
+	for (int n = oldOutputs; n < nOutputs; ++n)
+		AddOutput();
      Reset();
-     if (reconnect) Attach();
+	if (reconnect)
+		Attach();
 
 }
 
@@ -429,8 +465,10 @@ void  JackPlugin::CreatePorts (int nInputs, int nOutputs, bool AddPorts) {
 	}
 
      if (AddPorts) {
-        for (int n=0; n<nInputs; n++) AddInput();
-        for (int n=0; n<nOutputs; n++) AddOutput();
+		for (int n = 0; n < nInputs; n++)
+			AddInput();
+		for (int n = 0; n < nOutputs; n++)
+			AddOutput();
      }
 
 }

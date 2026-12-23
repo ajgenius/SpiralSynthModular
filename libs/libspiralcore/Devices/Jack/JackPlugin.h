@@ -17,7 +17,7 @@
 */ 
 
 #include "AudioDriver.h"
-#include "SpiralPlugin.h"
+#include "DeviceClassRegistry.h"
 #include "RoutedAudioClient.h"
 #include "AudioStream.h"
 using Spiral::Core::RoutedAudioClient;
@@ -33,7 +33,8 @@ const int MIN_PORTS = 2;
 class JackPlugin : public AudioDriver, public StablePortLayout
 {
 public:
- 	JackPlugin();
+	static const Spiral::Core::DeviceClass &Class();
+	JackPlugin();
 	virtual ~JackPlugin();
 
 	virtual PluginInfo& Initialise(const HostInfo *Host);
@@ -104,7 +105,9 @@ private:
 	}
 
 	void ConnectInput(int n, const std::string &JackPort)  { if (m_JackClient) m_JackClient->ConnectInput(n,JackPort); }
-	void ConnectOutput(int n, const std::string &JackPort) { if (m_JackClient) m_JackClient->ConnectOutput(n,JackPort); }
+	void ConnectOutput(int n, const std::string &JackPort)
+	{ if (m_JackClient) m_JackClient->ConnectOutput(n, JackPort);
+	}
 	void DisconnectInput(int n)  { if (m_JackClient) m_JackClient->DisconnectInput(n); }
 	void DisconnectOutput(int n) { if (m_JackClient) m_JackClient->DisconnectOutput(n); }
 

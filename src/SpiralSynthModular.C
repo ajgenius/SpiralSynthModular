@@ -1022,12 +1022,6 @@ void SynthModular::LoadPlugins (string pluginPath) {
      // first that is not the dummy. MidiPlugin opens the device itself.
      Spiral::Core::MidiBackendRegistry::Get()->LoadModules(backends);
      Spiral::Core::MidiDevice::SetBackendName(SpiralInfo::MIDIBACKEND);
-     // Built-in devices first: a module of the same ID is not loaded.
-     Spiral::Core::DeviceClassRegistry::Get()->Register(OutputPlugin::Class());
-     Spiral::Core::DeviceClassRegistry::Get()->Register(SubPatchDevice::Class());
-#ifdef HAVE_LADSPA
-     Spiral::Core::DeviceClassRegistry::Get()->Register(LADSPAPlugin::Class());
-#endif
 	Spiral::Panels::PanelWindow::Provide();
 
 	// Devices under dsp/, panels under panels/; a panel needs no device

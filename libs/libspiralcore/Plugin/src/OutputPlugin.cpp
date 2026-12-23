@@ -50,6 +50,8 @@ const Spiral::Core::DeviceClass &OutputPlugin::Class()
 	return device;
 }
 
+static const Spiral::Core::BuiltinDevice Registration(OutputPlugin::Class);
+
 OutputPlugin::OutputPlugin() :
 m_Volume(1.0f),
 m_Hub(AudioTransportHub::Get()),

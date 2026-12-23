@@ -17,7 +17,6 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 #include "Device.h"
-#include "OutputPlugin.h"
 #include "LinearProperty.h"
 #include "ToggleProperty.h"
 #include "IntProperty.h"
@@ -65,7 +64,7 @@ int main(int argc,char**argv){
  else
  {
 	 DeviceClassRegistry *devices = DeviceClassRegistry::Get();
-	 devices->Register(OutputPlugin::Class());
+	 devices->RegisterBuiltins();
 	 for (size_t i = 0; i < devices->Classes().size() && !dev; ++i)
 		 if (devices->Classes()[i]->Name == a)
 			 dev = devices->Classes()[i]->CreateInstance();

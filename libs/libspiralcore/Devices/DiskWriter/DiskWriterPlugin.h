@@ -20,11 +20,13 @@
 #define DiskWriterPLUGIN
 
 #include "Device.h"
+#include "DeviceClassRegistry.h"
 #include "RiffWav.h"
 
 class DiskWriterPlugin : public Spiral::Core::Device
 {
 public:
+	static const Spiral::Core::DeviceClass &Class();
  	DiskWriterPlugin();
 	virtual ~DiskWriterPlugin();
 

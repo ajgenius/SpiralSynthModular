@@ -167,7 +167,8 @@ bool PluginManifest::Take(Spumoni::JSON *root, std::string &error)
 	} else {
 		ok = ok && (registration == "module" || registration == "builtin" || reference) && !root->Get("gui_stack");
 		if (ok && registration == "builtin")
-			ok = text(root, "builtin", builtin) && builtin == "passthrough" && passthrough(root, *this);
+			ok = text(root, "builtin", builtin) &&
+			     (builtin == "core" || (builtin == "passthrough" && passthrough(root, *this)));
 	}
 
 	if (registration == "module")

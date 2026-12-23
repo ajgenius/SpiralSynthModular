@@ -467,7 +467,7 @@ dnl build plugin list - plugins that do not require an optional component
 dnl (i.e. Jack, and LADSPA)
 
 PLUGINLIST="AmpPlugin AnotherFilterPlugin BeatMatchPlugin ComplexEnvelopePlugin ControllerPlugin \
-CounterPlugin DelayPlugin DiskWriterPlugin DistributorPlugin EchoPlugin \
+CounterPlugin DelayPlugin DistributorPlugin EchoPlugin \
 EnvFollowerPlugin EnvelopePlugin FilterPlugin FlipflopPlugin FormantFilterPlugin \
 JoystickPlugin KeyboardPlugin LFOPlugin LogicPlugin MasherPlugin MatrixPlugin \
 MeterPlugin MidiPlugin MixSwitchPlugin MixerPlugin MoogFilterPlugin NoisePlugin \
@@ -481,13 +481,13 @@ dnl Every plugin directory, whether or not this host can build it. SUBDIRS
 dnl drives the build and has to follow the optional components, but a source
 dnl distribution must carry them all: a tarball rolled where LADSPA is absent
 dnl would otherwise omit a directory that configure still expects to find.
-ALL_PLUGINLIST="JackPlugin $PLUGINLIST"
+ALL_PLUGINLIST="$PLUGINLIST"
 
 dnl Check whether jack is present or has been disabled
 jack_message=""
 AC_ARG_ENABLE(
     jack,
-    [  --disable-jack          Do not build JackPlugin],
+    [  --disable-jack          Do not build the Jack device],
     [if test "$enableval" = "no"; then build_jack="n"; jack_message="manually disabled"; else build_jack="y"; fi],
     [build_jack="y"]
 )
@@ -504,7 +504,6 @@ if test "$build_jack" = "y" ; then
       [AC_DEFINE([HAVE_JACK_FREE], [1], [Define if JACK provides jack_free])])
    AC_CHECK_LIB(jack, jack_port_get_latency_range,
       [AC_DEFINE([HAVE_JACK_PORT_GET_LATENCY_RANGE], [1], [Define if JACK provides latency ranges])])
-   PLUGINLIST="JackPlugin $PLUGINLIST"
 fi
 
 AM_CONDITIONAL([HAVE_JACK_CLIENT], [test "$build_jack" = "y"])
@@ -904,7 +903,6 @@ Plugins/Devices/ComplexEnvelopePlugin/Makefile
 Plugins/Devices/ControllerPlugin/Makefile
 Plugins/Devices/CounterPlugin/Makefile
 Plugins/Devices/DelayPlugin/Makefile
-Plugins/Devices/DiskWriterPlugin/Makefile
 Plugins/Devices/DistributorPlugin/Makefile
 Plugins/Devices/EchoPlugin/Makefile
 Plugins/Devices/EnvFollowerPlugin/Makefile
@@ -912,7 +910,6 @@ Plugins/Devices/EnvelopePlugin/Makefile
 Plugins/Devices/FilterPlugin/Makefile
 Plugins/Devices/FlipflopPlugin/Makefile
 Plugins/Devices/FormantFilterPlugin/Makefile
-Plugins/Devices/JackPlugin/Makefile
 Plugins/Devices/JoystickPlugin/Makefile
 Plugins/Devices/KeyboardPlugin/Makefile
 Plugins/Devices/LFOPlugin/Makefile
@@ -958,7 +955,7 @@ if test "$use_sndfile" = "y"; then
 else
    printf 'Disabled - %s\n' "$sndfile_message"
 fi
-printf '%35s - ' "Jack support (via JackPlugin)"
+printf '%35s - ' "Jack support (built-in device)"
 if test "$build_jack" = "y"; then
    printf 'Enabled\n'
 else

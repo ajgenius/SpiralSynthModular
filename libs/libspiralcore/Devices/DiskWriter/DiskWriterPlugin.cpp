@@ -27,7 +27,9 @@
 //#include <unistd.h>
 //#include <limits.h>
 #include "DiskWriterPlugin.h"
-#include "SpiralIcon.xpm"
+#include "DiskWriterIcon.xpm"
+#include "DeviceClassRegistry.h"
+#include <iostream>
 #include <stdlib.h>
 
 using namespace std;
@@ -43,22 +45,34 @@ using namespace Spiral::Core;
 
 #include <config.h>
 
-extern "C" const char *SpiralPlugin_GetHostABI()
-{
-	return SSM_HOST_ABI;
-}
+const unsigned char *DiskWriterManifest(size_t *size);
 
 static SpiralPlugin *CreateInstance()
 {
 	return new DiskWriterPlugin;
 }
 
-static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
-
-extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
+const DeviceClass &DiskWriterPlugin::Class()
 {
-	return &Descriptor;
+	static DeviceClass device;
+
+	if (device.ID < 0)
+	{
+		size_t size = 0;
+		const unsigned char *manifest = DiskWriterManifest(&size);
+		std::string error;
+
+		if (!DeviceClassRegistry::ReadManifest(manifest, size, device, error))
+			std::cerr << "DiskWriterPlugin: " << error << std::endl;
+
+		device.Icon = SpiralIcon_xpm;
+		device.Create = CreateInstance;
+	}
+
+	return device;
 }
+
+static const BuiltinDevice Registration(DiskWriterPlugin::Class);
 
 ///////////////////////////////////////////////////////
 
@@ -71,6 +85,7 @@ const NumericPropertyValue BitRates[] =
 
 DiskWriterPlugin::DiskWriterPlugin()
 {
+	SetString(DeviceName, Class().Name);
 	SetUnsigned(DeviceVersion, 3);
 
 	m_BitsPerSample = SetProperty(Property::WriteOnly, 0, PropertySet(BitRates, sizeof(BitRates)/sizeof(BitRates[0])));
@@ -92,8 +107,8 @@ DiskWriterPlugin::DiskWriterPlugin()
 	m_PluginInfo.PortTips.push_back("Right Out");
 	m_PluginInfo.PortTips.push_back("Record Controller");
 
-        AsSigned(m_BitsPerSample) = 16;
-        AsBoolean(m_Stereo) = true;
+	AsSigned(m_BitsPerSample) = 16;
+	AsBoolean(m_Stereo) = true;
 	AsBoolean(m_Recording) = false;
 	AsFloat(m_TimeRecorded) = 0;
 

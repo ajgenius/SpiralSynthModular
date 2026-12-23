@@ -71,6 +71,18 @@ struct DeviceClass
 	}
 };
 
+class BuiltinDevice
+{
+public:
+	typedef const DeviceClass &(*ClassFunction)();
+
+	explicit BuiltinDevice(ClassFunction function);
+	static const std::vector<ClassFunction> &All();
+
+private:
+	static std::vector<ClassFunction> &List();
+};
+
 //////////////////////////////////////////////////////////
 
 /* The device kind: modules are <plugins>/dsp/<X>/<X>_DSP<ext>, and the
@@ -93,6 +105,7 @@ public:
 
 	unsigned            LoadModules(const SearchPaths &roots);
 	unsigned            LoadBuiltins(const std::string &root);
+	unsigned            RegisterBuiltins();
 	// The first registration of an ID keeps its place.
 	bool                Register(const DeviceClass &device);
 	static bool         ReadManifest(const unsigned char *data, size_t size, DeviceClass &device, std::string &error);

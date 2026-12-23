@@ -37,3 +37,4 @@ spiralsynthmodular
 Plugins/Devices/*/manifest.cpp
 tools/embed-manifest/embed-manifest
 libs/libSpiralPanels/toolkits/fltk/theme.cpp
+libs/libspiralcore/Devices/*/manifest.cpp

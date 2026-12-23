@@ -119,9 +119,26 @@ libspiralcore_la_SOURCES += include/BreakpointCurve.h
 libspiralcore_la_SOURCES += include/AtomicTripleBuffer.h include/SampleFeed.h src/SampleFeed.cpp
 
 EMBED_MANIFEST = $(top_builddir)/tools/embed-manifest/embed-manifest$(EXEEXT)
-nodist_libspiralcore_la_SOURCES = Devices/Output/manifest.cpp
-CLEANFILES = Devices/Output/manifest.cpp
-EXTRA_DIST += Devices/Output/info.json
+AM_CPPFLAGS += -I$(srcdir)/Devices/DiskWriter
+libspiralcore_la_SOURCES += Devices/DiskWriter/DiskWriterPlugin.h Devices/DiskWriter/DiskWriterPlugin.cpp Devices/DiskWriter/DiskWriterIcon.xpm
+nodist_libspiralcore_la_SOURCES = Devices/DiskWriter/manifest.cpp Devices/Output/manifest.cpp
+CLEANFILES = Devices/DiskWriter/manifest.cpp Devices/Output/manifest.cpp Devices/Jack/manifest.cpp
+EXTRA_DIST += Devices/DiskWriter/info.json Devices/Output/info.json Devices/Jack/info.json
+if HAVE_JACK_CLIENT
+AM_CPPFLAGS += -I$(srcdir)/Devices/Jack
+libspiralcore_la_SOURCES += Devices/Jack/JackPlugin.h Devices/Jack/JackPlugin.cpp Devices/Jack/JackIcon.xpm
+nodist_libspiralcore_la_SOURCES += Devices/Jack/manifest.cpp
+else
+EXTRA_DIST += Devices/Jack/JackPlugin.h Devices/Jack/JackPlugin.cpp Devices/Jack/JackIcon.xpm
+endif
+
+Devices/DiskWriter/manifest.cpp: $(srcdir)/Devices/DiskWriter/info.json $(EMBED_MANIFEST)
+	$(MKDIR_P) Devices/DiskWriter
+	$(EMBED_MANIFEST) $(srcdir)/Devices/DiskWriter/info.json $@ DiskWriterManifest
+
+Devices/Jack/manifest.cpp: $(srcdir)/Devices/Jack/info.json $(EMBED_MANIFEST)
+	$(MKDIR_P) Devices/Jack
+	$(EMBED_MANIFEST) $(srcdir)/Devices/Jack/info.json $@ JackManifest
 
 Devices/Output/manifest.cpp: $(srcdir)/Devices/Output/info.json $(EMBED_MANIFEST)
 	$(MKDIR_P) Devices/Output
