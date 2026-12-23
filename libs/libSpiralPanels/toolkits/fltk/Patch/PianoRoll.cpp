@@ -4,6 +4,7 @@
 #include "FltkTheme.h"
 #include "JSON.h"
 #include "PianoKeyboard.h"
+#include "VolumeSlider.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Group.H>
 #include <FL/Fl_Menu_Item.H>
@@ -56,7 +57,9 @@ namespace Spiral
 					Fl_Group(x, y, w, h),
 					m_Control(control),
 					m_Look(look),
-					m_KeyLook(keys)
+					m_KeyLook(keys),
+					m_Slider(NULL),
+					m_Target(-1)
 				{
 					look.Apply(this);
 					m_Time = new RollBar(control);
@@ -66,6 +69,11 @@ namespace Spiral
 					m_Keys->callback(&KeysMoved, this);
 					end();
 					PlaceBars();
+				}
+
+				~PianoRollWidget()
+				{
+					delete m_Slider;
 				}
 
 				int RollW() const
@@ -80,6 +88,8 @@ namespace Spiral
 
 				void resize(int nx, int ny, int nw, int nh)
 				{
+					if (nx != x() || ny != y() || nw != w() || nh != h())
+						CloseSlider();
 					Fl_Widget::resize(nx, ny, nw, nh);
 					PlaceBars();
 				}
@@ -87,6 +97,8 @@ namespace Spiral
 				void draw()
 				{
 					NoteGrid &grid = m_Control.Grid();
+					if (m_Slider && (!grid.Editable || grid.Selected != m_Target || !grid.Selection()))
+						CloseSlider();
 					const int left = x() + (int)grid.Gutter;
 					const int top = y() + (int)grid.Header;
 					const double rowHeight = grid.RowHeight();
@@ -209,6 +221,9 @@ namespace Spiral
 						fl_polygon(px - 4, top - 8, px + 4, top - 8, px, top);
 						fl_pop_clip();
 					}
+
+					if (m_Slider)
+						draw_child(*m_Slider);
 				}
 
 				int handle(int event)
@@ -219,6 +234,10 @@ namespace Spiral
 					switch (event)
 					{
 						case FL_PUSH:
+							if (m_Slider && Fl::event_inside(m_Slider) && Fl::event_button() == FL_LEFT_MOUSE)
+								return Fl_Group::handle(event);
+
+							CloseSlider();
 							if (lx >= RollW() || ly >= RollH())
 								return Fl_Group::handle(event);
 
@@ -231,11 +250,18 @@ namespace Spiral
 								{
 									static const Fl_Menu_Item menu[] = {{"delete", 0, 0, 0, 0, FL_NORMAL_LABEL, FL_HELVETICA, 8, FL_BLACK},
 										{0}};
+									static const Fl_Menu_Item levels[] = {{"delete", 0, 0, 0, 0, FL_NORMAL_LABEL, FL_HELVETICA, 8, FL_BLACK},
+										{"velocity", 0, 0, 0, 0, FL_NORMAL_LABEL, FL_HELVETICA, 8, FL_BLACK}, {0}};
+									const Fl_Menu_Item *items = m_Control.EditVelocity() ? levels : menu;
 									grid.Selected = grid.Notes[hit].Id;
 									redraw();
 
-									if (menu->popup(Fl::event_x(), Fl::event_y()))
+									const Fl_Menu_Item *picked = items->popup(Fl::event_x(), Fl::event_y());
+
+									if (picked == items)
 										m_Control.RemoveSelected();
+									else if (picked)
+										OpenSlider(lx, ly);
 								}
 
 								return 1;
@@ -260,6 +286,7 @@ namespace Spiral
 						case FL_KEYDOWN:
 							if (Fl::event_key() == FL_Escape)
 							{
+								CloseSlider();
 								m_Control.Cancel();
 
 								return 1;
@@ -274,6 +301,7 @@ namespace Spiral
 
 							return 0;
 						case FL_MOUSEWHEEL:
+							CloseSlider();
 							if (Fl::event_state(FL_SHIFT))
 								m_Control.Scroll(0, Fl::event_dy() / 8.0);
 							else
@@ -291,6 +319,53 @@ namespace Spiral
 				}
 
 			private:
+				static void SliderMoved(Fl_Widget *slider, void *data)
+				{
+					PianoRollWidget *self = static_cast<PianoRollWidget *>(data);
+					if (self->m_Slider == slider && self->m_Control.Grid().Selected == self->m_Target)
+						self->m_Control.SetSelectedVelocity(static_cast<VolumeSlider *>(slider)->Level());
+				}
+
+				void OpenSlider(double lx, double ly)
+				{
+					NoteGrid &grid = m_Control.Grid();
+					const int hit = grid.HitNote(lx, ly);
+					const int previous = m_Target;
+					CloseSlider();
+					if (hit < 0 || !grid.Editable || grid.Dragging())
+						return;
+
+					const GridNote &note = grid.Notes[hit];
+					if (!note.Closed || previous == note.Id)
+						return;
+
+					take_focus();
+					grid.Selected = m_Target = note.Id;
+					const int width = 12, height = 96;
+					const int left = std::max((int)grid.Gutter, std::min(RollW() - width, (int)lx - width / 2));
+					const int top = (int)grid.RowY(note.Row);
+					const int below = top + (int)grid.RowHeight();
+					Fl_Group::current(NULL);
+					m_Slider = new VolumeSlider(x() + left, y() + (below + height <= RollH() ? below : top - height),
+						width, height, &m_Slider, m_Look.Colour("note_loud"), note.Velocity, 100);
+					m_Slider->callback(SliderMoved, this);
+					add(m_Slider);
+					redraw();
+				}
+
+				void CloseSlider()
+				{
+					if (!m_Slider)
+						return;
+
+					m_Slider->hide();
+					remove(m_Slider);
+					Fl::delete_widget(m_Slider);
+					m_Slider = NULL;
+					m_Target = -1;
+					redraw();
+				}
+
 				static void TimeMoved(Fl_Widget *bar, void *data)
 				{
 					PianoRollWidget *self = static_cast<PianoRollWidget *>(data);
@@ -388,6 +463,8 @@ namespace Spiral
 				FltkLook m_Look;
 				FltkLook m_KeyLook;
 				Fl_Scrollbar *m_Time, *m_Keys;
+				Fl_Slider *m_Slider;
+				int m_Target;
 			};
 
 			class FltkRoll: public FltkView, public virtual RollView

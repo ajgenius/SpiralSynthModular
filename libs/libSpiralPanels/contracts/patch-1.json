@@ -48,6 +48,7 @@
         "end": ["string"],
         "full_grid": ["boolean"],
         "click_removes": ["boolean"],
+        "edit_velocity": ["boolean"],
         "grid": ["number", "object"],
         "gutter": ["integer"],
         "header": ["integer"],

@@ -5,7 +5,7 @@
 #include "JSON.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Group.H>
-#include <FL/Fl_Slider.H>
+#include "VolumeSlider.h"
 #include <FL/Fl_Widget.H>
 #include <FL/Fl_Window.H>
 #include <FL/fl_draw.H>
@@ -19,21 +19,6 @@ namespace Spiral
 		namespace
 		{
 			static const char *NoteText[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-
-			class VolumeSlider: public Fl_Slider
-			{
-			public:
-				VolumeSlider(int x, int y, int w, int h, Fl_Slider **owner): Fl_Slider(x, y, w, h), m_Owner(owner) {}
-
-				~VolumeSlider()
-				{
-					if (*m_Owner == this)
-						*m_Owner = NULL;
-				}
-
-			private:
-				Fl_Slider **m_Owner;
-			};
 
 			class MatrixWidget: public Fl_Widget
 			{
@@ -227,7 +212,7 @@ namespace Spiral
 				static void SliderMoved(Fl_Widget *slider, void *data)
 				{
 					MatrixWidget *self = static_cast<MatrixWidget *>(data);
-					const float volume = 1.0f - (float)(static_cast<Fl_Slider *>(slider)->value() / 255.0);
+					const float volume = static_cast<VolumeSlider *>(slider)->Level();
 					self->m_Control.SetVolumeAt(self->m_SliderC, self->m_SliderR, volume);
 				}
 
@@ -246,12 +231,8 @@ namespace Spiral
 
 					const bool fits = !group || below + SliderHeight <= group->y() + group->h();
 					Fl_Group::current(NULL);
-					m_Slider = new VolumeSlider(cx, fits ? below : top - SliderHeight, cw, SliderHeight, &m_Slider);
-					m_Slider->type(FL_VERT_NICE_SLIDER);
-					m_Slider->selection_color(m_Look.Colour("note_loud"));
-					m_Slider->maximum(255);
-					m_Slider->step(1);
-					m_Slider->value(255 - 255 * std::max(0.0f, std::min(1.0f, m_Control.VolumeAt(column, row))));
+					m_Slider = new VolumeSlider(cx, fits ? below : top - SliderHeight, cw, SliderHeight, &m_Slider,
+						m_Look.Colour("note_loud"), m_Control.VolumeAt(column, row));
 					m_Slider->callback(&SliderMoved, this);
 					m_SliderC = column;
 					m_SliderR = row;

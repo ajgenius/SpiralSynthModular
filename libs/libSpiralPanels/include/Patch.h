@@ -72,6 +72,7 @@ namespace Spiral
 			double End() const { return m_EndTime; }
 			double Tick() const { return m_Tick; }
 			bool FixedExtent() const { return m_Extent > 0; }
+			bool EditVelocity() const { return m_EditVelocity; }
 
 		protected:
 			PianoRollControl(Panel &panel, const Spumoni::JSON &node);
@@ -89,6 +90,7 @@ namespace Spiral
 			bool m_Held, m_Marks, m_Marking;
 			const PanelProperty *m_End, *m_Cursor, *m_Scale;
 			double m_RowHeight, m_EndTime, m_Tick, m_Extent;
+			bool m_EditVelocity;
 			bool m_Ruler, m_FullGrid, m_CursorShown, m_AutoGrid, m_Centre, m_Centred;
 			GridNote m_Follow;
 			bool m_Following;

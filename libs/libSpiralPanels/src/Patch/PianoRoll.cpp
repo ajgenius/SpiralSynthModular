@@ -62,6 +62,7 @@ namespace Spiral
 			m_EndTime = -1;
 			m_Tick = 0;
 			m_Extent = 0;
+			m_EditVelocity = node.Get("edit_velocity") && node.Get("edit_velocity")->AsBool();
 			m_Ruler = node.Get("ruler") && node.Get("ruler")->AsBool();
 			m_FullGrid = node.Get("full_grid") && node.Get("full_grid")->AsBool();
 			m_CursorShown = true;
