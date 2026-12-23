@@ -27,6 +27,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sstream>
+#include <cstring>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -118,6 +119,17 @@ m_Loaded(0)
 				snprintf (hint, sizeof hint, "Sample %d %s", n + 1, names[s]);
 				RegisterSharedProperty (*Slot (n, (SampleSlot)s), key, hint);
 			}
+	}
+
+	for (int n = 0; n < NUM_SAMPLES; ++n)
+	{
+		char key[24];
+		snprintf(key, sizeof key, "FILE%d", n);
+		m_SourceFiles[n] = StringProperty(Property::ReadOnly, "");
+		RegisterSharedProperty(m_SourceFiles[n], key, "Sample file");
+		std::memset(m_FileText[n], 0, sizeof m_FileText[n]);
+		m_AudioCH->RegisterString(key, m_FileText[n], ChannelHandler::OUTPUT);
+		m_AudioCH->SetUsed(key, 1);
 	}
 
 	m_CurrentSample = UnsignedProperty (DefaultLinearFlags, 0, 0, NUM_SAMPLES - 1, 1, 1);
@@ -432,7 +444,8 @@ void PoshSamplerPlugin::ExecuteCommands() {
      if (m_AudioCH->IsCommandWaiting()) {
         switch (m_AudioCH->GetCommand()) {
           case LOAD:
-             LoadSample (m_GUIArgs.Num, m_GUIArgs.Name, false);
+             if (CanLoad(m_GUIArgs.Num, m_GUIArgs.Name))
+                 m_Loads[m_GUIArgs.Num].Ask(m_GUIArgs.Name);
              break;
           case SAVE:
              SaveSample (m_GUIArgs.Num, m_GUIArgs.Name);
@@ -643,46 +656,69 @@ void PoshSamplerPlugin::Apply(Spiral::Core::Description::Reader &r) {
 		{
 			m_NamedSamples |= 1u << n;
 			if (path.empty())
+			{
 				m_SampleVec[n]->Allocate(0);
+				SetSourceFile(n, path);
+			}
 			else
 				RestoreSample(n, path);
 		}
 	}
 }
 
-void PoshSamplerPlugin::LoadSample (int n, const string &Name, bool Wait) {
-     m_Loads[n].Ask (Name.c_str());
-     if (Wait) {
-        m_Loads[n].Wait ();
-        TakeSample (n);
-     }
+void PoshSamplerPlugin::SetSourceFile(int slot, const string &path)
+{
+    m_SourceFiles[slot].Value = path;
+    std::memcpy(m_FileText[slot], path.c_str(), path.size() + 1);
+    m_AudioCH->SetUsed(m_SourceFiles[slot].GetLabel(), (int)path.size() + 1);
 }
 
-void PoshSamplerPlugin::TakeSample (int n) {
-     if (m_Loads[n].Arrived () && m_Loads[n].IsOpen ()) {
-        m_Loads[n].Swap (*m_SampleVec[n]);
-        m_Loaded++;
-        m_SourceFiles[n] = m_Loads[n].GetFilename();
-        // andy preston - if this is not commented out, when we load a patch this overwrites the
-        //                loaded data with the defaults
-        // InitializeSampleDescription (m_SampleDescVec[n], n, n);
-        m_SampleDescVec[n]->Backwards = false;
-        m_SampleDescVec[n]->SampleRate = m_Loads[n].GetSamplerate();
-        m_SampleDescVec[n]->Stereo = m_Loads[n].IsStereo();
-        m_InitialPitch[n] = 1.0f;
-        m_SampleDescVec[n]->Pitch = m_InitialPitch[n];
-        SampleSigned (n, SLOT_LOOPEND) = m_SampleVec[n]->GetLength();
-     }
+bool PoshSamplerPlugin::CanLoad(int slot, const string &path) const
+{
+	return slot >= 0 && slot < NUM_SAMPLES && path.size() < sizeof m_FileText[slot];
+}
+
+bool PoshSamplerPlugin::LoadSample (int n, const string &Name) {
+	if (!CanLoad(n, Name))
+		return false;
+
+	m_Loads[n].Ask(Name.c_str());
+	m_Loads[n].Wait();
+	return TakeSample(n);
+}
+
+bool PoshSamplerPlugin::TakeSample (int n) {
+	SampleLoad &load = m_Loads[n];
+	if (load.Arrived() && load.IsOpen() && load.GetSize() > 0)
+	{
+		load.Swap(*m_SampleVec[n]);
+		++m_Loaded;
+		SetSourceFile(n, load.GetFilename());
+		// andy preston - if this is not commented out, when we load a patch this overwrites the
+		//                loaded data with the defaults
+		// InitializeSampleDescription (m_SampleDescVec[n], n, n);
+		m_SampleDescVec[n]->Backwards = false;
+		m_SampleDescVec[n]->SampleRate = load.GetSamplerate();
+		m_SampleDescVec[n]->Stereo = load.IsStereo();
+		m_InitialPitch[n] = 1.0f;
+		m_SampleDescVec[n]->Pitch = m_InitialPitch[n];
+		SampleSigned (n, SLOT_LOOPEND) = m_SampleVec[n]->GetLength();
+
+		return true;
+	}
+	return false;
 }
 
 void PoshSamplerPlugin::SaveSample(int n, const string &Name)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	if (n < 0 || n >= NUM_SAMPLES || Name.size() >= sizeof m_FileText[n] || !m_SampleVec[n]->GetLength())
+		return;
 
 	WavFile Wav;
 	Wav.SetSamplerate(m_SampleDescVec[n]->SampleRate);
-	Wav.Open(Name,WavFile::WRITE,WavFile::MONO);
-	Wav.Save(*m_SampleVec[n]);
+
+	if (Wav.Open(Name, WavFile::WRITE, WavFile::MONO) && Wav.Save(*m_SampleVec[n]) && Wav.Close())
+		SetSourceFile(n, Name);
 }
 
 // The editor can still be showing a selection from before the last edit.
@@ -795,7 +831,7 @@ bool PoshSamplerPlugin::SaveExternalFiles (const string &Dir) {
 		{
 			ostringstream temp;
 			temp << Dir << "PoshSampler" << GetID() << "_" << n << ".wav";
-			if (!WavFile::SaveSampleAsset(temp.str(), m_SourceFiles[n], *m_SampleVec[n],
+			if (!WavFile::SaveSampleAsset(temp.str(), m_SourceFiles[n].Value, *m_SampleVec[n],
 			        m_SampleDescVec[n]->SampleRate))
 				return false;
 		}

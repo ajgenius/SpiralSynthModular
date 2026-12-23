@@ -57,8 +57,8 @@ class PoshSamplerPlugin : public Spiral::Core::Device, public VoiceOutputSource,
          long Start, End, LoopStart;
          char Name[256];
       };
-      // asks for it, and waits for it if there's no audio running
-      void LoadSample (int n, const std::string &Name, bool Wait=true);
+	// waits for the file, so not while there's audio running
+	bool LoadSample (int n, const std::string &Name);
 	Spiral::Core::UnsignedProperty m_CurrentSample;
 	Spiral::Core::ToggleProperty m_RecordingProp;
       void SaveSample (int n, const std::string &Name);
@@ -174,14 +174,17 @@ class PoshSamplerPlugin : public Spiral::Core::Device, public VoiceOutputSource,
 private:
 	struct PlaybackRange;
 	long TriggerStart(int slot, int frame);
-	std::string m_SourceFiles[NUM_SAMPLES];
+	Spiral::Core::StringProperty m_SourceFiles[NUM_SAMPLES];
+	char m_FileText[NUM_SAMPLES][4096];
+	void SetSourceFile(int slot, const std::string &path);
 	unsigned m_NamedSamples;
 	bool m_OlderSave;
 	void RestoreSample(int slot, const std::string &file);
 	void InitializeSampleDescription (SampleDesc* NewDesc, int num, int Note);
 	bool ClampRange (int n, long &s, long &e) const;
 	void LengthChanged (int n, long previous);
-	void TakeSample (int n);
+	bool CanLoad(int slot, const std::string &path) const;
+	bool TakeSample(int slot);
 	void Cut (int n, long s, long e);
 	void Copy (int n, long s, long e);
 	void Paste (int n, long s, long e);
