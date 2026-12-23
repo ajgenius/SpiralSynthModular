@@ -36,9 +36,7 @@ static SpiralPlugin *CreateInstance()
 	return new MixerPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0007, "Mixer", "Amps/Mixers", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -66,8 +64,6 @@ m_NumChannels(4)
 	RegisterSharedProperty(m_Channels, "Channels", "Number of channels");
 
 	int c;
-
-	SetString(DeviceName, "Mixer");
 	SetUnsigned(DeviceVersion, 2);
 
         m_Version = 2;

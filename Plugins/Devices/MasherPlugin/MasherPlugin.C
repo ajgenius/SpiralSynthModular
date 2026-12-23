@@ -42,9 +42,7 @@ static SpiralPlugin *CreateInstance()
 	return new MasherPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	54, "Masher", "Filters/FX", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -67,7 +65,6 @@ m_WriteGrain(0)
 	m_PluginInfo.PortTips.push_back("Density");
 	m_PluginInfo.PortTips.push_back("Output");
 
-	SetString(DeviceName, "Masher");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_GrainStoreSize = SignedProperty(DefaultLinearFlags,MAX_GRAINSTORE_SIZE, 0, MAX_GRAINSTORE_SIZE, 1, 1);
@@ -93,8 +90,6 @@ PluginInfo &MasherPlugin::Initialise(const HostInfo *Host)
 	return SpiralPlugin::Initialise(Host);
 }
 
-
-
 void MixPitch(Sample &src, Sample &dst, int Pos, float Pitch)
 {
 	float n=0; 
@@ -113,7 +108,6 @@ void MasherPlugin::Reset()
 	m_ReadGrain = 0;
 	m_WriteGrain = 0;
 }
-
 
 void MasherPlugin::Execute()
 {

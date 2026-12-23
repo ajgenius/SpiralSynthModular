@@ -19,6 +19,7 @@
 #ifndef SPIRAL_DEVICE_CLASS_REGISTRY_H
 #define SPIRAL_DEVICE_CLASS_REGISTRY_H
 
+#include <cstddef>
 #include <string>
 #include <vector>
 #include "PluginManager.h"
@@ -31,11 +32,11 @@ namespace Core
 {
 
 /* What a device module hands over. It stays the module's own, and is only
-   asked for once the loader has found the module's ABI to be ours. */
+   asked for once the loader has found the module's ABI to be ours. What
+   the device is, its ID, name and category, is in the manifest. */
 struct DeviceDescriptor
 {
-	int ID;
-	const char *Name, *Category;
+	const unsigned char *(*Manifest)(size_t *size);
 	const char **Icon;
 	SpiralPlugin *(*Create)(void);
 };
@@ -55,10 +56,7 @@ struct DeviceClass
 	std::string Module;
 	std::string IconName; // the plugin's own name, which its icon files go by
 
-	SpiralPlugin *CreateInstance() const
-	{
-		return (Create) ? Create() : NULL;
-	}
+	SpiralPlugin *CreateInstance() const;
 };
 
 //////////////////////////////////////////////////////////
@@ -84,6 +82,7 @@ public:
 	unsigned            LoadModules(const SearchPaths &roots);
 	// The first registration of an ID keeps its place.
 	bool                Register(const DeviceClass &device);
+	static bool         ReadManifest(const unsigned char *data, size_t size, DeviceClass &device, std::string &error);
 	const DeviceClass*  Find(int ID) const;
 	const std::vector<DeviceClass*> &Classes() const { return m_PluginVec; }
 

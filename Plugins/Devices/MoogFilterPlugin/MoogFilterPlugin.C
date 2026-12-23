@@ -44,9 +44,7 @@ static SpiralPlugin *CreateInstance()
 	return new MoogFilterPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x000d, "Moog Filter", "Filters/FX", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -81,7 +79,6 @@ t2(0.0f)
 	m_PluginInfo.PortTips.push_back("BandPass output");
 	m_PluginInfo.PortTips.push_back("HighPass output");
 	
-	SetString(DeviceName, "Moog Filter");
 	SetUnsigned(DeviceVersion, 1);
 
 	Cutoff = FloatProperty(DefaultLinearFlags,0.5f, 0, 1, 0.0001, 0.001);
@@ -89,8 +86,6 @@ t2(0.0f)
 
 	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
 	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
-
-
 }
 
 MoogFilterPlugin::~MoogFilterPlugin()
@@ -103,8 +98,6 @@ PluginInfo &MoogFilterPlugin::Initialise(const HostInfo *Host)
 	fs = m_HostInfo->SAMPLERATE;
 	return Info;
 }
-
-
 
 void MoogFilterPlugin::Reset()
 {

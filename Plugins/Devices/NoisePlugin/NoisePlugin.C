@@ -36,9 +36,7 @@ static SpiralPlugin *CreateInstance()
 	return new NoisePlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	49, "Noise", "Oscillators", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -59,7 +57,6 @@ NoisePlugin::NoisePlugin()
 		NamedPropertySet(NoiseTypes, sizeof(NoiseTypes) / sizeof(NoiseTypes[0])));
 	RegisterSharedProperty(m_Type, "NoiseType", "NoiseType");
 
-	SetString(DeviceName, Descriptor.Name);
 	SetUnsigned(DeviceVersion, 2);
 	m_PluginInfo.Name="Noise";
 	m_PluginInfo.Width=80;
@@ -80,8 +77,6 @@ PluginInfo &NoisePlugin::Initialise(const HostInfo *Host)
 {	
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void NoisePlugin::Execute()
 {

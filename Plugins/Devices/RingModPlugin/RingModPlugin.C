@@ -34,9 +34,7 @@ static SpiralPlugin *CreateInstance()
 	return new RingModPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x000a, "Ring Mod", "Filters/FX", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -56,7 +54,6 @@ RingModPlugin::RingModPlugin()
 	m_PluginInfo.PortTips.push_back("Input 2");	
 	m_PluginInfo.PortTips.push_back("Output");	
 	
-	SetString(DeviceName, "Ring Mod");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_Amount= FloatProperty(DefaultLinearFlags,1.0f, 0, 3, 0.0001, 0.001);
@@ -73,8 +70,6 @@ PluginInfo &RingModPlugin::Initialise(const HostInfo *Host)
 {	
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void RingModPlugin::Execute()
 {

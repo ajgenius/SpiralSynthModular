@@ -39,9 +39,7 @@ static SpiralPlugin *CreateInstance()
 	return new FilterPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x000b, "Filter", "Filters/FX", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -66,7 +64,6 @@ k(1.0)               // Set overall filter gain
 	m_PluginInfo.PortTips.push_back("Emphasis CV");	
 	m_PluginInfo.PortTips.push_back("Output");
 	
-	SetString(DeviceName, "Filter");
 	SetUnsigned(DeviceVersion, 1);
 
 	fc = FloatProperty(DefaultLinearFlags, 100, 10, 10010, 0.01,  1);
@@ -74,7 +71,6 @@ k(1.0)               // Set overall filter gain
 
 	RegisterSharedProperty(fc, "Cutoff", "Cutoff in Hz, 10 to 10010");
 	RegisterSharedProperty(Q, "Resonance", "Resonance, 1 to 11");
-
 
 	m_RevCutoffMod = ToggleProperty(Property::WriteOnly, false);
 	m_RevResonanceMod = ToggleProperty(Property::WriteOnly, false);
@@ -106,8 +102,6 @@ PluginInfo &FilterPlugin::Initialise(const HostInfo *Host)
 	
 	return Info;
 }
-
-
 
 void FilterPlugin::Reset()
 {

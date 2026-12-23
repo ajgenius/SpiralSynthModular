@@ -29,9 +29,7 @@ static SpiralPlugin *CreateInstance()
 	return new JoystickPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	112, "Joystick", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {

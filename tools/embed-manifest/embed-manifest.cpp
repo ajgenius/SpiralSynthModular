@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include <config.h>
+#include "DeviceClassRegistry.h"
 #include "Gzip.h"
 #include "JSON.h"
 #include "PanelDocument.h"
@@ -25,6 +27,42 @@ static bool Text(const Spumoni::JSON &root, const char *key)
 	const Spumoni::JSON *value = root.Get(key);
 
 	return value && value->GetType() == Spumoni::JSON::String && !value->Text().empty();
+}
+
+static int Dump(const std::string &path)
+{
+	std::string text, error;
+	void *module = Spumoni::System::OpenLibrary(path, error);
+
+	if (!module)
+		return Fail(path, error);
+
+	typedef const char *(*ABIFunction)();
+	ABIFunction abi = (ABIFunction)Spumoni::System::FindSymbol(module, "SpiralPlugin_GetHostABI");
+
+	if (!abi || std::strcmp(abi(), SSM_HOST_ABI) != 0)
+		return Fail(path, "not a module of this build");
+
+	typedef Spiral::Core::DeviceClassRegistry::GetDeviceFn DeviceFunction;
+	DeviceFunction device = (DeviceFunction)Spumoni::System::FindSymbol(module, "SpiralPlugin_GetDevice");
+
+	if (!device)
+		return Fail(path, "no SpiralPlugin_GetDevice");
+
+	size_t size = 0;
+	const unsigned char *data = device()->Manifest(&size);
+
+	if (!Spumoni::Gzip::Decompress(data, size, text, error))
+		return Fail(path, error);
+
+	Spumoni::JSONOwner root(Spumoni::ParseJSONText(text, &error));
+
+	if (!root.get())
+		return Fail(path, error);
+
+	std::cout << root->Stringify(true) << std::endl;
+
+	return 0;
 }
 
 static int Embed(const std::string &input, const Spumoni::JSON &root, const std::string &output,
@@ -63,6 +101,9 @@ static int Embed(const std::string &input, const Spumoni::JSON &root, const std:
 
 int main(int argc, char **argv)
 {
+	if (argc == 3 && std::strcmp(argv[1], "--dump") == 0)
+		return Dump(argv[2]);
+
 	if (argc == 5 && std::strcmp(argv[1], "--data") == 0)
 	{
 		std::string error;
@@ -78,6 +119,7 @@ int main(int argc, char **argv)
 	{
 		std::cerr << "usage: embed-manifest info.json output.cpp function" << std::endl;
 		std::cerr << "       embed-manifest --data file.json output.cpp function" << std::endl;
+		std::cerr << "       embed-manifest --dump Module.so" << std::endl;
 
 		return 2;
 	}

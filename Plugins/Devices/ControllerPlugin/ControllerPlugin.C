@@ -37,9 +37,7 @@ static SpiralPlugin *CreateInstance()
 	return new ControllerPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0003, "CV", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -50,7 +48,6 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 ControllerPlugin::ControllerPlugin()
 {
-	SetString(DeviceName, Descriptor.Name);
 	SetUnsigned(DeviceVersion, 6);
 
 	m_NumChannels = UnsignedProperty(DefaultLinearFlags, 4, 1, MAX_CHANNELS, 1, 1);

@@ -37,9 +37,7 @@ static SpiralPlugin *CreateInstance()
 	return new TrigPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	53, "Trig", "Maths/Logic", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -60,7 +58,6 @@ TrigPlugin::TrigPlugin()
 	m_PluginInfo.PortTips.push_back("Input");	
 	m_PluginInfo.PortTips.push_back("Output");
 		
-	SetString(DeviceName, "Trig");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_Operator = SignedProperty(DefaultLinearFlags,1,0,3, 1, 1);
@@ -76,8 +73,6 @@ PluginInfo &TrigPlugin::Initialise(const HostInfo *Host)
 {	
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void TrigPlugin::Execute()
 {	

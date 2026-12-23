@@ -39,9 +39,7 @@ static SpiralPlugin *CreateInstance()
 	return new SeqPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0011, "Sequencer", "Sequencing", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {

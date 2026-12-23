@@ -44,9 +44,7 @@ static SpiralPlugin *CreateInstance()
 	return new JackPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	31, "Jack", "InputOutput", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -110,7 +108,6 @@ m_OutputCount(4)
 	}
 
 	m_AudioCH->Register("PortIndex",&m_GUIArgs.PortIndex);
-	SetString(DeviceName, "Jack");
 	SetUnsigned(DeviceVersion, 2);
 
 	int PortFlags = DefaultLinearFlags | Property::ForceUpdate;

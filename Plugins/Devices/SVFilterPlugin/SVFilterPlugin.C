@@ -38,9 +38,7 @@ static SpiralPlugin *CreateInstance()
 	return new SVFilterPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x000c, "SVF", "Filters/FX", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -76,7 +74,6 @@ m_n(0.0f)
 	m_PluginInfo.PortTips.push_back("HighPass output");
 	m_PluginInfo.PortTips.push_back("Notch output");
 	m_PluginInfo.PortTips.push_back("Peaking output");
-	SetString(DeviceName, Descriptor.Name);
 	SetUnsigned(DeviceVersion, 2);
 
 	Cutoff = FloatProperty(DefaultLinearFlags, 0.0f, 0, 1, 0.0001, 0.001);
@@ -84,8 +81,6 @@ m_n(0.0f)
 
 	RegisterSharedProperty(Cutoff, "Cutoff", "Cutoff");
 	RegisterSharedProperty(Resonance, "Resonance", "Resonance");
-
-
 }
 
 SVFilterPlugin::~SVFilterPlugin()

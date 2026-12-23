@@ -33,9 +33,7 @@ static SpiralPlugin *CreateInstance()
 	return new SmoothPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0014, "Smooth", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -55,7 +53,6 @@ m_Value(0)
 	m_PluginInfo.PortTips.push_back("Input");	
 	m_PluginInfo.PortTips.push_back("Output");
 	
-	SetString(DeviceName, "Smooth");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_Up = FloatProperty(DefaultLinearFlags, 0.5, 0, 1, 0.001, 0.01);
@@ -63,8 +60,6 @@ m_Value(0)
 
 	RegisterSharedProperty(m_Up, "Up", "Up");
 	RegisterSharedProperty(m_Down, "Down", "Down");
-
-
 }
 
 SmoothPlugin::~SmoothPlugin()
@@ -75,8 +70,6 @@ PluginInfo &SmoothPlugin::Initialise(const HostInfo *Host)
 {	
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void SmoothPlugin::Reset()
 {

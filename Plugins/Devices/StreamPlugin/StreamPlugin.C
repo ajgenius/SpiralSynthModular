@@ -37,9 +37,7 @@ static SpiralPlugin *CreateInstance()
 	return new StreamPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0119, "Stream", "Delay/Sampling", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -78,7 +76,6 @@ m_Mode(STOPM)
         m_GUIArgs.PlayOut = false;
         m_GUIArgs.Time = m_GUIArgs.TimeOut = m_GUIArgs.MaxTime = 0;
         strcpy (m_GUIArgs.FileName, "");
-	SetString(DeviceName, "Stream");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_Volume = FloatProperty(DefaultLinearFlags, 1.0, 0, 2, 0.001, 0.01);
@@ -116,8 +113,6 @@ PluginInfo &StreamPlugin::Initialise(const HostInfo *Host)
 	return Info;
 }
 
-
-
 void StreamPlugin::Reset()
 {
 	ResetPorts();
@@ -130,7 +125,6 @@ void StreamPlugin::Reset()
 	m_SamplePos = -1;
 	AsFloat(m_Pos) = 0;
 }
-
 
 void StreamPlugin::Execute() {
      if (m_File.IsOpen() && m_SampleSize > 0)

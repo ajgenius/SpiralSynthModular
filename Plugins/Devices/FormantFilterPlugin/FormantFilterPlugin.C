@@ -67,9 +67,7 @@ static SpiralPlugin *CreateInstance()
 	return new FormantFilterPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	42, "FormantFilter", "Filters/FX", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -89,9 +87,7 @@ FormantFilterPlugin::FormantFilterPlugin()
 	m_PluginInfo.NumOutputs=1;
 	m_PluginInfo.PortTips.push_back("Input");
 	m_PluginInfo.PortTips.push_back("Vowel CV");	
-	m_PluginInfo.PortTips.push_back("Output");	
-	
-	SetString(DeviceName, "FormantFilter");
+	m_PluginInfo.PortTips.push_back("Output");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_Vowel = FloatProperty(DefaultLinearFlags,0, 0, 4, 0.0001, 0.001);
@@ -108,8 +104,6 @@ PluginInfo &FormantFilterPlugin::Initialise(const HostInfo *Host)
 {	
 	return SpiralPlugin::Initialise(Host);		
 }
-
-
 
 void FormantFilterPlugin::Reset()
 {
@@ -220,7 +214,6 @@ void FormantFilterPlugin::Execute()
 void FormantFilterPlugin::Randomise()
 {
 }
-
 
 void FormantFilterPlugin::Clear()
 {

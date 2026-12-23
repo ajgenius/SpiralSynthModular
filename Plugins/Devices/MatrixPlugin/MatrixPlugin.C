@@ -34,9 +34,7 @@ static SpiralPlugin *CreateInstance()
 	return new MatrixPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0012, "Matrix", "Sequencing", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -133,7 +131,6 @@ m_PatReset(false)
 			SetPatSeq(n, -1);
 	}
 
-	SetString(DeviceName, "Matrix");
 	SetUnsigned(DeviceVersion, 4);
 
 	m_Time = FloatProperty(Property::ReadOnly, 0.0f, 0.0f, 1000.0f, 0.0001f, 0.001f);
@@ -176,7 +173,6 @@ PluginInfo &MatrixPlugin::Initialise(const HostInfo *Host)
 	m_TickTime = 1.0f/(float)m_HostInfo->SAMPLERATE;
 	return Info;
 }
-
 
 
 void MatrixPlugin::Reset()
@@ -243,7 +239,6 @@ void MatrixPlugin::Execute()
 		{
 			m_Triggered=false;
 		}
-
 
 		// set the individual triggers
 		for (int t=0; t<NUM_PATTERNS; t++) SetOutput(t+2,n,m_TriggerLevel[t]);

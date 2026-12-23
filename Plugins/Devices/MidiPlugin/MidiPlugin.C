@@ -42,9 +42,7 @@ static SpiralPlugin *CreateInstance()
 	return new MidiPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0002, "Midi", "InputOutput", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -87,8 +85,6 @@ m_OutChannel(0)
 	m_PluginInfo.PortTips.push_back("Clock CV");
 
 	for (int n=0; n<128; n++) m_ControlLevel[n]=0;
-
-	SetString(DeviceName, "Midi");
 	SetUnsigned(DeviceVersion, 2);
 
 	m_DeviceNum = SignedProperty(DefaultLinearFlags, 0, 0, 15, 1, 1);

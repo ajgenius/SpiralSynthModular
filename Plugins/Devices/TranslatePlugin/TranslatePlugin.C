@@ -38,9 +38,7 @@ static SpiralPlugin *CreateInstance()
 	return new TranslatePlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	121, "Translate", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -89,7 +87,6 @@ m_Translator (NULL)
 	m_Method = SetProperty(Property::ForceUpdate|DefaultLinearFlags, 0, PropertySet(MethodSet, 5));
 	RegisterSharedProperty(m_Method, "Method", "Method");
 
-	SetString(DeviceName, Descriptor.Name);
 	SetUnsigned(DeviceVersion, 2);
     m_PluginInfo.Name = "Translate";
     m_PluginInfo.Width = 150;
@@ -108,8 +105,6 @@ TranslatePlugin::~TranslatePlugin () {
 PluginInfo &TranslatePlugin::Initialise (const HostInfo *Host) {
     return SpiralPlugin::Initialise (Host);
 }
-
-
 
 void TranslatePlugin::SetUpTranslatorClass (void) {
      if (m_Translator) {

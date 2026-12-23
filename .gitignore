@@ -34,5 +34,6 @@ spiralsynthmodular
 
 .build/
 /third-party/swh-plugins/*_[0-9]*.c
+Plugins/Devices/*/manifest.cpp
 tools/embed-manifest/embed-manifest
 libs/libSpiralPanels/toolkits/fltk/theme.cpp

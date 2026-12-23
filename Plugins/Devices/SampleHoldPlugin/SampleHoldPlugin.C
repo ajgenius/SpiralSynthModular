@@ -33,9 +33,7 @@ static SpiralPlugin *CreateInstance()
 	return new SampleHoldPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0033, "SampleHold", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -67,8 +65,6 @@ PluginInfo &SampleHoldPlugin::Initialise(const HostInfo *Host)
 	m_flag = 0;
 	return Info;
 }
-
-
 
 void SampleHoldPlugin::Reset()
 {

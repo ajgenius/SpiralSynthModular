@@ -38,9 +38,7 @@ static SpiralPlugin *CreateInstance()
 	return new LFOPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	124, "LFO", "Oscillators", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -65,7 +63,6 @@ m_TableLength (DEFAULT_TABLE_LEN) {
 	RegisterSharedProperty(m_Type, "Wave Type", "Wave Type");
 	RegisterSharedProperty(m_Freq, "Frequency", "Frequency in Hz, 1/120 to 10 (period is its reciprocal)");
 
-	SetString(DeviceName, Descriptor.Name);
 	SetUnsigned(DeviceVersion, 2);
 	m_CyclePos = 0;
 	m_Note = 0;
@@ -89,8 +86,6 @@ PluginInfo &LFOPlugin::Initialise (const HostInfo *Host) {
            WriteWaves();
            return Info;
 }
-
-
 
 void LFOPlugin::WriteWaves() {
      float RadCycle = (M_PI/180) * 360;

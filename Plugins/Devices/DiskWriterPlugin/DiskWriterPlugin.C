@@ -53,9 +53,7 @@ static SpiralPlugin *CreateInstance()
 	return new DiskWriterPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	41, "DiskWriter", "InputOutput", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -73,7 +71,6 @@ const NumericPropertyValue BitRates[] =
 
 DiskWriterPlugin::DiskWriterPlugin()
 {
-	SetString(DeviceName, Descriptor.Name);
 	SetUnsigned(DeviceVersion, 3);
 
 	m_BitsPerSample = SetProperty(Property::WriteOnly, 0, PropertySet(BitRates, sizeof(BitRates)/sizeof(BitRates[0])));

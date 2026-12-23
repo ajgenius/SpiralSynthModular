@@ -35,9 +35,7 @@ static SpiralPlugin *CreateInstance()
 	return new WaveShaperPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0032, "WaveShaper", "Filters/FX", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -59,7 +57,6 @@ WaveShaperPlugin::WaveShaperPlugin () {
   for (i=0; i<512; i++) m_wt[i] = (i / 256.0 - 1.0);
   m_GUIArgs.FuncPlot = new float[256];
   for (i=0; i<256; i++) m_GUIArgs.FuncPlot[i] = m_wt[i*2];
-  SetString(DeviceName, "WaveShaper");
   SetUnsigned(DeviceVersion, 1);
 
   m_Wave = SignedProperty(Property::WriteOnly, 1, 0, 1, 1, 1);

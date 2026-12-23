@@ -41,9 +41,7 @@ static SpiralPlugin *CreateInstance()
 	return new TransposePlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	122, "Transpose", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -61,7 +59,6 @@ m_BufferInitialized(false)
 	m_Aliasing = ToggleProperty(Property::WriteOnly, true);
 	RegisterSharedProperty(m_Aliasing, "Aliasing", "Round to whole semitones");
 
-	SetString(DeviceName, "Transpose");
 	SetUnsigned(DeviceVersion, 1);
     m_PluginInfo.Name = "Transpose";
     m_PluginInfo.Width = 80;
@@ -85,10 +82,6 @@ void TransposePlugin::Migrate(Spiral::Core::Description &d)
 PluginInfo &TransposePlugin::Initialise (const HostInfo *Host) {
     return SpiralPlugin::Initialise (Host);
 }
-
-
-
-
 
 void TransposePlugin::Execute () {
 	float base=110, transpose=AsSigned(m_Amount);

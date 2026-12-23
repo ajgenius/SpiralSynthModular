@@ -33,9 +33,7 @@ static SpiralPlugin *CreateInstance()
 	return new ComplexEnvelopePlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	33, "ComplexEnv", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {

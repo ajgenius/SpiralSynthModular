@@ -3,8 +3,9 @@ EXTRA_DIST = SpiralIcon.xpm
 plugindir = @PLUGINDIR@/dsp/JoystickPlugin
 plugin_LTLIBRARIES = JoystickPlugin_DSP.la
 JoystickPlugin_DSP_la_SOURCES = JoystickPlugin.h JoystickPlugin.C
-dist_plugin_DATA = info.json
+nodist_JoystickPlugin_DSP_la_SOURCES = manifest.cpp
 JoystickPlugin_DSP_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 JoystickPlugin_DSP_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la -lm
 
+include $(top_srcdir)/Plugins/Devices/manifest.am
 include $(top_srcdir)/Plugins/module.am

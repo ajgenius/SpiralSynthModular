@@ -38,9 +38,7 @@ static SpiralPlugin *CreateInstance()
 	return new AmpPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0009, "Amp", "Amps/Mixers", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -60,7 +58,6 @@ AmpPlugin::AmpPlugin()
 	m_PluginInfo.PortTips.push_back("Gain CV");
 	m_PluginInfo.PortTips.push_back("DC Offset CV");
 	m_PluginInfo.PortTips.push_back("Output");
-	SetString(DeviceName, "Amp");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_Gain = FloatProperty(DefaultLinearFlags, 1.0, -2.0, 2.0, 0.001, 0.1);
@@ -78,8 +75,6 @@ PluginInfo &AmpPlugin::Initialise(const HostInfo *Host)
 {
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void AmpPlugin::Execute()
 {

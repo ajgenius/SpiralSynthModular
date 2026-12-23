@@ -38,9 +38,7 @@ static SpiralPlugin *CreateInstance()
 	return new DistributorPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0056, "Distributor", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -54,7 +52,6 @@ m_Triggered (false),
 m_ChannelSelect (0),
 m_TrigDelay (0)
 {
-	SetString(DeviceName, "Distributor");
 	SetUnsigned(DeviceVersion, 2);
 
 	m_ChannelCount = SignedProperty(Property::ForceUpdate|DefaultLinearFlags, 2, 2, 256, 1, 1);

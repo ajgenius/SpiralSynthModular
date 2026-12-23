@@ -35,9 +35,7 @@ static SpiralPlugin *CreateInstance()
 	return new MixSwitchPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	126, "MixSwitch", "Maths/Logic", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -61,7 +59,6 @@ m_Triggered (false)
   m_PluginInfo.Height = 80;
   CreatePorts ();
 
-	SetString(DeviceName, "MixSwitch");
 	SetUnsigned(DeviceVersion, 1);
   // Switch Position <- GUI
   m_AudioCH->Register ("Switch", &m_GUIArgs.Switch);
@@ -77,8 +74,6 @@ MixSwitchPlugin::~MixSwitchPlugin () {
 PluginInfo &MixSwitchPlugin::Initialise (const HostInfo *Host) {
   return SpiralPlugin::Initialise (Host);
 }
-
-
 
 void MixSwitchPlugin::ExecuteCommands () {
   if (m_AudioCH->IsCommandWaiting ()) {
@@ -125,7 +120,6 @@ void MixSwitchPlugin::SetChans (int n) {
   // do the actual update
   UpdatePluginInfoWithHost ();
 }
-
 
 void MixSwitchPlugin::Reset()
 {

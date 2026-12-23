@@ -36,9 +36,7 @@ static SpiralPlugin *CreateInstance()
 	return new SeqSelectorPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0015, "SeqSelector", "Sequencing", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -80,7 +78,6 @@ SeqSelectorPlugin::SeqSelectorPlugin()
 	m_Pos=0;
 	m_Triggered=false;
 
-	SetString(DeviceName, Descriptor.Name);
 	SetUnsigned(DeviceVersion, 2);
 
 	m_Begin = SignedProperty(DefaultLinearFlags | Property::Internal, 0, 0, 255, 1, 1);

@@ -44,9 +44,7 @@ static SpiralPlugin *CreateInstance()
 	return new SpiralLoopPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x001a, "SpiralLoop", "Delay/Sampling", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -93,9 +91,7 @@ m_Loaded(0)
 	m_PluginInfo.PortTips.push_back("LoopTrigger 4");
 	m_PluginInfo.PortTips.push_back("LoopTrigger 5");
 	m_PluginInfo.PortTips.push_back("LoopTrigger 6");
-	m_PluginInfo.PortTips.push_back("LoopTrigger 7");			
-	
-	SetString(DeviceName, Descriptor.Name);
+	m_PluginInfo.PortTips.push_back("LoopTrigger 7");
 	SetUnsigned(DeviceVersion, 2);
 
 	m_TicksPerLoop = SignedProperty(DefaultLinearFlags, 64, 1, 1024, 1, 1);

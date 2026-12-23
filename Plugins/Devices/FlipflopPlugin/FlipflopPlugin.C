@@ -34,9 +34,7 @@ static SpiralPlugin *CreateInstance()
 	return new FlipflopPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	46, "Flipflop", "Maths/Logic", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -60,15 +58,12 @@ m_TriggerSamples(0)
 	m_PluginInfo.PortTips.push_back("Input");	
 	m_PluginInfo.PortTips.push_back("Output");
 
-	SetString(DeviceName, "Flipflop");
-	SetUnsigned(DeviceVersion, 1);
+	SetUnsigned(DeviceVersion, 2);
 
 	m_TriggerTime = FloatProperty(DefaultLinearFlags, 0.01, 0, 1, 0.0001f, 0.001f);
 	RegisterSharedProperty(m_TriggerTime, "TriggerTime", "TriggerTime");
 	m_Monostable = ToggleProperty(Property::WriteOnly,false);
 	RegisterSharedProperty(m_Monostable, "Monostable", "Monostable");
-
-
 }
 
 FlipflopPlugin::~FlipflopPlugin()
@@ -79,8 +74,6 @@ PluginInfo &FlipflopPlugin::Initialise(const HostInfo *Host)
 {	
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void FlipflopPlugin::Reset()
 {

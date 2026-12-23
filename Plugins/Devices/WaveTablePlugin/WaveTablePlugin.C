@@ -41,9 +41,7 @@ static SpiralPlugin *CreateInstance()
 	return new WaveTablePlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0017, "WaveTable", "Oscillators", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -77,7 +75,6 @@ m_TableLength(DEFAULT_TABLE_LEN)
 	RegisterSharedProperty(m_FineFreq, "FineFreq", "FineFreq");
 	RegisterSharedProperty(m_ModAmount, "ModAmount", "ModAmount");
 
-	SetString(DeviceName, "WaveTable");
 	SetUnsigned(DeviceVersion, 1);
 	m_CyclePos=0;
 	m_Note=0;
@@ -109,8 +106,6 @@ PluginInfo &WaveTablePlugin::Initialise(const HostInfo *Host)
 		
 	return Info;
 }
-
-
 
 void WaveTablePlugin::WriteWaves()
 {

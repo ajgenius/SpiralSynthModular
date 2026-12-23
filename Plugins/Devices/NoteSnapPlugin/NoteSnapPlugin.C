@@ -34,9 +34,7 @@ static SpiralPlugin *CreateInstance()
 	return new NoteSnapPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0018, "Note Snap", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -72,7 +70,6 @@ m_LastNote(-1)
 		SetFilter(n, true);
 	}
 
-	SetString(DeviceName, "Note Snap");
 	SetUnsigned(DeviceVersion, 1);
 	
 	m_AudioCH->Register("Note",&m_Note);

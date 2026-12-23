@@ -34,9 +34,7 @@ static SpiralPlugin *CreateInstance()
 	return new SwitchPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	47, "Switch", "Maths/Logic", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -57,7 +55,6 @@ SwitchPlugin::SwitchPlugin()
 	m_PluginInfo.PortTips.push_back("CV");
 	m_PluginInfo.PortTips.push_back("Output");
 
-	SetString(DeviceName, "Switch");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_Mix = ToggleProperty(Property::WriteOnly,false);
@@ -74,8 +71,6 @@ PluginInfo &SwitchPlugin::Initialise(const HostInfo *Host)
 {
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void SwitchPlugin::Execute()
 {	

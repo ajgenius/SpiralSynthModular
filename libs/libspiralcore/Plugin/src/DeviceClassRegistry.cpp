@@ -21,6 +21,9 @@
 #include <iostream>
 #include "DeviceClassRegistry.h"
 #include "ApplicationPaths.h"
+#include "Gzip.h"
+#include "PluginManifest.h"
+#include "SpiralPlugin.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -60,6 +63,42 @@ void DeviceClassRegistry::PackUpAndGoHome()
 	m_Singleton = NULL;
 }
 
+SpiralPlugin *DeviceClass::CreateInstance() const
+{
+	SpiralPlugin *plugin = Create ? Create() : NULL;
+
+	if (plugin)
+		plugin->Named(Name);
+
+	return plugin;
+}
+
+bool DeviceClassRegistry::ReadManifest(const unsigned char *data, size_t size, DeviceClass &device, string &error)
+{
+	string text;
+
+	if (!data || !Spumoni::Gzip::Decompress(data, size, text, error))
+		return false;
+
+	PluginManifest manifest;
+
+	if (!manifest.Parse(text, error))
+		return false;
+
+	if (manifest.type != "dsp" && manifest.type != "audio-driver")
+	{
+		error = "not a dsp manifest";
+
+		return false;
+	}
+
+	device.ID = manifest.id;
+	device.Name = manifest.name;
+	device.Category = manifest.category;
+
+	return true;
+}
+
 unsigned DeviceClassRegistry::LoadModules(const SearchPaths &roots)
 {
 	return PluginManager::Get()->Load(*this, roots);
@@ -74,16 +113,23 @@ bool DeviceClassRegistry::Accept(void *entry, const string &path)
 {
 	const DeviceDescriptor *module = ((GetDeviceFn)entry)();
 
-	if (!module || module->ID < 0 || !module->Name || !*module->Name || !module->Category || !module->Create)
+	if (!module || !module->Manifest || !module->Create)
 	{
 		cerr << "Incomplete plugin module: " << path << endl;
 		return false;
 	}
 
 	DeviceClass device;
-	device.ID = module->ID;
-	device.Name = module->Name;
-	device.Category = module->Category;
+	size_t size = 0;
+	const unsigned char *manifest = module->Manifest(&size);
+	string error;
+
+	if (!ReadManifest(manifest, size, device, error))
+	{
+		cerr << "Invalid embedded manifest in " << path << ": " << error << endl;
+		return false;
+	}
+
 	device.Icon = module->Icon;
 	device.Create = module->Create;
 	device.Module = path;

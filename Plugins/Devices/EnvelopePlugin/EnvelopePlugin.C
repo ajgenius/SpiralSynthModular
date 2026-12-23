@@ -39,9 +39,7 @@ static SpiralPlugin *CreateInstance()
 	return new EnvelopePlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0005, "Envelope", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -71,7 +69,6 @@ m_Current(0)
 	m_PluginInfo.PortTips.push_back("CV");
 	m_PluginInfo.PortTips.push_back("Output");
 	
-	SetString(DeviceName, Descriptor.Name);
 	SetUnsigned(DeviceVersion, 2);
 
 	m_Attack = FloatProperty(DefaultLinearFlags, 0.0, 0, TIMED_SLIDER_MAX, 0.0001, 0.001);
@@ -87,12 +84,6 @@ m_Current(0)
 	RegisterSharedProperty(m_Release, "Release", "Release");
 	RegisterSharedProperty(m_Volume, "Volume", "Volume");
 	RegisterSharedProperty(m_TrigThresh, "Threshold", "Threshold");
-
-
-
-
-
-
 }
 
 EnvelopePlugin::~EnvelopePlugin()
@@ -113,8 +104,6 @@ void EnvelopePlugin::Reset()
 	m_Trigger = false;
 	m_t = -1.0f;
 }
-
-
 
 void EnvelopePlugin::Execute()
 {

@@ -35,9 +35,7 @@ static SpiralPlugin *CreateInstance()
 	return new KeyboardPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	40, "Keyboard", "InputOutput", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -70,7 +68,6 @@ m_Retrigger(false)
 KeyboardPlugin::~KeyboardPlugin()
 {
 }
-
 
 
 PluginInfo &KeyboardPlugin::Initialise(const HostInfo *Host)

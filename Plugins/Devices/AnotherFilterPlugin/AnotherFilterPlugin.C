@@ -38,9 +38,7 @@ static SpiralPlugin *CreateInstance()
 	return new AnotherFilterPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	43, "AnotherLPF", "Filters/FX", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -63,7 +61,6 @@ vibraspeed(0.0f)
 	m_PluginInfo.PortTips.push_back("Emphasis CV");	
 	m_PluginInfo.PortTips.push_back("LowPass output");
 	
-	SetString(DeviceName, "AnotherLPF");
 	SetUnsigned(DeviceVersion, 1);
 
 	Cutoff = FloatProperty(DefaultLinearFlags,0.0, 0.0, 1.0, 0.0001, 0.0001);
@@ -81,8 +78,6 @@ PluginInfo &AnotherFilterPlugin::Initialise(const HostInfo *Host)
 {	
 	return SpiralPlugin::Initialise(Host);		
 }
-
-
 
 void AnotherFilterPlugin::Reset()
 {

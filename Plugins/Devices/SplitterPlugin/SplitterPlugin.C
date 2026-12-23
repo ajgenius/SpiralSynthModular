@@ -37,9 +37,7 @@ static SpiralPlugin *CreateInstance()
 	return new SplitterPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0006, "Splitter", "Control", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -50,7 +48,6 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 SplitterPlugin::SplitterPlugin()
 {
-	SetString(DeviceName, "Splitter");
 	SetUnsigned(DeviceVersion, 2);
 
 	m_ChannelCount = SignedProperty(Property::ForceUpdate|DefaultLinearFlags, 4, 2, 256, 1, 1);

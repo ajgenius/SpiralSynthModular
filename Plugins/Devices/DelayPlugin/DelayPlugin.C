@@ -35,9 +35,7 @@ static SpiralPlugin *CreateInstance()
 	return new DelayPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x000f, "Delay", "Delay/Sampling", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -59,7 +57,6 @@ m_WriteHeadPos(0)
 	m_PluginInfo.PortTips.push_back("Delay CV");
 	m_PluginInfo.PortTips.push_back("ReadHead CV");
 	m_PluginInfo.PortTips.push_back("Output");
-	SetString(DeviceName, "Delay");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_Delay = FloatProperty(DefaultLinearFlags, 0.75, 0.0, 1.0, 0.001, 0.1);
@@ -79,8 +76,6 @@ PluginInfo &DelayPlugin::Initialise(const HostInfo *Host)
 	m_Buffer.Allocate((int)(m_HostInfo->SAMPLERATE*MAX_DELAY));
 	return Info;
 }
-
-
 
 void DelayPlugin::Reset()
 {

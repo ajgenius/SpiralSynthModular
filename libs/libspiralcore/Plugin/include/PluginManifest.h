@@ -4,6 +4,11 @@
 #include <string>
 #include <vector>
 
+namespace Spumoni
+{
+	class JSON;
+}
+
 struct PluginManifest {
 	int id;
 	std::string name, type, category, version, hostVersion, hostABI;
@@ -11,8 +16,12 @@ struct PluginManifest {
 	std::vector<std::string> authors;
 	PluginManifest() : id(-1) {}
 	bool Read(const std::string &path, std::string &error);
+	bool Parse(const std::string &text, std::string &error);
 	bool Compatible(const std::string &hostVersion, const std::string &hostABI,
 			const std::string &guiName, const std::string &guiABI,
 			std::string &error) const;
+
+private:
+	bool Take(Spumoni::JSON *root, std::string &error);
 };
 #endif

@@ -38,9 +38,7 @@ static SpiralPlugin *CreateInstance()
 	return new LogicPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	52, "Logic", "Maths/Logic", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -73,7 +71,6 @@ LogicPlugin::LogicPlugin()
 	m_Inputs = UnsignedProperty(DefaultLinearFlags | Property::ForceUpdate, 2, 2, 256, 1, 1);
 	RegisterSharedProperty(m_Inputs, "Inputs", "Inputs");
 
-	SetString(DeviceName, Descriptor.Name);
 	SetUnsigned(DeviceVersion, 3);
 	m_PluginInfo.NumOutputs = 1;
 	UpdateInputs();
@@ -87,8 +84,6 @@ PluginInfo &LogicPlugin::Initialise(const HostInfo *Host)
 {
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void LogicPlugin::Execute (void) {
     float Freq=0, OldFreq=0;
@@ -129,7 +124,6 @@ void LogicPlugin::Execute (void) {
         }
     }
 }
-
 
 void LogicPlugin::ExecuteCommands()
 {

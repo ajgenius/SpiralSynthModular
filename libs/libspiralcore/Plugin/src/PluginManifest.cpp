@@ -27,6 +27,20 @@ bool PluginManifest::Read(const std::string &path, std::string &error)
 	JSONValue *root = Spumoni::ParseJSON(path.c_str(), &error);
 	if (!root)
 		return false;
+	return Take(root, error);
+}
+
+bool PluginManifest::Parse(const std::string &text, std::string &error)
+{
+	*this = PluginManifest();
+	JSONValue *root = Spumoni::ParseJSONText(text, &error);
+	if (!root)
+		return false;
+	return Take(root, error);
+}
+
+bool PluginManifest::Take(Spumoni::JSON *root, std::string &error)
+{
 	const JSONValue *schema = root->Get("schema_version"), *identifier = root->Get("id");
 	long s = 0, i = 0;
 	bool reference = text(root, "registration", registration) && registration == "reference";

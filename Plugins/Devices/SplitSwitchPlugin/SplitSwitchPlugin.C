@@ -35,9 +35,7 @@ static SpiralPlugin *CreateInstance()
 	return new SplitSwitchPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	125, "SplitSwitch", "Maths/Logic", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -67,7 +65,6 @@ m_Triggered (false)
   m_PluginInfo.PortTips.push_back ("Out 1");
   m_PluginInfo.PortTips.push_back ("Out 2");
 
-	SetString(DeviceName, "SplitSwitch");
 	SetUnsigned(DeviceVersion, 1);
   // Switch Position <- GUI
   m_AudioCH->Register ("Switch", &m_GUIArgs.Switch);
@@ -83,8 +80,6 @@ SplitSwitchPlugin::~SplitSwitchPlugin () {
 PluginInfo &SplitSwitchPlugin::Initialise (const HostInfo *Host) {
   return SpiralPlugin::Initialise (Host);
 }
-
-
 
 void SplitSwitchPlugin::ExecuteCommands () {
   if (m_AudioCH->IsCommandWaiting ()) {

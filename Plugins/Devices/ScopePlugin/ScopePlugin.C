@@ -33,9 +33,7 @@ static SpiralPlugin *CreateInstance()
 	return new ScopePlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0001, "Scope", "InputOutput", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {

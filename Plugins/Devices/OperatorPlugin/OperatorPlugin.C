@@ -34,9 +34,7 @@ static SpiralPlugin *CreateInstance()
 	return new OperatorPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	44, "Operator", "Maths/Logic", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -58,15 +56,12 @@ OperatorPlugin::OperatorPlugin()
 	m_PluginInfo.PortTips.push_back("Input 2");	
 	m_PluginInfo.PortTips.push_back("Output");
 		
-	SetString(DeviceName, Descriptor.Name);
 	SetUnsigned(DeviceVersion, 2);
 
 	m_Constant = FloatProperty(DefaultLinearFlags,0,-1000000,1000000,0.01,0.1);
 	RegisterSharedProperty(m_Constant, "Constant", "Constant");
 	m_Operator = SignedProperty(DefaultLinearFlags,ADD,NONE,MUL,1,1);
 	RegisterSharedProperty(m_Operator, "Operator", "Operator");
-
-
 }
 
 OperatorPlugin::~OperatorPlugin()
@@ -77,8 +72,6 @@ PluginInfo &OperatorPlugin::Initialise(const HostInfo *Host)
 {	
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void OperatorPlugin::Execute()
 {	

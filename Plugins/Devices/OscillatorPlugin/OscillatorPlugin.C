@@ -42,9 +42,7 @@ static SpiralPlugin *CreateInstance()
 	return new OscillatorPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0004, "Oscillator", "Oscillators", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -82,7 +80,6 @@ m_SHModBuf(NULL)
 	RegisterSharedProperty(m_ModAmount, "ModAmount", "ModAmount");
 	RegisterSharedProperty(m_SHLen, "Sample & Hold Length", "Sample & Hold Length");
 
-	SetString(DeviceName, "Oscillator");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_CyclePos=0;
@@ -109,8 +106,6 @@ PluginInfo &OscillatorPlugin::Initialise(const HostInfo *Host)
 {
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void OscillatorPlugin::Reset()
 {

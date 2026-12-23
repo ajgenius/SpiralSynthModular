@@ -34,9 +34,7 @@ static SpiralPlugin *CreateInstance()
 	return new XFadePlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x001b, "XFade", "Amps/Mixers", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -60,7 +58,6 @@ XFadePlugin::XFadePlugin()
 	m_PluginInfo.PortTips.push_back("Left");
 	m_PluginInfo.PortTips.push_back("Right");
 
-	SetString(DeviceName, "XFade");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_Mix = FloatProperty(DefaultLinearFlags, 0.5, 0, 1, 0.0001, 0.001);
@@ -77,8 +74,6 @@ PluginInfo &XFadePlugin::Initialise(const HostInfo *Host)
 {
 	return SpiralPlugin::Initialise(Host);;
 }
-
-
 
 void XFadePlugin::Execute()
 {

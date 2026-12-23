@@ -35,6 +35,10 @@ using Spiral::Core::ChannelHandler;
 #include "DeviceClassRegistry.h"
 using Spiral::Core::DeviceDescriptor;
 
+// A device module's own info.json, which Plugins/Devices/manifest.am builds
+// into it for its descriptor.
+const unsigned char *ModuleManifest(size_t *size);
+
 static const float MAX_FREQ = 13000;
 
 struct PluginInfo
@@ -119,6 +123,7 @@ public:
 	virtual bool	    SaveExternalFiles(const std::string &Dir) { return false; }
 	virtual void	    LoadExternalFiles(const std::string &Dir, int withID=-1) {}
 	virtual void        RestoreUnavailablePorts(int inputs, int outputs) {}
+	virtual void        Named(const std::string &name) {}
 
 	const PluginInfo& GetPluginInfo() const { return m_PluginInfo; }
 	const HostInfo*     GetHostInfo() { return m_HostInfo; }

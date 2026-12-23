@@ -34,9 +34,7 @@ static SpiralPlugin *CreateInstance()
 	return new BeatMatchPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	48, "BeatMatch", "Maths/Logic", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -60,7 +58,6 @@ m_OutputLevel(1.0f)
 	m_PluginInfo.PortTips.push_back("Input");	
 	m_PluginInfo.PortTips.push_back("Output");
 	
-	SetString(DeviceName, "BeatMatch");
 	SetUnsigned(DeviceVersion, 1);
 
 	m_Sensitivity = FloatProperty(DefaultLinearFlags, 0.5, 0.0, 1.0, 0.0001, 0.01);
@@ -75,8 +72,6 @@ PluginInfo &BeatMatchPlugin::Initialise(const HostInfo *Host)
 {	
 	return SpiralPlugin::Initialise(Host);
 }
-
-
 
 void BeatMatchPlugin::Reset()
 {

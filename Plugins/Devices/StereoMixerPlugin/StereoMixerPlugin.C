@@ -37,9 +37,7 @@ static SpiralPlugin *CreateInstance()
 	return new StereoMixerPlugin;
 }
 
-static const DeviceDescriptor Descriptor = {
-	0x0008, "Stereo Mixer", "Amps/Mixers", SpiralIcon_xpm, CreateInstance
-};
+static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
 
 extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
@@ -89,8 +87,6 @@ m_MovedFrom(4)
 		m_PluginInfo.PortTips.push_back(string("Pan CV ") + Numbers[n]);
 	m_PluginInfo.PortTips.push_back("Output left");
 	m_PluginInfo.PortTips.push_back("Output right");
-	
-	SetString(DeviceName, "Stereo Mixer");
 
 	for (int n=0; n<MAX_CHANNELS; n++)
 	{
