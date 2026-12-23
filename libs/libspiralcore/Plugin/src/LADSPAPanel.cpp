@@ -291,23 +291,26 @@ unsigned LADSPAPlugin::PanelGeneration()
 	return (unsigned)generation;
 }
 
-static JSON *FindPanel(unsigned uniqueID)
+static JSON *FindPanel(unsigned long uniqueID, const vector<string> *ports)
 {
+	if (!ports)
+		return NULL;
+
 	Spiral::Core::ApplicationPaths *paths = Spiral::Core::ApplicationPaths::Get();
 
-	return Spiral::Core::PanelFiles(paths->For(Spiral::Core::ApplicationPaths::Panels)).Read("ladspa", uniqueID);
+	return Spiral::Core::PanelFiles(paths->For(Spiral::Core::ApplicationPaths::Panels), ports).Read("ladspa", uniqueID);
 }
 
 bool LADSPAPlugin::GeneratePanel(string &Document)
 {
 	unsigned long count = 0;
 	int page = SetupPage, mode = 0;
-	unsigned uniqueID = 0;
+	unsigned long panelID = 0;
 	char name[256] = {0}, maker[256] = {0};
 	m_AudioCH->GetData("Ports", &count);
 	m_AudioCH->Peek("Page", 0, &page, sizeof(page));
 	m_AudioCH->Peek("PanelMode", 0, &mode, sizeof(mode));
-	m_AudioCH->Peek("UniqueID", 0, &uniqueID, m_AudioCH->ChannelSize("UniqueID"));
+	m_AudioCH->GetData("ActivePanelID", &panelID);
 	m_AudioCH->GetData("PluginName", name);
 	m_AudioCH->GetData("Maker", maker);
 
@@ -320,7 +323,7 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 	m_AudioCH->GetData("GetInputPortSettings", &settings[0]);
 	m_AudioCH->GetData("Connected", &connected[0]);
 
-	Spumoni::JSONOwner custom(uniqueID ? FindPanel(uniqueID) : NULL);
+	Spumoni::JSONOwner custom(FindPanel(panelID, m_LADSPAInfo->PortLayout(panelID)));
 	if (page < 0 || page >= Pages)
 		page = SetupPage;
 	const bool own =

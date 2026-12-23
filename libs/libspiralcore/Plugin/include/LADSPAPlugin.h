@@ -279,6 +279,7 @@ private:
 		int           Page;
 		int           Mode;
 		unsigned      Generation;
+		unsigned long PanelID;
 	};
 
 	PanelChannelData      m_PanelData;

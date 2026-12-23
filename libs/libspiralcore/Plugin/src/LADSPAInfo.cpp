@@ -317,6 +317,29 @@ LADSPAInfo::GetPluginListEntryByID(unsigned long unique_id)
 	return m_SSMMenuList.size();
 }
 
+const vector<string> *LADSPAInfo::PortLayout(unsigned long id) const
+{
+	IDMap::const_iterator entry = m_IDLookup.find(id);
+	return entry == m_IDLookup.end() ? NULL : &m_Plugins[entry->second].Ports;
+}
+
+vector<string> LADSPAInfo::PortLayout(const LADSPA_Descriptor &descriptor)
+{
+	vector<string> ports;
+	for (unsigned long i = 0; i < descriptor.PortCount; ++i)
+	{
+		if (!descriptor.PortDescriptors || !descriptor.PortNames || !descriptor.PortNames[i])
+			return vector<string>();
+
+		const LADSPA_PortDescriptor port = descriptor.PortDescriptors[i];
+		string entry = LADSPA_IS_PORT_INPUT(port) ? "input " : "output ";
+		entry += LADSPA_IS_PORT_CONTROL(port) ? "control " : "audio ";
+		ports.push_back(entry + descriptor.PortNames[i]);
+	}
+
+	return ports;
+}
+
 std::string
 LADSPAInfo::GetPluginNameByID(unsigned long unique_id) const
 {
@@ -571,6 +594,7 @@ LADSPAInfo::ExaminePluginLibrary(const string path,
 						pi.Label = desc->Label ? desc->Label : "";
 						pi.Name = desc->Name ? desc->Name : (desc->Label ? desc->Label : "Unnamed");
 						pi.Descriptor = NULL;
+						pi.Ports = PortLayout(*desc);
 						m_Plugins.push_back(pi);
 
 						unsigned long in_port_count = 0;

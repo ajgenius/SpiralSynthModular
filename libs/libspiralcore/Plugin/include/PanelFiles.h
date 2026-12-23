@@ -20,7 +20,7 @@ namespace Core
 class PanelFiles
 {
 public:
-	explicit PanelFiles(const SearchPaths &paths);
+	explicit PanelFiles(const SearchPaths &paths, const std::vector<std::string> *ladspaPorts = NULL);
 
 	std::string Path(const char *kind, long id) const;
 

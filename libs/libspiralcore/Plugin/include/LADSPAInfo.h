@@ -77,6 +77,8 @@ public:
 		return (m_IDLookup.find(unique_id) != m_IDLookup.end());
 	}
 
+	const std::vector<std::string> *PortLayout(unsigned long id) const;
+	static std::vector<std::string> PortLayout(const LADSPA_Descriptor &descriptor);
 	std::string GetPluginNameByID(unsigned long unique_id) const;
 
 private:
@@ -120,6 +122,7 @@ private:
 		std::string                 Label;
 		std::string                 Name;
 		const LADSPA_Descriptor    *Descriptor;
+		std::vector<std::string>    Ports;
 	};
 
 	struct RDFURIInfo

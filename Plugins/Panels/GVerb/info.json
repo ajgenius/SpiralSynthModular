@@ -3,7 +3,19 @@
   "name": "GVerb",
   "type": "panel",
   "for": {
-    "ladspa": 1216
+    "ladspa": 1216,
+    "ports": [
+      "input control Roomsize (m)",
+      "input control Reverb time (s)",
+      "input control Damping",
+      "input control Input bandwidth",
+      "input control Dry signal level (dB)",
+      "input control Early reflection level (dB)",
+      "input control Tail level (dB)",
+      "input audio Input",
+      "output audio Left output",
+      "output audio Right output"
+    ]
   },
   "ui": {
     "control_contracts": {

@@ -230,6 +230,7 @@ LADSPAPlugin::LADSPAPlugin()
 			sizeof(bool) * m_MaxInputPortCount);
 	}
 
+	m_AudioCH->RegisterData("ActivePanelID", ChannelHandler::OUTPUT, &m_PanelData.PanelID, sizeof(m_PanelData.PanelID));
 	m_AudioCH->Register("GetPanelGeneration", (int *)&m_PanelData.Generation, ChannelHandler::OUTPUT);
 	UsePorts();
 	RefreshPanelData();
@@ -1056,6 +1057,8 @@ bool LADSPAPlugin::SelectPlugin(unsigned long UniqueID)
 			}
 		}
 
+		const vector<string> *ports = m_LADSPAInfo->PortLayout(UniqueID);
+		m_PanelData.PanelID = ports && !ports->empty() && *ports == LADSPAInfo::PortLayout(*m_PlugDesc) ? UniqueID : 0;
 		if (m_PlugDesc->activate)
 			m_PlugDesc->activate(m_PlugInstHandle);
 
@@ -1169,6 +1172,8 @@ void LADSPAPlugin::ClearPlugin(void)
 		if (m_PlugDesc->cleanup) m_PlugDesc->cleanup(m_PlugInstHandle);
 		m_PlugDesc = NULL;
 		m_PlugInstHandle = NULL;
+
+		m_PanelData.PanelID = 0;
 
 		m_LADSPAInfo->DiscardDescriptorByID(m_UniqueID);
 	}

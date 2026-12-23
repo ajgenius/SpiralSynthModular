@@ -22,7 +22,18 @@ static string Key(const char *kind, long id)
 	return key.str();
 }
 
-PanelFiles::PanelFiles(const SearchPaths &paths)
+static bool MatchingPorts(const JSON *ports, const vector<string> &actual)
+{
+	if (!ports || ports->GetType() != JSON::Array || ports->Size() != actual.size())
+		return false;
+
+	for (size_t n = 0; n < actual.size(); ++n)
+		if (ports->At(n)->GetType() != JSON::String || ports->At(n)->Text() != actual[n])
+			return false;
+	return true;
+}
+
+PanelFiles::PanelFiles(const SearchPaths &paths, const vector<string> *ladspaPorts)
 {
 	const vector<string> &folders = paths.Paths();
 
@@ -49,6 +60,11 @@ PanelFiles::PanelFiles(const SearchPaths &paths)
 
 			for (size_t k = 0; k < sizeof(kinds) / sizeof(kinds[0]); ++k)
 			{
+				if (ladspaPorts && string(kinds[k]) == "ladspa" &&
+					(!MatchingPorts(target->Get("ports"), *ladspaPorts) ||
+					 !ui->Get("panel") || ui->Get("panel")->GetType() != JSON::Object))
+					continue;
+
 				const JSON *what = target->Get(kinds[k]);
 				long id = 0;
 
