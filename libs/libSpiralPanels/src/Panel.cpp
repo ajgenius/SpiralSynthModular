@@ -825,26 +825,37 @@ namespace Spiral
 				m_Layouts.push_back(layout);
 			}
 
-			if (!m_Layouts.empty())
-				for (size_t i = 0; i < m_Controls.size(); ++i)
-					if (m_Controls[i]->View() && !m_Layouts[0].Controls.count(m_Controls[i]->Name()))
+			if (m_Layouts.empty())
+				return;
+
+			int originX, originY;
+			m_Host.Origin(originX, originY);
+			for (PanelControl *control : m_Controls)
+			{
+				ControlView *view = control->View();
+				const std::string &name = control->Name();
+				if (!view || m_Layouts[0].Controls.count(name))
+					continue;
+
+				// Only controls named by a layout move with the panel. Settings have their own window.
+				for (const PanelLayout &layout : m_Layouts)
+					if (layout.Controls.count(name))
 					{
-						int originX, originY, x, y, w, h;
-						m_Host.Origin(originX, originY);
-						m_Controls[i]->View()->GetBounds(x, y, w, h);
-						Bounds b = { x - originX, y - originY, w, h };
-						m_Layouts[0].Controls[m_Controls[i]->Name()] = b;
+						int x, y, w, h;
+						view->GetBounds(x, y, w, h);
+						m_Layouts[0].Controls[name] = {x - originX, y - originY, w, h};
+						break;
 					}
+			}
 
-			if (!m_Layouts.empty())
-				for (size_t i = 0; i < m_Controls.size(); ++i)
-				{
-					std::map<std::string, Bounds>::const_iterator b = m_Layouts[0].Controls.find(m_Controls[i]->Name());
+			for (size_t i = 0; i < m_Controls.size(); ++i)
+			{
+				std::map<std::string, Bounds>::const_iterator b = m_Layouts[0].Controls.find(m_Controls[i]->Name());
 
-					if (m_Controls[i]->View() && b != m_Layouts[0].Controls.end()
-						&& (b->second.W <= 0 || b->second.H <= 0))
-						m_Controls[i]->View()->Show(false);
-				}
+				if (m_Controls[i]->View() && b != m_Layouts[0].Controls.end()
+					&& (b->second.W <= 0 || b->second.H <= 0))
+					m_Controls[i]->View()->Show(false);
+			}
 		}
 
 		void Panel::ApplyLayout(size_t index)
@@ -866,10 +877,10 @@ namespace Spiral
 				if (!view)
 					continue;
 
-				std::map<std::string, Bounds>::const_iterator b = layout.Controls.find(m_Controls[i]->Name());
-				if (b == layout.Controls.end())
-					b = m_Layouts[0].Controls.find(m_Controls[i]->Name());
-				if (b == m_Layouts[0].Controls.end())
+				const std::string &name = m_Controls[i]->Name();
+				const auto &controls = layout.Controls.count(name) ? layout.Controls : m_Layouts[0].Controls;
+				const auto b = controls.find(name);
+				if (b == controls.end())
 					continue;
 
 				view->SetBounds(originX + b->second.X, originY + b->second.Y, b->second.W, b->second.H);
