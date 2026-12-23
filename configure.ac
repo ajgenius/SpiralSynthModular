@@ -891,6 +891,7 @@ Makefile
 GUI/Makefile
 GUI/Controls/Makefile
 GUI/Widgets/Makefile
+GUI/Panels/Makefile
 libs/libSpiralPanels/Makefile
 libs/libSpiralPanels/toolkits/fltk/Makefile
 libs/libspiralcore/Makefile
