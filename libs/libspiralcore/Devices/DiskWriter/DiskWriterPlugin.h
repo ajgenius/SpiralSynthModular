@@ -57,6 +57,7 @@ public:
 
 private:
 	GUIArgs m_GUIArgs;
+	std::string m_FileName;
 	Spiral::Core::SetProperty m_BitsPerSample;
 	Spiral::Core::ToggleProperty m_Stereo;
 	Spiral::Core::ToggleProperty m_Open;

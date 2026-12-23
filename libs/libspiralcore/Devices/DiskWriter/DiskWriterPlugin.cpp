@@ -31,6 +31,7 @@
 #include "DeviceClassRegistry.h"
 #include <iostream>
 #include <stdlib.h>
+#include <cstring>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -176,7 +177,8 @@ void DiskWriterPlugin::ExecuteCommands()
 					m_Wav.SetBitsPerSample(AsSigned(m_BitsPerSample));
 				}
 
-				m_Wav.Open(m_GUIArgs.Name,WavFile::WRITE, (AsBoolean(m_Stereo))?(WavFile::STEREO):(WavFile::MONO));
+				m_FileName.assign(m_GUIArgs.Name, strnlen(m_GUIArgs.Name, sizeof m_GUIArgs.Name));
+				m_Wav.Open(m_FileName,WavFile::WRITE, (AsBoolean(m_Stereo))?(WavFile::STEREO):(WavFile::MONO));
 				AsBoolean(m_Open) = m_Wav.IsOpen();
 				if (AsBoolean(m_Open))
 					AsFloat(m_TimeRecorded) = 0;
@@ -201,11 +203,18 @@ void DiskWriterPlugin::ExecuteCommands()
 void DiskWriterPlugin::Describe(Spiral::Core::Description &d)
 {
 	d.Value(DeviceVersion).Separator(" ").Value(m_BitsPerSample).Separator(" ").Value(m_Stereo).Separator(" ");
+	if (!d.PositionalText())
+	{
+		d.Value(m_FileName).Key("FILENAME", "StringProperty");
+		d.Value(m_Open).Value(m_Recording);
+	}
 }
 
 void DiskWriterPlugin::Apply(Spiral::Core::Description::Reader &r)
 {
 	int Version;
+	if (r.Named() && r.Find("FILENAME") >= 0)
+		r.At(r.Find("FILENAME"), m_FileName);
 
 	// originally DiskWriter had NO streaming code whatsover
 	// so an old patch has no state for it at all
