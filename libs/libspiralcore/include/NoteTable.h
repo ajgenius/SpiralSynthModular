@@ -34,4 +34,25 @@ static const float NoteTable [132]=
 8372.018,8869.844,9397.273,9956.063,10548.08,11175.30,11839.82,12543.85,0,0,0,0
 };
 
+#ifdef __cplusplus
+#include <cmath>
+
+namespace Spiral
+{
+namespace Core
+{
+inline int NearestMidiNote(double frequency)
+{
+	if (!(frequency > NoteTable[0]))
+		return 0;
+
+	if (frequency >= NoteTable[127])
+		return 127;
+
+	return static_cast<int>(std::floor(69.5 + 12.0 * std::log(frequency / 440.0) / std::log(2.0)));
+}
+}
+}
+#endif
+
 #endif
