@@ -283,6 +283,68 @@
       ],
       "height": 124,
       "help": "The MIDI channel to listen on (0 for all) and whether a new note cuts the last.",
+      "layouts": [
+        {
+          "height": 124,
+          "name": "small",
+          "width": 76
+        },
+        {
+          "controls": {
+            "add-control": [
+              0,
+              77,
+              80,
+              20
+            ],
+            "channel": [
+              12,
+              0,
+              56,
+              20
+            ],
+            "channel-label": [
+              0,
+              21,
+              80,
+              14
+            ],
+            "continuous-notes": [
+              0,
+              57,
+              80,
+              20
+            ],
+            "mapped": [
+              0,
+              125,
+              295,
+              18
+            ],
+            "note-cut": [
+              0,
+              37,
+              80,
+              20
+            ],
+            "remove-control": [
+              0,
+              97,
+              80,
+              20
+            ],
+            "status": [
+              0,
+              144,
+              295,
+              18
+            ]
+          },
+          "height": 190,
+          "name": "large",
+          "width": 300
+        }
+      ],
       "poll": [
         "BACKENDS",
         "DESTINATIONS",
