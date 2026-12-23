@@ -7,7 +7,7 @@
   "authors": [
     "David Griffiths"
   ],
-  "version": "1",
+  "version": "2",
   "host": {
     "name": "SpiralSynthModular",
     "version": "0.3.1",
@@ -128,7 +128,7 @@
       },
       {
         "class": "UnsignedProperty",
-        "default": 1,
+        "default": 2,
         "display_name": "DeviceVersion",
         "hint": "DeviceVersion",
         "internal": false,
