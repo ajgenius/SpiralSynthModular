@@ -168,6 +168,21 @@
             "attribute": "max",
             "control": "meter"
           }
+        },
+        {
+          "bounds": [
+            75,
+            4,
+            20,
+            20
+          ],
+          "name": "monitor-voice",
+          "property": "MONITOR VOICE",
+          "items_property": "MONITOR VOICES",
+          "fallback_index": 1,
+          "type": "Choice",
+          "tooltip": "Monitor voice",
+          "icon": "gear"
         }
       ],
       "height": 112,
@@ -213,6 +228,23 @@
         "property": "VUMODE",
         "read_only": false,
         "type": "boolean"
+      },
+      {
+        "property": "MONITOR VOICE",
+        "display_name": "Monitor Voice",
+        "type": "integer",
+        "read_only": false,
+        "default": 1,
+        "min": 0,
+        "max": 256,
+        "step": 1
+      },
+      {
+        "property": "MONITOR VOICES",
+        "display_name": "Monitor Voices",
+        "type": "string",
+        "read_only": true,
+        "default": "All\nVoice 1"
       }
     ],
     "schema_version": 1

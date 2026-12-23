@@ -38,7 +38,7 @@
           "bounds": [
             5,
             5,
-            242,
+            221,
             98
           ],
           "name": "scope",
@@ -117,6 +117,21 @@
           "size": 9,
           "text": "Time Base",
           "type": "Label"
+        },
+        {
+          "bounds": [
+            229,
+            4,
+            20,
+            20
+          ],
+          "name": "monitor-voice",
+          "property": "MONITOR VOICE",
+          "items_property": "MONITOR VOICES",
+          "fallback_index": 1,
+          "type": "Choice",
+          "tooltip": "Monitor voice",
+          "icon": "gear"
         }
       ],
       "height": 108,
@@ -152,6 +167,23 @@
         "read_only": true,
         "step": 0,
         "type": "integer"
+      },
+      {
+        "property": "MONITOR VOICE",
+        "display_name": "Monitor Voice",
+        "type": "integer",
+        "read_only": false,
+        "default": 1,
+        "min": 0,
+        "max": 256,
+        "step": 1
+      },
+      {
+        "property": "MONITOR VOICES",
+        "display_name": "Monitor Voices",
+        "type": "string",
+        "read_only": true,
+        "default": "All\nVoice 1"
       }
     ],
     "schema_version": 1,
