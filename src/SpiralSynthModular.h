@@ -172,7 +172,7 @@ public:
 	void MergeInstrument(const char *fn, const string &title);
 	void MergePatch(const char *fn, bool asSubPatch = false, Spiral::File::DocumentSection *instrument = NULL);
 	void OpenDropped(const string &path);
-	bool LoadPatch(const char *fn, const char *branchId = NULL, bool batch = false);
+	bool LoadPatch(const char *fn, const char *branchId = NULL, bool quiet = false);
 	bool Apply(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge = false);
 	bool ApplyPage(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge, int page,
 		std::map<std::string, int> &ids);
@@ -188,7 +188,7 @@ public:
 	void SyncSubPatches();
 	VoicePool *PoolFor(int id, long &voices);
 	static SpiralPlugin *cb_FindDevice(int id, void *host);
-	bool SavePatch(const char *fn, bool batch = false);
+	bool SavePatch(const char *fn, bool quiet = false);
 
 	void StopAudioForExit();
 

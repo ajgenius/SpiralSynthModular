@@ -228,6 +228,30 @@ static bool ReadDeviceState(iostream &s, const string &text, int PluginID, Spira
 	return false;
 }
 
+static std::string JSONDocument(std::istream &s)
+{
+	std::streampos here = s.tellg();
+	int c = s.peek();
+
+	while (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+	{
+		s.get();
+		c = s.peek();
+	}
+
+	if (c != '{')
+	{
+		s.clear();
+		s.seekg(here);
+
+		return "";
+	}
+
+	std::string text((std::istreambuf_iterator<char>(s)), std::istreambuf_iterator<char>());
+
+	return text;
+}
+
 static bool HostIO(int plugin)
 {
 	return plugin == 0 || plugin == 2 || plugin == 31 || plugin == 40;
@@ -4385,7 +4409,7 @@ inline void SynthModular::cb_Save_i (Fl_Widget *o, void *v)
 	if (Spiral::File::Project::PathLooksLikePackage(m_FilePath))
 		SaveBranch();
 	else
-          SavePatch(m_FilePath.c_str());
+		cb_SaveAs_i(o, v);
 }
 
 void SynthModular::cb_Save (Fl_Widget *o, void *v)
@@ -4395,8 +4419,7 @@ void SynthModular::cb_Save (Fl_Widget *o, void *v)
 
 inline void SynthModular::cb_SaveAs_i (Fl_Widget *o, void *v)
 {
-	char *fn=fl_file_chooser("Save a patch",
-		"SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
+	char *fn=fl_file_chooser("Save a patch", "SSM Project (*.ssmp)", NULL);
 	if (fn && *fn!='\0')
 	{
 		if (Spumoni::Path::IsFile(fn))
@@ -4551,7 +4574,7 @@ void SynthModular::MergePatch(const char *fn, bool asSubPatch, Spiral::File::Doc
 			return;
 		}
 
-		if (project->Source().Empty())
+		if (project->Source().Empty() && !project->HasPatch())
 		{
 			fl_message("This SSM Project has no patch in it.");
 
@@ -4568,18 +4591,66 @@ void SynthModular::MergePatch(const char *fn, bool asSubPatch, Spiral::File::Doc
 			return;
 	}
 
-	Spiral::Core::PositionalReader *reader = ContractReader();
-	std::string error;
-
-	if (!reader || !reader->PrepareForLoad(source, error) || !reader->Complete())
-	{
-		fl_message("%s", error.empty() ? "Cannot merge an incomplete positional patch" : error.c_str());
-		return;
-	}
-
 	packaged.str(source);
 	m_MergeFilePath = fn;
-	StreamPatchIn(packaged, true, sidecars, false, reader, asSubPatch);
+	std::string json = project.get() && project->HasPatch() ? project->Patch().Bytes() : JSONDocument(packaged);
+	if (!json.empty())
+	{
+		Spiral::Core::PatchDescription patch;
+		std::string error;
+
+		if (!Spiral::File::PatchFile::ReadText(json, patch, error))
+		{
+			fl_message("%s", error.c_str());
+
+			return;
+		}
+
+		if (project.get())
+		{
+			if (!project->ResolveSamples(patch, error))
+			{
+				fl_message("%s", error.c_str());
+				return;
+			}
+
+			Spiral::File::PatchFile::ApplySchema(project->Schema().Bytes(), patch);
+		}
+
+		Spiral::File::DocumentSection sourceDocument = patch.Document;
+		if (project)
+			sourceDocument.Inherit(project->GetDocument());
+		if (instrument)
+			*instrument = sourceDocument;
+		else if (!asSubPatch)
+		{
+			for (auto &object : patch.Objects)
+				for (auto &device : object.Devices)
+					if (device.Inner())
+						device.Inner()->Document.Inherit(sourceDocument);
+		}
+
+		if (asSubPatch)
+			OmitHostIO(patch);
+		Apply(patch, sidecars, true);
+	}
+	else
+	{
+		if (instrument && project)
+			*instrument = project->GetDocument();
+		Spiral::Core::PositionalReader *reader = ContractReader();
+		std::string error;
+
+		if (!reader || !reader->PrepareForLoad(source, error) || !reader->Complete())
+		{
+			fl_message("%s", error.empty() ? "Cannot merge an incomplete positional patch" : error.c_str());
+			return;
+		}
+
+		packaged.clear();
+		packaged.str(source);
+		StreamPatchIn(packaged, true, sidecars, false, reader, asSubPatch);
+	}
 
 	if (project)
 		m_SampleProjects.push_back(project);
@@ -5479,19 +5550,19 @@ void SynthModular::cb_UpdatePluginInfo(int ID, void *PInfo)
 
 //////////////////////////////////////////////////////////
 
-static bool PatchError(const string &message, bool batch)
+static bool PatchFailure(const char *message, bool quiet)
 {
-	if (batch)
-		cerr << message << endl;
+	if (quiet)
+		std::cerr << "SSM: " << message << std::endl;
 	else
-		fl_message("%s", message.c_str());
+		fl_message("%s", message);
 	return false;
 }
 
-bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
+bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool quiet)
 {
 	std::stringstream packaged;
-	std::string source, readError;
+	std::string importedSource, error;
 	std::string branch;
 	std::shared_ptr<Spiral::File::Project> project;
 	std::string sidecars;
@@ -5500,54 +5571,71 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 	if (Spiral::File::Project::PathLooksLikePackage(fn))
 	{
 		project.reset(new Spiral::File::Project(fn));
-		std::string error;
 		bool opened = (branchId && *branchId)
 			? project->SwitchBranch(branchId, error)
 			: project->OpenPackage("", error);
 
 		if (!opened)
 		{
-			return PatchError(error.empty() ? "Error opening SSM Project" : error, batch);
+			return PatchFailure(error.empty() ? "Error opening SSM Project" : error.c_str(), quiet);
 		}
 
-		if (project->Source().Empty())
+		if (project->Source().Empty() && !project->HasPatch())
 		{
-			return PatchError("This SSM Project has no patch in it.", batch);
+			return PatchFailure("This SSM Project has no patch in it.", quiet);
 		}
 
-		source = project->Source().Bytes();
+		importedSource = project->Source().Bytes();
 		branch = project->GetIdentity().ActiveBranchID;
-		m_SavePointCount = project->GetIdentity().Branches.size();
 		sidecars = project->SidecarDirectory();
 		document = project->GetDocument();
 	}
 	else
 	{
-		if (!Spumoni::Path::ReadFile(fn, source, readError))
-			return false;
-
-		m_SavePointCount = 0;
+		if (!Spumoni::Path::ReadFile(fn, importedSource, error))
+			return PatchFailure("Cannot open patch file", quiet);
 	}
 
-	Spiral::Core::PositionalReader *reader = ContractReader();
+	packaged.str(importedSource);
+	const std::string json = project.get() && project->HasPatch() ? project->Patch().Bytes() : JSONDocument(packaged);
+	Spiral::Core::PatchDescription patch;
 
-	if (!reader || !reader->PrepareForLoad(source, readError))
-		return PatchError(readError.empty() ? "Cannot read the positional file contract" : readError, batch);
+	// Only a patch in the old format is kept as what it was imported from.
+	if (!project.get() && !json.empty())
+		importedSource.clear();
 
-	std::string partial;
-	if (!reader->Complete())
+	if (!json.empty() && !Spiral::File::PatchFile::ReadText(json, patch, error))
 	{
-		ostringstream message;
-		message << "Incomplete positional patch at byte " << reader->Remainder();
-		if (!reader->Diagnostics().empty())
-			message << ": " << reader->Diagnostics().back().message;
-		if (batch)
-			return PatchError(message.str(), batch);
-
-		partial = message.str();
+		return PatchFailure(error.c_str(), quiet);
 	}
 
-	packaged.str(source);
+	if (project.get() && !json.empty())
+	{
+		if (!project->ResolveSamples(patch, error))
+			return PatchFailure(error.c_str(), quiet);
+
+		Spiral::File::PatchFile::ApplySchema(project->Schema().Bytes(), patch);
+	}
+
+	Spiral::Core::PositionalReader *reader = NULL;
+	if (json.empty())
+	{
+		reader = ContractReader();
+		if (!reader || !reader->PrepareForLoad(importedSource, error))
+			return PatchFailure(error.empty() ? "Cannot read positional contract" : error.c_str(), quiet);
+
+		if (!reader->Complete())
+		{
+			ostringstream message;
+			message << "Incomplete positional patch at byte " << reader->Remainder();
+			if (!reader->Diagnostics().empty())
+				message << ": " << reader->Diagnostics().back().message;
+			return PatchFailure(message.str().c_str(), quiet);
+		}
+
+		packaged.clear();
+		packaged.str(importedSource);
+	}
 
 	AudioTransportHub *hub = AudioTransportHub::Get();
 	pthread_mutex_lock(&m_CycleLock);
@@ -5559,27 +5647,73 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 	ClearUp();
 	if (project.get())
 		m_SampleProjects.push_back(project);
-	m_Document = document;
-	if (m_Drawer) m_Drawer->Refresh();
-	StreamPatchIn(packaged, false, sidecars, batch, reader);
+	m_BranchDocument = !patch.Document.Empty();
+	m_Document = m_BranchDocument ? patch.Document : document;
+	m_ImportedSource.swap(importedSource);
+	m_SavePointCount = project ? project->GetIdentity().Branches.size() : 0;
+	m_ProjectMetadata = project.get() ? project->GetIdentity().ApplicationMetadata : string();
+
+	if (m_Drawer)
+		m_Drawer->Bind(&m_Document);
+
+	bool applied = true;
+	if (!json.empty())
+		applied = Apply(patch, sidecars);
+	else
+		applied = !StreamPatchIn(packaged, false, sidecars, quiet, reader).fail();
 
 	pthread_mutex_lock(&m_CycleLock);
 	hub->EndPatchReplacement();
 	pthread_mutex_unlock(&m_CycleLock);
 
-	const bool complete = !packaged.fail() && partial.empty();
-
 	TITLEBAR=LABEL+" "+fn;
 	m_TopWindow->label(TITLEBAR.c_str());
-	if (!complete && !batch)
-		fl_message("Only part of this patch could be read; what was read is loaded.%s%s",
-			partial.empty() ? "" : "\n", partial.c_str());
-	return complete;
+	return applied || PatchFailure("Could not apply patch", quiet);
 }
 
-bool SynthModular::SavePatch(const char *fn, bool batch)
+bool SynthModular::SavePatch(const char *fn, bool quiet)
 {
-	return PatchError(string("Not saved: this build does not write patches (") + fn + ")", batch);
+	if (Spiral::File::Project::PathLooksLikePackage(fn))
+	{
+		Spiral::File::Project project("");
+		std::string error;
+
+		if (!project.BeginSidecars(error))
+		{
+			return PatchFailure(error.c_str(), quiet);
+		}
+
+		Spiral::Core::PatchDescription patch;
+		if (!::Describe(patch, *this, project.SidecarDirectory()))
+			return PatchFailure("Could not write the patch sample files", quiet);
+
+		for (const auto &source : m_SampleProjects)
+			project.IncludeLicenses(*source);
+		if (!project.SetSamplePatch(patch, error))
+		{
+			return PatchFailure(error.c_str(), quiet);
+		}
+
+		project.Source().Set(m_ImportedSource);
+		project.GetIdentity().ApplicationMetadata = m_ProjectMetadata;
+		if (!m_BranchDocument)
+			project.SetDocument(m_Document);
+
+		if (!project.SaveAs(fn, error))
+{
+	return PatchFailure(error.empty() ? "Error saving SSM Project" : error.c_str(), quiet);
+		}
+	}
+	else
+	{
+		return PatchFailure("Save As writes a project (.ssmp).", quiet);
+	}
+
+	m_FilePath = fn;
+	m_BranchID.clear();
+	TITLEBAR = LABEL + " " + fn;
+	m_TopWindow->label(TITLEBAR.c_str());
+	return true;
 		// A fresh project, then SaveAs. Constructing on the destination
 		// would treat a not-yet-opened package as the current file.
 }
@@ -5602,8 +5736,98 @@ static std::string MenuLabel(const std::string &name)
 
 void SynthModular::SaveBranch(bool ask)
 {
-	(void)ask;
-	fl_message("Not saved: this build does not write patches.");
+	if (!Spiral::File::Project::PathLooksLikePackage(m_FilePath))
+	{
+		fl_message("Save As an SSM Project before saving a branch.");
+
+		return;
+	}
+
+	Spiral::File::Project project(m_FilePath);
+	std::string error;
+	bool opened = m_BranchID.empty()
+		? project.OpenPackage("", error)
+		: project.SwitchBranch(m_BranchID, error);
+
+	if (!opened)
+	{
+		fl_message("%s", error.empty() ? "Error opening SSM Project" : error.c_str());
+
+	return;
+	}
+
+	const Spumoni::Identity &identity = project.GetIdentity();
+	int choice = 2;
+
+	if (ask)
+	{
+		choice = fl_choice("Save Patch", "Cancel", "Create New Save Point", "Replace Current Save Point");
+		if (choice == 0)
+			return;
+	}
+
+	bool replace = choice != 1;
+	std::string name;
+
+	if (!replace)
+	{
+		std::string suggested = Spumoni::Project::SuggestedSavePointName(identity);
+		const char *entered = fl_input("Save Point Name", suggested.c_str());
+
+		if (!entered)
+			return;
+
+		name = entered;
+		if (name.find_first_not_of(" \t\r\n") == std::string::npos)
+		{
+			fl_message("A new save point needs a name.");
+
+			return;
+		}
+	}
+	else if (!identity.ActiveBranchName.empty())
+		name = identity.ActiveBranchName;
+	else
+		name = project.BranchNameFromPath(m_FilePath);
+
+	if (!project.BeginSidecars(error))
+	{
+		fl_message("%s", error.c_str());
+
+		return;
+	}
+
+	Spiral::Core::PatchDescription patch;
+	if (!::Describe(patch, *this, project.SidecarDirectory()))
+	{
+		fl_message("Could not write the patch sample files");
+		return;
+	}
+
+	for (const auto &source : m_SampleProjects)
+		project.IncludeLicenses(*source);
+	if (!project.SetSamplePatch(patch, error))
+	{
+		fl_message("%s", error.c_str());
+
+		return;
+	}
+
+	project.Source().Set(m_ImportedSource);
+	if (!m_BranchDocument)
+		project.SetDocument(m_Document);
+
+	if (!project.CreateSavePoint(name, replace, error))
+	{
+		fl_message("%s", error.empty() ? "Error saving SSM Project" : error.c_str());
+
+		return;
+	}
+
+	m_BranchID = project.GetIdentity().ActiveBranchID;
+	m_SavePointCount = project.GetIdentity().Branches.size();
+	TITLEBAR = LABEL + " " + m_FilePath;
+	m_TopWindow->label(TITLEBAR.c_str());
 }
 
 // Add another patch to this project as a branch of its own. Unlike a save
@@ -5611,10 +5835,6 @@ void SynthModular::SaveBranch(bool ask)
 // that is what CreateSavePoint's independent flag writes.
 inline void SynthModular::cb_ImportBranch_i (Fl_Widget *o, void *v)
 {
-	fl_message("Not imported: this build does not write patches.");
-
-	return;
-
 	std::string error;
 
 	// The menu item is greyed unless this is a saved package. The guard is
@@ -5632,33 +5852,9 @@ inline void SynthModular::cb_ImportBranch_i (Fl_Widget *o, void *v)
 	if (!fn || *fn=='\0')
 		return;
 
+	const std::string sourcePath(fn);
 	// Read what is being imported without touching the open patch: a package
 	// contributes its active branch, a plain patch contributes its own text.
-	std::string imported;
-
-	if (Spiral::File::Project::PathLooksLikePackage(fn))
-	{
-		Spiral::File::Project source(fn);
-
-		if (!source.OpenPackage("", error) || source.Source().Empty())
-		{
-			fl_message("%s", error.empty() ? "Error opening SSM Project" : error.c_str());
-
-			return;
-		}
-
-		imported = source.Source().Bytes();
-	}
-	else
-	{
-		if (!Spumoni::Path::ReadFile(fn, imported, error))
-		{
-			fl_message("Cannot read %s", fn);
-
-			return;
-		}
-	}
-
 	Spiral::File::Project project(m_FilePath);
 
 	if (!project.OpenPackage("", error))
@@ -5668,7 +5864,7 @@ inline void SynthModular::cb_ImportBranch_i (Fl_Widget *o, void *v)
 		return;
 	}
 
-	std::string name = project.BranchNameFromPath(fn);
+	std::string name = project.BranchNameFromPath(sourcePath);
 	const char *entered = fl_input("Name for the imported branch:", name.c_str());
 
 	if (!entered)
@@ -5682,9 +5878,8 @@ inline void SynthModular::cb_ImportBranch_i (Fl_Widget *o, void *v)
 		return;
 	}
 
-	project.Source().Set(imported);
-
-	if (!project.CreateSavePoint(name, false, error, true))
+	if (!project.ReadBranchContents(sourcePath, error)
+		|| !project.CreateSavePoint(name, false, error, true))
 	{
 		fl_message("%s", error.empty() ? "Error importing branch" : error.c_str());
 
