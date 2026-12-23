@@ -15,7 +15,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
 #include "Types.h"
-#include "SpiralTime.h"
+#include "AudioTiming.h"
 #include "Compatibility.h"
 
 #ifndef NE_EVENT
@@ -58,7 +58,7 @@ public:
 			SSMCompat::IsFinite(SlideFrequency) && SSMCompat::IsFinite(Pan) && SSMCompat::IsFinite(Position);
 	}
 	
-	int ID;            // the currently playing sample, or voice
+	int ID;
 	float32 Frequency; // freq
 	float32 SlideFrequency; // slide dest freq
 	float32 Volume;    // or velocity
@@ -67,7 +67,7 @@ public:
 	int Channel;       // output channel for this event
 	int NoteNum;
 	char Message;      // used for charscore message passing
-	Time TimeStamp;    // when to do this event
+	AudioStamp TimeStamp; // when to do this event
 };
 
 }

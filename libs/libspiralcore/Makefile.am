@@ -45,8 +45,7 @@ EXTRA_DIST = \
     include/EventBuffer.h \
     include/EventQueue.h \
     include/EventVoices.h \
-    src/Event.cpp \
-    src/EventQueue.cpp
+    src/Event.cpp
 
 libspiralcore_la_SOURCES += Audio/include/AudioClient.h
 
