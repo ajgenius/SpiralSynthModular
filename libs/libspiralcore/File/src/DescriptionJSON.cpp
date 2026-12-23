@@ -2,9 +2,9 @@
 // The JSON form of a description read back: an object whose "values" and
 // "between" are arrays of strings, one more gap than values. Anything else
 // is refused with a reason; a value is whatever string the writer put there.
+#include "SpumoniOwner.h"
 #include "Description.h"
 #include "JSON.h"
-#include <memory>
 #include <sstream>
 
 namespace Spiral
@@ -36,7 +36,7 @@ namespace Core
 
 	bool Description::FromJSON(const std::string &text, Description &out, std::string &error)
 	{
-		std::auto_ptr<Spumoni::JSON> root(Spumoni::ParseJSONText(text, &error));
+		Spumoni::Owner<Spumoni::JSON>::Ptr root(Spumoni::ParseJSONText(text, &error));
 		if (!root.get())
 			return false;
 		if (root->GetType() != Spumoni::JSON::Object)

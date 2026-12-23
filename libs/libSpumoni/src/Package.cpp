@@ -6,12 +6,12 @@
 // Code generated/modified by ChatGPT (GPT-5.6).
 // Save-time named branches generated/modified by GROK (Grok Build).
 
+#include "SpumoniOwner.h"
 #include "Package.h"
 #include "Store.h"
 #include "Folder.h"
 #include "JSON.h"
 
-#include <memory>
 
 #include <cerrno>
 #include <cstdio>
@@ -145,7 +145,7 @@ namespace Spumoni
 		{
 			if(const Container *kind=Container::Sniff(request.ExistingPackage))
 			{
-				std::auto_ptr<Folder> unpacked(NewFolder());
+				Spumoni::Owner<Folder>::Ptr unpacked(NewFolder());
 				if(!unpacked->Create(m_Layout.WorkPrefix,error)||
 					!kind->Extract(request.ExistingPackage,*unpacked,error))
 					return false;
@@ -370,7 +370,7 @@ namespace Spumoni
 		Folder *sourceFolder=NULL;
 		if(!OpenPreserveSource(request,sourceFolder,error))
 			return false;
-		std::auto_ptr<Folder> source(sourceFolder);
+		Spumoni::Owner<Folder>::Ptr source(sourceFolder);
 		bool needPreserve=false;
 		for(size_t i=0;i<identity.Branches.size();++i)
 			if(identity.Branches[i].ID!=identity.ActiveBranchID){needPreserve=true;break;}
@@ -383,7 +383,7 @@ namespace Spumoni
 		string manifest=ManifestJSON(identity);
 		if(manifest.empty()){error="Cannot serialize the package manifest";return false;}
 
-		std::auto_ptr<Container::Writer> writer(m_Container.NewWriter());
+		Spumoni::Owner<Container::Writer>::Ptr writer(m_Container.NewWriter());
 		if(!writer->Open(path,error)) return false;
 		if(source.get() &&
 			(!CopyPreservedBranches(*writer,*source,identity.ActiveBranchID,error)||
@@ -421,7 +421,7 @@ namespace Spumoni
 		vector<string> ids;
 		if(!OpenPreserveSource(request,sourceFolder,error))
 			return ids;
-		std::auto_ptr<Folder> source(sourceFolder);
+		Spumoni::Owner<Folder>::Ptr source(sourceFolder);
 		if(source.get()) ids=ListBranches(*source);
 		return ids;
 	}
@@ -471,7 +471,7 @@ namespace Spumoni
 		if(identity.PackageID.empty()||identity.ActiveBranchID.empty())
 		{error="WriteManifest requires package and branch identity";return false;}
 
-		std::auto_ptr<Folder> folder(NewFolder());
+		Spumoni::Owner<Folder>::Ptr folder(NewFolder());
 		if(!folder->Create(m_Layout.WorkPrefix,error)||!m_Container.Extract(path,*folder,error))
 			return false;
 
@@ -486,7 +486,7 @@ namespace Spumoni
 			folder->RemoveEntry(m_Layout.LegacyManifestName);
 
 		// Re-pack the whole tree so branch files are byte-copied.
-		std::auto_ptr<Container::Writer> writer(m_Container.NewWriter());
+		Spumoni::Owner<Container::Writer>::Ptr writer(m_Container.NewWriter());
 		if(!writer->Open(path,error)) return false;
 		if(!folder->ExportTree(*writer,string(),string(),error)) return false;
 		return writer->Finish(path,error);
