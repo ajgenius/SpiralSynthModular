@@ -235,6 +235,7 @@ private:
 	unsigned long   m_UniqueID;
 	Spiral::Core::UnsignedProperty m_UniqueIDShown;
 	Spiral::Core::SignedProperty   m_Page;
+	Spiral::Core::SignedProperty   m_PanelMode;
 	Spiral::Core::ToggleProperty   m_UpdateInputs;
 
 	unsigned long   m_MaxInputPortCount;
@@ -276,6 +277,7 @@ private:
 		bool         *Connected;
 		bool         *Enabled;
 		int           Page;
+		int           Mode;
 		unsigned      Generation;
 	};
 
