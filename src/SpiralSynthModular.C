@@ -468,13 +468,13 @@ void SynthModular::Update()
 
 	int frames = m_SavedFrames;
 	int rate = m_SavedRate;
-	if (m_DriverFrames > 0)
+	if (SpiralInfo::FOLLOW_AUDIO_FORMAT && m_DriverFrames > 0)
 	{
 		frames = m_DriverFrames;
 		rate = m_DriverRate;
 	}
 
-	hub->EngineFormat(true, frames, rate);
+	hub->EngineFormat(SpiralInfo::FOLLOW_AUDIO_FORMAT, frames, rate);
 	if (frames != m_Info.BUFSIZE || rate != m_Info.SAMPLERATE)
 	{
 		m_Info.BUFSIZE = frames;
@@ -1779,7 +1779,7 @@ void SynthModular::UpdateHostInfo()
 	m_Info.BUFSIZE = m_SavedFrames;
 	m_Info.SAMPLERATE = m_SavedRate;
 	if (m_Info.AUDIOCLIENT == SpiralInfo::AUDIOCLIENT && m_Info.OUTPUTFILE == SpiralInfo::OUTPUTFILE)
-		AudioTransportHub::Get()->EngineFormat(true, m_Info.BUFSIZE, m_Info.SAMPLERATE);
+		AudioTransportHub::Get()->EngineFormat(SpiralInfo::FOLLOW_AUDIO_FORMAT, m_Info.BUFSIZE, m_Info.SAMPLERATE);
 
 	/* obsolete - REMOVE SOON  */
 	m_Info.FRAGSIZE   = SpiralInfo::FRAGSIZE;
