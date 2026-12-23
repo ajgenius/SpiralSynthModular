@@ -224,11 +224,12 @@ namespace Spiral
 			if (!m_GridTiming.empty())
 			{
 				Spiral::Data::RowSource *timing = m_Panel.Rows(m_GridTiming);
-				Spiral::Data::ControlValue rate, step;
+				Spiral::Data::ControlValue rate, step, length;
 				if (timing && timing->Count() &&
 						timing->GetAt(0, timing->FindField("rate"), rate) && rate.number > 0 &&
 						timing->GetAt(0, timing->FindField("step_frames"), step) && step.number >= 0 &&
-						m_Grid.SetTiming(rate.number, step.number))
+						timing->GetAt(0, timing->FindField("length_frames"), length) && length.number > 0 &&
+						m_Grid.SetTiming(rate.number, step.number, length.number))
 					changed = true;
 			}
 			else if (m_GridStep)
@@ -349,7 +350,7 @@ namespace Spiral
 			else if (attribute == "grid" && value >= 0)
 			{
 				if (m_Grid.FrameRate > 0)
-					m_Grid.SetTiming(m_Grid.FrameRate, value * m_Grid.FrameRate);
+					m_Grid.SetTiming(m_Grid.FrameRate, value * m_Grid.FrameRate, m_Grid.LengthFrames);
 				else
 					m_Grid.GridStep = value;
 			}

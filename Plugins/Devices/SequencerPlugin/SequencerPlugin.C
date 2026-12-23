@@ -286,6 +286,7 @@ void SequencerPlugin::PublishGrid()
 	const double step = StepFrames();
 	m_GridTiming[0] = rate;
 	m_GridTiming[1] = step;
+	m_GridTiming[2] = 15.0 * rate / SequenceTempo(m_Selected);
 	SetFloat(m_ShownGrid, float(step / rate));
 	SetSigned(m_ShownGridNote, m_Selected < m_Sequences.size() ? m_Sequences[m_Selected].Grid : int(Sixteenth));
 }

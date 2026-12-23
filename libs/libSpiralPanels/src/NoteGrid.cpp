@@ -70,15 +70,17 @@ namespace Spiral
 			return Header + (LowRow + Rows - 1 - row) * RowHeight();
 		}
 
-		bool NoteGrid::SetTiming(double rate, double step)
+		bool NoteGrid::SetTiming(double rate, double step, double length)
 		{
-			if (rate == FrameRate && step == StepFrames)
+			if (rate == FrameRate && step == StepFrames && length == LengthFrames)
 				return false;
-			if (!(rate > 0 && step >= 0) || !std::isfinite(rate) || !std::isfinite(step))
+			if (!(rate > 0 && step >= 0 && length > 0) ||
+					!std::isfinite(rate) || !std::isfinite(step) || !std::isfinite(length))
 				return false;
 
 			FrameRate = rate;
 			StepFrames = step;
+			LengthFrames = length;
 			GridStep = step / rate;
 			return true;
 		}
@@ -218,8 +220,11 @@ namespace Spiral
 				const double line = FrameGrid::Line(m_Draft.Start * FrameRate, StepFrames);
 				m_Draft.End = FrameGrid::At(line + 1, StepFrames) / FrameRate;
 			}
-			else if (FrameRate > 0 && StepFrames > 0)
-				m_Draft.End = m_Draft.Start + FrameGrid::Rounded(StepFrames) / FrameRate;
+			else if (FrameRate > 0)
+			{
+				const double length = StepFrames > 0 ? StepFrames : LengthFrames;
+				m_Draft.End = m_Draft.Start + FrameGrid::Rounded(length) / FrameRate;
+			}
 			else
 				m_Draft.End = m_Draft.Start + (GridStep > 0 ? GridStep : Span / 16);
 			m_Original = m_Draft;

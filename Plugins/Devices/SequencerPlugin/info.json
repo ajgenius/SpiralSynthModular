@@ -880,7 +880,8 @@
         "timing": {
           "fields": [
             "rate",
-            "step_frames"
+            "step_frames",
+            "length_frames"
           ],
           "table": "GRIDTIMING"
         },
