@@ -48,6 +48,8 @@ public:
 	static int    BUFSIZE;
 	static bool   FOLLOW_AUDIO_FORMAT;
 	static bool   JACK_TRANSPORT;
+	static int    JACK_SENDS, JACK_RETURNS;
+	static bool   JACK_ATTACH;
 	static int    FRAGSIZE;
 	static int    FRAGCOUNT;
 	static int    SAMPLERATE;

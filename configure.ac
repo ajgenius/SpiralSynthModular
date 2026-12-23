@@ -510,6 +510,7 @@ AM_CONDITIONAL([HAVE_JACK_CLIENT], [test "$build_jack" = "y"])
 JACK_LIBS=""
 if test "$build_jack" = "y"; then
    JACK_LIBS="-ljack"
+   AC_DEFINE([HAVE_JACK_CLIENT], [1], [Define if the JACK device and its audio module are built])
 fi
 AC_SUBST([JACK_LIBS])
 

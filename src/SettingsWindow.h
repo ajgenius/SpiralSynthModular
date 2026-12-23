@@ -19,12 +19,14 @@
 #ifndef SETTINGSWINDOW
 #define SETTINGSWINDOW
 
+#include "config.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Pack.H>
 #include <FL/Fl_Int_Input.H>
 #include <FL/Fl_Input.H>
+#include <FL/Fl_Spinner.H>
 #include <FL/Fl_Choice.H>
 
 #include "SpiralSynthModular.h"
@@ -54,6 +56,11 @@ private:
 	Fl_Int_Input *m_Samplerate;
 	Fl_Choice    *m_AudioClient, *m_EngineFormat, *m_TransportSource;
 	Fl_Input     *m_OutputDevice;
+#ifdef HAVE_JACK_CLIENT
+	Fl_Spinner   *m_JackSends, *m_JackReturns;
+	Fl_Choice    *m_JackAttach;
+	void ReadJackDefaults();
+#endif
 	Fl_Choice    *m_MidiBackend;
 	Fl_Input     *m_MidiDevice;
 	Fl_Choice    *m_CurvedWires;

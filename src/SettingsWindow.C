@@ -33,7 +33,11 @@ static const int OPTION_ROW = 20;
 
 static int OptionRows()
 {
+#ifdef HAVE_JACK_CLIENT
+	return 15;
+#else
 	return 12;
+#endif
 	// Show Menubar is offered everywhere now, so the count is the same.
 }
 
@@ -181,6 +185,38 @@ m_ShowMenuBar(NULL)
 	Line->add(m_TransportSource);
 	Line->end();
 	m_Options->add(Line);
+
+#ifdef HAVE_JACK_CLIENT
+	Fl_Spinner **counts[] = { &m_JackSends, &m_JackReturns };
+	const char *labels[] = { "New JACK sends", "New JACK returns" };
+	const int values[] = { SpiralInfo::JACK_SENDS, SpiralInfo::JACK_RETURNS };
+
+	for (int i = 0; i < 2; ++i)
+	{
+		Line = new Fl_Pack(0,0,100,20);
+		Line->type(FL_HORIZONTAL);
+		Name = new Fl_Box(0,0,135,20,labels[i]);
+		Name->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+		Name->labelsize(10);
+		Fl_Spinner *count = new Fl_Spinner(0,0,75,20);
+		count->range(2, 64);
+		count->value(values[i]);
+		*counts[i] = count;
+		Line->end();
+		m_Options->add(Line);
+	}
+
+	Line = new Fl_Pack(0,0,100,20);
+	Line->type(FL_HORIZONTAL);
+	Name = new Fl_Box(0,0,135,20,"Connect new JACK devices");
+	Name->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+	Name->labelsize(10);
+	m_JackAttach = new Fl_Choice(0,0,75,20);
+	m_JackAttach->add("No|Yes");
+	m_JackAttach->value(SpiralInfo::JACK_ATTACH);
+	Line->end();
+	m_Options->add(Line);
+#endif
 
 	Line = new Fl_Pack(0,0,100,20,"");
 	Line->type(FL_HORIZONTAL);
@@ -349,8 +385,20 @@ SettingsWindow::~SettingsWindow()
 {
 }
 
+#ifdef HAVE_JACK_CLIENT
+void SettingsWindow::ReadJackDefaults()
+{
+	SpiralInfo::JACK_SENDS = int(m_JackSends->value());
+	SpiralInfo::JACK_RETURNS = int(m_JackReturns->value());
+	SpiralInfo::JACK_ATTACH = m_JackAttach->value() == 1;
+}
+#endif
+
 inline void SettingsWindow::cb_Apply_i(Fl_Button* o, void* v)
 {
+#ifdef HAVE_JACK_CLIENT
+	ReadJackDefaults();
+#endif
 	SpiralInfo::FOLLOW_AUDIO_FORMAT = m_EngineFormat->value() == 1;
 	SpiralInfo::JACK_TRANSPORT = m_TransportSource->value() == 1;
 	SpiralInfo::BUFSIZE=(int)atof(m_BufferSize->value());
@@ -385,6 +433,9 @@ void SettingsWindow::cb_Apply(Fl_Button* o, void* v)
 
 inline void SettingsWindow::cb_Save_i(Fl_Button* o, void* v)
 {
+#ifdef HAVE_JACK_CLIENT
+	ReadJackDefaults();
+#endif
 	SpiralInfo::FOLLOW_AUDIO_FORMAT = m_EngineFormat->value() == 1;
 	SpiralInfo::JACK_TRANSPORT = m_TransportSource->value() == 1;
 	SpiralInfo::BUFSIZE=(int)atof(m_BufferSize->value());

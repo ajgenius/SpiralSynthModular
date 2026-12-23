@@ -44,6 +44,9 @@
 #include "EventMapImport.h"
 #include "SpiralSynthModular.h"
 #include "AudioTransportHub.h"
+#ifdef HAVE_JACK_CLIENT
+#include "libs/libspiralcore/Devices/Jack/JackPlugin.h"
+#endif
 #include "AudioBackend.h"
 #include "MidiBackend.h"
 #include "ApplicationPaths.h"
@@ -2000,6 +2003,9 @@ void SynthModular::ApplyEngineSettings()
 	m_SavedRate = SpiralInfo::SAMPLERATE >= 8000 && SpiralInfo::SAMPLERATE <= 384000 ? SpiralInfo::SAMPLERATE : 44100;
 	m_FollowFormat = SpiralInfo::FOLLOW_AUDIO_FORMAT;
 	m_FollowTransport = SpiralInfo::JACK_TRANSPORT;
+#ifdef HAVE_JACK_CLIENT
+	JackPlugin::SetCreationDefaults(SpiralInfo::JACK_SENDS, SpiralInfo::JACK_RETURNS, SpiralInfo::JACK_ATTACH);
+#endif
 	m_AppliedMidiBackend = SpiralInfo::MIDIBACKEND;
 }
 
