@@ -72,7 +72,6 @@ m_LastNote(-1)
 
 	SetUnsigned(DeviceVersion, 1);
 	
-	m_AudioCH->Register("Note",&m_Note);
 }
 
 NoteSnapPlugin::~NoteSnapPlugin()
@@ -126,18 +125,6 @@ void NoteSnapPlugin::Execute()
 
 void NoteSnapPlugin::ExecuteCommands()
 {
-	if (m_AudioCH->IsCommandWaiting())
-	{
-		switch (m_AudioCH->GetCommand())
-		{
-			case NOTE_ON:
-				SetFilter(m_Note, true);
-				break;
-			case NOTE_OFF:
-				SetFilter(m_Note, false);
-				break;
-		}
-	}
 }
 	
 // Pre-version 1 - no state

@@ -43,8 +43,6 @@ public:
 		m_Filter[n].Value.AsBoolean = v;
 	}
 
-	enum GUICommands{NONE,NOTE_ON,NOTE_OFF};
-
 private:
 
 	int  m_Note;

@@ -57,16 +57,7 @@ public:
 		return *(Spiral::Core::FloatProperty *)m_Pan[n];
 	}
 	
-	enum GUICommands {NONE,SETCH,SETPAN};
-	struct GUIArgs
-	{
-		int Num;
-		float Value;
-	};
-	
 private:
-	GUIArgs m_GUIArgs;
-
 	void SetChannel(int n, float s)
 	{
 		((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat = s;
