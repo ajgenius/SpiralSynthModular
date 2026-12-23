@@ -3091,6 +3091,7 @@ void DescribePage(
 			if (const SubPatchDevice *described = o.m_Canvas->Box(i->first))
 			{
 				device.Config = described->Config();
+				device.Inner()->Voices = described->DocumentVoices;
 
 				for (int input = 1; input >= 0; --input)
 				{
@@ -3289,6 +3290,7 @@ bool SynthModular::ApplyPage(
 			if (device.IsSubPatch())
 			{
 				SubPatchDevice *box = new SubPatchDevice;
+				box->DocumentVoices = device.Inner()->Voices;
 
 				for (size_t k = 0; k < device.Inputs.size(); ++k)
 					box->Inputs.push_back(BoundaryPort(-1, -1, device.Inputs[k].Name, device.Inputs[k].Type));

@@ -42,6 +42,7 @@ public:
 	void SetConfig(const Spiral::Core::SubPatchConfig &config);
 	bool TakeSettings();
 
+	unsigned DocumentVoices;
 	std::vector<BoundaryPort> Inputs, Outputs;
 	void PortsChanged();
 

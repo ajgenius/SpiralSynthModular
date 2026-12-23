@@ -37,8 +37,8 @@ namespace
 }
 
 SubPatchDevice::SubPatchDevice()
-	: m_BlockIndex(0), m_FilledBlocks(0), m_DelayBlocks(0), m_RequestedFrames(0), m_BuffersValid(false),
-	  m_Step(NULL), m_Host(NULL)
+	: DocumentVoices(0), m_BlockIndex(0), m_FilledBlocks(0), m_DelayBlocks(0), m_RequestedFrames(0),
+	  m_BuffersValid(false), m_Step(NULL), m_Host(NULL)
 {
 	const NamedPropertyValue modes[] = {
 		{"Virtual", DefaultUnsigned(0)},
