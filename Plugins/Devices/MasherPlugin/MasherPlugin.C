@@ -47,7 +47,7 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 ///////////////////////////////////////////////////////
 
 MasherPlugin::MasherPlugin(Spiral::VoiceRandom *random) :
-RandomVoiceDevice(random),
+Spiral::RandomVoiceDevice<MasherPlugin>(random),
 m_ReadGrain(0),
 m_WriteGrain(0)
 {

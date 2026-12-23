@@ -45,7 +45,7 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 ///////////////////////////////////////////////////////
 
-NoisePlugin::NoisePlugin(Spiral::VoiceRandom *random) : RandomVoiceDevice(random)
+NoisePlugin::NoisePlugin(Spiral::VoiceRandom *random) : Spiral::RandomVoiceDevice<NoisePlugin>(random)
 {
 	const NamedPropertyValue NoiseTypes[] =
 	{

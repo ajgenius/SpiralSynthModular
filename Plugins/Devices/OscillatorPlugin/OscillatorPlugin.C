@@ -53,7 +53,7 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 ///////////////////////////////////////////////////////
 
 OscillatorPlugin::OscillatorPlugin(Spiral::VoiceRandom *random) :
-RandomVoiceDevice(random),
+Spiral::RandomVoiceDevice<OscillatorPlugin>(random),
 m_Noisev(0),
 m_FreqModBuf(NULL),
 m_PulseWidthModBuf(NULL),
