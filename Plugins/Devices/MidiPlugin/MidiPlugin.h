@@ -21,6 +21,8 @@
 #ifndef OscillatorPLUGIN
 #define OscillatorPLUGIN
 
+static const int MAX_CHANNEL = 15;
+
 class MidiPlugin : public Spiral::Core::Device
 {
 public:

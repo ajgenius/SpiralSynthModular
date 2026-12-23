@@ -126,9 +126,10 @@ void MidiPluginGUI::UpdateValues(SpiralPlugin *o)
 inline void MidiPluginGUI::cb_DeviceNum_i(Fl_Counter* o, void* v)
 {
 	if (o->value()<0) o->value(0);
-	if (o->value()>127) o->value(127);
+	if (o->value() > MAX_CHANNEL)
+		o->value(MAX_CHANNEL);
 	
-	m_GUICH->Set("DeviceNum",(int)o->value()); 
+	m_GUICH->Set("DeviceNum",(int)o->value());
 }
 void MidiPluginGUI::cb_DeviceNum(Fl_Counter* o, void* v)
 { ((MidiPluginGUI*)(o->parent()))->cb_DeviceNum_i(o,v);}

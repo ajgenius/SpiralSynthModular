@@ -87,7 +87,7 @@ m_OutChannel(0)
 	for (int n=0; n<128; n++) m_ControlLevel[n]=0;
 	SetUnsigned(DeviceVersion, 2);
 
-	m_DeviceNum = SignedProperty(DefaultLinearFlags, 0, 0, 15, 1, 1);
+	m_DeviceNum = SignedProperty(DefaultLinearFlags, 0, 0, MAX_CHANNEL, 1, 1);
 	m_NoteCut = ToggleProperty(Property::WriteOnly, false);
 	m_ContinuousNotes = ToggleProperty(Property::WriteOnly, false);
 
@@ -99,6 +99,13 @@ m_OutChannel(0)
 	m_AudioCH->Register("CC",&m_GUIArgs.s);
 	m_AudioCH->RegisterData("Name",ChannelHandler::INPUT,
 		&m_GUIArgs.Name,sizeof(m_GUIArgs.Name));
+	{
+		std::vector<std::string> none, args;
+		args.push_back("CC");
+		args.push_back("Name");
+		m_AudioCH->RegisterCommand("ADDCONTROL", ADDCONTROL, args);
+		m_AudioCH->RegisterCommand("DELCONTROL", DELCONTROL, none);
+	}
 }
 
 MidiPlugin::~MidiPlugin()
