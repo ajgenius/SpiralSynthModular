@@ -33,7 +33,9 @@ namespace Spiral
 			m_KeysDown(TextOf(node.Get("keys_down"))),
 			m_Playhead(panel.FindProperty(TextOf(node.Get("playhead")))),
 			m_Sequence(panel.FindProperty(TextOf(node.Get("sequence")))),
-			m_GridStep(NULL),
+			m_GridStep(NULL), m_ColorSource(NULL),
+			m_Activity(panel.FindProperty(TextOf(node.Get("record_activity")))),
+			m_PlayheadColor(-1), m_RecordActivity(0),
 			m_ShownSequence(0), m_Rows((int)NumberOf(node.Get("keys"), 24)),
 			m_ShownCount(-1), m_KeysCount(-1), m_ShownRevision(0), m_KeysRevision(0),
 			m_Header(NumberOf(node.Get("header"), 20)),
@@ -45,6 +47,11 @@ namespace Spiral
 			m_Grid.LowRow = (int)NumberOf(node.Get("low_key"), 48);
 			m_Grid.Rows = m_Rows;
 			m_Grid.Span = NumberOf(node.Get("span"), 4);
+			const Spumoni::JSON *color = node.Get("playhead_color");
+
+			if (color)
+				m_ColorSource = panel.FindProperty(TextOf(color->Get("property")));
+
 			const Spumoni::JSON *grid = node.Get("grid");
 			if (grid && grid->GetType() == Spumoni::JSON::Object)
 				m_GridStep = panel.FindProperty(TextOf(grid->Get("property")));
@@ -170,10 +177,21 @@ namespace Spiral
 				{
 					m_Grid.Playhead = playhead;
 
-					if (!m_Grid.Dragging() && !m_Held && playhead >= 0 && m_Grid.Span > 0
+					if (m_Grid.Follow && !m_Grid.Dragging() && !m_Held && playhead >= 0 && m_Grid.Span > 0
 							&& (playhead < m_Grid.First || playhead >= m_Grid.First + m_Grid.Span))
 						m_Grid.First = std::floor(playhead / m_Grid.Span) * m_Grid.Span;
 
+					changed = true;
+				}
+			}
+
+			if (m_ColorSource)
+			{
+				const double value = m_Panel.Read(*m_ColorSource);
+				const int rgb = value >= 0 && value <= 0xffffff ? int(value) : -1;
+				if (rgb != m_PlayheadColor)
+				{
+					m_PlayheadColor = rgb;
 					changed = true;
 				}
 			}
@@ -285,6 +303,10 @@ namespace Spiral
 		{
 			if (attribute == "snap")
 				m_Grid.Snap = value != 0;
+			else if (attribute == "follow")
+				m_Grid.Follow = value != 0;
+			else if (attribute == "show_playhead")
+				m_Grid.ShowPlayhead = value != 0;
 			else if (attribute == "click_removes")
 				m_Grid.ClickRemoves = value != 0;
 			else if (attribute == "grid" && value >= 0)
@@ -311,11 +333,21 @@ namespace Spiral
 
 		bool PianoRollControl::GetAttribute(const std::string &attribute, double &value) const
 		{
-			if (attribute != "selected_velocity")
+			if (attribute == "snap")
+				value = m_Grid.Snap;
+			else if (attribute == "show_playhead")
+				value = m_Grid.ShowPlayhead;
+			else if (attribute == "follow")
+				value = m_Grid.Follow;
+			else if (attribute == "click_removes")
+				value = m_Grid.ClickRemoves;
+			else if (attribute == "selected_velocity")
+			{
+				const GridNote *note = m_Grid.Selection();
+				value = note ? note->Velocity : 0;
+			}
+			else
 				return PanelControl::GetAttribute(attribute, value);
-
-			const GridNote *note = m_Grid.Selection();
-			value = note ? note->Velocity : 0;
 			return true;
 		}
 

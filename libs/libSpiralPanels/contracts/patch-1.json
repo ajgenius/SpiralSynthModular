@@ -60,6 +60,7 @@
         "playhead": ["string"],
         "row_height": ["integer"],
         "ruler": ["boolean"],
+        "playhead_color": ["object"],
         "sequence": ["string"],
         "snap": ["boolean"],
         "span": ["number"]

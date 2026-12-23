@@ -65,6 +65,7 @@ namespace Spiral
 				m_Held = held;
 			}
 
+			int PlayheadColor() const { return m_PlayheadColor; }
 			bool Marks() const { return m_Marks; }
 			bool Ruler() const { return m_Ruler; }
 			bool FullGrid() const { return m_FullGrid; }
@@ -82,7 +83,8 @@ namespace Spiral
 			RollView *m_Roll;
 			NoteGrid m_Grid;
 			std::string m_Notes, m_KeysDown;
-			const PanelProperty *m_Playhead, *m_Sequence, *m_GridStep;
+			const PanelProperty *m_Playhead, *m_Sequence, *m_GridStep, *m_ColorSource, *m_Activity;
+			int m_PlayheadColor, m_RecordActivity;
 			int m_ShownSequence, m_Rows;
 			long m_ShownCount, m_KeysCount;
 			unsigned long m_ShownRevision, m_KeysRevision;

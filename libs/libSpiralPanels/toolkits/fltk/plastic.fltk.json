@@ -247,7 +247,7 @@
       "map_text_black": "white"
     },
     "PianoRoll": {
-      "box": "flat",
+      "box": "none",
       "face": "background",
       "natural": [
         216,
@@ -267,7 +267,6 @@
       "text": "black",
       "text_font": "helvetica",
       "header_text_size": 10,
-      "playhead": "white",
       "note_loud": "white",
       "note_quiet": "blue",
       "note_edge": "black",

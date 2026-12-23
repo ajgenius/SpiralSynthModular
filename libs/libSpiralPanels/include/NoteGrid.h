@@ -44,6 +44,7 @@ namespace Spiral
 			double Width, Height, Gutter, Header;
 			int LowRow, Rows;
 			double First, Span, GridStep;
+			bool ShowPlayhead = true, Follow = true;
 			bool Snap, Editable, Toggle, ClickRemoves, Movable, Resizable, VelocityDrag;
 			double Playhead;
 			std::vector<GridNote> Notes;

@@ -104,8 +104,13 @@ namespace Spiral
 					const double rowHeight = grid.RowHeight();
 					SyncBars(grid);
 					PlaceBars();
-					fl_color(m_Look.Colour("face"));
-					fl_rectf(x(), y(), w(), h());
+
+					if (parent() && parent()->damage() == FL_DAMAGE_CHILD)
+					{
+						fl_color(parent()->color());
+						fl_rectf(x(), y(), w(), (int)grid.Header);
+					}
+
 					draw_child(*m_Time);
 					draw_child(*m_Keys);
 					fl_push_clip(x(), top, (int)grid.Gutter, RollH() - (int)grid.Header);
@@ -175,7 +180,11 @@ namespace Spiral
 					{
 						fl_color(m_Look.Colour("text"));
 						fl_font(m_Look.Font("text_font"), m_Look.Size("header_text_size"));
-						fl_draw(range, left + 2, y(), RollW() - (int)grid.Gutter - 4, (int)grid.Header, FL_ALIGN_LEFT);
+						const int textHeight = (int)grid.Header - 5;
+						char position[40];
+						std::snprintf(position, sizeof(position), "%.3f s", std::max(0., grid.Playhead));
+						fl_draw(position, x(), y(), (int)grid.Gutter, textHeight, FL_ALIGN_CENTER);
+						fl_draw(range, left + 2, y(), RollW() - (int)grid.Gutter - 4, textHeight, FL_ALIGN_LEFT);
 					}
 
 					fl_pop_clip();
@@ -202,23 +211,29 @@ namespace Spiral
 						fl_yxline(x() + (int)grid.X(end), top, y() + RollH());
 					}
 
-					const bool marked = m_Control.CursorShown() && grid.Playhead >= grid.First &&
-						grid.Playhead <= grid.First + grid.Span;
+					const int rgb = m_Control.PlayheadColor();
+					const Fl_Color ink = rgb < 0 ? m_Look.Colour("text") : fl_rgb_color(rgb >> 16, rgb >> 8, rgb);
+					const bool marked = m_Control.CursorShown() && grid.ShowPlayhead && grid.Playhead >= grid.First
+										&& grid.Playhead <= grid.First + grid.Span;
 					const int px = x() + (int)grid.X(grid.Playhead);
 
 					if (marked)
 					{
-						fl_color(m_Look.Colour("playhead"));
-						fl_line(px, top, px, y() + RollH());
+						fl_color(ink);
+						fl_line(px, top + 1, px, y() + RollH());
 					}
 
 					fl_pop_clip();
 
 					if (marked && (m_Control.Marks() || m_Control.Ruler()))
 					{
-						fl_push_clip(left, y(), RollW() - (int)grid.Gutter, (int)grid.Header);
-						fl_color(m_Look.Colour(m_Control.Ruler() ? "text" : "playhead"));
-						fl_polygon(px - 4, top - 8, px + 4, top - 8, px, top);
+						fl_push_clip(x(), y(), w(), (int)grid.Header);
+						fl_color(ink);
+
+						if (m_Control.Ruler())
+							fl_polygon(px - 4, top - 8, px + 4, top - 8, px, top);
+						else
+							fl_polygon(px - 4, top - 5, px + 4, top - 5, px, top - 1);
 						fl_pop_clip();
 					}
 
