@@ -140,14 +140,19 @@ namespace Spiral
 			return JSON::MakeString(SubstituteText(value.Text(), scope));
 		}
 
-		static JSON *OnRow(const JSON &value, const JSON &fields)
+		static JSON *OnRow(const JSON &value, const JSON &fields, bool propertyName = false)
 		{
+			if (propertyName && value.GetType() == JSON::String)
+				for (size_t f = 0; f < fields.Size(); ++f)
+					if (fields.At(f)->Text() == value.Text())
+						return JSON::MakeString(value.Text() + "{index}");
+
 			if (value.GetType() == JSON::Array)
 			{
 				JSON *array = JSON::MakeArray();
 
 				for (size_t i = 0; i < value.Size(); ++i)
-					array->AppendOwned(OnRow(*value.At(i), fields));
+					array->AppendOwned(OnRow(*value.At(i), fields, propertyName));
 
 				return array;
 			}
@@ -161,12 +166,6 @@ namespace Spiral
 			for (size_t i = 0; i < keys.size(); ++i)
 			{
 				const JSON &held = *value.Get(keys[i]);
-				bool field = false;
-
-				if (held.GetType() == JSON::String
-					&& (keys[i] == "property" || keys[i] == "write" || keys[i] == "delta"))
-					for (size_t f = 0; f < fields.Size() && !field; ++f)
-						field = fields.At(f)->Text() == held.Text();
 
 				if (keys[i] == "with" && held.GetType() == JSON::Array)
 				{
@@ -181,7 +180,8 @@ namespace Spiral
 					continue;
 				}
 
-				object->SetOwned(keys[i], field ? JSON::MakeString(held.Text() + "{index}") : OnRow(held, fields));
+				const bool names = keys[i] == "property" || keys[i] == "write" || keys[i] == "delta";
+				object->SetOwned(keys[i], OnRow(held, fields, names));
 			}
 
 			return object;
