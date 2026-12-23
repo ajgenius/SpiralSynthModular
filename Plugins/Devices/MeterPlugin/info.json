@@ -125,6 +125,7 @@
             84,
             20
           ],
+          "color_role": "entry.text",
           "format": "%1.5f",
           "name": "min",
           "output": true,
@@ -161,6 +162,7 @@
             84,
             20
           ],
+          "color_role": "entry.text",
           "format": "%1.5f",
           "name": "max",
           "output": true,
