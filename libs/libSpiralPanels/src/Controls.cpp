@@ -389,6 +389,12 @@ namespace Spiral
 				Load();
 		}
 
+		void CheckBoxControl::SetAttribute(const std::string &attribute, double value)
+		{
+			if (attribute == "value" && m_Box)
+				m_Box->SetChecked(value != 0);
+		}
+
 		void CheckBoxControl::Changed(bool checked)
 		{
 			if (!m_HasChoice)
@@ -573,7 +579,10 @@ namespace Spiral
 			m_Typed.clear();
 
 			char text[64];
-			std::snprintf(text, sizeof(text), m_Format.c_str(), Physical());
+			if (m_Format == "auto_seconds" && Physical() == 0)
+				std::snprintf(text, sizeof(text), "Auto");
+			else
+				std::snprintf(text, sizeof(text), m_Format == "auto_seconds" ? "%.3f" : m_Format.c_str(), Physical());
 			m_Entry->SetText(text);
 		}
 
@@ -610,7 +619,7 @@ namespace Spiral
 				return;
 			}
 
-			const char *text = entered.c_str();
+			const char *text = m_Format == "auto_seconds" && entered == "Auto" ? "0" : entered.c_str();
 			char *end = NULL;
 			const double value = std::strtod(text, &end);
 

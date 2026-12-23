@@ -198,6 +198,7 @@ namespace Spiral
 			virtual void Load();
 			virtual void Refresh();
 			void Changed(bool checked);
+			virtual void SetAttribute(const std::string &attribute, double value);
 			bool RadioChoice(double &choice, std::string &glyph, std::string &text, std::string &label) const;
 
 		protected:

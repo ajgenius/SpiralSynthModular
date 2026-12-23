@@ -105,7 +105,8 @@ namespace Spiral
 
 				void SetChecked(bool checked)
 				{
-					m_Button->value(checked);
+					if (Fl::pushed() != m_Button)
+						m_Button->value(checked);
 				}
 
 			private:
@@ -202,21 +203,60 @@ namespace Spiral
 				Fl_Input *m_Input;
 			};
 
+			void DrawDivision(const Fl_Label *label, int x, int y, int, int height, Fl_Align)
+			{
+				const std::string text(label->value);
+				const int mid = y + height / 2;
+				const int flags = text == "1/16" ? 2 : text == "1/8" ? 1 : 0;
+
+				fl_color(label->color);
+				if (text != "None")
+				{
+					if (text == "1/2" || text == "3/4")
+						fl_arc(x, mid + 1, 8, 6, 0, 360);
+					else
+						fl_pie(x, mid + 1, 8, 6, 0, 360);
+					fl_rectf(x + 7, mid - 7, 1, 11);
+					if (text == "3/4" || text == "3/8")
+						fl_pie(x + 10, mid + 2, 3, 3, 0, 360);
+					for (int i = 0; i < flags; ++i)
+					{
+						const int top = mid - 7 + i * 4;
+						fl_begin_line();
+						fl_curve(x + 7, top, x + 8, top + 3, x + 13, top + 2, x + 12, top + 8);
+						fl_end_line();
+					}
+				}
+
+				fl_font(label->font, label->size);
+				fl_draw(label->value, x + 19, mid + (fl_height() - fl_descent() * 2) / 2);
+			}
+
+			void MeasureDivision(const Fl_Label *, int &width, int &height)
+			{
+				width = 54;
+				height = 17;
+			}
+
 			class FltkChoice: public FltkView, public virtual DynamicChoiceView
 			{
 			public:
-				FltkChoice(Fl_Choice *choice, bool gear)
-					: FltkView(choice), m_Choice(choice), m_Gear(gear), m_Checked(-1)
+				FltkChoice(Fl_Choice *choice, bool gear, bool rhythm):
+					FltkView(choice), m_Choice(choice), m_Gear(gear), m_Rhythm(rhythm), m_Checked(-1)
 				{
+					if (rhythm)
+						Fl::set_labeltype(FL_FREE_LABELTYPE, DrawDivision, MeasureDivision);
 				}
 
 				int AddItem(const std::string &text, bool literal)
 				{
-					if (!literal)
+					if (!literal && !m_Rhythm)
 						return m_Choice->add(text.c_str());
 
 					const int index = m_Choice->add("x", 0, NULL, NULL, m_Gear ? FL_MENU_RADIO : 0);
 					m_Choice->replace(index, text.c_str());
+					if (m_Rhythm)
+						const_cast<Fl_Menu_Item *>(m_Choice->menu())[index].labeltype(FL_FREE_LABELTYPE);
 
 					return index;
 				}
@@ -242,7 +282,7 @@ namespace Spiral
 
 			private:
 				Fl_Choice *m_Choice;
-				bool m_Gear;
+				bool m_Gear, m_Rhythm;
 				int m_Checked;
 			};
 
@@ -660,7 +700,17 @@ namespace Spiral
 					const Fl_Menu_Item *item = mvalue();
 					fl_color(active_r() && (!item || item->active()) ? textcolor() : fl_inactive(textcolor()));
 					fl_font(textfont(), textsize());
-					if (item && item->label())
+
+					if (item && item->label() && item->labeltype() == FL_FREE_LABELTYPE)
+					{
+						Fl_Label label = {};
+						label.value = item->label();
+						label.color = fl_color();
+						label.font = textfont();
+						label.size = textsize();
+						DrawDivision(&label, x() + 5, y(), w() - 19, h(), FL_ALIGN_LEFT);
+					}
+					else if (item && item->label())
 						fl_draw(item->label(), x() + 3, y(), w() - 19, h(),
 							FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
 					const int cx = x() + w() - 11, cy = y() + h() / 2;
@@ -717,7 +767,7 @@ namespace Spiral
 				look.ApplyText(choice);
 				choice->callback(ChoiceChanged, static_cast<ChoiceControl *>(&control));
 
-				return new FltkChoice(choice, gear);
+				return new FltkChoice(choice, gear, Text(node, "icon") == "rhythm");
 			}
 
 			class ConnectionButton: public Fl_Button
