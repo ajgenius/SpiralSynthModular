@@ -40,6 +40,71 @@ namespace Spumoni
 		}
 	}
 
+	class BranchWriter : public Container::Writer
+	{
+	public:
+		BranchWriter(Container::Writer &writer, const Package::PreservedFiles &files)
+			: m_Writer(writer), m_Files(files), m_Copying(false) {}
+
+		void CopyPreserved()
+		{
+			m_Copying = true;
+		}
+
+		bool Open(const string &path, string &error)
+		{
+			return m_Writer.Open(path, error);
+		}
+
+		bool Finish(const string &path, string &error)
+		{
+			return m_Writer.Finish(path, error);
+		}
+
+		bool AddMemory(const string &name, const string &bytes, string &error)
+		{
+			if (Skip(name))
+				return true;
+
+			const ObjectBytes::const_iterator edit = m_Files.Updated.find(name);
+			return m_Writer.AddMemory(name, m_Copying && edit != m_Files.Updated.end() ? edit->second : bytes, error);
+		}
+
+		bool AddFile(const string &name, const string &path, string &error)
+		{
+			if (Skip(name))
+				return true;
+
+			const ObjectBytes::const_iterator edit = m_Files.Updated.find(name);
+			if (m_Copying && edit != m_Files.Updated.end())
+				return m_Writer.AddMemory(name, edit->second, error);
+			return m_Writer.AddFile(name, path, error);
+		}
+
+		bool AddDirectory(const string &name, string &error)
+		{
+			return Skip(name) || m_Writer.AddDirectory(name, error);
+		}
+
+	private:
+		bool Skip(const string &name)
+		{
+			if (!m_Copying)
+			{
+				if (!m_Files.MergeTrees.empty())
+					m_Live.insert(name);
+				return false;
+			}
+
+			return m_Live.count(name) || m_Files.Omitted.count(name);
+		}
+
+		Container::Writer &m_Writer;
+		const Package::PreservedFiles &m_Files;
+		bool m_Copying;
+		set<string> m_Live;
+	};
+
 	// A read-only look at a Folder someone else owns, so OpenPreserveSource
 	// can hand every source back the same way.
 	class Package::View : public Folder
@@ -115,7 +180,7 @@ namespace Spumoni
 	/* Anything in the source branch beside the application's payload files
 	   carries over to the active branch as it is. */
 	bool Package::CopyActiveExtras(Container::Writer &writer, const Folder &source,
-		const string &sourceID, const string &activeID, string &error) const
+		const string &sourceID, const string &activeID, const PreservedFiles &files, string &error) const
 	{
 		if(sourceID.empty()) return true;
 		string branchPath="branches/"+sourceID;
@@ -129,7 +194,9 @@ namespace Spumoni
 
 			for(size_t p=0;p<m_Layout.Payload.size();++p)
 				if(m_Layout.Payload[p]==name){payload=true;break;}
-			if(payload) continue;
+			if (payload && !files.MergeTrees.count(branchPath + "/" + name))
+				continue;
+
 			if(!source.ExportTree(writer,branchPath+"/"+name,"branches/"+activeID+"/"+name,error))
 				return false;
 		}
@@ -376,6 +443,19 @@ namespace Spumoni
 	bool Package::Write(const string &path, const Identity &identity,
 		const SaveRequest &request, Payload &payload, string &error) const
 	{
+		return Write(path, identity, request, payload, error, ObjectBytes());
+	}
+
+	bool Package::Write(const string &path, const Identity &identity,
+		const SaveRequest &request, Payload &payload, string &error, const ObjectBytes &objects) const
+	{
+		return Write(path, identity, request, payload, error, objects, PreservedFiles());
+	}
+
+	bool Package::Write(const string &path, const Identity &identity,
+		const SaveRequest &request,
+		Payload &payload, string &error, const ObjectBytes &objects, const PreservedFiles &files) const
+	{
 		error.clear();
 		if(path.empty()){error="No package filename";return false;}
 		if(!IsUUID(identity.PackageID)||!IsUUID(identity.ActiveBranchID))
@@ -401,21 +481,53 @@ namespace Spumoni
 
 		Spumoni::Owner<Container::Writer>::Ptr writer(m_Container.NewWriter());
 		if(!writer->Open(path,error)) return false;
-		if(source.get() &&
-			(!CopyPreservedBranches(*writer,*source,identity.ActiveBranchID,error)||
-			!CopyActiveExtras(*writer,*source,request.SourceBranchID,identity.ActiveBranchID,error)))
-			return false;
 		if(!writer->AddMemory(m_Layout.ManifestName,manifest,error)) return false;
 		if (!m_Layout.MetadataName.empty()
 			&& !writer->AddMemory(m_Layout.MetadataName, MetadataJSON(identity), error))
 			return false;
-		if(!payload.Write(*writer,branchRoot,error)) return false;
+
+		BranchWriter members(*writer, files);
+		if(!payload.Write(members, branchRoot, error))
+			return false;
+
+		members.CopyPreserved();
+		if (source.get() && (!CopyPreservedBranches(members, *source, identity.ActiveBranchID, error)
+			|| !CopyActiveExtras(members, *source, request.SourceBranchID, identity.ActiveBranchID, files,error)))
+			return false;
 
 		// Ver 2: the shared objects at the package root, outside any branch:
 		// the request's store, else the preserve source's own. The store is
 		// owned by the workspace folder.
 		Store *shared=request.SharedStore;
 		if(!shared && source.get()) shared=source->GetStore();
+		DiskFolder scratch;
+
+		if (!objects.empty() && !shared)
+		{
+			if (!scratch.Create(m_Layout.WorkPrefix, error))
+				return false;
+
+			shared = scratch.GetStore();
+			if (!shared)
+			{
+				error = "Cannot create project object store";
+				return false;
+			}
+		}
+
+		for (ObjectBytes::const_iterator i = objects.begin(); i != objects.end(); ++i)
+		{
+			string address;
+			if (!shared->PutBytes(i->second, address, error))
+				return false;
+
+			if (address != i->first)
+			{
+				error = "Object address mismatch";
+				return false;
+			}
+		}
+
 		if(shared)
 		{
 			std::string serr;
@@ -487,6 +599,12 @@ namespace Spumoni
 
 	bool Package::WriteManifest(const string &path, const Identity &identity, string &error) const
 	{
+		return WriteManifest(path, identity, error, ObjectBytes());
+	}
+
+	bool Package::WriteManifest(const string &path, const Identity &identity, string &error,
+		const ObjectBytes &objects) const
+	{
 		error.clear();
 		if(path.empty()){error="No package filename";return false;}
 		if(identity.PackageID.empty()||identity.ActiveBranchID.empty())
@@ -496,6 +614,17 @@ namespace Spumoni
 		if(!folder->Create(m_Layout.WorkPrefix,error)||!m_Container.Extract(path,*folder,error))
 			return false;
 
+		for (ObjectBytes::const_iterator i = objects.begin(); i != objects.end(); ++i)
+		{
+			if (Store::AddressOf(i->second) != i->first)
+			{
+				error = "Object address mismatch";
+				return false;
+			}
+
+			if (!folder->Write(AssetsDir() + "/" + Store::RelativePath(i->first), i->second, error))
+				return false;
+		}
 		string manifest=ManifestJSON(identity);
 
 		if(manifest.empty()){error="Cannot serialize the package manifest";return false;}

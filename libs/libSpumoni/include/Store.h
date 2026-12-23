@@ -8,6 +8,7 @@
 #define SPUMONI_STORE_H
 
 #include <string>
+#include <map>
 
 #include "Container.h"
 #include "System.h"
@@ -17,6 +18,8 @@ namespace Spumoni
 
 // "sha256:" + 64 lowercase hex digits.
 static const char * const StoreScheme = "sha256:";
+
+typedef std::map<std::string, std::string> ObjectBytes;
 
 // Immutable whole-byte objects addressed as sha256:<64 hex>.
 // The caller owns the store directory and its lifetime. The store pins the
@@ -33,8 +36,11 @@ public:
 
 	static bool ValidAddress(const std::string &address);
 
+	static std::string RelativePath(const std::string &address);
+
 	// The address these bytes would have, without storing them.
 	static std::string AddressOf(const std::string &bytes);
+	static bool AddressOfFile(const std::string &path, std::string &address, std::string &error);
 
 	// Capture a regular file. Hashing + copy use the same stream.
 	// On success, address receives "sha256:..." (lowercase). On failure the

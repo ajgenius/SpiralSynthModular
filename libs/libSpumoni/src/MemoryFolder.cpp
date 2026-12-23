@@ -266,6 +266,14 @@ namespace Spumoni
 		string error;
 		DiskFolder scratch;
 		if(!scratch.Create(m_Prefix+"store-",error)) return NULL;
+		const string prefix = "assets/sha256/";
+
+		for (map<string,Entry>::const_iterator i = m_Entries.lower_bound(prefix); i != m_Entries.end(); ++i)
+		{
+			if (i->first.compare(0, prefix.size(), prefix) != 0) break;
+			if (!i->second.Directory && !scratch.Write(i->first.substr(7), i->second.Data, error))
+				return NULL;
+		}
 		m_StoreDir=scratch.Release();
 		m_Store=new Store;
 		if(!m_Store->Open(m_StoreDir,error)){delete m_Store;m_Store=NULL;return NULL;}

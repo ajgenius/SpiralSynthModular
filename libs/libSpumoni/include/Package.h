@@ -25,11 +25,13 @@
 #ifndef SPUMONI_PACKAGE_H
 #define SPUMONI_PACKAGE_H
 
+#include "Store.h"
 #include "Container.h"
 #include "Identity.h"
 
 #include <string>
 #include <vector>
+#include <set>
 
 #include "Folder.h"
 #include "JSON.h"
@@ -46,7 +48,7 @@ namespace Spumoni
 		//        branches). Payload versions and app format are independent.
 		// Journals are not part of this tree. Layout::MetadataName, when set,
 		// still writes an optional application file beside the manifest.
-		static const long FormatVersion = 2;
+		static const long FormatVersion = 3;
 
 		// * "Spumoni Package Ver 1": the manifest's "package" member.
 		static std::string FormatName();
@@ -84,6 +86,13 @@ namespace Spumoni
 			// package extracted for a look, a manifest rewrite). NULL: disk.
 			Folder *(*MakeFolder)();
 			Layout() : MakeFolder(NULL) {}
+		};
+
+		struct PreservedFiles
+		{
+			ObjectBytes Updated;
+			std::set<std::string> Omitted;
+			std::set<std::string> MergeTrees;
 		};
 
 		// * The application's part of the manifest: its own stamp and
@@ -126,12 +135,19 @@ namespace Spumoni
 		//   the manifest, the file replaced atomically.
 		bool Write(const std::string &path, const Identity &identity, const SaveRequest &request,
 			Payload &payload, std::string &error) const;
+		bool Write(const std::string &path, const Identity &identity, const SaveRequest &request,
+			Payload &payload, std::string &error, const ObjectBytes &objects) const;
+		bool Write(const std::string &path, const Identity &identity, const SaveRequest &request,
+			Payload &payload, std::string &error, const ObjectBytes &objects,
+			const PreservedFiles &files) const;
 
 		// * The branch folders present in what a write would preserve from.
 		std::vector<std::string> BranchesIn(const SaveRequest &request, std::string &error) const;
 
 		// * Rewrite only the manifest of an existing package.
 		bool WriteManifest(const std::string &path, const Identity &identity, std::string &error) const;
+		bool WriteManifest(const std::string &path, const Identity &identity, std::string &error,
+			const ObjectBytes &objects) const;
 
 		// * Manifest text for an identity, as Write and WriteManifest emit it.
 		std::string ManifestJSON(const Identity &identity) const;
@@ -165,7 +181,8 @@ namespace Spumoni
 		// The source a write preserves from, or NULL when there is none.
 		bool OpenPreserveSource(const SaveRequest &request, Folder *&source, std::string &error) const;
 		bool CopyPreservedBranches(Container::Writer &writer, const Folder &source, const std::string &rewriteID, std::string &error) const;
-		bool CopyActiveExtras(Container::Writer &writer, const Folder &source, const std::string &sourceID, const std::string &activeID, std::string &error) const;
+		bool CopyActiveExtras(Container::Writer &writer, const Folder &source, const std::string &sourceID,
+			const std::string &activeID, const PreservedFiles &files, std::string &error) const;
 		static bool ReadActiveBranch(const JSON &root, const std::string &activeBranch, std::string &activePath, std::string &error);
 
 		const Container &m_Container;

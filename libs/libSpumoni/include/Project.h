@@ -135,6 +135,26 @@ namespace Spumoni
 		// * Clear the application's content on Reset.
 		virtual void OnReset() = 0;
 
+		virtual bool PrepareWorkspace(Folder &, Identity &, const std::string &, std::string &)
+		{
+			return true;
+		}
+
+		virtual bool PrepareSave(Identity &, ObjectBytes &, bool, std::string &)
+		{
+			return true;
+		}
+
+		virtual bool PrepareNewBranch(const Identity &, ObjectBytes &, ObjectBytes &, std::string &)
+		{
+			return true;
+		}
+
+		virtual bool PrepareReplace(Folder &, const std::string &, Package::PreservedFiles &, std::string &)
+		{
+			return true;
+		}
+
 		std::string m_SourcePath;
 
 	private:

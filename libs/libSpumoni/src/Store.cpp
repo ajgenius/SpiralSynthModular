@@ -297,6 +297,15 @@ bool Spumoni::Store::PutFile(const std::string &source, std::string &address, st
 	return Publish(m_Root, staged, next, address, error);
 }
 
+bool Spumoni::Store::AddressOfFile(const std::string &path, std::string &address, std::string &error)
+{
+	if (!ValidPath(path))
+		return Fail("Invalid input path", error);
+
+	OpenFile input(RegularFile(System::OpenUnlinked(path), "Cannot open asset", error));
+	return input.get() && Transfer(*input, NULL, address, error);
+}
+
 std::string Spumoni::Store::AddressOf(const std::string &bytes)
 {
 	return "sha256:" + StoreSHA256::hash_bytes(bytes.data(), bytes.size());
@@ -358,12 +367,18 @@ bool Spumoni::Store::Has(const std::string &address) const
 	return input.get() != NULL;
 }
 
+std::string Spumoni::Store::RelativePath(const std::string &address)
+{
+	if (!ValidAddress(address))
+		return std::string();
+	return "sha256/" + address.substr(7, 2) + "/" + address.substr(9, 2) + "/" + address.substr(11);
+}
+
 std::string Spumoni::Store::ObjectPath(const std::string &address) const
 {
 	if (!Has(address))
 		return std::string();
-	return m_RootPath + "/sha256/" + address.substr(7, 2) + "/" + address.substr(9, 2)
-		+ "/" + address.substr(11);
+	return m_RootPath + "/" + RelativePath(address);
 }
 
 bool Spumoni::Store::CopyFile(const std::string &address,

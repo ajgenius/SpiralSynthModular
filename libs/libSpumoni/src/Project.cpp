@@ -21,8 +21,14 @@ namespace Spumoni
 	{
 	public:
 		Parts(const std::vector<Part *> &parts, Store *shared) : m_Parts(parts), m_Shared(shared) {}
+		ObjectBytes InitialFiles;
+
 		virtual bool Write(Container::Writer &writer, const std::string &branchRoot, std::string &error)
 		{
+			for (ObjectBytes::const_iterator i = InitialFiles.begin(); i != InitialFiles.end(); ++i)
+				if (!writer.AddMemory(branchRoot + i->first, i->second, error))
+					return false;
+
 			for (size_t i = 0; i < m_Parts.size(); ++i)
 				if (!m_Parts[i]->Store(writer, branchRoot, m_Shared, error))
 					return false;
@@ -167,7 +173,9 @@ namespace Spumoni
 		Spumoni::Owner<Folder>::Ptr workspace(NewWorkspaceFor(m_SourcePath));
 		Identity identity;
 		std::string branchRoot;
-		if (!package.Open(m_SourcePath, branchId, *workspace, identity, branchRoot, error))
+
+		if (!package.Open(m_SourcePath, branchId, *workspace, identity, branchRoot, error)
+			|| !PrepareWorkspace(*workspace, identity, branchRoot, error))
 			return false;
 
 		for (size_t i = 0; i < m_Parts.size(); ++i)
@@ -312,7 +320,27 @@ namespace Spumoni
 		Store *store = m_Workspace ? m_Workspace->GetStore() : NULL;
 		request.SharedStore = store;
 		Parts payload(m_Parts, store);
-		if (!package.Write(path, next, request, payload, error))
+		ObjectBytes objects;
+		Package::PreservedFiles files;
+		if (request.Mode == SaveReplace && !request.NewBranchName.empty() && m_Workspace
+			&& !PrepareReplace(*m_Workspace, next.ActiveBranchID, files, error))
+			return false;
+
+		if (!PrepareSave(next, objects, false, error))
+			return false;
+
+		if (request.Mode != SaveReplace || request.NewBranchName.empty())
+		{
+			if (!PrepareNewBranch(next, objects, payload.InitialFiles, error))
+				return false;
+
+			const string root = Package::BranchRoot(next.ActiveBranchID);
+			for (ObjectBytes::const_iterator i = payload.InitialFiles.begin(); i != payload.InitialFiles.end();
+				++i)
+				files.Omitted.insert(root + i->first);
+		}
+
+		if (!package.Write(path, next, request, payload, error, objects, files))
 			return false;
 
 		m_SourcePath = path;
@@ -427,7 +455,14 @@ namespace Spumoni
 		}
 
 		Package package(Container::ForPath(m_SourcePath), Layout(), *m_Format.Application);
-		return package.WriteManifest(m_SourcePath, m_Identity, error);
+		Identity next = m_Identity;
+		ObjectBytes objects;
+
+		if (!PrepareSave(next, objects, true, error) || !package.WriteManifest(m_SourcePath, next, error, objects))
+			return false;
+
+		m_Identity = next;
+		return true;
 	}
 
 	// ---- Path judgements -------------------------------------------------
