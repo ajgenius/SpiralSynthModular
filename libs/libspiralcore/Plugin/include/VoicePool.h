@@ -8,6 +8,13 @@
 
 #include "SpiralPlugin.h"
 
+class VoiceCopySource
+{
+public:
+	virtual ~VoiceCopySource() {}
+	virtual SpiralPlugin *CreateVoiceCopy() const = 0;
+};
+
 class VoiceStateKey
 {
 public:

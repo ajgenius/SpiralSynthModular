@@ -1866,7 +1866,7 @@ void SynthModular::RebuildVoices()
 		if (!pool)
 		{
 			SpiralPlugin *device = i->second->m_Device;
-			if (dynamic_cast<VoiceOutputSource *>(device))
+			if (dynamic_cast<VoiceOutputSource *>(device) || dynamic_cast<VoiceCopySource *>(device))
 				device->SetVoice(device, 0, 1);
 			continue;
 		}

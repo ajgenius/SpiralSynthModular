@@ -34,13 +34,15 @@ void VoicePool::Add(int id, SpiralPlugin *device, const Spiral::Core::DeviceClas
 	Spiral::Core::Description state;
 	device->Describe(state);
 	std::vector<SpiralPlugin *> &copies = m_Members[id].Copies;
+	const VoiceCopySource *source = dynamic_cast<const VoiceCopySource *>(device);
 
 	for (unsigned v = 1; v < voices; ++v)
 	{
-		SpiralPlugin *copy = kind.CreateInstance();
+		SpiralPlugin *copy = source ? source->CreateVoiceCopy() : kind.CreateInstance();
 		if (!copy)
 			break;
-
+		if (source)
+			copy->Named(kind.Name);
 		copy->Initialise(info);
 		Spiral::Core::Description::Reader values(state);
 		copy->Apply(values);
@@ -237,7 +239,8 @@ void VoicePool::Clear(bool rebuilding)
 	for (std::map<int, Member>::iterator m = m_Members.begin(); m != m_Members.end(); ++m)
 	{
 		SpiralPlugin *device = Find(m->first);
-		if (device && !(rebuilding && dynamic_cast<VoiceOutputSource *>(device)))
+		if (device && !(rebuilding && (dynamic_cast<VoiceOutputSource *>(device)
+		    || dynamic_cast<VoiceCopySource *>(device))))
 			device->SetVoice(device, 0, 1);
 		for (size_t v = 0; v < m->second.Copies.size(); ++v)
 			delete m->second.Copies[v];
