@@ -18,22 +18,35 @@
 
 #include "OutputPlugin.h"
 #include "OutputIcon.xpm"
+#include "DeviceClassRegistry.h"
 #include "Finite.h"
 #include <algorithm>
+#include <iostream>
 
 using namespace std;
 
 static SpiralPlugin *CreateInstance() { return new OutputPlugin; }
 
+const unsigned char *OutputManifest(size_t *size);
+
 const Spiral::Core::DeviceClass &OutputPlugin::Class()
 {
 	static Spiral::Core::DeviceClass device;
-	device.ID = 0x0000;
-	device.Name = "Output";
-	device.Category = "InputOutput";
-	device.Icon = SpiralIcon_xpm;
+
+	if (device.ID < 0)
+	{
+		size_t size = 0;
+		const unsigned char *manifest = OutputManifest(&size);
+		std::string error;
+
+		if (!Spiral::Core::DeviceClassRegistry::ReadManifest(manifest, size, device, error))
+			std::cerr << "Output: " << error << std::endl;
+
+		device.Icon = SpiralIcon_xpm;
 	device.IconName = "OutputPlugin";
 	device.Create = CreateInstance;
+	}
+
 	return device;
 }
 

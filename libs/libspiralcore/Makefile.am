@@ -115,3 +115,12 @@ libspiralcore_la_SOURCES += Audio/include/AudioTimeline.h Audio/src/AudioTimelin
 libspiralcore_la_SOURCES += include/BreakpointCurve.h
 
 libspiralcore_la_SOURCES += include/AtomicTripleBuffer.h include/SampleFeed.h src/SampleFeed.cpp
+
+EMBED_MANIFEST = $(top_builddir)/tools/embed-manifest/embed-manifest$(EXEEXT)
+nodist_libspiralcore_la_SOURCES = Devices/Output/manifest.cpp
+CLEANFILES = Devices/Output/manifest.cpp
+EXTRA_DIST += Devices/Output/info.json
+
+Devices/Output/manifest.cpp: $(srcdir)/Devices/Output/info.json $(EMBED_MANIFEST)
+	$(MKDIR_P) Devices/Output
+	$(EMBED_MANIFEST) $(srcdir)/Devices/Output/info.json $@ OutputManifest
