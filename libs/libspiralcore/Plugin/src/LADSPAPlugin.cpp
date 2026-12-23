@@ -556,8 +556,9 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 		return;
 	}
 
-	const bool withGain = m_LegacyGain != 1.0f;
-	d.Value(withGain ? 5 : m_Version).Separator(" ");
+	d.Value(m_Version).Separator(" ");
+	if (m_LegacyGain != 1.0f)
+		d.Value(m_LegacyGain).Key("LEGACY GAIN", "FloatProperty").Separator(" ");
 
 	switch (m_Version)
 	{
@@ -572,14 +573,11 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 						AsUnsigned(m_UnconnectedInputs)++;
 			}
 
-			if (withGain)
-				d.Value(m_LegacyGain).Separator(" ");
-			else
-				d.Value(m_Page).Separator(" ").Value(m_UpdateInputs).Separator(" ");
+			d.Value(m_Page).Separator(" ");
+			d.Value(m_UpdateInputs).Separator(" ");
 			d.Value(m_UniqueID).Key("UNIQUE ID", "UnsignedProperty").Separator(" ");
 			d.Value(m_InputPortMin.size()).Separator(" ");
-			if (!withGain)
-				d.Value(m_UnconnectedInputs).Separator(" ");
+			d.Value(m_UnconnectedInputs).Separator(" ");
 			assert(m_InputPortMin.size()==m_InputPortMax.size());
 			assert(m_InputPortMin.size()==m_InputPortClamp.size());
 			assert(m_InputPortMin.size()==m_InputPortDefault.size());
@@ -587,7 +585,7 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 			WritePortList(d, m_InputPortMax, Maximum, m_MissingFields);
 			WritePortList(d, m_InputPortClamp, ClampFlag, m_MissingFields);
 			WritePortList(d, m_InputPortDefault, DefaultValue, m_MissingFields);
-			if (!withGain && m_Version > 9)
+			if (m_Version > 9)
 				WritePortList(d, m_InputPortEnabled, EnabledFlag, m_MissingFields);
 		}
 		break;
@@ -635,7 +633,8 @@ static bool ParsePortField(const string &name, PortField &field, unsigned &port,
 bool LADSPAPlugin::IsSavedSetting(const string &key)
 {
 	const string name = UpperKey(key);
-	if (name == "PAGE" || name == "UPDATEINPUTS" || name == "UNIQUE ID" || name == "UNCONNECTEDINPUTS")
+	if (name == "LEGACY GAIN" || name == "PAGE" || name == "UPDATEINPUTS" || name == "UNIQUE ID"
+		|| name == "UNCONNECTEDINPUTS")
 		return true;
 
 	for (size_t i = 0; i < sizeof PortFields / sizeof PortFields[0]; ++i)
@@ -774,6 +773,7 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 			if (r.Named())
 			{
 				r.At(r.Find("UNIQUE ID"), UniqueID);
+				r.At(r.Find("LEGACY GAIN"), Gain);
 				r.Value(m_UnconnectedInputs);
 				break;
 			}
