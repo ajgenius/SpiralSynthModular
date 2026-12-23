@@ -13,8 +13,19 @@
     "version": "0.3.1",
     "abi": "0.3.1"
   },
-  "registration": "module",
-  "module": "ScopePlugin_DSP.so",
+  "registration": "builtin",
+  "builtin": "passthrough",
+  "ports": [
+    {
+      "input": "Input",
+      "output": "Output",
+      "shadow": "snapshot"
+    }
+  ],
+  "size": [
+    260,
+    115
+  ],
   "ui": {
     "control_contracts": {
       "Controls": 1,
