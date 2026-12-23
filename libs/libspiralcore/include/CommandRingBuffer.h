@@ -33,6 +33,7 @@ public:
 		
 		int GetInt(unsigned int index);
 		float GetFloat(unsigned int index);
+		double GetDouble(unsigned int index) const;
 		char *GetString(unsigned int index);
 		// unlike the string - ownership of the blob is yours
 		// you must delete it when you're done...

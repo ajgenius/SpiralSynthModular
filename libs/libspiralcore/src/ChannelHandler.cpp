@@ -471,6 +471,14 @@ void ChannelHandler::TakeCommand()
 					memcpy(ch->data_buf, &wide, sizeof(long));
 				}
 			} break;
+			case 'd':
+			{
+				if (ch->size == sizeof(double) && ch->kind == 'f')
+				{
+					const double value = command.GetDouble(n);
+					memcpy(ch->data_buf, &value, sizeof(value));
+				}
+			} break;
 			case 'f':
 			{
 				float value=command.GetFloat(n);

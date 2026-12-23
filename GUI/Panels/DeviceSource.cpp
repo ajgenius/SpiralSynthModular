@@ -402,6 +402,13 @@ namespace Spiral
 					types += 's';
 					data.insert(data.end(), args[i].c_str(), args[i].c_str() + args[i].size() + 1);
 				}
+				else if (kind == PanelProperty::Number && width == sizeof(double) &&
+						ch->ChannelKind(command->second.Args[i]) == 'f')
+				{
+					types += 'd';
+					const double value = std::atof(args[i].c_str());
+					data.insert(data.end(), (const char *)&value, (const char *)&value + sizeof(value));
+				}
 				else if (kind == PanelProperty::Number)
 				{
 					types += 'f';

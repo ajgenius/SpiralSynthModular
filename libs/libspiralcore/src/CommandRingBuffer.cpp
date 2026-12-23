@@ -42,6 +42,14 @@ m_NumArgs(0)
 		{
 			case 'i': pos+=4; break;
 			case 'f': pos+=4; break;
+			case 'd':
+				if (pos + sizeof(double) > datasize)
+				{
+					m_NumArgs = 0;
+					return;
+				}
+				pos += sizeof(double);
+				break;
 			case 's': pos+=strlen(Data+pos)+1; break;
 			case 'b': pos+=sizeof(char*); break;
 			
@@ -65,6 +73,15 @@ float CommandRingBuffer::Command::GetFloat(unsigned int index)
 {
 	if (index<m_NumArgs && m_Offsets[index]!=-1 && Types[index]=='f') return *((float*)(Data+m_Offsets[index]));
 	return 0;
+}
+
+double CommandRingBuffer::Command::GetDouble(unsigned int index) const
+{
+	double value = 0;
+	if (index < m_NumArgs && Types[index] == 'd' && m_Offsets[index] >= 0 &&
+			unsigned(m_Offsets[index]) <= sizeof(Data) - sizeof(value))
+		memcpy(&value, Data + m_Offsets[index], sizeof(value));
+	return value;
 }
 
 char *CommandRingBuffer::Command::GetString(unsigned int index)

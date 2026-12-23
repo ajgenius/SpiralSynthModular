@@ -632,7 +632,9 @@ namespace Spiral
 				if (value.type == Spiral::Data::ControlValue::Boolean)
 					return value.boolean ? "1" : "0";
 
-				return TextOfNumber(value.number);
+				char number[32];
+				std::snprintf(number, sizeof(number), "%.17g", value.number);
+				return number;
 			}
 
 			PanelControl &m_Control;
