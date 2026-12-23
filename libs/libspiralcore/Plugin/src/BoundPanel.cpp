@@ -75,18 +75,82 @@ namespace Spiral
 			return kept;
 		}
 
+		J *RowBounds(long x, long y, long width)
+		{
+			J *bounds = J::MakeArray();
+			const long rect[] = {x, y, width, 24};
+			for (unsigned i = 0; i < 4; ++i)
+				bounds->AppendOwned(J::MakeNumber(Number(rect[i])));
+			return bounds;
+		}
+
 		J *Node(const std::string &type, const std::string &name, long x, long y, long width)
 		{
 			J *node = J::MakeObject();
 			node->SetOwned("type", J::MakeString(type));
 			node->SetOwned("name", J::MakeString(name));
-			J *bounds = J::MakeArray();
-			const long rect[] = {x, y, width, 24};
+			node->SetOwned("bounds", RowBounds(x, y, width));
 
-			for (unsigned i = 0; i < 4; ++i)
-				bounds->AppendOwned(J::MakeNumber(Number(rect[i])));
-			node->SetOwned("bounds", bounds);
 			return node;
+		}
+
+		bool GridRow(const J *node, long x, long width, long &y)
+		{
+			const J *bounds = node->Get("bounds");
+			long left, w, h;
+			return bounds && bounds->GetType() == J::Array && bounds->Size() == 4
+				   && bounds->At(0)->Integer(left) && left == x &&
+			       bounds->At(1)->Integer(y) && y >= 4 && (y - 4) % 32 == 0 &&
+			       bounds->At(2)->Integer(w) && w == width && bounds->At(3)->Integer(h) && h == 24;
+		}
+
+		void ReorderGrid(std::string &layout, const std::vector<std::string> &rows)
+		{
+			Owner panel(Parse(layout));
+			const J *items = panel.get() ? panel->Get("children") : NULL;
+
+			if (!items || items->GetType() != J::Array || items->Size() != rows.size() * 2)
+				return;
+
+			std::map<std::string, size_t> pairs;
+			std::vector<long> slots;
+
+			for (size_t i = 0; i < items->Size(); i += 2)
+			{
+				const J *caption = items->At(i), *widget = items->At(i + 1);
+				const J *alias = widget->Get("property"), *name = widget->Get("name"), *label = caption->Get("name");
+				long y, captionY;
+
+				if (!alias || !name || !label || !caption->Get("type") || caption->Get("type")->Text() != "Label" ||
+				    name->Text() != "bound-" + alias->Text() || label->Text() != "caption-" + alias->Text() ||
+				    !GridRow(caption, 4, 134, captionY) || !GridRow(widget, 142, widget->Get("glyph") ? 44 : 172, y) ||
+				    y != captionY)
+					return;
+
+				pairs[alias->Text()] = i;
+				slots.push_back(y);
+			}
+
+			std::sort(slots.begin(), slots.end());
+			if (std::adjacent_find(slots.begin(), slots.end()) != slots.end())
+				return;
+
+			Owner arranged(J::MakeArray());
+			for (size_t i = 0; i < rows.size(); ++i)
+			{
+				std::map<std::string, size_t>::const_iterator pair = pairs.find(rows[i]);
+				if (pair == pairs.end())
+					return;
+
+				J *caption = items->At(pair->second)->Duplicate(), *widget = items->At(pair->second + 1)->Duplicate();
+				caption->SetOwned("bounds", RowBounds(4, slots[i], 134));
+				widget->SetOwned("bounds", RowBounds(142, slots[i], widget->Get("glyph") ? 44 : 172));
+				arranged->AppendOwned(caption);
+				arranged->AppendOwned(widget);
+			}
+
+			panel->SetOwned("children", arranged->Duplicate());
+			layout = panel->Stringify(false);
 		}
 	}
 
@@ -128,6 +192,7 @@ namespace Spiral
 
 		rows.erase(from);
 		rows.insert(rows.begin() + to, alias);
+		ReorderGrid(Layout, rows);
 		for (size_t i = 0; i < rows.size(); ++i)
 			Bindings[rows[i]].Order = long(i);
 		return true;

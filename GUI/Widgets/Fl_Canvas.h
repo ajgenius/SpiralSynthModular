@@ -207,6 +207,8 @@ public:
 	typedef void (*Picked)(Fl_Canvas *canvas, const Pick &pick, void *data);
 	void StartPick(PickAt at, Picked picked, void *data, const string &hint);
 	void StopPick();
+	void Flash(Fl_Widget *widget);
+	Fl_Widget *Flashing() const { return m_Flash; }
 	bool Picking() const
 	{
 		return m_PickAt != NULL;
@@ -292,6 +294,8 @@ private:
 	void PopupEditMenu (Fl_Group *group);
 	void DrawSelection();
 	void DrawPick();
+	static void EndFlash(void *);
+	Fl_Widget *m_Flash;
 	int PickEvent(int event);
 	void RedrawView();
 	void CenterView(int left, int top, int right, int bottom);

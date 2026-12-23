@@ -49,6 +49,7 @@ static int Numbers[512];
 Fl_Canvas::Fl_Canvas(int x, int y, int w, int h, const char *name) :
 Fl_Group(x,y,w,h,name),
 m_Menu(NULL),
+m_Flash(NULL),
 m_BG(NULL),
 m_BGData(NULL),
 cb_Connection(NULL),
@@ -96,6 +97,7 @@ m_UpdateTimer(0)
 
 Fl_Canvas::~Fl_Canvas()
 {
+	Flash(NULL);
 	if (m_Menu) delete m_Menu;
 }
 
@@ -236,6 +238,32 @@ void Fl_Canvas::draw()
 	}
 
 	DrawPick();
+	if (m_Flash && m_Flash->visible_r())
+	{
+		fl_color(FL_CYAN);
+		fl_line_style(FL_SOLID, 2);
+		fl_rect(m_Flash->x()-2, m_Flash->y()-2, m_Flash->w()+4, m_Flash->h()+4);
+		fl_line_style(0);
+	}
+}
+
+void Fl_Canvas::EndFlash(void *data)
+{
+	static_cast<Fl_Canvas *>(data)->Flash(NULL);
+}
+
+void Fl_Canvas::Flash(Fl_Widget *widget)
+{
+	Fl::remove_timeout(EndFlash, this);
+	Fl::release_widget_pointer(m_Flash);
+	m_Flash = widget;
+	if (widget)
+	{
+		Fl::watch_widget_pointer(m_Flash);
+		Fl::add_timeout(.7, EndFlash, this);
+	}
+
+	redraw();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -1595,6 +1623,7 @@ void Fl_Canvas::Clear()
 
 void Fl_Canvas::ShowPage(int box)
 {
+	Flash(NULL);
 	const int shown = m_Page;
 	m_Page = (box == -1 || IsBox(box)) ? box : -1;
 

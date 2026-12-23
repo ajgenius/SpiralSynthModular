@@ -15,6 +15,7 @@
 #ifndef SSM_FL_BOUNDARYDRAWER_H
 #define SSM_FL_BOUNDARYDRAWER_H
 #include <FL/Fl_Group.H>
+#include <FL/Fl_Scroll.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Input.H>
@@ -24,6 +25,7 @@
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Spinner.H>
 #include "PatchProject.h"
+#include "BoundPanel.h"
 #include <string>
 #include <vector>
 
@@ -60,8 +62,12 @@ public:
 	void BindPorts(Fl_Canvas *canvas);
 	void (*PickBinding)(void *);
 	void *PickBindingData;
+	Fl_Widget *(*BindingWidget)(const Spiral::ControlTarget &, void *);
+	void (*PreviewBinding)(const Spiral::ControlTarget &, void *);
+	void DropBindingRow(size_t from, int y);
 	void OfferBinding(int page, const std::string &id, const std::string &property,
-	                  const std::string &widget, const std::string &label, const std::vector<double> &choices);
+	                  const std::string &widget, const std::string &label, const std::vector<double> &choices,
+	                  const std::string &control, const Spiral::BoundRadio *radio);
 	bool ShowsPorts() const;
 
 	void BindMidi(Fl_Group *page);
@@ -159,6 +165,7 @@ private:
 	std::vector<Fl_Input *> m_CreditRoles;
 	std::vector<Fl_Button *> m_CreditRemove;
 	Fl_Button *m_AddCredit;
+	Fl_Scroll *m_PortScroll;
 	Fl_Group *m_PortSection;
 	Fl_Choice *m_Mode;
 	Fl_Spinner *m_Voices;
@@ -171,8 +178,15 @@ private:
 	Fl_Button *m_AddEvents;
 	Fl_Button *m_AddOutput;
 	Fl_Box *m_BindingHeading;
-	Fl_Choice *m_BindingList;
-	Fl_Button *m_BindingAdd, *m_BindingRemove;
+	struct BindingRow
+	{
+		Fl_Button *grip, *name, *remove;
+	};
+	std::vector<BindingRow> m_BindingRows;
+	Fl_Button *m_BindingAdd, *m_BindingCancel;
+	std::string m_OfferControl;
+	Spiral::BoundRadio m_OfferRadio;
+	bool m_OfferIsRadio;
 	std::vector<std::string> m_Aliases;
 	int m_OfferPage;
 	std::vector<double> m_OfferChoices;

@@ -59,6 +59,7 @@
 #include "libs/libSpiralPanels/include/Panel.h"
 #include "PanelControl.h"
 #include "PanelProperty.h"
+#include "libs/libSpiralPanels/include/Controls.h"
 #include "DeviceSource.h"
 #include "FltkView.h"
 #include "OutputPlugin.h"
@@ -1203,6 +1204,8 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	m_Drawer->BindMidi(m_MidiPage);
 	m_Drawer->PickBinding = BeginControlBinding;
 	m_Drawer->PickBindingData = this;
+	m_Drawer->PreviewBinding = PreviewBoundControl;
+	m_Drawer->BindingWidget = BoundWidget;
 
 	m_SettingsWindow = new SettingsWindow;
 	m_SettingsWindow->RegisterApp(this);
@@ -4333,6 +4336,44 @@ static Spiral::Panels::Panel *PanelOf(DeviceWin *win)
 	return window ? window->GetPanel() : NULL;
 }
 
+Fl_Widget *SynthModular::BoundWidget(const Spiral::ControlTarget &target, void *data)
+{
+	SynthModular &host = *static_cast<SynthModular *>(data);
+	const int id = atoi(target.Device.c_str());
+	map<int,DeviceWin*>::iterator it = host.m_DeviceWinMap.find(id);
+	if (it == host.m_DeviceWinMap.end() || host.m_Canvas->PageOf(id) != host.m_Canvas->Page())
+		return NULL;
+
+	Spiral::Panels::Panel *panel = PanelOf(it->second);
+	for (size_t i = 0; panel && i < panel->ControlCount(); ++i)
+	{
+		Spiral::Panels::PanelControl *c = panel->Control(i);
+		if (c->Bound() && c->Property() && c->Property()->Name() == target.Property &&
+		    (target.Control.empty() || c->Name() == target.Control))
+			return Spiral::Panels::FltkView::WidgetOf(*c);
+	}
+	return NULL;
+}
+
+void SynthModular::PreviewBoundControl(const Spiral::ControlTarget &target, void *data)
+{
+	Fl_Widget *widget = BoundWidget(target, data);
+	if (!widget)
+		return;
+
+	SynthModular &host = *static_cast<SynthModular *>(data);
+	const int id = atoi(target.Device.c_str());
+	Fl_DeviceGUI *device = host.m_DeviceWinMap.find(id)->second->m_DeviceGUI;
+
+	if (device->IsMinimised())
+		device->Maximise();
+	for (Fl_Widget *page = widget; page->parent(); page = page->parent())
+		if (Fl_Tabs *tabs = dynamic_cast<Fl_Tabs *>(page->parent()))
+			tabs->value(page);
+	host.m_Canvas->CenterOn(id);
+	host.m_Canvas->Flash(widget);
+}
+
 bool SynthModular::cb_DeviceAt (Fl_Canvas *canvas, int x, int y, Fl_Canvas::Pick &out, void *v)
 {
 	SynthModular *synth = (SynthModular*)v;
@@ -4460,14 +4501,19 @@ void SynthModular::cb_ControlPicked (Fl_Canvas *canvas, const Fl_Canvas::Pick &p
 			return;
 		}
 
-		const string property = field->Name(), label = field->Label;
+		const string property = field->Name(), pickedName = pick.Control;
+		string label = field->Label;
+		Spiral::BoundRadio radio;
+		Spiral::Panels::CheckBoxControl *check = dynamic_cast<Spiral::Panels::CheckBoxControl *>(control);
+		bool isRadio = check && check->RadioChoice(radio.Choice, radio.Glyph, radio.Text, label);
 		std::vector<double> choices;
 		Spiral::Panels::DeviceSource *source = dynamic_cast<Spiral::Panels::DeviceSource *>(panel->Source());
 		const char *widget = source ? source->BindingWidget(property, &choices) : NULL;
 		synth->StopMidiPick();
 
 		if (widget)
-			synth->m_Drawer->OfferBinding(page, listed, property, widget, label, choices);
+			synth->m_Drawer->OfferBinding(page, listed, property, widget, label, choices, pickedName,
+				isRadio ? &radio : NULL);
 		return;
 	}
 

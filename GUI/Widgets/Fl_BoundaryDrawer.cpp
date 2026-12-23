@@ -3,6 +3,7 @@
 #include "Fl_Canvas.h"
 #include "License.h"
 #include <FL/Fl.H>
+#include <FL/Fl_Image.H>
 #include <FL/Fl_Window.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Return_Button.H>
@@ -267,18 +268,37 @@ namespace
 		}
 	};
 
+	class Fl_BindingLabel: public Fl_Button
+	{
+	public:
+		Fl_BindingLabel(): Fl_Button(0, 0, 1, 1), glyph(NULL) {}
+		~Fl_BindingLabel()
+		{
+			delete glyph;
+		}
+
+		void SetGlyph(const Fl_Image *source)
+		{
+			delete glyph;
+			glyph = source ? const_cast<Fl_Image *>(source)->copy() : NULL;
+			image(glyph);
+		}
+	private:
+		Fl_Image *glyph;
+	};
+
 	class Fl_PortHandle: public Fl_Button
 	{
 	public:
-		Fl_PortHandle(int x, int y, int w, int h, Fl_BoundaryDrawer *drawer, size_t row):
+		Fl_PortHandle(int x, int y, int w, int h, Fl_BoundaryDrawer *drawer, size_t row, bool binding = false):
 			Fl_Button(x, y, w, h, "::"),
 			m_Drawer(drawer),
-			m_Row(row),
+			m_Row(row), m_Binding(binding),
 			m_Drag(false)
 		{
 			box(FL_FLAT_BOX);
 			labelsize(10);
-			tooltip("Drag to reorder this boundary port");
+			tooltip(binding ? "Drag to reorder this bound property" : "Drag to reorder this boundary port");
 		}
 
 		int handle(int event)
@@ -295,7 +315,10 @@ namespace
 			if (event == FL_RELEASE && m_Drag)
 			{
 				m_Drag = false;
-				m_Drawer->DropPortRow(m_Row, Fl::event_y());
+				if (m_Binding)
+					m_Drawer->DropBindingRow(m_Row, Fl::event_y());
+				else
+					m_Drawer->DropPortRow(m_Row, Fl::event_y());
 				return 1;
 			}
 
@@ -305,13 +328,15 @@ namespace
 	private:
 		Fl_BoundaryDrawer *m_Drawer;
 		size_t m_Row;
+		bool m_Binding;
 		bool m_Drag;
 	};
 }
 
 Fl_BoundaryDrawer::Fl_BoundaryDrawer(int x, int y, int w, int h):
 	Fl_Group(x, y, w, h),
-	PickBinding(NULL), PickBindingData(NULL), CollapseChanged(NULL), CollapseChangedData(NULL),
+	PickBinding(NULL), PickBindingData(NULL), BindingWidget(NULL),
+	  PreviewBinding(NULL), CollapseChanged(NULL), CollapseChangedData(NULL),
 	AddEvents(NULL), AddEventsData(NULL),
 	DocumentChanged(NULL), DocumentChangedData(NULL),
 	PatchVoicesChanged(NULL), PatchVoicesChangedData(NULL),
@@ -319,11 +344,13 @@ Fl_BoundaryDrawer::Fl_BoundaryDrawer(int x, int y, int w, int h):
 	m_Collapsed(SessionCollapsed()), m_SplitDrag(false), m_SplitX(0), m_SplitW(Rail),
 	m_DocumentSection(NULL), m_CreditSection(NULL),
 	m_About(NULL), m_AboutBuffer(NULL),
-	m_License(NULL), m_LicenseMenu(NULL), m_Bundle(NULL), m_ViewLicense(NULL), m_Dates(NULL),
-	m_PatchVoices(NULL), m_PatchPlays(NULL), m_CreditHeader(NULL),
-	m_AddCredit(NULL), m_PortSection(NULL),
-	  m_Mode(NULL), m_Voices(NULL), m_AddInput(NULL), m_AddEvents(NULL), m_AddOutput(NULL),
-	m_BindingHeading(NULL), m_BindingList(NULL), m_BindingAdd(NULL), m_BindingRemove(NULL), m_OfferPage(-1),
+	m_License(NULL),
+	  m_LicenseMenu(NULL), m_Bundle(NULL), m_ViewLicense(NULL), m_Dates(NULL), m_PatchVoices(NULL),
+	  m_PatchPlays(NULL), m_CreditHeader(NULL),
+	m_AddCredit(NULL), m_PortScroll(NULL), m_PortSection(NULL),
+	  m_Mode(NULL), m_Voices(NULL), m_AddInput(NULL), m_AddEvents(NULL),
+	  m_AddOutput(NULL),
+	m_BindingHeading(NULL), m_BindingAdd(NULL), m_BindingCancel(NULL), m_OfferIsRadio(false), m_OfferPage(-1),
 	m_MidiPage(NULL), m_PatchTab(NULL), m_MidiTab(NULL), m_MidiShown(false),
 	m_RemoveRow(0), m_RemovePortRow(0), m_AddPortInput(false), m_DragFrom(0), m_DragY(0)
 {
@@ -446,10 +473,15 @@ Fl_BoundaryDrawer::Fl_BoundaryDrawer(int x, int y, int w, int h):
 	m_CreditSection->resizable(NULL);
 	m_CreditSection->end();
 
+	m_PortScroll = new Fl_Scroll(x + Rail + Pad, y + Pad, std::max(0, w - Rail - 2 * Pad), std::max(0, h - 2 * Pad));
+	m_PortScroll->type(Fl_Scroll::VERTICAL);
+	m_PortScroll->box(FL_NO_BOX);
+	m_PortScroll->scrollbar_size(12);
 	m_PortSection = new Fl_CreditRows(x + Rail + Pad, y + Pad,
 		std::max(0, w - Rail - 2 * Pad), std::max(0, h - 2 * Pad));
 	m_PortSection->resizable(NULL);
 	m_PortSection->end();
+	m_PortScroll->end();
 
 	m_PatchTab = new Fl_Button(x + Rail + Pad, y + Pad, 72, RowHeight - 2, "Patch");
 	m_MidiTab = new Fl_Button(x + Rail + Pad + 72, y + Pad, 72, RowHeight - 2, "MIDI");
@@ -470,7 +502,7 @@ Fl_BoundaryDrawer::Fl_BoundaryDrawer(int x, int y, int w, int h):
 	// Nothing bound yet, so nothing to show.
 	m_DocumentSection->hide();
 	m_CreditSection->hide();
-	m_PortSection->hide();
+	m_PortScroll->hide();
 }
 
 Fl_BoundaryDrawer::~Fl_BoundaryDrawer()
@@ -596,9 +628,9 @@ void Fl_BoundaryDrawer::ShowSections()
 	}
 
 	if (ShowsPorts() && !m_Collapsed && !midi)
-		m_PortSection->show();
+		m_PortScroll->show();
 	else
-		m_PortSection->hide();
+		m_PortScroll->hide();
 
 	if (!m_MidiPage)
 		return;
@@ -772,7 +804,7 @@ void Fl_BoundaryDrawer::Relayout()
 	m_CreditSection->resize(contentX + Pad, creditTop,
 		contentW, std::max(0, y() + h() - Pad - creditTop));
 
-	m_PortSection->resize(contentX + Pad, ContentTop(), contentW, std::max(0, y() + h() - Pad - ContentTop()));
+	m_PortScroll->resize(contentX + Pad, ContentTop(), contentW, std::max(0, y() + h() - Pad - ContentTop()));
 
 	if (m_PatchTab)
 	{
@@ -956,6 +988,7 @@ void Fl_BoundaryDrawer::Repopulate()
 	m_AddEvents = NULL;
 	m_AddOutput = NULL;
 	m_BindingHeading = NULL;
+	m_BindingRows.clear();
 	if (!SubPatch() || m_Canvas->Page() != m_OfferPage)
 		m_OfferPage = -1;
 	m_Aliases.clear();
@@ -1063,11 +1096,14 @@ void Fl_BoundaryDrawer::Repopulate()
 
 		m_BindingHeading = new Fl_Box(0, 0, 1, 1, "Bound properties");
 		m_BindingHeading->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
-		m_BindingList = new Fl_Choice(0, 0, 1, 1);
-		m_BindingAdd = new Fl_Button(0, 0, 1, 1, "Add");
-		m_BindingRemove = new Fl_Button(0, 0, 1, 1, "Remove");
+		m_BindingHeading->labelsize(10);
+		m_BindingHeading->labelfont(FL_BOLD);
+		m_BindingAdd = new Fl_Button(0, 0, 1, 1, "+ Property");
+		m_BindingCancel = new Fl_Button(0, 0, 1, 1, "Cancel");
+		PlasticButton(m_BindingAdd);
+		PlasticButton(m_BindingCancel);
 		m_BindingAdd->callback(EditBinding, this);
-		m_BindingRemove->callback(EditBinding, this);
+		m_BindingCancel->callback(EditBinding, this);
 		RefreshBindings();
 		m_PortSection->end();
 		Fl_Group::current(prev);
@@ -1430,6 +1466,18 @@ void Fl_BoundaryDrawer::PlacePorts()
 	if (!m_PortSection)
 		return;
 
+	const size_t rows = (m_Mode ? 1 : 0) + (m_Voices ? 1 : 0) + m_PortHeaders.size()
+		+ m_PortNames.size() + (m_AddInput ? 1 : 0) + (m_AddOutput ? 1 : 0)
+		+ (m_BindingHeading ? m_BindingRows.size() + 2 : 0);
+	const int height = std::max(m_PortScroll->h(), int(rows) * RowHeight);
+	const int offset = std::min(m_PortScroll->yposition(), height - m_PortScroll->h());
+
+	if (offset != m_PortScroll->yposition())
+		m_PortScroll->scroll_to(0, offset);
+	const int scrollbar = height > m_PortScroll->h() ? m_PortScroll->scrollbar_size() : 0;
+	m_PortSection->resize(m_PortScroll->x(), m_PortScroll->y() - offset,
+		std::max(0, m_PortScroll->w() - scrollbar), height);
+
 	const int rowH = RowHeight - 2;
 	const int x = m_PortSection->x();
 	const int w = m_PortSection->w();
@@ -1485,15 +1533,26 @@ void Fl_BoundaryDrawer::PlacePorts()
 	if (m_BindingHeading)
 	{
 		m_BindingHeading->resize(x, y, w, rowH);
-		m_BindingList->resize(x, y + RowHeight, w, rowH);
-		m_BindingAdd->resize(x, y + 2 * RowHeight, 64, rowH);
-		m_BindingRemove->resize(x + 68, y + 2 * RowHeight, 64, rowH);
+		y += RowHeight;
+
+		for (size_t i = 0; i < m_BindingRows.size(); ++i)
+		{
+			const BindingRow &row = m_BindingRows[i];
+			row.grip->resize(x, y, HandleW, rowH);
+			row.name->resize(x + HandleW + 2, y, std::max(0, w - HandleW - RemoveW - 4), rowH);
+			row.remove->resize(x + w - RemoveW, y, RemoveW, rowH);
+			y += RowHeight;
+		}
+
+		m_BindingAdd->resize(x, y, 96, rowH);
+		m_BindingCancel->resize(x + 100, y, 64, rowH);
 	}
 }
 
 void Fl_BoundaryDrawer::OfferBinding(int page, const std::string &id, const std::string &key,
                                      const std::string &widget, const std::string &label,
-                                     const std::vector<double> &choices)
+                                     const std::vector<double> &choices,
+                                     const std::string &control, const Spiral::BoundRadio *radio)
 {
 	if (!SubPatch() || m_Canvas->Page() != page)
 		return;
@@ -1504,6 +1563,10 @@ void Fl_BoundaryDrawer::OfferBinding(int page, const std::string &id, const std:
 	m_OfferWidget = widget;
 	m_OfferLabel = label;
 	m_OfferChoices = choices;
+	m_OfferControl = control;
+	m_OfferIsRadio = radio != NULL;
+	if (radio)
+		m_OfferRadio = *radio;
 	RefreshBindings();
 }
 
@@ -1515,43 +1578,80 @@ void Fl_BoundaryDrawer::RefreshBindings()
 
 	if (m_OfferPage != m_Canvas->Page() || !box->PanelChild(m_OfferId))
 		m_OfferPage = -1;
-	m_Aliases.clear();
-	m_BindingList->clear();
-	m_BindingAdd->activate();
-	for (Spiral::BoundPanel::Targets::const_iterator it = box->Panel.Bindings.begin();
-		it != box->Panel.Bindings.end(); ++it)
+	m_Aliases = box->Panel.Rows();
+	while (m_BindingRows.size() > m_Aliases.size())
 	{
-		if (m_OfferPage >= 0 && it->second.Device == m_OfferId && it->second.Property == m_OfferKey)
-			m_BindingAdd->deactivate();
-		m_Aliases.push_back(it->first);
-		m_BindingList->add("Property");
-		std::string title = m_Canvas->Name(atoi(it->second.Device.c_str()));
-		std::string row = it->first + " - " + title;
-		m_BindingList->replace(int(m_Aliases.size()) - 1, row.c_str());
-	}
+		BindingRow row = m_BindingRows.back();
+		m_BindingRows.pop_back();
+		Fl_Widget *widgets[] = {row.grip, row.name, row.remove};
 
-	if (m_OfferPage >= 0)
-	{
-		m_BindingHeading->copy_label(("Expose " + m_OfferLabel + "?").c_str());
-		m_BindingList->deactivate();
-		m_BindingRemove->label("Cancel");
-		m_BindingRemove->activate();
-	}
-	else
-	{
-		m_BindingHeading->label("Bound properties");
-		m_BindingList->activate();
-		m_BindingRemove->label("Remove");
-		if (!m_Aliases.empty())
+		for (unsigned i = 0; i < 3; ++i)
 		{
-			m_BindingList->value(0);
-			m_BindingRemove->activate();
+			m_PortSection->remove(widgets[i]);
+			Fl::delete_widget(widgets[i]);
 		}
-		else
-			m_BindingRemove->deactivate();
 	}
 
+	Fl_Group *prev = Fl_Group::current();
+	m_PortSection->begin();
+
+	while (m_BindingRows.size() < m_Aliases.size())
+	{
+		BindingRow row;
+		row.grip = new Fl_PortHandle(0, 0, 1, 1, this, m_BindingRows.size(), true);
+		row.name = new Fl_BindingLabel;
+		row.name->box(FL_PLASTIC_DOWN_BOX);
+		row.name->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_CLIP | FL_ALIGN_IMAGE_NEXT_TO_TEXT);
+		row.name->labelsize(10);
+		row.name->tooltip("Show the bound control");
+		row.remove = new Fl_Button(0, 0, 1, 1, "x");
+		PlasticButton(row.remove);
+		row.remove->tooltip("Remove this bound property");
+		row.name->callback(EditBinding, this);
+		row.remove->callback(EditBinding, this);
+		m_BindingRows.push_back(row);
+	}
+
+	Fl_Group::current(prev);
+	for (size_t i = 0; i < m_Aliases.size(); ++i)
+	{
+		const Spiral::ControlTarget &target = box->Panel.Bindings.find(m_Aliases[i])->second;
+		const std::string title = m_Canvas->Name(atoi(target.Device.c_str()));
+		Fl_Widget *source = BindingWidget ? BindingWidget(target, PickBindingData) : NULL;
+		static_cast<Fl_BindingLabel *>(m_BindingRows[i].name)->SetGlyph(source ? source->image() : NULL);
+		m_BindingRows[i].name->copy_label((m_Aliases[i] + " - " + title).c_str());
+	}
+
+	const bool offered = m_OfferPage >= 0;
+	m_BindingHeading->copy_label(offered ? ("Expose " + m_OfferLabel + "?").c_str() : "Bound properties");
+	m_BindingAdd->label(offered ? "Add" : "+ Property");
+
+	if (offered && box->Panel.Contains(m_OfferId, m_OfferKey, m_OfferControl))
+		m_BindingAdd->deactivate();
+	else
+		m_BindingAdd->activate();
+	if (offered)
+		m_BindingCancel->show();
+	else
+		m_BindingCancel->hide();
+	PlacePorts();
 	redraw();
+}
+
+void Fl_BoundaryDrawer::DropBindingRow(size_t from, int y)
+{
+	SubPatchDevice *box = SubPatch();
+	if (!box || from >= m_Aliases.size())
+		return;
+
+	const int top = m_BindingRows.front().grip->y();
+	const int to = std::max(0, std::min(int(m_Aliases.size()) - 1, (y - top) / RowHeight));
+	if (box->Panel.Move(m_Aliases[from], size_t(to)))
+	{
+		box->PanelChanged();
+		RefreshBindings();
+		Changed();
+	}
 }
 
 void Fl_BoundaryDrawer::EditBinding(Fl_Widget *button, void *data)
@@ -1562,12 +1662,13 @@ void Fl_BoundaryDrawer::EditBinding(Fl_Widget *button, void *data)
 	if (!box)
 		return;
 
-	if (drawer.m_OfferPage >= 0)
+	if (drawer.m_OfferPage >= 0 && (button == drawer.m_BindingAdd || button == drawer.m_BindingCancel))
 	{
 		if (button == drawer.m_BindingAdd && drawer.m_Canvas->Page() == drawer.m_OfferPage &&
 		    box->PanelChild(drawer.m_OfferId) &&
-		    box->Panel.Add(drawer.m_OfferId, drawer.m_OfferKey, drawer.m_OfferWidget, drawer.m_OfferLabel,
-				drawer.m_OfferChoices))
+		    box->Panel.AddControl(drawer.m_OfferId, drawer.m_OfferKey, drawer.m_OfferControl, drawer.m_OfferWidget,
+		                          drawer.m_OfferLabel, drawer.m_OfferChoices,
+				drawer.m_OfferIsRadio ? &drawer.m_OfferRadio : NULL))
 		{
 			box->PanelChanged();
 			drawer.Changed();
@@ -1585,12 +1686,24 @@ void Fl_BoundaryDrawer::EditBinding(Fl_Widget *button, void *data)
 		return;
 	}
 
-	int row = drawer.m_BindingList->value();
-	if (row >= 0 && size_t(row) < drawer.m_Aliases.size() && box->Panel.Remove(drawer.m_Aliases[row]))
+	for (size_t i = 0; i < drawer.m_BindingRows.size(); ++i)
 	{
-		box->PanelChanged();
-		drawer.RefreshBindings();
-		drawer.Changed();
+		const std::string alias = drawer.m_Aliases[i];
+		if (button == drawer.m_BindingRows[i].name && drawer.PreviewBinding)
+		{
+			Spiral::BoundPanel::Targets::const_iterator it = box->Panel.Bindings.find(alias);
+			if (it != box->Panel.Bindings.end())
+				drawer.PreviewBinding(it->second, drawer.PickBindingData);
+			return;
+		}
+
+		if (button == drawer.m_BindingRows[i].remove && box->Panel.Remove(alias))
+		{
+			box->PanelChanged();
+			drawer.RefreshBindings();
+			drawer.Changed();
+			return;
+		}
 	}
 }
 
