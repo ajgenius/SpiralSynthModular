@@ -30,6 +30,8 @@
 #include <cstring>
 #include <sstream>
 #include <algorithm>
+#include <cmath>
+#include <set>
 
 namespace Spiral
 {
@@ -363,6 +365,60 @@ namespace Spiral
 			const std::map<std::string, Spiral::Data::RowSource *>::const_iterator found = m_Rows.find(source);
 
 			return found == m_Rows.end() ? NULL : found->second;
+		}
+
+		unsigned Panel::PointColumns(const Spiral::Data::RowSource &rows, const Spumoni::JSON &binding,
+			const char *const *names, int *fields, unsigned width, bool resize) const
+		{
+			const PanelProperty *count = FindProperty(rows.CountKey());
+
+			if (!count || (resize && count->IsReadOnly()) || count->Type != PanelProperty::Integer ||
+				count->Max() < (resize ? 2 : 1) || count->Max() > 64 || count->Max() != std::floor(count->Max()))
+				return 0;
+
+			const unsigned capacity = (unsigned)count->Max();
+			std::set<int> used;
+
+			for (unsigned i = 0; i < width; ++i)
+			{
+				const Spumoni::JSON *axis = binding.Get(names[i]);
+				const Spumoni::JSON *key = axis ? axis->Get("property") : NULL;
+
+				if (!key || axis->Size() != 1 || key->GetType() != Spumoni::JSON::String)
+					return 0;
+
+				fields[i] = rows.FindField(key->Text());
+
+				if (fields[i] < 0 || !used.insert(fields[i]).second)
+					return 0;
+			}
+
+			std::set<std::string> columns;
+
+			for (int f = 0; f < rows.FieldCount(); ++f)
+			{
+				if (!columns.insert(rows.Field(f).Key).second)
+					return 0;
+
+				for (unsigned row = 0; row < capacity; ++row)
+				{
+					const std::string cell = rows.CellKey(row, f);
+
+					if (cell.empty())
+						return 0;
+
+					if (!used.count(f))
+						continue;
+
+					const PanelProperty *p = FindProperty(cell);
+
+					if (!p || p->IsReadOnly()
+						|| (p->Type != PanelProperty::Number && p->Type != PanelProperty::Integer))
+						return 0;
+				}
+			}
+
+			return capacity;
 		}
 
 		long Panel::FirstRow(const std::string &source) const

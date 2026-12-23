@@ -81,6 +81,8 @@ namespace Spiral
 			std::string ReadText(const PanelProperty &property) const;
 			PanelSource *Source() const { return m_Source; }
 			Spiral::Data::RowSource *Rows(const std::string &source) const;
+			unsigned PointColumns(const Spiral::Data::RowSource &rows, const Spumoni::JSON &binding,
+				const char *const *names, int *fields, unsigned width, bool resize) const;
 			long FirstRow(const std::string &source) const;
 			long RowNumber(const std::string &source) const;
 			bool IsState(const PanelProperty &property) const;

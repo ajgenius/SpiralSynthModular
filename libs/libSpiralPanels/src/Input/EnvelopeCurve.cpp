@@ -2,7 +2,6 @@
 #include "Input.h"
 #include "ControlSupport.h"
 #include <cmath>
-#include <set>
 
 namespace Spiral
 {
@@ -26,60 +25,20 @@ namespace Spiral
 			if (!rows)
 				return false;
 
-			m_Count = rows->CountKey();
-			const PanelProperty *count = m_Panel.FindProperty(m_Count);
-
-			if (!count || count->IsReadOnly() || count->Type != PanelProperty::Integer ||
-				count->Max() < 2 || count->Max() > 64 || count->Max() != std::floor(count->Max()))
-				return false;
-
-			m_MaxCount = (unsigned)count->Max();
 			const char *axes[] = {"x", "y", "tangent_x", "tangent_y"};
 			std::vector<std::string> *keys[] = {&m_X, &m_Y, &m_TangentX, &m_TangentY};
 			const unsigned width = points.Get("tangent_x") || points.Get("tangent_y") ? 4 : 2;
-			std::set<int> used;
+			int fields[4];
 
-			if (points.Size() != width + 1)
+			m_Count = rows->CountKey();
+			m_MaxCount = m_Panel.PointColumns(*rows, points, axes, fields, width, true);
+
+			if (!m_MaxCount || points.Size() != width + 1)
 				return false;
 
 			for (unsigned axis = 0; axis < width; ++axis)
-			{
-				const Spumoni::JSON *binding = points.Get(axes[axis]);
-				const Spumoni::JSON *key = binding ? binding->Get("property") : NULL;
-
-				if (!key || binding->Size() != 1 || key->GetType() != Spumoni::JSON::String)
-					return false;
-
-				const int field = rows->FindField(key->Text());
-
-				if (field < 0 || !used.insert(field).second)
-					return false;
-
 				for (unsigned row = 0; row < m_MaxCount; ++row)
-				{
-					const std::string cell = rows->CellKey(row, field);
-					const PanelProperty *p = m_Panel.FindProperty(cell);
-
-					if (!p || p->IsReadOnly()
-						|| (p->Type != PanelProperty::Number && p->Type != PanelProperty::Integer))
-						return false;
-
-					keys[axis]->push_back(cell);
-				}
-			}
-
-			std::set<std::string> columns;
-
-			for (int f = 0; f < rows->FieldCount(); ++f)
-			{
-				if (!columns.insert(rows->Field(f).Key).second)
-					return false;
-
-				if (!used.count(f))
-					for (unsigned row = 0; row < m_MaxCount; ++row)
-						if (rows->CellKey(row, f).empty())
-							return false;
-			}
+					keys[axis]->push_back(rows->CellKey(row, fields[axis]));
 
 			return true;
 		}
