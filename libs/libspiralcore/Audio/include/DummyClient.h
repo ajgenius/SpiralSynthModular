@@ -7,6 +7,7 @@
 #ifndef SSM_DUMMY_AUDIO_H
 #define SSM_DUMMY_AUDIO_H
 #include "AudioClient.h"
+#include "AtomicClock.h"
 namespace Spiral
 {
 namespace Core
@@ -21,6 +22,7 @@ class DummyClient: public AudioClient
 	double period;
 	double next;
 	AudioCycleTiming timing;
+	AtomicClock::Waiter wake;
 
 public:
 	DummyClient();

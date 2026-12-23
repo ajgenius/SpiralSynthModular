@@ -354,6 +354,7 @@ void SynthModular::Update()
 		pthread_mutex_lock(&m_CycleLock);
 		m_CH.UpdateDataNow(m_Info.FRAME);
 		pthread_mutex_unlock(&m_CycleLock);
+		if (!m_RenderWait.Until(AtomicClock::Platform().Now() + 0.001))
 		usleep(1000);
 		return;
 	}
@@ -406,7 +407,8 @@ void SynthModular::Update()
 		m_ResetingAudioThread = true;
 	}
 
-	const bool render = hub->PreparePeriod();
+	const double now = AtomicClock::Platform().Now();
+	const bool render = hub->PreparePeriod(now);
 #ifdef __APPLE__
 	SetRenderPeriod(hub->HasStreamClock() ? frames : 0, rate);
 #endif
@@ -424,7 +426,8 @@ void SynthModular::Update()
 	// or replace any native client while the engine sleeps.
 	const unsigned delay = render ? 0 : hub->SleepMicroseconds();
 	pthread_mutex_unlock(&m_CycleLock);
-	if (delay) usleep(delay);
+	if (delay && !m_RenderWait.Until(now + delay / 1e6))
+		usleep(delay);
 
 }
 

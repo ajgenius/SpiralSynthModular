@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "AudioStream.h"
+#include "AtomicClock.h"
 #include <algorithm>
 #include <cstring>
 #include <cmath>
@@ -494,6 +495,7 @@ void AudioStream::Stop()
 void *AudioStream::Worker(void *context)
 {
 	AudioStream *stream = static_cast<AudioStream *>(context);
+	AtomicClock::Waiter wake;
 	double startTime = -1;
 	if (stream->m_Input.empty() && !stream->m_Output.empty() && stream->PublishPreparedTiming())
 	{
@@ -504,7 +506,8 @@ void *AudioStream::Worker(void *context)
 			    stream->FirstOutputTime(generation, startTime))
 				break;
 
-			usleep(250);
+			if (!wake.Until(AtomicClock::Platform().Now() + 0.000250))
+				usleep(250);
 			stream->PublishPreparedTiming();
 		}
 	}
@@ -520,8 +523,8 @@ void *AudioStream::Worker(void *context)
 
 		// A driver that returns early must not spin while another duplex side
 		// has no period ready. Shutdown is bounded even for a stalled device.
-		if (!ready) usleep(1000);
-
+		if (!ready && !wake.Until(AtomicClock::Platform().Now() + 0.001))
+			usleep(1000);
 	}
 
 	return NULL;

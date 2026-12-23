@@ -2,7 +2,6 @@
 #include "AudioBackend.h"
 #include "DummyClient.h"
 #include <cstring>
-#include <unistd.h>
 using namespace Spiral::Core;
 
 DummyClient::DummyClient():
@@ -26,6 +25,9 @@ bool DummyClient::Attach(const std::string &, const AudioClientOptions &opt)
 	outChannels= opt.OutChannels;
 	period= (double)frames / rate;
 	next= AudioMonotonicTime();
+	if(next < 0)
+		return false;
+
 	timing= AudioCycleTiming();
 	timing.SampleRate= rate;
 	timing.Step= 1.0 / rate;
@@ -45,25 +47,35 @@ int DummyClient::WaitForCycle(unsigned milliseconds)
 {
 	if(!attached)
 		return -1;
-	const double now= AudioMonotonicTime();
-	if(now < next)
+	double now = AudioMonotonicTime();
+	if (now < 0)
+			return -1;
+
+	if (now < next)
 	{
-		const double remaining= next - now;
-		const double limit= milliseconds / 1000.0;
-		usleep((useconds_t)((remaining < limit ? remaining : limit) * 1e6));
-		if(AudioMonotonicTime() < next)
+		if (!milliseconds)
+			return 0;
+
+		const double timeout = now + milliseconds / 1000.0;
+		if (!wake.Until(next < timeout ? next : timeout))
+			return -1;
+
+		now = AudioMonotonicTime();
+		if (now < 0)
+			return -1;
+		if (now < next)
 			return 0;
 	}
-	// The period presented at next: there is no device, so input and
-	// output are "now" with no latency.
-	timing.CallbackTime= next;
-	timing.InputTime= next;
-	timing.OutputTime= next;
-	timing.Frame+= frames;
-	next+= period;
-	// A long stall restarts the schedule instead of catching up forever.
-	if(AudioMonotonicTime() > next + period * 8)
-		next= AudioMonotonicTime();
+
+	timing.CallbackTime = next;
+	timing.InputTime = next;
+	timing.OutputTime = next;
+	timing.Frame += frames;
+	next += period;
+
+	if (now > next + period * 8)
+		next = now;
+
 	return 1;
 }
 bool DummyClient::GetCycleTiming(AudioCycleTiming &t) const

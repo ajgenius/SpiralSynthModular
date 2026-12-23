@@ -20,7 +20,6 @@
 
 #include <algorithm>
 #include "AtomicClock.h"
-#include <unistd.h>
 
 #ifdef HAVE_CONFIG_H
 #include <config.h>
@@ -244,14 +243,16 @@ unsigned AudioTransportHub::SleepMicroseconds() const
 
 bool AudioTransportHub::WaitPeriod()
 {
-	while (!PreparePeriod())
+	AtomicClock::Waiter wake;
+	for (;;)
 	{
-		if (!m_Host) return false;
-
-		usleep(SleepMicroseconds());
-	}
-
+		const double now = AtomicClock::Platform().Now();
+		if (PreparePeriod(now))
 	return true;
+
+		if (!m_Host || !wake.Until(now + SleepMicroseconds() / 1e6))
+			return false;
+	}
 }
 
 void AudioTransportHub::BeginPeriod()
