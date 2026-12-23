@@ -65,7 +65,8 @@ void Fl_VirtualScrollArea::SetContentSize(int width, int height)
 	}
 
 	const int left = x() - xposition(), top = y() - yposition();
-	m_Extent->resize(left, top, width > 0 ? width : 0, height > 0 ? height : 0);
+	const int dx = Fl::box_dx(box()), dy = Fl::box_dy(box());
+	m_Extent->resize(left + dx, top + dy, width > dx ? width - dx : 0, height > dy ? height - dy : 0);
 	SetView(xposition(), yposition());
 }
 
