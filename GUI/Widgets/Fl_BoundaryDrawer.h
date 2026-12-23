@@ -168,7 +168,7 @@ private:
 	Fl_Scroll *m_PortScroll;
 	Fl_Group *m_PortSection;
 	Fl_Choice *m_Mode;
-	Fl_Spinner *m_Voices;
+	Fl_Spinner *m_Voices, *m_BufferFrames;
 	std::vector<Fl_Widget *> m_TransportSettings;
 	std::vector<Fl_Box *> m_PortHeaders;
 	std::vector<Fl_Button *> m_PortHandles;
@@ -212,6 +212,7 @@ private:
 	static void RemoveCommitted(void *);
 	static void ModePicked(Fl_Widget *, void *);
 	static void VoicesPicked(Fl_Widget *, void *);
+	static void BufferFramesPicked(Fl_Widget *, void *);
 	static void PolyOutputPicked(Fl_Widget *, void *);
 	static void PatchVoicesPicked(Fl_Widget *, void *);
 	static void NameEdited(Fl_Widget *, void *);

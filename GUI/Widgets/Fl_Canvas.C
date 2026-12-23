@@ -2244,6 +2244,21 @@ void Fl_Canvas::SetBoxVoices(int box, long voices)
 	Reschedule();
 }
 
+void Fl_Canvas::SetBoxBufferFrames(int box, long frames)
+{
+	SubPatchDevice *edited = Box(box);
+	if (!edited || !edited->UsesBuffers() || frames < 0 || frames > 65536)
+		return;
+
+	Spiral::Core::SubPatchConfig config = edited->Config();
+	if (config.BufferFrames != frames)
+	{
+		config.BufferFrames = frames;
+		edited->SetConfig(config);
+		Reschedule();
+	}
+}
+
 void Fl_Canvas::SetBoxPolyOutput(int box, bool poly)
 {
 	SubPatchDevice *edited = Box(box);

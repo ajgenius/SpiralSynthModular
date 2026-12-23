@@ -348,7 +348,7 @@ Fl_BoundaryDrawer::Fl_BoundaryDrawer(int x, int y, int w, int h):
 	  m_LicenseMenu(NULL), m_Bundle(NULL), m_ViewLicense(NULL), m_Dates(NULL), m_PatchVoices(NULL),
 	  m_PatchPlays(NULL), m_CreditHeader(NULL),
 	m_AddCredit(NULL), m_PortScroll(NULL), m_PortSection(NULL),
-	  m_Mode(NULL), m_Voices(NULL), m_AddInput(NULL), m_AddEvents(NULL),
+	  m_Mode(NULL), m_Voices(NULL), m_BufferFrames(NULL), m_AddInput(NULL), m_AddEvents(NULL),
 	  m_AddOutput(NULL),
 	m_BindingHeading(NULL), m_BindingAdd(NULL), m_BindingCancel(NULL), m_OfferIsRadio(false), m_OfferPage(-1),
 	m_MidiPage(NULL), m_PatchTab(NULL), m_MidiTab(NULL), m_MidiShown(false),
@@ -979,6 +979,7 @@ void Fl_BoundaryDrawer::Repopulate()
 	m_PortSection->resizable(NULL);
 	m_Mode = NULL;
 	m_Voices = NULL;
+	m_BufferFrames = NULL;
 	m_TransportSettings.clear();
 	m_PortHeaders.clear();
 	m_PortHandles.clear();
@@ -1008,10 +1009,12 @@ void Fl_BoundaryDrawer::Repopulate()
 		m_Mode->align(FL_ALIGN_LEFT);
 		PlasticButton(m_Mode);
 		m_Mode->textsize(10);
-		m_Mode->tooltip("Virtual shares the parent's graph; Inline runs its own");
+		m_Mode->tooltip(
+			"Virtual shares the parent graph. Inline runs the child graph directly. Isolated buffers its outputs.");
 		m_Mode->add("Virtual");
 		m_Mode->add("Inline");
-		m_Mode->add("Isolated", 0, NULL, NULL, box->Config().Mode == "Isolated" ? 0 : FL_MENU_INACTIVE);
+		m_Mode->add("Isolated", 0, NULL, NULL,
+			box->Config().Link == "Buffer" || box->Config().Mode == "Isolated" ? 0 : FL_MENU_INACTIVE);
 		m_Mode->value(box->Config().Mode == "Inline" ? 1 : box->Config().Mode == "Isolated" ? 2 : 0);
 		m_Mode->callback(ModePicked, this);
 
@@ -1021,6 +1024,16 @@ void Fl_BoundaryDrawer::Repopulate()
 		link->labelsize(10);
 		link->deactivate();
 		m_TransportSettings.push_back(link);
+
+		m_BufferFrames = new Fl_Spinner(0, 0, 1, 1, "Buffer frames");
+		m_BufferFrames->range(0, 65536);
+		m_BufferFrames->value(box->Config().BufferFrames);
+		m_BufferFrames->labelsize(10);
+		m_BufferFrames->tooltip("Rounded up to whole audio blocks. Zero selects two blocks.");
+		m_BufferFrames->callback(BufferFramesPicked, this);
+		if (!box->UsesBuffers())
+			m_BufferFrames->deactivate();
+		m_TransportSettings.push_back(m_BufferFrames);
 
 		Fl_Check_Button *poly = new Fl_Check_Button(0, 0, 1, 1, "Poly output");
 		poly->value(box->Config().PolyOutput);
@@ -1922,6 +1935,17 @@ void Fl_BoundaryDrawer::ModePicked(Fl_Widget *, void *data)
 		self->m_Voices->deactivate();
 	else if (self->m_Voices)
 		self->m_Voices->activate();
+	if (self->SubPatch()->UsesBuffers())
+		self->m_BufferFrames->activate();
+	else
+		self->m_BufferFrames->deactivate();
+}
+
+void Fl_BoundaryDrawer::BufferFramesPicked(Fl_Widget *, void *data)
+{
+	Fl_BoundaryDrawer *self = static_cast<Fl_BoundaryDrawer *>(data);
+	if (self->ShowsPorts())
+		self->m_Canvas->SetBoxBufferFrames(self->m_Canvas->Page(), (long)self->m_BufferFrames->value());
 }
 
 void Fl_BoundaryDrawer::SetPatchVoices(unsigned voices, unsigned plays)

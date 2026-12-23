@@ -248,7 +248,7 @@ void SubPatchDevice::RunMembers()
 bool SubPatchDevice::TakeSettings()
 {
 	SubPatchConfig wanted = Settings();
-	const bool putBack = wanted.Mode == "Isolated" && m_Config.Mode != "Isolated";
+	const bool putBack = wanted.Mode == "Isolated" && wanted.Link == "Jack" && m_Config.Mode != "Isolated";
 	if (putBack)
 		wanted.Mode = m_Config.Mode;
 	const bool changed = wanted.Mode != m_Config.Mode || wanted.Voices != m_Config.Voices

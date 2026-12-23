@@ -163,6 +163,7 @@ public:
 	void RenameBoxPort(int box, bool input, int port, const string &name);
 	void SetBoxMode(int box, const string &mode);
 	void SetBoxVoices(int box, long voices);
+	void SetBoxBufferFrames(int box, long frames);
 	void SetBoxPolyOutput(int box, bool poly);
 	bool Owns(int box) const;
 	enum OutputRouting { WithinPatch, SumVoices, SeparateVoices };
