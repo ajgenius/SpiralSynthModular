@@ -16,11 +16,9 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
-#include <algorithm>
 #include <math.h>
 #include <limits.h>
 #include "MidiPlugin.h"
-#include "Compatibility.h"
 #include "NoteTable.h"
 #include "Midi.h"
 #include "EventBuffer.h"
@@ -76,10 +74,10 @@ m_PitchBendLevel(0),
 m_ChannelPressureLevel(0),
 m_AfterTouchLevel(0),
 m_CurrentNote(0),
-m_OutNote(-1),
-m_OutChannel(0),
 m_NextID(0),
 m_LastChannel(-1),
+m_OutNote(-1),
+m_OutChannel(0),
 m_ResetEvents(false)
 {
 	for (int n = 0; n < 1024; n++)
@@ -160,53 +158,6 @@ PluginInfo &MidiPlugin::Initialise(const HostInfo *Host)
 	PlacePortTypes();
 
 	return Info;
-}
-
-void MidiPlugin::ReleaseOutputNote()
-{
-	if (m_OutNote >= 0 && MidiDevice::Get())
-		MidiDevice::Get()->SendEvent(m_OutChannel, MidiEvent(MidiEvent::OFF, m_OutNote, 0));
-
-	m_OutNote = -1;
-}
-
-void MidiPlugin::ProcessCVOutput(int channel)
-{
-	if (!InputExists(1))
-	{
-		ReleaseOutputNote();
-		return;
-	}
-
-	if (channel != m_OutChannel)
-		ReleaseOutputNote();
-
-	const bool pitchConnected = InputExists(0);
-
-	for (int i = 0; i < m_HostInfo->BUFSIZE; ++i)
-	{
-		const float gate = GetInput(1, i);
-
-		if (!SSMCompat::IsFinite(gate) || gate <= 0)
-		{
-			ReleaseOutputNote();
-			continue;
-		}
-
-		if (m_OutNote >= 0 || !pitchConnected)
-			continue;
-
-		const float frequency = GetInputPitch(0, i);
-
-		if (!SSMCompat::IsFinite(frequency) || frequency <= 0)
-			continue;
-
-		m_OutNote = NearestMidiNote(frequency);
-		m_OutChannel = channel;
-
-		const int velocity = std::max(1, int(std::min(gate, 1.0f) * 127));
-		MidiDevice::Get()->SendEvent(channel, MidiEvent(MidiEvent::ON, m_OutNote, velocity));
-	}
 }
 
 void MidiPlugin::SetVoice(SpiralPlugin *, unsigned, unsigned voices)
@@ -310,6 +261,49 @@ void MidiPlugin::TellMapped()
 	m_Mapped[sizeof(m_Mapped) - 1] = 0;
 }
 
+void MidiPlugin::ReleaseOutputNote()
+{
+	if (m_OutNote >= 0 && MidiDevice::Get())
+		MidiDevice::Get()->SendEvent(m_OutChannel, MidiEvent(MidiEvent::OFF, m_OutNote, 0));
+	m_OutNote = -1;
+}
+
+void MidiPlugin::ProcessCVOutput(int channel)
+{
+	if (!InputExists(1))
+	{
+		ReleaseOutputNote();
+		return;
+	}
+
+	if (channel != m_OutChannel)
+		ReleaseOutputNote();
+	const bool pitchConnected = InputExists(0);
+
+	for (int i = 0; i < m_HostInfo->BUFSIZE; ++i)
+	{
+		const float gate = GetInput(1, i);
+		if (!SSMCompat::IsFinite(gate) || gate <= 0)
+		{
+			if (m_OutNote >= 0)
+				ReleaseOutputNote();
+			continue;
+		}
+
+		if (m_OutNote >= 0 || !pitchConnected)
+			continue;
+
+		const float frequency = GetInputPitch(0, i);
+		if (!SSMCompat::IsFinite(frequency) || frequency <= 0)
+			continue;
+
+		m_OutNote = NearestMidiNote(frequency);
+		m_OutChannel = channel;
+		const int velocity = std::max(1, int(std::min(gate, 1.0f) * 127));
+		MidiDevice::Get()->SendEvent(channel, MidiEvent(MidiEvent::ON, m_OutNote, velocity));
+	}
+}
+
 void MidiPlugin::Execute()
 {
 	m_StatusAge += m_HostInfo->BUFSIZE;
@@ -359,8 +353,7 @@ void MidiPlugin::Execute()
 
 	m_LastChannel = channel;
 
-	// midi output
-	ProcessCVOutput(AsSigned(m_DeviceNum));
+	ProcessCVOutput(channel);
 
 	MidiEvent Event=MidiDevice::Get()->GetEvent(AsSigned(m_DeviceNum));
 	// get all the midi events since the last check

@@ -96,10 +96,9 @@ private:
 	void ClearVoiceOutputs();
 	void ResizeVoiceOutputs();
 	void SendEvents();
-	void ReceiveEvent(const Spiral::Core::MidiEvent &In);
-
-	void ReleaseOutputNote();
 	void ProcessCVOutput(int channel);
+	void ReleaseOutputNote();
+	void ReceiveEvent(const Spiral::Core::MidiEvent &In);
 
 	Spiral::Core::SignedProperty m_DeviceNum;
 
@@ -112,7 +111,6 @@ private:
 	Spiral::Core::ToggleProperty  m_NoteCut;
 	Spiral::Core::ToggleProperty  m_ContinuousNotes;
 	int	  m_CurrentNote;
-	int	  m_OutNote, m_OutChannel;
 
 	struct Held
 	{
@@ -121,6 +119,7 @@ private:
 	} m_Held[1024];
 	int m_NextID;
 	int m_LastChannel;
+	int m_OutNote, m_OutChannel;
 	bool m_ResetEvents;
 
 	static int m_RefCount;
