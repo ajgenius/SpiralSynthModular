@@ -112,3 +112,6 @@ libspiralcore_la_SOURCES += Audio/include/AudioTiming.h Audio/src/AudioTiming.cp
 libspiralcore_la_SOURCES += Audio/include/AudioStream.h Audio/src/AudioStream.cpp Audio/include/PresentationClock.h Audio/src/PresentationClock.cpp Audio/include/SessionClock.h Audio/src/SessionClock.cpp
 
 libspiralcore_la_SOURCES += Audio/include/AudioTimeline.h Audio/src/AudioTimeline.cpp
+libspiralcore_la_SOURCES += include/BreakpointCurve.h
+
+libspiralcore_la_SOURCES += include/AtomicTripleBuffer.h include/SampleFeed.h src/SampleFeed.cpp

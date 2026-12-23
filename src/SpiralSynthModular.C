@@ -560,6 +560,7 @@ void SynthModular::RunDevice(int id)
 		{
 			di->second->m_Device->Execute();
 			di->second->m_Device->StampOutputs(m_Info.FRAME);
+			di->second->m_Device->PublishFeeds();
 
 			// If this is an audio device see if we need to ProcessAudio here
 			if (di->second->m_Device->IsAudioDriver())
