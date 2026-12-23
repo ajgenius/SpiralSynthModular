@@ -2,12 +2,12 @@
 // The positional decode walk, kept to what a
 // token stream needs: no item tree is built, the few integers a layout
 // refers back to (counts, the plugin id, a sentinel) live in a scope map.
+#include "SpumoniOwner.h"
 #include "PositionalReader.h"
 #include "JSON.h"
 #include <cerrno>
 #include <cstdlib>
 #include <map>
-#include <memory>
 #include <stdexcept>
 
 namespace
@@ -447,7 +447,7 @@ namespace
 			if (type == "Number")
 			{
 				// Non-JSON numeric spellings are kept as they are, with a diagnostic.
-				std::auto_ptr<Value> parsed(Spumoni::ParseJSONText(token));
+				Spumoni::Owner<Value>::Ptr parsed(Spumoni::ParseJSONText(token));
 				if (!Numeric(token) || !parsed.get() || parsed->GetType() != Value::Number)
 					Warn("InvalidNumber", field, "Retained raw numeric token");
 			}
