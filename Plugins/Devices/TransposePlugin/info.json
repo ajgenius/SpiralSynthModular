@@ -30,8 +30,8 @@
             20
           ],
           "digits": 0,
-          "max": 12,
-          "min": -12,
+          "max": 48,
+          "min": -48,
           "name": "amount-spinner",
           "property": "AMOUNT",
           "simple": true,
@@ -48,10 +48,24 @@
           "name": "amount-label",
           "text": "Amount",
           "type": "Label"
+        },
+        {
+          "bounds": [
+            13,
+            40,
+            14,
+            18
+          ],
+          "name": "aliasing",
+          "property": "ALIASING",
+          "size": 12,
+          "text": "Aliasing",
+          "tooltip": "Round each pitch to a whole semitone",
+          "type": "CheckBox"
         }
       ],
-      "height": 44,
-      "help": "The transposition in semitones.",
+      "height": 60,
+      "help": "The transposition in semitones. With Aliasing on, the input and CV pitches are rounded to whole semitones first.",
       "schema_version": 1,
       "width": 76
     },

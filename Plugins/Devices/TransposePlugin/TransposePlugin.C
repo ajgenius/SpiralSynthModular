@@ -54,7 +54,7 @@ TransposePlugin::TransposePlugin () :
 m_Out(0.0),
 m_BufferInitialized(false)
 {
-	m_Amount = SignedProperty(DefaultLinearFlags, 0, -12, 12, 1, 1);
+	m_Amount = SignedProperty(DefaultLinearFlags, 0, -48, 48, 1, 1);
 	RegisterSharedProperty(m_Amount, "Amount", "Amount");
 	m_Aliasing = ToggleProperty(Property::WriteOnly, true);
 	RegisterSharedProperty(m_Aliasing, "Aliasing", "Round to whole semitones");
