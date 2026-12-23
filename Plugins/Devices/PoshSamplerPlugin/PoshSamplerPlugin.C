@@ -800,7 +800,10 @@ void PoshSamplerPlugin::Edit(char action, int slot, long start, long end)
 		if (size)
 			sample = result;
 		else
+		{
 			sample.Clear();
+			SetSourceFile(slot, "");
+		}
 	}
 
 	AudioChanged(slot);
