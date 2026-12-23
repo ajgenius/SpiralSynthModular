@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "EventMapImport.h"
 #include "ScoreProperty.h"
-#include "EventList.h"
 #include "NoteTable.h"
 #include <algorithm>
 #include <cmath>
-#include <iomanip>
-#include <locale>
-#include <sstream>
 
 namespace Spiral { namespace Core { namespace EventMapImport {
 
@@ -49,47 +45,32 @@ bool Convert(const Description &old, Description &roll)
 		    count < 0 || unsigned(count) > (EventClip::MaxEvents - total) / 2) return false;
 		if (slot == pattern)
 			shown = zoom;
-		std::ostringstream written;
-		written.imbue(std::locale::classic());
-		written << std::setprecision(9) << tag << ' ' << mode << ' ' << zoom << ' ' << grid << ' ' << gridY
-				<< ' ' << pixels
-		     << ' ' << startLoop << ' ' << endLoop << ' ' << position << ' ' << previous << ' ' << bar << ' ' << beats
-		     << ' ' << count;
+
+		std::vector<Event> events;
+		events.reserve(2 * count);
 		for (int i = 0; i < count; ++i)
 		{
 			float start, duration;
 			int key, type;
 			r.Value(start).Value(key).Value(duration).Value(type);
 
-			if (r.Failed() || !(start >= 0 && start <= 86400) ||
-			    !std::isfinite(duration) || key < 0 || key > 127) return false;
-			if (duration > 86400 || start * pixels >= 2147483648.f || duration * pixels >= 2147483648.f)
+			if (r.Failed() || !(start >= 0 && start <= 86400) || !std::isfinite(duration) ||
+			    duration > 86400 || key < 0 || key > 127)
 				return false;
-
-			written << ' ' << start << ' ' << key << ' ' << duration << ' ' << type;
-		}
-
-		EventList list;
-		std::istringstream in(written.str());
-		in.imbue(std::locale::classic());
-
-		if (!(in >> list))
-			return false;
-
-		std::vector<Event> events;
-		for (std::map<int, ListedEvent>::const_iterator i = list.Events.begin(); i != list.Events.end(); ++i)
-		{
-			if (i->second.Length <= 0)
+			if (duration <= 0)
 				continue;
 
+			// The old roll stored times before drawing them on the pixel grid.
+			const uint64_t first = uint64_t(double(start) * Ticks + .5);
+			const uint64_t last = uint64_t((double(start) + duration) * Ticks + .5);
 			Event e;
-			e.ID = i->second.ID + 1;
-			e.NoteNum = i->second.Group;
-			e.Frequency = NoteTable[i->second.Group];
-			e.TimeStamp.Frame = uint64_t(double(i->second.Start) * Ticks + .5);
+			e.ID = i + 1;
+			e.NoteNum = key;
+			e.Frequency = NoteTable[key];
+			e.TimeStamp.Frame = first;
 			events.push_back(e);
 			e.Type = Event::NoteOff;
-			e.TimeStamp.Frame = uint64_t(double(i->second.Start + i->second.Length) * Ticks + .5);
+			e.TimeStamp.Frame = std::max(first + 1, last);
 			events.push_back(e);
 		}
 
