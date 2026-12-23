@@ -330,6 +330,14 @@
       }
     },
     {
+      "device": 17,
+      "name": "Sequencer",
+      "controls": ["pattern", "play-sequence", "end", "speed-value"],
+      "look": {
+        "text_align": "center"
+      }
+    },
+    {
       "device": 31,
       "controls": ["attach", "detach"],
       "look": {

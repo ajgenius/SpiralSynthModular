@@ -13,7 +13,13 @@ public:
 		textsize(10);
 	}
 protected:
+	typedef void (*ValueDrawer)(const char *, int, int, int, int);
+
 	void draw() {
+		draw_counter(NULL);
+	}
+
+	void draw_counter(ValueDrawer draw_value) {
 		Fl_Counter::draw();
 		const bool simple=type()==FL_SIMPLE_COUNTER;
 		const int arrow=w()*(simple ? 20 : 15)/100;
@@ -23,7 +29,10 @@ protected:
 		format(text);
 		fl_font(textfont(),textsize());
 		fl_color(active_r() ? textcolor() : fl_inactive(textcolor()));
-		fl_draw(text,left,y(),width,h(),FL_ALIGN_CENTER);
+		if (draw_value)
+			draw_value(text, left, y(), width, h());
+		else
+			fl_draw(text,left,y(),width,h(),FL_ALIGN_CENTER);
 		if (Fl::focus() == this)
 			draw_focus(FL_THIN_DOWN_BOX, left, y(), width, h());
 	}

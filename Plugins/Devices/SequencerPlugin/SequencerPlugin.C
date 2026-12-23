@@ -39,6 +39,7 @@ SequencerPlugin::SequencerPlugin():
 	m_PlayPattern(Property::ReadOnly, 0, 0, 15, 1, 1),
 	m_Patterns(Property::WriteOnly | Property::Internal),
 	m_PatternLength(Property::ReadOnly, 0, 0, 86400, .001f, 1),
+	m_Copied(Property::ReadOnly, false),
 	m_Follow(Property::WriteOnly, true),
 	m_AutoRecord(Property::WriteOnly, true),
 	m_SequenceMode(Property::WriteOnly, false),
@@ -97,14 +98,26 @@ SequencerPlugin::SequencerPlugin():
 	m_OverdubHeld.reserve(EventBuffer::Capacity);
 	std::memset(&m_Args, 0, sizeof(m_Args));
 	RegisterSharedProperty(m_Patterns, "Patterns", "Patterns");
+	RegisterSharedProperty(m_Order.Rows, "Sequences", "Pattern sequence");
+	RegisterSharedProperty(m_Order.Enabled, "Order Enabled", "Advance through the pattern sequence");
 	RegisterSharedProperty(m_ResumeSequence, "Resume Sequence", "Playing pattern index");
 	RegisterSharedProperty(m_ResumeFrame, "Resume Frame", "Position at the clip sample rate");
 	RegisterSharedProperty(m_TriggerMode, "Trigger Mode", "Pattern select, Start / Retrigger, Stop or Gate");
 	RegisterSharedProperty(m_Pattern, "Pattern", "Pattern shown in the editor");
 	RegisterSharedProperty(m_PlayPattern, "Play Pattern", "Pattern playing");
+	RegisterSharedProperty(m_Order.Step, "Order Step", "Current row in the pattern order");
 	RegisterSharedProperty(m_PatternLength, "Pattern Length", "Length in seconds, zero for automatic");
+	RegisterSharedProperty(m_Copied, "Copied", "A pattern is available to paste");
 	RegisterSharedProperty(m_Follow, "Follow Pattern", "Show the playing pattern");
 	RegisterSharedProperty(m_AutoRecord, "Auto Record", "Add live notes to the selected pattern during playback");
+
+	for (unsigned i = 0; i < PatternOrder::Capacity; ++i)
+	{
+		std::ostringstream label;
+		label << "Step" << i;
+		m_Steps[i] = SignedProperty(Property::ReadOnly, m_Order.Row(i), -1, 15, 1, 1);
+		RegisterSharedProperty(m_Steps[i], label.str(), "Pattern number or -1 to repeat from the first row");
+	}
 
 	RegisterSharedProperty(m_SequenceMode, "Sequence Mode", "Choose a stored sequence by pitch");
 	RegisterSharedProperty(m_ViewSequence, "Sequence", "The sequence shown and edited, from one");
@@ -150,8 +163,13 @@ SequencerPlugin::SequencerPlugin():
 	edit.insert(edit.end(), note.begin(), note.end());
 	index.push_back("Index");
 	position.push_back("Start");
+	std::vector<std::string> step(index);
+	step.push_back("Key");
+	m_AudioCH->RegisterCommand("SET_STEP", SET_STEP, step);
 	m_AudioCH->RegisterCommand("SELECT_PATTERN", SELECT_PATTERN, index);
 	m_AudioCH->RegisterCommand("PLAY_PATTERN", PLAY_PATTERN, index);
+	m_AudioCH->RegisterCommand("COPY_PATTERN", COPY_PATTERN, none);
+	m_AudioCH->RegisterCommand("PASTE_PATTERN", PASTE_PATTERN, none);
 	m_AudioCH->RegisterCommand("SET_LENGTH", SET_LENGTH, position);
 	m_AudioCH->RegisterCommand("TOGGLE_RECORD", TOGGLE_RECORD, none);
 	m_AudioCH->RegisterCommand("TOGGLE_PLAY", TOGGLE_PLAY, none);
@@ -1297,6 +1315,7 @@ void SequencerPlugin::Execute()
 				Stop(n);
 				m_Armed = armed;
 				m_Active = target;
+				m_Order.Select(target);
 				SetUnsigned(m_PlaySequence, m_Active + 1);
 				clip = PlaybackForBlock(follows ? bpm : 0);
 
@@ -1364,6 +1383,24 @@ void SequencerPlugin::Execute()
 				Emit(Playback, n, clip.Events[m_Next++]);
 			ReleaseAll(Playback, n);
 
+			if (ValueAsBoolean(m_Order.Enabled) && !m_Recording)
+			{
+				const int target = m_Order.Next([this](unsigned i)
+				{
+					return i < m_Sequences.size() && ClipLength(i);
+				});
+				if (target < 0)
+				{
+					m_Playing = false;
+					continue;
+				}
+
+				m_Phase %= clip.End;
+				m_Active = target;
+				SetUnsigned(m_PlaySequence, m_Active + 1);
+				clip = PlaybackForBlock(follows ? bpm : 0);
+			}
+
 			m_Phase %= clip.End;
 			m_Next = 0;
 		}
@@ -1407,6 +1444,8 @@ void SequencerPlugin::Execute()
 	SetUnsigned(m_Pattern, m_Selected);
 	SetUnsigned(m_PlayPattern, m_Active);
 
+	for (unsigned i = 0; i < PatternOrder::Capacity; ++i)
+		SetSigned(m_Steps[i], m_Order.Row(i));
 	SetFloat(m_PatternLength, AutoEnd(m_Selected) ? 0 : double(ClipLength(m_Selected)) / m_Clip.Rate());
 	SetFloat(m_ShownEnd, double(ClipLength(m_Selected)) / m_Clip.Rate());
 	SetFloat(m_ShownGrid, float(SequenceGrid(m_Selected)));
@@ -1513,7 +1552,7 @@ void SequencerPlugin::ExecuteCommands()
 			return;
 		case SELECT_PATTERN:
 		case PLAY_PATTERN:
-			if (m_Recording || m_Args.Index < 0 || m_Args.Index >= 16)
+			if (m_Recording || m_Args.Index < 0 || m_Args.Index >= PatternOrder::Capacity)
 				return;
 
 			EnsurePattern(m_Args.Index);
@@ -1521,9 +1560,45 @@ void SequencerPlugin::ExecuteCommands()
 				ShowSequence(m_Args.Index);
 
 			if (command == PLAY_PATTERN || ValueAsBoolean(m_Follow))
+			{
+				m_Order.Select(m_Args.Index);
 				ChoosePlayback(m_Args.Index);
+			}
 
 			return;
+		case SET_STEP:
+			if (!m_Recording && m_Order.Set(m_Args.Index, m_Args.Key) && m_Args.Key >= 0)
+			{
+				EnsurePattern(m_Args.Key);
+				if (AsUnsigned(m_Order.Step) == unsigned(m_Args.Index))
+					ChoosePlayback(m_Args.Key);
+			}
+
+			return;
+		case COPY_PATTERN:
+			if (!m_Recording)
+			{
+				EnsureBank();
+				m_Clipboard = m_Sequences[m_Selected];
+				ValueSetBoolean(m_Copied, true);
+			}
+
+			return;
+		case PASTE_PATTERN:
+			if (m_Recording || !ValueAsBoolean(m_Copied) || m_Clipboard.Events.size() > EditCapacity())
+				return;
+
+			EnsureBank();
+			if (m_Selected == m_Active)
+				ReleaseAll(Playback, 0);
+			m_OverdubHeld.clear();
+			m_Sequences[m_Selected] = m_Clipboard;
+			ShowSequence(m_Selected);
+
+			if (!m_Selected)
+				SetFirstSettings();
+			edited = true;
+			break;
 		case ZOOM:
 			if (m_Args.Start >= .01 && m_Args.Start <= 2)
 			{
@@ -1688,6 +1763,9 @@ void SequencerPlugin::Describe(Description &d)
 	}
 
 	m_Patterns.Describe(d);
+	m_Order.Rows.Describe(d);
+	m_Order.Step.Describe(d);
+	m_Order.Enabled.Describe(d);
 	m_SequenceMode.Describe(d);
 	DescribeSettings(d);
 	d.Separator(" ");
@@ -1745,6 +1823,12 @@ void SequencerPlugin::Apply(Description::Reader &r)
 	m_Playing = m_Recording = m_Armed = false;
 	ValueSetBoolean(m_RecordingState, false);
 	SetUnsigned(m_RecordActivity, 0);
+
+	if (!m_Order.Restore(r))
+	{
+		r.Fail();
+		return;
+	}
 
 	ValueSetBoolean(m_Follow, true);
 	ValueSetBoolean(m_AutoRecord, true);

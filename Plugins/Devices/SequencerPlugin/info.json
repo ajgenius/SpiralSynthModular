@@ -23,20 +23,21 @@
       "Basic": 1,
       "Controls": 1,
       "Input": 1,
+      "Meters": 1,
       "Patch": 1
     },
     "panel": {
       "schema_version": 1,
-      "width": 536,
+      "width": 612,
       "height": 274,
       "children": [
         {
           "name": "roll",
           "type": "Patch::PianoRoll",
           "bounds": [
-            48,
+            98,
             3,
-            483,
+            466,
             268
           ],
           "notes": "notes",
@@ -85,6 +86,15 @@
                 ],
                 "write": "COMMAND"
               }
+            ],
+            "position_moved": [
+              {
+                "value": "SET_POSITION",
+                "with": [
+                  "position"
+                ],
+                "write": "COMMAND"
+              }
             ]
           },
           "record_activity": {
@@ -92,16 +102,21 @@
           },
           "playhead_color": {
             "property": "PLAYHEAD COLOR"
-          }
+          },
+          "grid": {
+            "property": "GRID STEP"
+          },
+          "show_grid": false,
+          "keys_down": "keys_down"
         },
         {
           "name": "pattern",
           "type": "Spinner",
           "bounds": [
-            3,
+            6,
             6,
             40,
-            20
+            17
           ],
           "simple": true,
           "min": 0,
@@ -125,10 +140,10 @@
           "name": "pattern-label",
           "type": "Label",
           "bounds": [
-            0,
+            3,
             26,
             46,
-            12
+            14
           ],
           "text": "Pattern"
         },
@@ -136,8 +151,8 @@
           "name": "length",
           "type": "Knob",
           "bounds": [
-            3,
-            51,
+            6,
+            45,
             40,
             40
           ],
@@ -161,8 +176,8 @@
           "name": "length-label",
           "type": "Label",
           "bounds": [
-            0,
-            91,
+            3,
+            85,
             46,
             12
           ],
@@ -172,8 +187,8 @@
           "name": "speed",
           "type": "Knob",
           "bounds": [
-            3,
-            113,
+            51,
+            45,
             40,
             40
           ],
@@ -186,8 +201,8 @@
           "name": "speed-label",
           "type": "Label",
           "bounds": [
-            0,
-            153,
+            48,
+            85,
             46,
             12
           ],
@@ -197,9 +212,9 @@
           "type": "Button",
           "name": "record",
           "bounds": [
-            0,
-            188,
-            45,
+            6,
+            249,
+            85,
             20
           ],
           "text": "Overwrite",
@@ -220,17 +235,16 @@
                 "write": "COMMAND"
               }
             ]
-          },
-          "size": 8
+          }
         },
         {
           "name": "cut",
           "type": "Button",
           "bounds": [
-            0,
-            217,
-            45,
-            20
+            49,
+            210,
+            43,
+            18
           ],
           "text": "NoteCut",
           "toggle": true,
@@ -240,10 +254,10 @@
           "name": "clear",
           "type": "Button",
           "bounds": [
-            0,
-            246,
-            45,
-            20
+            6,
+            149,
+            85,
+            17
           ],
           "text": "Clear",
           "toggle": false,
@@ -255,6 +269,303 @@
               }
             ]
           }
+        },
+        {
+          "type": "Spinner",
+          "name": "play-sequence",
+          "bounds": [
+            51,
+            6,
+            40,
+            17
+          ],
+          "property": "PLAY PATTERN",
+          "min": 0,
+          "max": 15,
+          "step": 1,
+          "digits": 0,
+          "simple": true,
+          "on": {
+            "value_changed": [
+              {
+                "value": "PLAY_PATTERN",
+                "write": "COMMAND",
+                "with": [
+                  "value"
+                ]
+              }
+            ]
+          },
+          "tooltip": "Pattern to play"
+        },
+        {
+          "type": "Button",
+          "name": "play-sequence-label",
+          "bounds": [
+            51,
+            26,
+            40,
+            14
+          ],
+          "text": "Play",
+          "toggle": true,
+          "property": "PLAYING",
+          "on": {
+            "on": [
+              {
+                "value": "TOGGLE_PLAY",
+                "write": "COMMAND"
+              }
+            ],
+            "off": [
+              {
+                "value": "TOGGLE_PLAY",
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "tooltip": "Start or stop playback"
+        },
+        {
+          "type": "TextEntry",
+          "name": "end",
+          "bounds": [
+            6,
+            101,
+            40,
+            17
+          ],
+          "property": "PATTERN LENGTH",
+          "format": "auto_seconds",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SET_LENGTH",
+                "write": "COMMAND",
+                "with": [
+                  "value"
+                ]
+              }
+            ]
+          },
+          "tooltip": "Length in seconds. Enter 0 for Auto."
+        },
+        {
+          "type": "Spinner",
+          "name": "speed-value",
+          "bounds": [
+            49,
+            101,
+            44,
+            17
+          ],
+          "property": "SPEED",
+          "min": -2,
+          "max": 2,
+          "step": 0.01,
+          "digits": 2,
+          "simple": true
+        },
+        {
+          "type": "Label",
+          "name": "grid-label",
+          "bounds": [
+            6,
+            174,
+            85,
+            11
+          ],
+          "text": "Grid"
+        },
+        {
+          "bounds": [
+            6,
+            185,
+            85,
+            22
+          ],
+          "name": "grid",
+          "property": "GRID",
+          "items": [
+            {
+              "text": "None",
+              "value": -1
+            },
+            {
+              "text": "3/4",
+              "value": 5
+            },
+            {
+              "text": "1/2",
+              "value": 4
+            },
+            {
+              "text": "3/8",
+              "value": 1
+            },
+            {
+              "text": "1/4",
+              "value": 0
+            },
+            {
+              "text": "1/8",
+              "value": 2
+            },
+            {
+              "text": "1/16",
+              "value": 3
+            }
+          ],
+          "on": {
+            "value_changed": [
+              {
+                "value": "SET_GRID",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "tooltip": "Note interval at the pattern tempo for Snap and Quantize on record",
+          "type": "Choice",
+          "icon": "rhythm",
+          "size": 11
+        },
+        {
+          "bounds": [
+            6,
+            210,
+            40,
+            18
+          ],
+          "name": "snap",
+          "on": {
+            "value_changed": [
+              {
+                "attribute": "snap",
+                "set": "roll"
+              }
+            ]
+          },
+          "text": "Snap",
+          "toggle": true,
+          "tooltip": "Snap edits and playhead moves to the nearest grid line",
+          "type": "Button",
+          "value": {
+            "control": "roll",
+            "attribute": "snap"
+          }
+        },
+        {
+          "type": "Button",
+          "name": "copy",
+          "bounds": [
+            6,
+            127,
+            40,
+            17
+          ],
+          "text": "Copy",
+          "on": {
+            "pressed": [
+              {
+                "value": "COPY_PATTERN",
+                "write": "COMMAND"
+              }
+            ]
+          }
+        },
+        {
+          "type": "Button",
+          "name": "paste",
+          "bounds": [
+            51,
+            127,
+            40,
+            17
+          ],
+          "text": "Paste",
+          "on": {
+            "pressed": [
+              {
+                "value": "PASTE_PATTERN",
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "enabled": {
+            "property": "COPIED"
+          }
+        },
+        {
+          "type": "Label",
+          "name": "patseq-label",
+          "bounds": [
+            566,
+            6,
+            42,
+            15
+          ],
+          "text": "Pat Seq"
+        },
+        {
+          "type": "Repeat",
+          "name": "patseq",
+          "bounds": [
+            570,
+            26,
+            41,
+            15
+          ],
+          "step_y": 15,
+          "source": "sequence",
+          "children": [
+            {
+              "type": "Spinner",
+              "name": "patseq-{index}",
+              "bounds": [
+                0,
+                1,
+                25,
+                12
+              ],
+              "property": "STEP",
+              "min": -1,
+              "max": 15,
+              "step": 1,
+              "digits": 0,
+              "simple": true,
+              "size": 12,
+              "integer_entry": true,
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SET_STEP",
+                    "write": "COMMAND",
+                    "with": [
+                      "row",
+                      "value"
+                    ]
+                  }
+                ]
+              },
+              "tooltip": "Pattern number. Set -1 to repeat from the first row."
+            },
+            {
+              "type": "Meters::LED",
+              "name": "patseq-{index}-led",
+              "bounds": [
+                26,
+                0,
+                15,
+                15
+              ],
+              "choice": "{index}",
+              "color_role": "matrix.status",
+              "property": "ORDER STEP"
+            }
+          ]
         },
         {
           "type": "Settings",
@@ -427,6 +738,31 @@
               }
             },
             {
+              "type": "CheckBox",
+              "name": "show-grid",
+              "bounds": [
+                16,
+                230,
+                164,
+                20
+              ],
+              "text": "Show grid lines",
+              "on": {
+                "value_changed": [
+                  {
+                    "attribute": "show_grid",
+                    "set": "roll"
+                  }
+                ]
+              },
+              "size": 12,
+              "value": {
+                "control": "roll",
+                "attribute": "show_grid"
+              },
+              "tooltip": "Draw the selected note interval. Turn off for automatic time guides."
+            },
+            {
               "name": "zoom",
               "type": "Knob",
               "bounds": [
@@ -539,6 +875,12 @@
         }
       ],
       "sources": {
+        "keys_down": {
+          "fields": [
+            "key"
+          ],
+          "table": "KEYSDOWN"
+        },
         "notes": {
           "fields": [
             "start",
@@ -549,6 +891,12 @@
             "channel"
           ],
           "table": "NOTEROWS"
+        },
+        "sequence": {
+          "count": 16,
+          "fields": [
+            "STEP"
+          ]
         }
       },
       "header_config": "settings-button"

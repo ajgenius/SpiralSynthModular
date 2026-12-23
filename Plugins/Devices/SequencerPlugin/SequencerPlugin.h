@@ -3,6 +3,7 @@
 #define SEQUENCER_PLUGIN_H
 
 #include "Device.h"
+#include "PatternOrder.h"
 #include "SequencerInput.h"
 #include "VoicePool.h"
 #include "ClipTempo.h"
@@ -54,6 +55,9 @@ public:
 		SET_GRID,
 		SELECT_PATTERN,
 		PLAY_PATTERN,
+		SET_STEP,
+		COPY_PATTERN,
+		PASTE_PATTERN,
 		SET_LENGTH,
 		TOGGLE_RECORD,
 		TOGGLE_PLAY,
@@ -111,9 +115,12 @@ private:
 	void Resume(unsigned active, uint64_t phase);
 	typedef Spiral::Core::EventSequence SavedSequence;
 	std::vector<double> m_Rows[16];
+	PatternOrder m_Order;
+	SavedSequence m_Clipboard;
+	Spiral::Core::SignedProperty m_Steps[16];
 	Spiral::Core::UnsignedProperty m_Pattern, m_PlayPattern;
 	Spiral::Core::FloatProperty m_PatternLength;
-	Spiral::Core::ToggleProperty m_Follow, m_AutoRecord;
+	Spiral::Core::ToggleProperty m_Copied, m_Follow, m_AutoRecord;
 	void EnsurePattern(unsigned index);
 	std::vector<SavedSequence> m_Sequences;
 	Spiral::Core::ListProperty m_Patterns;

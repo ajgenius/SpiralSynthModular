@@ -428,12 +428,55 @@ namespace Spiral
 
 			FltkDialogs s_Dialogs;
 
+			void DrawCentredValue(const char *text, int x, int y, int w, int h)
+			{
+				if (!text || !*text || w < 4 || h < 4)
+					return;
+
+				const Fl_Font font = fl_font();
+				const Fl_Fontsize size = fl_size();
+				int dx, dy, width, height;
+				fl_text_extents(text, dx, dy, width, height);
+				for (int smaller = size - 1; width > w - 4 && smaller >= 7; --smaller)
+				{
+					fl_font(font, smaller);
+					fl_text_extents(text, dx, dy, width, height);
+				}
+
+				const int left = x + std::max(2, (w - width + 1) / 2) - dx;
+				fl_push_clip(x + 1, y + 1, w - 2, h - 2);
+				fl_draw(text, left, y + (h - height) / 2 - dy);
+				fl_pop_clip();
+				fl_font(font, size);
+			}
+
+			class CentredInput: public Fl_Input
+			{
+			public:
+				using Fl_Input::Fl_Input;
+
+				void draw() override
+				{
+					if (Fl::focus() == this)
+					{
+						Fl_Input::draw();
+						return;
+					}
+
+					draw_box();
+					fl_font(textfont(), textsize());
+					fl_color(active_r() ? textcolor() : fl_inactive(textcolor()));
+					DrawCentredValue(value(), x(), y(), w(), h());
+				}
+			};
+
 			class Counter: public Fl_Plastic_Counter
 			{
 			public:
 				Counter(int x, int y, int w, int h): Fl_Plastic_Counter(x, y, w, h), Recessed(true) {}
 
 				bool Recessed;
+				bool Centred = false;
 
 				int handle(int event)
 				{
@@ -447,7 +490,7 @@ namespace Spiral
 				void draw()
 				{
 					if (Recessed)
-						Fl_Plastic_Counter::draw();
+						draw_counter(Centred ? DrawCentredValue : nullptr);
 					else
 						Fl_Counter::draw();
 				}
@@ -666,6 +709,7 @@ namespace Spiral
 				look.Apply(counter);
 				look.ApplyText(counter);
 				counter->Recessed = look.Text("field") != "box";
+				counter->Centred = look.Text("text_align") == "center";
 				counter->callback(SpinnerChanged, static_cast<SpinnerControl *>(&control));
 
 				return new FltkSpinner(counter);
@@ -678,8 +722,10 @@ namespace Spiral
 
 			ControlView *MakeTextEntry(PanelControl &control, const Spumoni::JSON &node)
 			{
-				Fl_Input *input = new Fl_Input(control.X(), control.Y(), control.W(), control.H());
 				const FltkLook look = FltkTheme::For(control, "TextEntry", node);
+				Fl_Input *input = look.Text("text_align") == "center"
+					? new CentredInput(control.X(), control.Y(), control.W(), control.H())
+					: new Fl_Input(control.X(), control.Y(), control.W(), control.H());
 				look.Apply(input);
 				look.ApplyText(input);
 
