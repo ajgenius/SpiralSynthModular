@@ -61,7 +61,8 @@ m_TableLength (DEFAULT_TABLE_LEN) {
 	m_Freq = FloatProperty(DefaultLinearFlags, 0.1, 0.0, 10.0, 0.001, 0.1);
 
 	RegisterSharedProperty(m_Type, "Wave Type", "Wave Type");
-	RegisterSharedProperty(m_Freq, "Frequency", "Frequency in Hz, 1/120 to 10 (period is its reciprocal)");
+	RegisterSharedProperty(m_Freq, "Frequency",
+		"Frequency in Hz, 0 to 10; at 0 the wave stands still (period is its reciprocal)");
 
 	SetUnsigned(DeviceVersion, 2);
 	m_CyclePos = 0;
