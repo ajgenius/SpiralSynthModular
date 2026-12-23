@@ -32,8 +32,13 @@ using Spiral::Core::EnvelopeShape;
 namespace {
 class ClassicPlot : public Fl_Widget
 {
-	using Point=EnvelopeShape::Point;
-	int m_Drag=-1, m_Hover=-1, m_Selected=-1, m_Cursor=-1;
+	typedef EnvelopeShape::Point Point;
+	int m_Drag, m_Hover, m_Selected, m_Cursor;
+
+	static bool Before(float x, const Point &point)
+	{
+		return x < point.x;
+	}
 	int Width() const
 	{
 		return w() - 54;
@@ -104,10 +109,11 @@ class ClassicPlot : public Fl_Widget
 	void Line(const std::vector<Point> &points,Fl_Color color,int width) {
 		fl_color(color);
 		fl_line_style(FL_SOLID,width);
-		Point last={0,0};
+		Point last;
 
-		for (const auto &p : points)
+		for (size_t i = 0; i < points.size(); ++i)
 		{
+			const Point &p = points[i];
 			fl_line(X(last.x),Y(last.y),X(p.x),Y(p.y));
 			last=p;
 		}
@@ -116,7 +122,7 @@ class ClassicPlot : public Fl_Widget
 	}
 
 	void Handle(int index,bool highlight) {
-		const auto &point=shape.points[index];
+		const Point &point = shape.points[index];
 		int a=X(point.x), b=Y(point.y);
 		bool control=shape.bezier && index%3 && index/3<((shape.points.size()-1)/3);
 
@@ -139,7 +145,7 @@ class ClassicPlot : public Fl_Widget
 	}
 
 	void Label(int index) {
-		const auto &p=shape.points[index];
+		const Point &p = shape.points[index];
 		char text[96];
 		snprintf(text,sizeof text,"Point %d of %zu   %.4f s   level %.3f",index+1,shape.points.size(),
 		         p.x*shape.length,p.y);
@@ -164,21 +170,25 @@ class ClassicPlot : public Fl_Widget
 		return dx*dx+dy*dy;
 	}
 
-	static Point Mid(const Point &a,const Point &b) { return {(a.x+b.x)/2,(a.y+b.y)/2}; }
+	static Point Mid(const Point &a, const Point &b)
+	{
+		return Point((a.x + b.x) / 2, (a.y + b.y) / 2);
+	}
+
 public:
 	EnvelopeShape shape;
 	bool Split() {
-		auto &p=shape.points;
+		std::vector<Point> &p = shape.points;
 
 		if (p.empty())
 		{
-			p.push_back({0, 0});
+			p.push_back(Point());
 			return true;
 		}
 
 		if (p.size() == 1)
 		{
-			p.insert(p[0].x<1 ? p.end() : p.begin(),{p[0].x<1 ? 1.f : 0.f,p[0].y});
+			p.insert(p[0].x < 1 ? p.end() : p.begin(), Point(p[0].x < 1 ? 1.f : 0.f, p[0].y));
 			return true;
 		}
 
@@ -206,13 +216,14 @@ public:
 		const Point ab=Mid(a,b), bc=Mid(b,c), cd=Mid(c,d), abc=Mid(ab,bc), bcd=Mid(bc,cd);
 		p[at+1]=ab;
 		p[at+2]=abc;
-		p.insert(p.begin()+at+3,{Mid(abc,bcd),bcd,cd});
+		const Point split[] = { Mid(abc, bcd), bcd, cd };
+		p.insert(p.begin() + at + 3, split, split + 3);
 
 		return true;
 	}
 
 	bool Remove() {
-		auto &p=shape.points;
+		std::vector<Point> &p = shape.points;
 		const size_t step=shape.bezier && p.size()>=7 ? 3 : 1;
 		size_t at=0;
 		float least=-1;
@@ -224,11 +235,11 @@ public:
 			{
 				Point b,c;
 				Joined(i,b,c);
-				line={(p[i-3].x+3*b.x+3*c.x+p[i+3].x)/8,(p[i-3].y+3*b.y+3*c.y+p[i+3].y)/8};
+				line = Point((p[i-3].x+3*b.x+3*c.x+p[i+3].x)/8,(p[i-3].y+3*b.y+3*c.y+p[i+3].y)/8);
 			} else {
 				const Point &a=p[i-1], &e=p[i+1];
 				const float t=e.x>a.x ? (p[i].x-a.x)/(e.x-a.x) : .5f;
-				line={p[i].x,a.y+t*(e.y-a.y)};
+				line = Point(p[i].x,a.y+t*(e.y-a.y));
 			}
 
 			const float bend=Span(p[i],line);
@@ -258,10 +269,10 @@ public:
 	}
 
 	void Joined(size_t i,Point &b,Point &c) const {
-		const auto &p=shape.points;
+		const std::vector<Point> &p = shape.points;
 		const Point &a=p[i-3], &d=p[i+3];
-		b={Unit(2*p[i-2].x-a.x),Unit(2*p[i-2].y-a.y)};
-		c={Unit(2*p[i+2].x-d.x),Unit(2*p[i+2].y-d.y)};
+		b = Point(Unit(2*p[i-2].x-a.x),Unit(2*p[i-2].y-a.y));
+		c = Point(Unit(2*p[i+2].x-d.x),Unit(2*p[i+2].y-d.y));
 		b.x=std::min(b.x,d.x);
 		c.x=std::max(c.x,a.x);
 		if (b.x > c.x)
@@ -277,9 +288,11 @@ public:
 		redraw();
 	}
 
-	ClassicPlot(int x,int y,int w,int h): Fl_Widget(x,y,w,h) {}
+	ClassicPlot(int x,int y,int w,int h) :
+	    Fl_Widget(x,y,w,h), m_Drag(-1), m_Hover(-1), m_Selected(-1), m_Cursor(-1) {}
+
 	void Load(EnvelopeShape s) {
-		shape=std::move(s);
+		shape.Swap(s);
 		m_Drag=m_Hover=m_Selected=m_Cursor=-1;
 		redraw();
 	}
@@ -293,7 +306,7 @@ public:
 		}
 	}
 
-	void draw() override {
+	void draw() {
 		draw_box(FL_PLASTIC_DOWN_BOX,Face());
 		fl_push_clip(x()+2,y()+2,w()-4,h()-4);
 		fl_color(Face());
@@ -340,10 +353,10 @@ public:
 		fl_pop_clip();
 	}
 
-	int handle(int event) override {
+	int handle(int event) {
 		int mx=Fl::event_x(),my=Fl::event_y();
-		auto &points=shape.points;
-		Point p={Unit(float(mx-X(0))/Width()),Unit(float(Y(0)-my)/Height())};
+		std::vector<Point> &points = shape.points;
+		Point p(Unit(float(mx - X(0)) / Width()), Unit(float(Y(0) - my) / Height()));
 
 		switch (event)
 		{
@@ -364,11 +377,8 @@ public:
 			m_Selected=Nearest(mx,my);
 			if (Fl::event_button() == FL_MIDDLE_MOUSE || Fl::event_state(FL_ALT))
 			{
-				auto it=std::upper_bound(points.begin(),points.end(),p.x,
-					[](float x, const Point &v)
-					{
-						return x < v.x;
-					});
+				std::vector<Point>::iterator it =
+				    std::upper_bound(points.begin(), points.end(), p.x, Before);
 				m_Selected=int(it-points.begin());
 				points.insert(it,p);
 				m_Drag=m_Selected;
@@ -425,8 +435,8 @@ class CurveControls : public ClassicCurvePanel
 	}
 
 	static void Changed(Fl_Widget *w,void *data) {
-		auto self=static_cast<CurveControls *>(data);
-		auto &shape=self->m_Envelope->shape;
+		CurveControls *self = static_cast<CurveControls *>(data);
+		EnvelopeShape &shape = self->m_Envelope->shape;
 
 		if (w == self->m_Straight || w == self->m_Bezier)
 			shape.bezier = self->m_Bezier->value();
@@ -440,7 +450,7 @@ class CurveControls : public ClassicCurvePanel
 	}
 
 	Fl_LED_Button *Mode(int x,int y,const char *label,const char *tip) {
-		auto light=new Fl_LED_Button(x,y,80,16,label);
+		Fl_LED_Button *light = new Fl_LED_Button(x,y,80,16,label);
 		light->type(FL_RADIO_BUTTON);
 		light->down_box(FL_ROUND_DOWN_BOX);
 		light->labelsize(10);
@@ -478,7 +488,7 @@ public:
 		Reload();
 	}
 
-	void Reload() override {
+	void Reload() {
 		m_Envelope->Load(m_Plugin->ReadShape());
 		m_Straight->value(!m_Envelope->shape.bezier);
 		m_Bezier->value(m_Envelope->shape.bezier);
@@ -487,7 +497,7 @@ public:
 		Refresh();
 	}
 
-	std::string Help() const override {
+	std::string Help() const {
 		return "A breakpoint envelope, drawn rather than dialled.\n\n"
 		       "Drag a point to move it; it stays between its neighbours, because the\n"
 		       "horizontal axis is time. Alt-click or middle-click in the plot to add a\n"
@@ -504,7 +514,7 @@ public:
 		       "the whole envelope, and the line with the arrow at its top is the playhead.";
 	}
 
-	void Update() override {
+	void Update() {
 		if (visible())
 			m_Envelope->Playhead(m_Plugin->Playhead());
 	}
@@ -514,8 +524,8 @@ public:
 ClassicCurvePanel *ClassicCurvePanel::Create(int w, int h, ClassicEnvelope *model, Fl_Color colour)
 {
 	Fl_Group *parent = Fl_Group::current();
-	Fl_Group::current(nullptr);
-	auto controls = new CurveControls(w, h, model, colour);
+	Fl_Group::current(NULL);
+	CurveControls *controls = new CurveControls(w, h, model, colour);
 	Fl_Group::current(parent);
 
 	return controls;
