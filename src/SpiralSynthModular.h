@@ -47,6 +47,7 @@
 #include "Fl_MidiBindings.h"
 #include "SpiralPlugin.h"
 #include "PatchDescription.h"
+#include <memory>
 #include "MidiMap.h"
 #include "ChannelHandler.h"
 using Spiral::Core::ChannelHandler;
@@ -61,6 +62,14 @@ namespace Spiral
 #include "config.h"
 
 const static string VER_STRING = PACKAGE_VERSION;
+
+namespace Spiral
+{
+	namespace File
+	{
+		class Project;
+	}
+}
 
 // The chrome is laid out by hand rather than by FLTK's resizable, because the
 // menu strip comes and goes and the toolbar must keep its height while the
@@ -106,6 +115,13 @@ class DeviceWin
 public:
 	DeviceWin() : m_DeviceGUI(NULL) {}
 	~DeviceWin();
+
+	struct ImportedState
+	{
+		Spiral::Core::DeviceDescription File, Local;
+	};
+	std::unique_ptr<ImportedState> Imported;
+	std::string FileID;
 
 	int 		  m_PluginID;
 	SpiralPlugin* m_Device;
@@ -153,15 +169,16 @@ public:
 	// is chrome too, and the canvas scroll takes what the two leave.
 	void LayoutChrome();
 	void UpdateStatus();
-	void MergePatch(const char *fn, bool asSubPatch = false);
+	void MergeInstrument(const char *fn, const string &title);
+	void MergePatch(const char *fn, bool asSubPatch = false, Spiral::File::DocumentSection *instrument = NULL);
 	void OpenDropped(const string &path);
 	bool LoadPatch(const char *fn, const char *branchId = NULL, bool batch = false);
-	void Apply(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge = false);
+	bool Apply(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge = false);
 	bool ApplyPage(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge, int page,
 		std::map<std::string, int> &ids);
 	DeviceWin* NewSubPatch(int x, int y, const string &name, SubPatchDevice *device,
 		const Spiral::Core::SubPatchConfig &config);
-	void GroupSelection(const string &title);
+	void GroupSelection(const string &title, const Spiral::File::DocumentSection *instrument = NULL);
 	void UngroupSelection();
 	void PasteCopied(bool grouped);
 	void AddEventInput();
@@ -282,6 +299,8 @@ private:
 	void RouteBufferedOutput(const CanvasWire &wire, SubPatchOutputRoute &route);
 	void ConfigureBufferedOutputs();
 	string m_Sidecars;
+	std::vector<std::shared_ptr<Spiral::File::Project> > m_SampleProjects;
+	std::vector<std::shared_ptr<Spiral::File::Project> > m_ClipboardProjects;
 	unsigned m_PatchVoices;
 	VoicePool m_PatchPool;
 	bool m_VoicesStale;
@@ -295,6 +314,8 @@ private:
 	// legacy patch or a new one carries an empty document until it is
 	// saved as a project.
 	Spiral::File::DocumentSection m_Document;
+	string m_ProjectMetadata, m_ImportedSource;
+	bool m_BranchDocument;
 	Spiral::Core::MidiMap m_MidiMap;
 	void (*m_MidiLearn)(int, int, void *);
 	void *m_MidiLearnData;
@@ -446,8 +467,8 @@ private:
 		((SynthModular*)o)->cb_ChangeBufferAndSampleRate_i(NewBufferSize, NewSamplerate);
 	}
 	friend istream &operator>>(istream &s, SynthModular &o);
-	friend void Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars);
-	friend void DescribePage(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars, int page,
+	friend bool Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars);
+	friend bool DescribePage(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars, int page,
 		bool &external, const std::set<int> *only);
 };
 

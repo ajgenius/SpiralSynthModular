@@ -40,10 +40,17 @@ public:
 		NewText();
 	}
 
+	const string &PatchID() const { return m_PatchID; }
+	void SetPatchID(const string &id)
+	{
+		m_PatchID = id;
+	}
+
 protected:
 	string m_Comment;
 private:
-        void NewText(void);
+	string m_PatchID;
+	void NewText(void);
 };
 
 #endif

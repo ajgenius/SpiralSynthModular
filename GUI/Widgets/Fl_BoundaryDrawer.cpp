@@ -1209,6 +1209,8 @@ bool Fl_BoundaryDrawer::Apply(Field field, const std::string &value)
 	if (!Bound())
 		return false;
 
+	if ((field == FieldLicense || field == FieldCopyright) && DocumentField(*m_Document, field) != value)
+		m_Document->Rights.LicenseFile.clear();
 	DocumentField(*m_Document, field) = value;
 
 	if (field == FieldLicense && !CanBundleLicense())
@@ -1253,6 +1255,9 @@ bool Fl_BoundaryDrawer::SetBundleLicenseText(bool on)
 
 	if (on && !CanBundleLicense())
 		return false;
+
+	if (!on)
+		m_Document->Rights.LicenseFile.clear();
 
 	m_Document->Rights.BundleText = on;
 	Repopulate();

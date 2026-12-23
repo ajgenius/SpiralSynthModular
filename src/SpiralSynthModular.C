@@ -45,6 +45,7 @@
 #include <FL/Fl_Tooltip.H>
 #include "EventMapImport.h"
 #include "SpiralSynthModular.h"
+#include "libs/libspiralcore/Devices/DiskWriter/DiskWriterPlugin.h"
 #include "AudioTransportHub.h"
 #ifdef HAVE_JACK_CLIENT
 #include "libs/libspiralcore/Devices/Jack/JackPlugin.h"
@@ -300,6 +301,7 @@ m_TopWindow(NULL),
 m_PatchVoices(0),
 m_VoicesStale(false),
 m_SavePointCount(0),
+m_BranchDocument(false),
 m_MenuStateKnown(false),
 m_MenuSelection(false),
 m_MenuPaste(false),
@@ -420,6 +422,7 @@ void SynthModular::ClearUp(bool synchronize)
 	// same view every time, not from wherever the last one left it.
 	m_Canvas->ResetView();
 	m_DeviceWinMap.clear();
+	m_SampleProjects.clear();
 	m_NextID=0;
 	m_PatchVoices=0;
 
@@ -1461,22 +1464,6 @@ DeviceGUIInfo SynthModular::BuildDeviceGUIInfo(PluginInfo &PInfo)
 
 //////////////////////////////////////////////////////////
 
-static string SavedDeviceName(DeviceWin *win)
-{
-	if (win && win->m_Device)
-	{
-		UnavailablePlugin *missing = dynamic_cast<UnavailablePlugin*>(win->m_Device);
-
-		if (missing)
-			return missing->SavedName();
-	}
-
-	if (win && win->m_DeviceGUI)
-		return win->m_DeviceGUI->GetName();
-
-	return "";
-}
-
 static int RemapLoadedId(bool remap, map<int,int> &ids, int id)
 {
 	if (!remap)
@@ -1684,7 +1671,9 @@ DeviceWin* SynthModular::NewComment(int n, int x, int y)
 	Info.Name = "";
 
 	Fl_Group *prev = Fl_Group::current();
-	nlw->m_DeviceGUI = new Fl_CommentGUI(Info, NULL, NULL);
+	Fl_CommentGUI *comment = new Fl_CommentGUI(Info, NULL, NULL);
+	comment->SetPatchID(Spumoni::GenerateUUID());
+	nlw->m_DeviceGUI = comment;
 	nlw->m_DeviceGUI->end();
 	Fl_Group::current(prev);
 
@@ -1801,6 +1790,9 @@ bool SynthModular::ContainsRootOnlyDevice(int id) const
 
 	if (!m_Canvas->IsBox(id))
 	{
+		if (UnavailablePlugin *missing = dynamic_cast<UnavailablePlugin *>(win->second->m_Device))
+			if (missing->Definition().HasValue("id"))
+				return RootOnlyDevice(missing->Definition());
 		return RootOnlyDevice(win->second->m_PluginID);
 	}
 
@@ -1811,7 +1803,7 @@ bool SynthModular::ContainsRootOnlyDevice(int id) const
 	return false;
 }
 
-void SynthModular::GroupSelection(const string &title)
+void SynthModular::GroupSelection(const string &title, const Spiral::File::DocumentSection *instrument)
 {
 	const CanvasGroup selection = m_Canvas->Selection();
 	const int page = m_Canvas->Page();
@@ -1848,6 +1840,8 @@ void SynthModular::GroupSelection(const string &title)
 		return;
 
 	SubPatchDevice *box = new SubPatchDevice;
+	if (instrument)
+		box->Document = *instrument;
 	const vector<CanvasWire> &wires = m_Canvas->Wires();
 
 	for (size_t w = 0; w < wires.size(); ++w)
@@ -3169,6 +3163,20 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool merge, const string &sid
 
 		if (PluginID==COMMENT_ID)
 		{
+			Spiral::Core::Description comment;
+			size_t consumed = 0;
+			const size_t at = s.tellg();
+			string error;
+
+			if (!ContractReader() || !ContractReader()->ReadState(PluginID, text, at, comment, consumed, error)
+			    || comment.Values().size() != 3)
+			{
+				SpiralInfo::Alert("Cannot read positional comment: " + error);
+				s.setstate(ios::failbit);
+				ThawAll();
+				return s;
+			}
+			s.seekg(at + consumed);
 			DeviceWin* temp = NewComment(PluginID, x, y);
 
 			if (temp)
@@ -3184,7 +3192,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool merge, const string &sid
 				m_DeviceWinMap[ID]=temp;
 				if (merge)
 					m_Canvas->SetPageOf(ID, m_Canvas->Page());
-				((Fl_CommentGUI*)(m_DeviceWinMap[ID]->m_DeviceGUI))->StreamIn(s); // load the plugin
+				((Fl_CommentGUI*)temp->m_DeviceGUI)->SetComment(comment.Values()[2]);
 
 				if (merge)
 					Fl_Canvas::AppendSelection(ID, m_Canvas);
@@ -3381,17 +3389,223 @@ iostream &operator>>(iostream &s, SynthModular &o)
 
 //////////////////////////////////////////////////////////
 
-static string BindPath(Fl_Canvas &canvas, int id, bool input, int port)
+static void DescribeDeviceState(DeviceWin &win, Spiral::Core::DeviceDescription &device)
+{
+	Fl_DeviceGUI *view = win.m_DeviceGUI;
+	const DeviceGUIInfo *info = view->GetInfo();
+
+	for (int direction = 0; direction < 2; ++direction)
+	{
+		const bool input = direction == 0;
+		for (int k = 0; k < (input ? info->NumInputs : info->NumOutputs); ++k)
+		{
+			const int type = view->GetPortType(input ? k : info->NumInputs + k);
+			const size_t at = input ? k : info->NumInputs + k;
+			const string name = at < info->PortTips.size() ? info->PortTips[at] : string();
+			(input ? device.Inputs : device.Outputs).push_back(Spiral::Core::PortName(name,
+				type == Sample::EVENT ? "MusicalEventPort" :
+				type == Sample::CONTROL ? "ControlPort" : "AudioPort"));
+		}
+	}
+
+	Spiral::Core::Description described;
+	win.m_Device->Describe(described);
+
+#ifdef HAVE_LADSPA
+	if (LADSPAPlugin *effect = dynamic_cast<LADSPAPlugin *>(win.m_Device))
+	{
+		if (const LADSPA_Descriptor *plugin = effect->EffectDescriptor())
+		{
+			if (plugin->Label)
+				device.Values["effect.Label"] = plugin->Label;
+			if (plugin->Name)
+				device.Values["effect.Name"] = plugin->Name;
+			if (plugin->Maker)
+				device.Values["effect.Maker"] = plugin->Maker;
+		}
+	}
+#endif
+
+	Spiral::File::PatchFile::Properties(described, device);
+}
+
+static void RetainMigratedFields(Spiral::Core::DeviceDescription &file, const Spiral::Core::Description &state,
+                                 const Spiral::Core::DeviceDescription &local)
+{
+	using namespace Spiral::Core;
+	file.SetValue("version", local.Value("version"));
+
+	for (size_t i = 0; i < local.Properties.size(); ++i)
+	{
+		const PropertyDescription &field = local.Properties[i];
+		const int index = state.Field(i + 1, field.Name);
+
+		if (index < 0 || (!state.Named() && i >= file.Properties.size()))
+			continue;
+
+		PropertyDescription *saved = state.Named() ? file.FindProperty(state.Keys()[index])
+		                                          : &file.Properties[i];
+		if (saved)
+		{
+			saved->Name = field.Name;
+			saved->Type = field.Type;
+			saved->PropertyClassName = field.PropertyClassName;
+			saved->SetValue(state.Values()[index]);
+		}
+	}
+}
+
+static void UpgradePortLabels(int id, vector<Spiral::Core::PortName> &saved,
+                              const vector<Spiral::Core::PortName> &current)
+{
+	if (saved.size() != current.size())
+		return;
+
+	for (size_t i = 0; i < saved.size(); ++i)
+	{
+		const string &name = current[i].Name;
+		string &old = saved[i].Name;
+		if (name == old || saved[i].Type != current[i].Type)
+			continue;
+
+		if (id == 8)
+		{
+			if ((old == "Output Left" && name == "Output left") ||
+			    (old == "Output Right" && name == "Output right"))
+				old = name;
+			else if (name.find("Input ") == 0 || name.find("Pan CV ") == 0)
+			{
+				const size_t count = saved.size() / 2;
+				char label[32];
+
+				if (count == 0)
+					continue;
+
+				snprintf(label, sizeof label, "%s %u", i < count ? "Input" : "Pan CV", unsigned(i % count + 1));
+				if (old == label)
+					old = name;
+			}
+		}
+		else if (id == 6 || id == 50 || id == 125 || id == 126)
+		{
+			if ((old == "Input" && name == "In") || (old == "Output" && name == "Out") ||
+			    (name.find("In ") == 0 && old == "Input" + name.substr(2)) ||
+			    (name.find("Out ") == 0 && old == "Output" + name.substr(3)))
+				old = name;
+		}
+	}
+}
+
+static bool RetainPortOrder(const vector<Spiral::Core::PortName> &saved,
+	const vector<Spiral::Core::PortName> &current)
+{
+	if (saved.empty() || saved == current)
+		return false;
+
+	if (saved.size() != current.size())
+		return true;
+
+	std::multiset<string> before, after;
+	for (size_t i = 0; i < saved.size(); ++i)
+	{
+		before.insert(saved[i].Name);
+		after.insert(current[i].Name);
+	}
+
+	return before != after;
+}
+
+static void NormalizeNamedRevision(int id, Spiral::Core::DeviceDescription &device)
+{
+	if (device.Value("version").empty() || device.Value("version") == "0")
+	{
+		if (id == 1 && device.FindProperty("MONITOR VOICE"))
+			device.SetValue("version", "1");
+		else if (id == 40)
+			device.SetValue("version", "2");
+	}
+
+	if (id == 8 && device.Value("version") == "1" && device.FindProperty("CHANNELS"))
+		device.SetValue("version", "2");
+}
+
+static void RetainImportedState(const DeviceWin::ImportedState &imported, Spiral::Core::DeviceDescription &device)
+{
+	using namespace Spiral::Core;
+	const bool liveEffect = device.Values.count("effect.Label") != 0;
+	if (!liveEffect && device.Inputs == imported.Local.Inputs && RetainPortOrder(imported.File.Inputs, device.Inputs))
+		device.Inputs = imported.File.Inputs;
+	if (!liveEffect && device.Outputs == imported.Local.Outputs
+		&& RetainPortOrder(imported.File.Outputs, device.Outputs))
+		device.Outputs = imported.File.Outputs;
+
+	if (!liveEffect && imported.File.HasValue("effect.ID"))
+	{
+		const PropertyDescription *current = device.FindProperty("UNIQUE ID");
+		if (current && current->Value() == imported.File.Value("effect.ID"))
+			for (map<string, string>::const_iterator i = imported.File.Values.begin();
+				i != imported.File.Values.end(); ++i)
+				if (i->first.compare(0, 7, "effect.") == 0)
+					device.Values[i->first] = i->second;
+	}
+
+	if (imported.File.HasValue("version"))
+		device.SetValue("version", imported.File.Value("version"));
+	else
+		device.Values.erase("version");
+	if (device.Properties == imported.Local.Properties)
+	{
+		device.Properties = imported.File.Properties;
+		return;
+	}
+
+	vector<PropertyDescription> edited;
+	edited.swap(device.Properties);
+	device.Properties = imported.File.Properties;
+	std::set<string> present;
+
+	for (size_t i = 0; i < edited.size(); ++i)
+	{
+		present.insert(edited[i].Name);
+		const PropertyDescription *initial = imported.Local.FindProperty(edited[i].Name);
+
+		if (initial && *initial == edited[i])
+			continue;
+
+		PropertyDescription *field = device.FindProperty(edited[i].Name);
+		if (field)
+			*field = edited[i];
+		else
+			device.Properties.push_back(edited[i]);
+	}
+
+	for (size_t i = device.Properties.size(); i-- > 0; )
+	{
+		const string &name = device.Properties[i].Name;
+		if (!present.count(name) && imported.Local.FindProperty(name))
+			device.Properties.erase(device.Properties.begin() + i);
+	}
+}
+
+static bool PropertyNameLess(const Spiral::Core::PropertyDescription &a, const Spiral::Core::PropertyDescription &b)
+{
+	return a.Name < b.Name;
+}
+
+static string BindPath(const Spiral::Core::PatchDescription &inner, Fl_Canvas &canvas, int id, bool input, int port)
 {
 	char text[64];
-
+	snprintf(text, sizeof text, "%d", id);
+	const Spiral::Core::DeviceDescription *child = inner.FindDevice(text);
+	if (child)
+		port = child->FilePort(input, port, canvas.PortName(id, input, port));
 	snprintf(text, sizeof text, "%s/%d/%s/%d", canvas.IsBox(id) ? "SubPatch" : "Device", id,
 		input ? "Input" : "Output", port);
 
 	return text;
 }
 
-void DescribePage(
+bool DescribePage(
 		Spiral::Core::PatchDescription &patch,
 		SynthModular &o,
 		const string &sidecars,
@@ -3434,7 +3648,9 @@ void DescribePage(
 
 		if (i->second->m_PluginID == COMMENT_ID)
 		{
-			object.SetValue("text", ((Fl_CommentGUI*)(i->second->m_DeviceGUI))->GetComment());
+			Fl_CommentGUI *comment = static_cast<Fl_CommentGUI *>(i->second->m_DeviceGUI);
+			object.SetValue("text", comment->GetComment());
+			object.SetValue("patch_id", comment->PatchID());
 
 			continue;
 		}
@@ -3448,11 +3664,13 @@ void DescribePage(
 		{
 			object.SetValue("text", i->second->m_DeviceGUI->GetName());
 			device.SetValue("name", "SubPatch");
-			DescribePage(device.MakeSubPatch(), o, sidecars, i->first, external, NULL);
+			if (!DescribePage(device.MakeSubPatch(), o, sidecars, i->first, external, NULL))
+				return false;
 
 			if (const SubPatchDevice *described = o.m_Canvas->Box(i->first))
 			{
 				device.Config = described->Config();
+				device.Inner()->Document = described->Document;
 				device.Inner()->Voices = described->DocumentVoices;
 				device.Inner()->Panel = described->Panel;
 
@@ -3467,7 +3685,8 @@ void DescribePage(
 
 						if (ports[k].InnerID >= 0)
 							device.Binds.push_back(Spiral::Core::PortBind(input != 0, (unsigned)k,
-								BindPath(*o.m_Canvas, ports[k].InnerID, input != 0, ports[k].InnerPort)));
+								BindPath(*device.Inner(), *o.m_Canvas, ports[k].InnerID, input != 0,
+									ports[k].InnerPort)));
 					}
 				}
 			}
@@ -3475,23 +3694,40 @@ void DescribePage(
 			continue;
 		}
 
-		object.SetValue("text", SavedDeviceName(i->second));
+		UnavailablePlugin *missing = dynamic_cast<UnavailablePlugin *>(i->second->m_Device);
+		const string title = missing ? missing->SavedName() : i->second->m_DeviceGUI->GetName();
+		object.SetValue("text", title);
 		snprintf(text, sizeof text, "%d", i->second->m_PluginID);
 		device.SetValue("id", text);
-		device.SetValue("name", SavedDeviceName(i->second));
+		device.SetValue("name", missing ? title : i->second->m_Device->GetPluginInfo().Name);
 
 		if (Spiral::Panels::PanelWindow *window =
 				dynamic_cast<Spiral::Panels::PanelWindow *>(i->second->m_DeviceGUI->GetPluginWindow()))
 			window->SaveState(object.State);
 
-		Spiral::Core::Description described;
-		i->second->m_Device->Describe(described);
-		Spiral::File::PatchFile::Properties(described, device);
+		if (missing && missing->Definition().HasValue("id"))
+		{
+			const string id = device.Value("patch_id");
+			missing->SavePresentation(object);
+			device = missing->Definition();
+			device.SetValue("patch_id", id);
+			continue;
+		}
+
+		DescribeDeviceState(*i->second, device);
+		if (i->second->Imported.get())
+			RetainImportedState(*i->second->Imported, device);
+		NormalizeNamedRevision(i->second->m_PluginID, device);
+		if (i->second->m_PluginID == 21 && device.FindProperty("LINES"))
+			std::stable_sort(device.Properties.begin(), device.Properties.end(), PropertyNameLess);
 
 		// save external files
-		if (!sidecars.empty() && i->second->m_Device->SaveExternalFiles(sidecars))
+		if (!sidecars.empty())
 		{
-			external=true;
+			if (i->second->m_Device->SaveExternalFiles(sidecars))
+				external = true;
+			else if (i->second->m_PluginID == 26 || i->second->m_PluginID == 32)
+				return false;
 		}
 	}
 
@@ -3500,9 +3736,61 @@ void DescribePage(
 	for (size_t w = patch.Wires.size(); only && w-- > 0; )
 		if (!described.count(patch.Wires[w].FromDevice) || !described.count(patch.Wires[w].ToDevice))
 			patch.Wires.erase(patch.Wires.begin() + w);
+	return true;
 }
 
-void Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars)
+static void RestoreFileIDs(Spiral::Core::PatchDescription &patch, const map<string, string> &ids)
+{
+	using namespace Spiral::Core;
+	for (size_t o = 0; o < patch.Objects.size(); ++o)
+	{
+		for (size_t d = 0; d < patch.Objects[o].Devices.size(); ++d)
+		{
+			DeviceDescription &device = patch.Objects[o].Devices[d];
+			const string runtime = device.Value("patch_id");
+			map<string, string>::const_iterator saved = ids.find(runtime);
+			if (saved != ids.end())
+			{
+				device.SetValue("sidecar_id", runtime);
+				device.SetValue("patch_id", saved->second);
+			}
+
+			if (!device.Inner())
+				continue;
+
+			RestoreFileIDs(*device.Inner(), ids);
+			for (size_t b = 0; b < device.Binds.size(); ++b)
+			{
+				string &path = device.Binds[b].InnerPath;
+				const size_t start = path.find('/') + 1;
+				const size_t end = path.find('/', start);
+				saved = ids.find(path.substr(start, end - start));
+				if (saved != ids.end())
+					path.replace(start, end - start, saved->second);
+			}
+		}
+	}
+
+	for (size_t w = 0; w < patch.Wires.size(); ++w)
+	{
+		WireDescription &wire = patch.Wires[w];
+		if (ids.count(wire.FromDevice))
+			wire.FromDevice = ids.find(wire.FromDevice)->second;
+		if (ids.count(wire.ToDevice))
+			wire.ToDevice = ids.find(wire.ToDevice)->second;
+	}
+
+	for (size_t m = 0; m < patch.Midi.size(); ++m)
+		if (ids.count(patch.Midi[m].Device))
+			patch.Midi[m].Device = ids.find(patch.Midi[m].Device)->second;
+
+	for (Spiral::BoundPanel::Targets::iterator b = patch.Panel.Bindings.begin();
+		b != patch.Panel.Bindings.end(); ++b)
+		if (ids.count(b->second.Device))
+			b->second.Device = ids.find(b->second.Device)->second;
+}
+
+bool Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const string &sidecars)
 {
 	o.FinishLoading();
 	o.FreezeAll();
@@ -3510,15 +3798,28 @@ void Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const stri
 	patch.Clear();
 	patch.Values["application"] = "SpiralSynthModular";
 	patch.Voices = o.m_PatchVoices;
+	if (o.m_BranchDocument)
+		patch.Document = o.m_Document;
 
 	// make external files dir
 	bool ExternalDirUsed=false;
 	string directoryError;
 
-	Spumoni::Path::MakeDirectories(sidecars, directoryError);
-
-	DescribePage(patch, o, sidecars, -1, ExternalDirUsed, NULL);
+	const bool saved = (sidecars.empty() || Spumoni::Path::MakeDirectories(sidecars, directoryError))
+		&& DescribePage(patch, o, sidecars, -1, ExternalDirUsed, NULL);
 	patch.Midi = o.m_MidiMap.Devices;
+
+	map<string, string> ids;
+	for (map<int, DeviceWin *>::const_iterator i = o.m_DeviceWinMap.begin(); i != o.m_DeviceWinMap.end(); ++i)
+	{
+		std::ostringstream runtime;
+		runtime << i->first;
+		if (!i->second->FileID.empty() && i->second->FileID != runtime.str())
+			ids[runtime.str()] = i->second->FileID;
+	}
+
+	if (saved && !ids.empty())
+		RestoreFileIDs(patch, ids);
 
 	// remove it if it wasn't used
 	if (!ExternalDirUsed)
@@ -3529,9 +3830,10 @@ void Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const stri
 	}
 
 	o.ThawAll();
+	return saved;
 }
 
-void SynthModular::Apply(
+bool SynthModular::Apply(
 		const Spiral::Core::PatchDescription &patch,
 		const string &sidecars,
 		bool merge
@@ -3549,7 +3851,8 @@ void SynthModular::Apply(
 	if (!merge)
 		SetPatchVoices(patch.Voices);
 
-	if (ApplyPage(patch, sidecars, merge, merge ? m_Canvas->Page() : -1, ids) && !merge)
+	const bool applied = ApplyPage(patch, sidecars, merge, merge ? m_Canvas->Page() : -1, ids);
+	if (applied && !merge)
 		m_Canvas->CenterPatch();
 
 	if (!merge)
@@ -3579,6 +3882,7 @@ void SynthModular::Apply(
 	ThawAll();
 	m_Sidecars = sidecars.empty() ? m_FilePath + "_files/" : sidecars;
 	RebuildVoices();
+	return applied;
 }
 
 static bool ParseBindPath(const string &path, string &id, bool &input, int &port)
@@ -3611,17 +3915,19 @@ bool SynthModular::ApplyPage(
 {
 	const bool shown = page == m_Canvas->Page();
 
-	for (size_t n = 0; !merge && n < patch.Objects.size(); n++)
-		for (size_t d = 0; d < patch.Objects[n].Devices.size(); d++)
+	for (size_t n = 0; !merge && n < patch.Objects.size(); ++n)
+	{
+		const Spiral::Core::ObjectDescription &object = patch.Objects[n];
+		for (size_t d = 0; d < (object.IsComment() ? 1 : object.Devices.size()); ++d)
 		{
-			const string PatchID = patch.Objects[n].Devices[d].Value("patch_id");
+			const string id = object.IsComment() ? object.Value("patch_id") : object.Devices[d].Value("patch_id");
 			char *end = NULL;
-			const int ID = (int)strtol(PatchID.c_str(), &end, 10);
+			const long number = strtol(id.c_str(), &end, 10);
 
-			if (!PatchID.empty() && !*end && ID >= 0 && m_DeviceWinMap.find(ID) == m_DeviceWinMap.end()
-				&& m_NextID <= ID)
-				m_NextID = ID + 1;
+			if (!id.empty() && !*end && number >= m_NextID && number < INT_MAX)
+				m_NextID = static_cast<int>(number) + 1;
 		}
+	}
 
 	for (size_t n = 0; n < patch.Objects.size(); n++)
 	{
@@ -3640,7 +3946,10 @@ bool SynthModular::ApplyPage(
 			temp->m_DeviceGUI->SetID(ID);
 			m_DeviceWinMap[ID] = temp;
 			m_Canvas->SetPageOf(ID, page);
-			((Fl_CommentGUI*)(temp->m_DeviceGUI))->SetComment(object.Value("text"));
+			Fl_CommentGUI *comment = static_cast<Fl_CommentGUI *>(temp->m_DeviceGUI);
+			comment->SetComment(object.Value("text"));
+			if (!merge && !object.Value("patch_id").empty())
+				comment->SetPatchID(object.Value("patch_id"));
 
 			if (!shown)
 				temp->m_DeviceGUI->hide();
@@ -3655,7 +3964,6 @@ bool SynthModular::ApplyPage(
 			const Spiral::Core::DeviceDescription &device = object.Devices[d];
 			const string PatchID = device.Value("patch_id");
 			const int PluginID = atoi(device.Value("id").c_str());
-			const string Name = device.Value("name");
 
 			if (merge && page != -1 && RootOnlyDevice(device))
 				continue;
@@ -3681,6 +3989,7 @@ bool SynthModular::ApplyPage(
 			if (device.IsSubPatch())
 			{
 				SubPatchDevice *box = new SubPatchDevice;
+				box->Document = device.Inner()->Document;
 				box->DocumentVoices = device.Inner()->Voices;
 
 				for (size_t k = 0; k < device.Inputs.size(); ++k)
@@ -3699,6 +4008,8 @@ bool SynthModular::ApplyPage(
 
 				const string title = object.Value("text").empty() ? string("SubPatch") : object.Value("text");
 				DeviceWin *temp = NewSubPatch(x, y, title, box, device.Config);
+				if (!merge)
+					temp->FileID = PatchID;
 				temp->m_DeviceGUI->SetID(ID);
 
 				m_DeviceWinMap[ID] = temp;
@@ -3744,7 +4055,10 @@ bool SynthModular::ApplyPage(
 
 					BoundaryPort &bound = (input ? box->Inputs : box->Outputs)[device.Binds[b].OuterIndex];
 					bound.InnerID = found->second;
-					bound.InnerPort = port;
+					const Spiral::Core::DeviceDescription *child = device.Inner()->FindDevice(innerId);
+					const std::vector<Spiral::Core::PortName> &ports = input ? child->Inputs : child->Outputs;
+					bound.InnerPort = m_Canvas->SavedPort(found->second, input, port,
+						port >= 0 && size_t(port) < ports.size() ? ports[port].Name : string());
 				}
 
 				m_Canvas->SetBox(ID, box);
@@ -3766,7 +4080,10 @@ bool SynthModular::ApplyPage(
 				continue;
 			}
 
-			DeviceWin *temp = NewDeviceWin(PluginID, x, y);
+			DeviceWin *temp = NewDeviceWin(PluginID, x, y,
+				(PluginID == Spiral::Core::EventMapImport::Sequencer && device.Value("version") != "5")
+				|| !device.Value("key").empty()
+				|| PluginID == SubPatchDevice::Class().ID);
 
 			if (!temp)
 			{
@@ -3775,32 +4092,163 @@ bool SynthModular::ApplyPage(
 				return false;
 			}
 
+			const string title = object.Value("text").empty() ? device.Value("name") : object.Value("text");
+			if (!merge)
+				temp->FileID = PatchID;
 			temp->m_DeviceGUI->SetID(ID);
-			temp->m_DeviceGUI->SetName(Name);
-
-			if (UnavailablePlugin *missingDevice = dynamic_cast<UnavailablePlugin*>(temp->m_Device))
-			{
-				missingDevice->SetSavedName(Name);
-				string label = Name.empty() ? string("Plugin") : Name;
-				temp->m_DeviceGUI->SetName(label + " (unavailable)");
-				cerr << "SSM: Missing plugin " << label << " (" << PluginID
-					<< "); preserving its state and wires.\n";
-			}
+			if (!title.empty())
+				temp->m_DeviceGUI->SetName(title);
 
 			temp->m_Device->SetUpdateInfoCallback(ID, cb_UpdatePluginInfo);
 			m_DeviceWinMap[ID] = temp;
 			m_Canvas->SetPageOf(ID, page);
+
+			if (UnavailablePlugin *missingDevice = dynamic_cast<UnavailablePlugin*>(temp->m_Device))
+			{
+				missingDevice->SetDefinition(device, title, object);
+				const string label = title.empty() ? string("Plugin") : title;
+				temp->m_DeviceGUI->SetName(label + " (unavailable)");
+				cerr << "SSM: Missing plugin " << label << " (" << PluginID
+					<< "); preserving its state and wires.\n";
+			}
 
 			Spiral::Core::Description state;
 			Spiral::File::PatchFile::Describe(device, state);
 			temp->m_Device->Migrate(state);
 			Spiral::Core::Description::Reader values(state);
 			temp->m_Device->Apply(values);
+#ifdef HAVE_LADSPA
+			if (PluginID == LADSPAPlugin::Class().ID)
+				temp->m_Device->RestoreUnavailablePorts(device.Inputs.size(), device.Outputs.size());
+#endif
 
 			const int savedID = merge && !PatchID.empty() && !*end ? (int)strtol(PatchID.c_str(), NULL, 10) : -1;
 			temp->m_Device->LoadExternalFiles(sidecars.empty() ? m_FilePath + "_files/" : sidecars, savedID);
 
 			temp->m_Device->GetChannelHandler()->FlushChannels();
+			if ((!device.Inputs.empty() || !device.Outputs.empty()) &&
+			    !dynamic_cast<UnavailablePlugin *>(temp->m_Device))
+			{
+				std::unique_ptr<DeviceWin::ImportedState> imported(new DeviceWin::ImportedState);
+				DescribeDeviceState(*temp, imported->Local);
+				NormalizeNamedRevision(PluginID, imported->Local);
+				const Spiral::Core::DeviceDescription &local = imported->Local;
+
+				if ((device.HasValue("effect.ID") && !local.HasValue("effect.Label")) ||
+				    device.Properties != local.Properties || device.Inputs != local.Inputs ||
+				    device.Outputs != local.Outputs || device.Value("version") != local.Value("version"))
+				{
+					imported->File = device;
+					UpgradePortLabels(PluginID, imported->File.Inputs, local.Inputs);
+					UpgradePortLabels(PluginID, imported->File.Outputs, local.Outputs);
+
+					if (PluginID == 6 || PluginID == 55 || PluginID == 86 || PluginID == 125 || PluginID == 126)
+					{
+						for (size_t p = 0; p < local.Properties.size(); ++p)
+						{
+							const Spiral::Core::PropertyDescription &field = local.Properties[p];
+							Spiral::Core::PropertyDescription *saved = imported->File.FindProperty(field.Name);
+
+							if (saved && saved->PropertyClassName == "UnsignedProperty" &&
+							    field.PropertyClassName == "SignedProperty" && saved->Value() == field.Value())
+								saved->PropertyClassName = field.PropertyClassName;
+						}
+					}
+
+					if (PluginID == 0 || PluginID == 2)
+					{
+						for (size_t p = 0; p < local.Properties.size(); ++p)
+						{
+							const Spiral::Core::PropertyDescription &field = local.Properties[p];
+							const bool keep = PluginID == 2 ? field.Name == "VOICE LANES" :
+								field.Name == "MODE" || field.Name == "BACKEND" || field.Name == "DESTINATION";
+							if (keep && state.Find(field.Name) < 0)
+								imported->File.Properties.push_back(field);
+						}
+					}
+
+					const bool midiSettings = PluginID == 2 && state.Version() <= 4;
+					if (midiSettings || (PluginID == 21 && state.Version() == 2) ||
+					    (PluginID == DiskWriterPlugin::Class().ID && state.Version() <= 3))
+						imported->File.SetValue("version", local.Value("version"));
+					const bool namedCounter = PluginID == 45 && state.Named() && state.Version() <= 1;
+
+					if (namedCounter || midiSettings || PluginID == DiskWriterPlugin::Class().ID
+						|| (PluginID == 281 && state.Version() == 1)
+						||
+					    (PluginID == 21 && state.Version() <= 2 && (state.Named() || device.Properties.empty())))
+					{
+						for (size_t p = 0; p < local.Properties.size(); ++p)
+						{
+							const Spiral::Core::PropertyDescription &field = local.Properties[p];
+							if (PluginID == 281 && field.Type != "numeric")
+								continue;
+
+							Spiral::Core::PropertyDescription *saved = imported->File.FindProperty(field.Name);
+							if (saved)
+								*saved = field;
+							else
+								imported->File.Properties.push_back(field);
+						}
+					}
+
+					if ((device.Value("version") == "1" && state.Version() == 2 &&
+					     (PluginID == 4 || PluginID == 23 || PluginID == 49 || PluginID == 121 || PluginID == 124)) ||
+					    (PluginID == 52 && device.Value("version") == "2" && state.Version() == 3))
+						RetainMigratedFields(imported->File, state, local);
+#ifdef HAVE_LADSPA
+					if (PluginID == LADSPAPlugin::Class().ID && state.Named() &&
+					    (state.Version() == 9 || state.Version() == 10))
+					{
+						imported->File.SetValue("version", local.Value("version"));
+						imported->File.Properties = local.Properties;
+
+						for (size_t p = 0; p < device.Properties.size(); ++p)
+						{
+							const Spiral::Core::PropertyDescription &field = device.Properties[p];
+							if (!LADSPAPlugin::IsSavedSetting(field.Name))
+								imported->File.Properties.push_back(field);
+						}
+					}
+#endif
+
+					if (PluginID == Spiral::Core::EventMapImport::Sequencer && state.Find("SEQUENCER PORTS") >= 0)
+					{
+						imported->File.SetValue("version", local.Value("version"));
+						imported->File.Properties = local.Properties;
+						imported->File.Inputs = local.Inputs;
+						imported->File.Outputs = local.Outputs;
+					}
+
+					if (PluginID == 52 && state.Version() == 3 && device.Inputs.size() != local.Inputs.size())
+					{
+						const size_t common = std::min(device.Inputs.size(), local.Inputs.size());
+						if (std::equal(device.Inputs.begin(), device.Inputs.begin() + common, local.Inputs.begin()))
+							imported->File.Inputs = local.Inputs;
+					}
+
+					NormalizeNamedRevision(PluginID, imported->File);
+					if (imported->File.Value("version") == local.Value("version") &&
+					    (state.Named() || device.Properties.empty()) &&
+					    !device.HasValue("effect.ID") &&
+#ifdef HAVE_LADSPA
+					    PluginID != LADSPAPlugin::Class().ID &&
+#endif
+					    imported->File.Inputs.size() == local.Inputs.size() &&
+					    imported->File.Outputs.size() == local.Outputs.size())
+					{
+						for (size_t p = 0; p < local.Properties.size(); ++p)
+						{
+							const Spiral::Core::PropertyDescription &field = local.Properties[p];
+							if (!imported->File.FindProperty(field.Name))
+								imported->File.Properties.push_back(field);
+						}
+					}
+
+					temp->Imported.swap(imported);
+				}
+			}
+
 
 			if (temp->m_DeviceGUI->GetPluginWindow())
 			{
@@ -3856,16 +4304,23 @@ bool SynthModular::ApplyPage(
 
 // New
 
-inline void SynthModular::cb_New_i (Fl_Widget *o, void *v) {
-       if (m_DeviceWinMap.size()>0 && !Pawfal_YesNo ("New - Lose changes to current patch?"))
-          return;
-       m_TopWindow->label (TITLEBAR.c_str());
-       ClearUp();
-       m_SavePointCount = 0;
-       m_FilePath.clear();
-       m_BranchID.clear();
-       m_Document = Spiral::File::DocumentSection();
-       if (m_Drawer) m_Drawer->Refresh();
+inline void SynthModular::cb_New_i (Fl_Widget *o, void *v)
+{
+	if (m_DeviceWinMap.size()>0 && !Pawfal_YesNo ("New - Lose changes to current patch?"))
+		return;
+
+	m_TopWindow->label (TITLEBAR.c_str());
+	ClearUp();
+	m_SavePointCount = 0;
+	m_FilePath.clear();
+	m_BranchID.clear();
+	m_Document = Spiral::File::DocumentSection();
+	m_ProjectMetadata.clear();
+	m_ImportedSource.clear();
+	m_BranchDocument = false;
+
+	if (m_Drawer)
+		m_Drawer->Bind(&m_Document);
 }
 
 void SynthModular::cb_New (Fl_Widget *o, void *v)
@@ -3999,10 +4454,7 @@ void SynthModular::cb_MergeAsSubPatch (Fl_Widget *o, void *v)
 		return;
 
 	const string group = title;
-	const int before = synth->m_NextID;
-	synth->MergePatch(path.c_str(), true);
-	if (synth->m_NextID != before)
-		synth->GroupSelection(group);
+	synth->MergeInstrument(path.c_str(), group);
 }
 
 void SynthModular::OpenDropped(const string &path)
@@ -4070,11 +4522,20 @@ static unsigned OmitHostIO(Spiral::Core::PatchDescription &patch)
 	return (unsigned)gone.size();
 }
 
-void SynthModular::MergePatch(const char *fn, bool asSubPatch)
+void SynthModular::MergeInstrument(const char *fn, const string &title)
+{
+	Spiral::File::DocumentSection document;
+	const int before = m_NextID;
+	MergePatch(fn, true, &document);
+	if (m_NextID != before)
+		GroupSelection(title, &document);
+}
+
+void SynthModular::MergePatch(const char *fn, bool asSubPatch, Spiral::File::DocumentSection *instrument)
 {
 	std::stringstream packaged;
 	std::string source;
-          Spumoni::Owner<Spiral::File::Project>::Ptr project;
+	std::shared_ptr<Spiral::File::Project> project;
 	std::string sidecars;
 
 	if (Spiral::File::Project::PathLooksLikePackage(fn))
@@ -4118,6 +4579,9 @@ void SynthModular::MergePatch(const char *fn, bool asSubPatch)
 	packaged.str(source);
 	m_MergeFilePath = fn;
 	StreamPatchIn(packaged, true, sidecars, false, reader, asSubPatch);
+
+	if (project)
+		m_SampleProjects.push_back(project);
 }
 
 void SynthModular::cb_Merge (Fl_Widget *o, void *v)
@@ -4190,6 +4654,7 @@ inline void SynthModular::cb_Copy_i (Fl_Widget *o, void *v)
 	DescribePage(m_CopiedPatch, *this, string(), m_Canvas->Page(), external, &only);
 	ThawAll();
 	m_CopiedFrom = m_FilePath;
+	m_ClipboardProjects = m_SampleProjects;
 	Fl_Canvas::EnablePaste (m_Canvas);
 }
 
@@ -4267,7 +4732,12 @@ void SynthModular::PasteCopied(bool grouped)
 		fl_message("JACK, Output, MIDI, Keyboard, Matrix and Sequencer were not pasted into the SubPatch.");
 	}
 
-	Apply(pasted, m_CopiedFrom.empty() ? string() : m_CopiedFrom + "_files/", true);
+	if (!Apply(pasted, m_CopiedFrom.empty() ? string() : m_CopiedFrom + "_files/", true))
+		return;
+
+	for (const auto &project : m_ClipboardProjects)
+		if (std::find(m_SampleProjects.begin(), m_SampleProjects.end(), project) == m_SampleProjects.end())
+			m_SampleProjects.push_back(project);
 
 	if (grouped)
 		GroupSelection(title);
@@ -5022,7 +5492,7 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 	std::stringstream packaged;
 	std::string source, readError;
 	std::string branch;
-	Spumoni::Owner<Spiral::File::Project>::Ptr project;
+	std::shared_ptr<Spiral::File::Project> project;
 	std::string sidecars;
 	Spiral::File::DocumentSection document;
 
@@ -5086,6 +5556,8 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 	m_FilePath=fn;
 	m_BranchID=branch;
 	ClearUp();
+	if (project.get())
+		m_SampleProjects.push_back(project);
 	m_Document = document;
 	if (m_Drawer) m_Drawer->Refresh();
 	StreamPatchIn(packaged, false, sidecars, batch, reader);
