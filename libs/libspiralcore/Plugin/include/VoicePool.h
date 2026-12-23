@@ -38,6 +38,12 @@ public:
 	virtual void SetVoiceInput(unsigned port, unsigned voice, const Sample *in) = 0;
 };
 
+class FirstVoiceInput
+{
+public:
+	virtual ~FirstVoiceInput() {}
+};
+
 class VoiceSumInput
 {
 public:
