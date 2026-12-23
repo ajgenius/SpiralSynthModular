@@ -24,7 +24,8 @@
 #include "PanelRegistry.h"
 #include "Gzip.h"
 #include "PluginManifest.h"
-#include "SpiralPlugin.h"
+#include "PassthroughPlugin.h"
+#include "Folder.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -103,7 +104,39 @@ bool DeviceClassRegistry::ReadManifest(const unsigned char *data, size_t size, D
 
 unsigned DeviceClassRegistry::LoadModules(const SearchPaths &roots)
 {
-	return PluginManager::Get()->Load(*this, roots);
+	unsigned count = 0;
+
+	for (vector<string>::const_iterator root = roots.Paths().begin(); root != roots.Paths().end(); ++root)
+	{
+		count += LoadBuiltins(*root);
+		count += PluginManager::Get()->Load(*this, *root);
+	}
+
+	return count;
+}
+
+unsigned DeviceClassRegistry::LoadBuiltins(const string &root)
+{
+	string base = root;
+	if (!base.empty() && base[base.size() - 1] != '/')
+		base += '/';
+	base += Subdirectory();
+	vector<string> names;
+	Spumoni::Path::List(base, names);
+
+	unsigned count = 0;
+	for (size_t i = 0; i < names.size(); ++i)
+	{
+		const string manifest = base + "/" + names[i] + "/info.json";
+		if (!Spumoni::Path::IsFile(manifest))
+			continue;
+		DeviceClass device;
+
+		if (PassthroughPlugin::ReadClass(manifest, device) && Register(device))
+			++count;
+	}
+
+	return count;
 }
 
 const char *DeviceClassRegistry::HostABI() const

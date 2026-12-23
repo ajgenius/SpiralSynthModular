@@ -92,6 +92,7 @@ public:
 	virtual void        Release(void *entry, const std::string &path);
 
 	unsigned            LoadModules(const SearchPaths &roots);
+	unsigned            LoadBuiltins(const std::string &root);
 	// The first registration of an ID keeps its place.
 	bool                Register(const DeviceClass &device);
 	static bool         ReadManifest(const unsigned char *data, size_t size, DeviceClass &device, std::string &error);

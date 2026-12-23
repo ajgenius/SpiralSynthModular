@@ -50,7 +50,7 @@ libspiralcore_la_SOURCES += Audio/include/AudioClient.h
 
 libspiralcore_la_SOURCES += Plugin/include/PluginManager.h Plugin/src/PluginManager.cpp
 libspiralcore_la_SOURCES += Plugin/include/DeviceClassRegistry.h Plugin/src/DeviceClassRegistry.cpp Plugin/include/PanelRegistry.h Plugin/src/PanelRegistry.cpp
-libspiralcore_la_SOURCES += Plugin/include/PluginManifest.h Plugin/src/PluginManifest.cpp
+libspiralcore_la_SOURCES += Plugin/include/PluginManifest.h Plugin/src/PluginManifest.cpp Plugin/include/PassthroughPlugin.h Plugin/src/PassthroughPlugin.cpp
 libspiralcore_la_SOURCES += Plugin/include/SpiralPlugin.h Plugin/src/SpiralPlugin.cpp Audio/include/OutputAudioClient.h Audio/src/OutputAudioClient.cpp Audio/include/AudioTransportHub.h Audio/src/AudioTransportHub.cpp Plugin/include/OutputPlugin.h Plugin/src/OutputPlugin.cpp Plugin/include/OutputIcon.xpm Plugin/include/SubPatchDevice.h Plugin/src/SubPatchDevice.cpp
 libspiralcore_la_SOURCES += Plugin/include/PatchDescription.h
 libspiralcore_la_SOURCES += Plugin/include/Device.h Plugin/src/Device.cpp

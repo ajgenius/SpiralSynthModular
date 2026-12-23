@@ -16,7 +16,21 @@ struct PluginManifest {
 	std::vector<std::string> authors;
 	std::string builtin;
 	std::string ui;
-	PluginManifest() : id(-1) {}
+	struct Port {
+		std::string input, output, shadow;
+	};
+
+	struct Property {
+		std::string name, type, hint;
+		double value, min, max, step;
+		Property() : value(0), min(0), max(1), step(0) {}
+	};
+
+	std::vector<Port> ports;
+	std::vector<Property> properties;
+	int width, height;
+	int stateVersion;
+	PluginManifest() : id(-1), width(0), height(0), stateVersion(0) {}
 	bool Read(const std::string &path, std::string &error);
 	bool Parse(const std::string &text, std::string &error);
 	bool Compatible(const std::string &hostVersion, const std::string &hostABI,
