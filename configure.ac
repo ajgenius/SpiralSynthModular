@@ -470,7 +470,7 @@ PLUGINLIST="AmpPlugin AnotherFilterPlugin BeatMatchPlugin ComplexEnvelopePlugin 
 CounterPlugin DelayPlugin DistributorPlugin EchoPlugin \
 EnvFollowerPlugin EnvelopePlugin FilterPlugin FlipflopPlugin FormantFilterPlugin \
 JoystickPlugin KeyboardPlugin LFOPlugin LogicPlugin MasherPlugin MatrixPlugin \
-MeterPlugin MidiPlugin MixSwitchPlugin MixerPlugin MoogFilterPlugin NoisePlugin \
+MeterPlugin MixSwitchPlugin MixerPlugin MoogFilterPlugin NoisePlugin \
 NoteSnapPlugin OperatorPlugin OscillatorPlugin PoshSamplerPlugin \
 RingModPlugin SVFilterPlugin SampleHoldPlugin ScopePlugin SeqPlugin SeqSelectorPlugin \
 SmoothPlugin SpiralLoopPlugin SplitSwitchPlugin SplitterPlugin StereoMixerPlugin \
@@ -917,7 +917,6 @@ Plugins/Devices/LogicPlugin/Makefile
 Plugins/Devices/MasherPlugin/Makefile
 Plugins/Devices/MatrixPlugin/Makefile
 Plugins/Devices/MeterPlugin/Makefile
-Plugins/Devices/MidiPlugin/Makefile
 Plugins/Devices/MixSwitchPlugin/Makefile
 Plugins/Devices/MixerPlugin/Makefile
 Plugins/Devices/MoogFilterPlugin/Makefile

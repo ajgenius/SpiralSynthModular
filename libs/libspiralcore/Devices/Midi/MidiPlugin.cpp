@@ -23,7 +23,9 @@
 #include "Midi.h"
 using Spiral::Core::MidiDevice;
 using Spiral::Core::MidiEvent;
-#include "SpiralIcon.xpm"
+#include "MidiIcon.xpm"
+#include "DeviceClassRegistry.h"
+#include <iostream>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -32,22 +34,34 @@ int MidiPlugin::m_RefCount = 0;
 
 #include <config.h>
 
-extern "C" const char *SpiralPlugin_GetHostABI()
-{
-	return SSM_HOST_ABI;
-}
+const unsigned char *MidiManifest(size_t *size);
 
 static SpiralPlugin *CreateInstance()
 {
 	return new MidiPlugin;
 }
 
-static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
-
-extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
+const DeviceClass &MidiPlugin::Class()
 {
-	return &Descriptor;
+	static DeviceClass device;
+
+	if (device.ID < 0)
+	{
+		size_t size = 0;
+		const unsigned char *manifest = MidiManifest(&size);
+		std::string error;
+
+		if (!DeviceClassRegistry::ReadManifest(manifest, size, device, error))
+			std::cerr << "MidiPlugin: " << error << std::endl;
+
+		device.Icon = SpiralIcon_xpm;
+		device.Create = CreateInstance;
+	}
+
+	return device;
 }
+
+static const BuiltinDevice Registration(MidiPlugin::Class);
 
 ///////////////////////////////////////////////////////
 
@@ -84,7 +98,8 @@ m_OutChannel(0)
 	m_PluginInfo.PortTips.push_back("Aftertouch CV");
 	m_PluginInfo.PortTips.push_back("Clock CV");
 
-	for (int n=0; n<128; n++) m_ControlLevel[n]=0;
+	for (int n = 0; n < 128; n++)
+		m_ControlLevel[n] = 0;
 	SetUnsigned(DeviceVersion, 2);
 
 	m_DeviceNum = SignedProperty(DefaultLinearFlags, 0, 0, MAX_CHANNEL, 1, 1);
@@ -112,7 +127,8 @@ MidiPlugin::~MidiPlugin()
 {
 	ReleaseOutputNote();
         m_RefCount--;
-	if (m_RefCount==0) MidiDevice::PackUpAndGoHome();
+	if (m_RefCount == 0)
+		MidiDevice::PackUpAndGoHome();
 }
 
 PluginInfo &MidiPlugin::Initialise(const HostInfo *Host)
@@ -275,7 +291,9 @@ void  MidiPlugin::ExecuteCommands()
 	{
 		switch (m_AudioCH->GetCommand())
 		{
-			case (ADDCONTROL) : AddControl(m_GUIArgs.s,m_GUIArgs.Name); break;
+			case (ADDCONTROL):
+				AddControl(m_GUIArgs.s, m_GUIArgs.Name);
+				break;
 			case (DELCONTROL) : DeleteControl();
 		};
 	}
@@ -335,7 +353,9 @@ void MidiPlugin::Apply(Spiral::Core::Description::Reader &r)
 
 	switch (version)
 	{
-		case 1:	r.Value(m_DeviceNum).Value(m_NoteCut); break;
+		case 1:
+			r.Value(m_DeviceNum).Value(m_NoteCut);
+			break;
 
 		case 2:
 		{

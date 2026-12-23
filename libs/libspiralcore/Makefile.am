@@ -121,9 +121,11 @@ libspiralcore_la_SOURCES += include/AtomicTripleBuffer.h include/SampleFeed.h sr
 EMBED_MANIFEST = $(top_builddir)/tools/embed-manifest/embed-manifest$(EXEEXT)
 AM_CPPFLAGS += -I$(srcdir)/Devices/DiskWriter
 libspiralcore_la_SOURCES += Devices/DiskWriter/DiskWriterPlugin.h Devices/DiskWriter/DiskWriterPlugin.cpp Devices/DiskWriter/DiskWriterIcon.xpm
-nodist_libspiralcore_la_SOURCES = Devices/DiskWriter/manifest.cpp Devices/Output/manifest.cpp
-CLEANFILES = Devices/DiskWriter/manifest.cpp Devices/Output/manifest.cpp Devices/Jack/manifest.cpp
-EXTRA_DIST += Devices/DiskWriter/info.json Devices/Output/info.json Devices/Jack/info.json
+AM_CPPFLAGS += -I$(srcdir)/Devices/Midi
+libspiralcore_la_SOURCES += Devices/Midi/MidiPlugin.h Devices/Midi/MidiPlugin.cpp Devices/Midi/MidiIcon.xpm
+nodist_libspiralcore_la_SOURCES = Devices/DiskWriter/manifest.cpp Devices/Output/manifest.cpp Devices/Midi/manifest.cpp
+CLEANFILES = Devices/DiskWriter/manifest.cpp Devices/Output/manifest.cpp Devices/Jack/manifest.cpp Devices/Midi/manifest.cpp
+EXTRA_DIST += Devices/DiskWriter/info.json Devices/Output/info.json Devices/Jack/info.json Devices/Midi/info.json
 if HAVE_JACK_CLIENT
 AM_CPPFLAGS += -I$(srcdir)/Devices/Jack
 libspiralcore_la_SOURCES += Devices/Jack/JackPlugin.h Devices/Jack/JackPlugin.cpp Devices/Jack/JackIcon.xpm
@@ -139,6 +141,10 @@ Devices/DiskWriter/manifest.cpp: $(srcdir)/Devices/DiskWriter/info.json $(EMBED_
 Devices/Jack/manifest.cpp: $(srcdir)/Devices/Jack/info.json $(EMBED_MANIFEST)
 	$(MKDIR_P) Devices/Jack
 	$(EMBED_MANIFEST) $(srcdir)/Devices/Jack/info.json $@ JackManifest
+
+Devices/Midi/manifest.cpp: $(srcdir)/Devices/Midi/info.json $(EMBED_MANIFEST)
+	$(MKDIR_P) Devices/Midi
+	$(EMBED_MANIFEST) $(srcdir)/Devices/Midi/info.json $@ MidiManifest
 
 Devices/Output/manifest.cpp: $(srcdir)/Devices/Output/info.json $(EMBED_MANIFEST)
 	$(MKDIR_P) Devices/Output

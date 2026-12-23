@@ -27,6 +27,7 @@ class MidiPlugin : public Spiral::Core::Device
 {
 public:
 	MidiPlugin();
+	static const Spiral::Core::DeviceClass &Class();
 	virtual ~MidiPlugin();
 
 	virtual PluginInfo& Initialise(const HostInfo *Host);
