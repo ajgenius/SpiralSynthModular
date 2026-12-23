@@ -30,15 +30,20 @@ namespace Spiral
 		int MemorySource::AddField(const std::string &key, ControlValue::Type type, bool readOnly,
 			const std::string &label)
 		{
+			if (!rows.empty())
+				return -1;
+
 			fields.push_back(DataField(key, type, readOnly, label));
 			return (int)fields.size() - 1;
 		}
 
 		long MemorySource::AddRow(const std::vector<ControlValue> &values)
 		{
-			std::vector<ControlValue> row = values;
-			row.resize(fields.size());
-			rows.push_back(row);
+			if (values.size() != fields.size())
+				return -1;
+
+			rows.push_back(values);
+
 			return (long)rows.size() - 1;
 		}
 
