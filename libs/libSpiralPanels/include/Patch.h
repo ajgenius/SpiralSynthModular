@@ -90,6 +90,8 @@ namespace Spiral
 			const PanelProperty *m_End, *m_Cursor, *m_Scale;
 			double m_RowHeight, m_EndTime, m_Tick, m_Extent;
 			bool m_Ruler, m_FullGrid, m_CursorShown, m_AutoGrid, m_Centre, m_Centred;
+			GridNote m_Follow;
+			bool m_Following;
 		};
 
 		class PortListControl: public PanelControl

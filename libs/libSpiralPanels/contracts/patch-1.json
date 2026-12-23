@@ -46,7 +46,7 @@
         "cursor": ["string"],
         "end": ["string"],
         "full_grid": ["boolean"],
-        "grid": ["number"],
+        "grid": ["number", "object"],
         "gutter": ["integer"],
         "header": ["integer"],
         "keys": ["integer"],

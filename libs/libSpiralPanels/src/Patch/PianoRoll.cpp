@@ -33,12 +33,14 @@ namespace Spiral
 			m_KeysDown(TextOf(node.Get("keys_down"))),
 			m_Playhead(panel.FindProperty(TextOf(node.Get("playhead")))),
 			m_Sequence(panel.FindProperty(TextOf(node.Get("sequence")))),
+			m_GridStep(NULL),
 			m_ShownSequence(0), m_Rows((int)NumberOf(node.Get("keys"), 24)),
 			m_ShownCount(-1), m_KeysCount(-1), m_ShownRevision(0), m_KeysRevision(0),
 			m_Header(NumberOf(node.Get("header"), 20)),
 			m_Held(false),
 			m_Marks(node.Get("on") && node.Get("on")->Get("position_moved")),
-			m_Marking(false)
+			m_Marking(false),
+			m_Following(false)
 		{
 			m_Grid.LowRow = (int)NumberOf(node.Get("low_key"), 48);
 			m_Grid.Rows = m_Rows;
@@ -174,6 +176,17 @@ namespace Spiral
 				}
 			}
 
+			if (m_GridStep)
+			{
+				const double step = m_Panel.Read(*m_GridStep);
+
+				if (step >= 0 && step != m_Grid.GridStep)
+				{
+					m_Grid.GridStep = step;
+					changed = true;
+				}
+			}
+
 			Spiral::Data::RowSource *notes = m_Panel.Rows(m_Notes);
 
 			if (notes && !m_Grid.Dragging() && (!notes->TableRevision() ||
@@ -203,6 +216,13 @@ namespace Spiral
 					note.Velocity = (float)values[Velocity];
 					note.Start = values[Start];
 					note.End = values[End];
+
+					if (m_Following && note.Row == m_Follow.Row && std::fabs(note.Start - m_Follow.Start) < 0.0001
+							&& std::fabs(note.End - m_Follow.End) < 0.0001)
+					{
+						m_Grid.Selected = note.Id;
+						m_Following = false;
+					}
 				}
 
 				if (m_Centre && !m_Centred)
@@ -263,7 +283,7 @@ namespace Spiral
 		{
 			if (attribute == "snap")
 				m_Grid.Snap = value != 0;
-			else if (attribute == "grid" && value > 0)
+			else if (attribute == "grid" && value >= 0)
 				m_Grid.GridStep = value;
 			else if (attribute == "span" && value > 0)
 				m_Grid.Span = value;
@@ -299,6 +319,7 @@ namespace Spiral
 		{
 			Fit();
 			m_Centred = true;
+			m_Following = false;
 
 			if (m_Marks && y >= 0 && y < m_Grid.Header && x >= m_Grid.Gutter && x < m_Grid.Width)
 			{
@@ -422,7 +443,11 @@ namespace Spiral
 			if (outcome == NoteGrid::Added)
 				Fire("note_added", arguments);
 			else if (outcome == NoteGrid::Changed)
+			{
+				m_Follow = note;
+				m_Following = true;
 				Fire("note_changed", arguments);
+			}
 			else if (outcome == NoteGrid::Removed)
 				Fire("note_removed", arguments);
 		}
