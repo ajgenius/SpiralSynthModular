@@ -124,9 +124,9 @@ private:
 	void RefreshEcho();
 	bool EchoStale();
 	int   m_Echoed;
-	bool  m_EchoGrid[MATX][MATY];
-	float m_EchoVolume[MATX][MATY];
-	unsigned char m_EchoEnd[MATX][MATY];
+	enum { NOTE_CELLS = 5 };
+	float m_EchoNotes[MATX*MATRIX_PITCHES][NOTE_CELLS];
+	Spiral::Core::UnsignedProperty m_NoteCount;
 	int   m_EchoPatSeq[NUM_PATSEQ];
 	float m_StepTime;
 	Spiral::Core::FloatProperty  m_Time;

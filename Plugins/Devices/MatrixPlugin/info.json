@@ -373,11 +373,10 @@
             224
           ],
           "columns": 64,
-          "dropped": "GridDropped",
-          "end": "GridEnd",
-          "grid": "Grid",
           "name": "grid",
           "note_names": 15,
+          "notes": "notes",
+          "octave": "OCTAVE",
           "on": {
             "activate": [
               {
@@ -430,9 +429,9 @@
           },
           "rows": 32,
           "step": "Step",
-          "tooltip": "Click a step on or off, or click and drag right for a longer note; drag a note's right edge to change its length; drag a note up or down or scroll over it to set its volume, or right-click it for a volume slider",
-          "type": "Patch::MatrixGrid",
-          "volume": "GridVolume"
+          "tooltip": "Click a step on or off, or click and drag right for a longer note; drag a note's right edge to change its length; right-drag or scroll a note to set its volume; the shaded note names are the rows sending Triggers 1 to 16: click or drag there to move them",
+          "triggers": "TriggerRow",
+          "type": "Patch::MatrixGrid"
         },
         {
           "bounds": [
@@ -533,6 +532,17 @@
       "help": "A step sequencer: each column is a step, each row a note. View picks the pattern you edit, Play the one that plays. Right-drag or scroll an on step to set its volume. Pat Seq lists the patterns played in turn; -1 ends it.",
       "schema_version": 1,
       "sources": {
+        "notes": {
+          "count": "NOTE COUNT",
+          "fields": [
+            "start",
+            "end",
+            "key",
+            "velocity",
+            "dropped"
+          ],
+          "table": "NOTES"
+        },
         "sequence": {
           "count": 16,
           "fields": [
