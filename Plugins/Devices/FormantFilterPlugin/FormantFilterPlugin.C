@@ -15,9 +15,10 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
+#include <algorithm>
 #include <math.h>
+#include "Compatibility.h"
 #include "FormantFilterPlugin.h"
-#include "Finite.h"
 #include "SpiralIcon.xpm"
 
 using namespace std;
@@ -112,105 +113,74 @@ void FormantFilterPlugin::Reset()
 	
 }
 
+static const double MaxSignalMagnitude = 1e7;
+
+static bool InSignalRange(float sample)
+{
+	const float magnitude = fabsf(sample);
+	return magnitude > 1e-17 && magnitude < MaxSignalMagnitude;
+}
+
 void FormantFilterPlugin::Execute()
 {
-	float vowel = AsFloat(m_Vowel);
-
-	float res,o[5],out=0, in=0;
-	
-	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
-	{		
-		//reset memory if disconnected, and skip out (prevents CPU spike)
-		if (! InputExists(0)) 
-		{	
-			Clear();
-			out = 0;	 
-		}
-		else
-		{
-			in = GetInput(0,n);
-			if (!IsFinite(in))
-				in = 0;
-			
-			// work around denormal calculation CPU spikes where in --> 0
-			if ((in >= 0) && (in < 0.000000001))
-				in += 0.000000001;
-			else
-				if ((in <= 0) && (in > -0.000000001))
-					in -= 0.000000001;
-  
-			for (int v=0; v<5; v++)
-			{
-				res= (float) (coeff[v][0]*(in*0.1f) +
-						  coeff[v][1]*memory[v][0] +  
-						  coeff[v][2]*memory[v][1] +
-						  coeff[v][3]*memory[v][2] +
-						  coeff[v][4]*memory[v][3] +
-						  coeff[v][5]*memory[v][4] +
-						  coeff[v][6]*memory[v][5] +
-						  coeff[v][7]*memory[v][6] +
-						  coeff[v][8]*memory[v][7] +
-						  coeff[v][9]*memory[v][8] +
-						  coeff[v][10]*memory[v][9] );
-
-				// a bad value would stay in the feedback until a reset
-				if (!IsFinite(res))
-				{
-					for (int i = 0; i < 10; i++)
-						memory[v][i] = 0;
-					res = 0;
-				}
-
-				memory[v][9]=memory[v][8];
-				memory[v][8]=memory[v][7];
-				memory[v][7]=memory[v][6];
-				memory[v][6]=memory[v][5];
-				memory[v][5]=memory[v][4];
-				memory[v][4]=memory[v][3];
-				memory[v][3]=memory[v][2];
-				memory[v][2]=memory[v][1];
-				memory[v][1]=memory[v][0];
-				memory[v][0]=(double) res;
-			
-				o[v]=res;
-			}
-			
-			if (InputExists(1)) 
-			{	
-				vowel=fabs(GetInput(1,n))*4.0f;
-			}
-		
-			// mix between vowel sounds
-			if (vowel<1)
-			{
-				out=Linear(0,1,vowel,o[1],o[0]);
-			}
-			else 
-				if (vowel>=1 && vowel<2)
-				{
-					out=Linear(0,1,vowel-1.0f,o[2],o[1]);
-				}
-			else 
-				if (vowel>=2 && vowel<3)
-				{
-					out=Linear(0,1,vowel-2.0f,o[3],o[2]);
-				}
-			else 
-				if (vowel>=3 && vowel<4)
-				{
-					out=Linear(0,1,vowel-3.0f,o[4],o[3]);
-				}
-			else 
-				if (vowel==4)
-				{
-					out=o[4];
-				}	
-		}		
-		SetOutput(0,n,out);	 
+	if (!InputExists(0))
+	{
+		Clear();
+		if (OutputExists(0))
+			GetOutputBuf(0)->Zero();
+		return;
 	}
-		
+
+	const float requested = AsFloat(m_Vowel);
+	const float knob = SSMCompat::IsFinite(requested) ? CLAMP(requested, 0.f, 4.f) : 0.f;
+	const bool hasVowelCV = InputExists(1);
+
+	for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
+	{
+		const float sample = GetInput(0, n);
+		const float input = InSignalRange(sample) ? sample : 0.f;
+		float filtered[5];
+
+		for (int v = 0; v < 5; ++v)
+		{
+			double *history = memory[v];
+			const double result = coeff[v][0] * (input * 0.1f)
+				+ coeff[v][1] * history[0] + coeff[v][2] * history[1]
+				+ coeff[v][3] * history[2] + coeff[v][4] * history[3]
+				+ coeff[v][5] * history[4] + coeff[v][6] * history[5]
+				+ coeff[v][7] * history[6] + coeff[v][8] * history[7]
+				+ coeff[v][9] * history[8] + coeff[v][10] * history[9];
+
+			if (!SSMCompat::IsFinite(result) || fabs(result) >= MaxSignalMagnitude)
+				{
+				std::fill(history, history + 10, 0.0);
+				filtered[v] = 0.f;
+				continue;
+				}
+
+			std::copy_backward(history, history + 9, history + 10);
+			history[0] = InSignalRange(static_cast<float>(result)) ? result : 0.0;
+			filtered[v] = static_cast<float>(history[0]);
+		}
+
+		float vowel = knob;
+		if (hasVowelCV)
+		{
+			const float cv = GetInput(1, n);
+			if (SSMCompat::IsFinite(cv))
+				vowel = std::min(fabsf(cv), 1.f) * 4.f;
+		}
+
+		const int lower = static_cast<int>(vowel);
+		const float fraction = vowel - lower;
+		float output = filtered[lower];
+
+		if (fraction > 0.f)
+			output = Linear(0.f, 1.f, fraction, filtered[lower + 1], filtered[lower]);
+		SetOutput(0, n, output);
+	}
 }
-	
+
 void FormantFilterPlugin::Randomise()
 {
 }
