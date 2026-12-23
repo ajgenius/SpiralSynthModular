@@ -129,7 +129,9 @@ void StreamPlugin::Reset()
 
 	if (m_File.IsOpen() && m_SampleSize > 0 && AsSigned(m_StreamPos) != 0)
 		ReadChunk (0);
-
+	m_Mode = STOPM;
+	AsBoolean(m_Playing) = false;
+	AsFloat(m_TimeOut) = 0;
 	AsSigned(m_StreamPos) = 0;
 	AsFloat(m_GlobalPos) = 0;
 	m_SamplePos = -1;
@@ -257,7 +259,7 @@ void StreamPlugin::ReadChunk (int start)
 	m_ChunkHere = m_File.Read (start, m_SampleSize, m_SampleL, m_SampleR);
 }
 
-void StreamPlugin::SetTime (float seconds)
+void StreamPlugin::SetTime(float seconds)
 {
 	if (!m_File.IsOpen() || m_SampleSize <= 0 || !Spiral::Core::IsFinite (seconds))
 		return;
@@ -270,11 +272,14 @@ void StreamPlugin::SetTime (float seconds)
 
 	if (start != AsSigned(m_StreamPos))
 		ReadChunk (start);
-
 	AsFloat(m_Pos) = 0;
+	AsFloat(m_TimeOut) = seconds;
 }
 
 void StreamPlugin::OpenStream (void) {
+	m_Mode = STOPM;
+	AsBoolean(m_Playing) = false;
+	AsFloat(m_TimeOut) = 0;
 	AsFloat(m_MaxTime) = 0;
 	AsSigned(m_StreamPos) = 0;
 	AsFloat(m_GlobalPos) = 0;
@@ -349,19 +354,23 @@ void StreamPlugin::Apply(Spiral::Core::Description::Reader &r) {
      r.Value(m_GlobalPos);
 	r.Value(m_Pitch);
 
-     if (m_File.IsOpen() && m_SampleSize > 0)
+	if (m_File.IsOpen() && m_SampleSize > 0)
      {
         const int start = AsSigned(m_StreamPos);
 
         if (start < 0 || start >= m_File.GetSize())
-        {
+		{
            ReadChunk (0);
            SetTime (0);
         }
-        else if (start > 0)
+        else
+		{
+			if (start > 0)
            ReadChunk (start);
+			AsFloat(m_TimeOut) = AsFloat(m_GlobalPos) / m_SampleRate;
+		}
 
-        m_File.Wait ();
-        if (!m_ChunkHere) ReadChunk (AsSigned(m_StreamPos));
-     }
+		m_File.Wait();
+		if (!m_ChunkHere) ReadChunk (AsSigned(m_StreamPos));
+	}
 }
