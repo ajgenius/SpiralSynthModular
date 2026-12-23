@@ -15,6 +15,13 @@ public:
 	virtual void DescribeVoiceKey(Spiral::Core::Description &key) const = 0;
 };
 
+class VoiceOutputSource
+{
+public:
+	virtual ~VoiceOutputSource() {}
+	virtual Sample *VoiceOutput(unsigned port, unsigned voice) = 0;
+};
+
 class VoicePool
 {
 public:
