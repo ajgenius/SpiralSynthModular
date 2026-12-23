@@ -25,11 +25,12 @@ namespace Core
 {
 	void SampleFeed::Publish(const float *samples, unsigned count)
 	{
-		const unsigned next = (m_Write + 1) % Slots;
-		if (Ordered() && next == __atomic_load_n(&m_Read, __ATOMIC_ACQUIRE))
+		const unsigned write = m_Write.load(SSMCompat::Relaxed);
+		const unsigned next = (write + 1) % Slots;
+		if (Ordered() && next == m_Read.load(SSMCompat::Acquire))
 			return;
 
-		Block &block = Ordered() ? m_Queue[m_Write] : m_Blocks.writer_slot();
+		Block &block = Ordered() ? m_Queue[write] : m_Blocks.writer_slot();
 		if (count > MaxSamples)
 			count = MaxSamples;
 		if (samples && count)
@@ -39,7 +40,7 @@ namespace Core
 		block.Count = count;
 
 		if (Ordered())
-			__atomic_store_n(&m_Write, next, __ATOMIC_RELEASE);
+			m_Write.store(next, SSMCompat::Release);
 		else
 			m_Blocks.publish();
 	}
@@ -47,7 +48,7 @@ namespace Core
 	void SampleFeed::Discard()
 	{
 		if (Ordered())
-			__atomic_store_n(&m_Read, __atomic_load_n(&m_Write, __ATOMIC_ACQUIRE), __ATOMIC_RELEASE);
+			m_Read.store(m_Write.load(SSMCompat::Acquire), SSMCompat::Release);
 		else
 			m_Blocks.consume();
 	}
@@ -56,12 +57,13 @@ namespace Core
 	{
 		if (Ordered())
 		{
-			if (m_Read == __atomic_load_n(&m_Write, __ATOMIC_ACQUIRE))
+			const unsigned read = m_Read.load(SSMCompat::Relaxed);
+			if (read == m_Write.load(SSMCompat::Acquire))
 				return false;
 
-			const Block &block = m_Queue[m_Read];
+			const Block &block = m_Queue[read];
 			out.assign(block.Samples, block.Samples + block.Count);
-			__atomic_store_n(&m_Read, (m_Read + 1) % Slots, __ATOMIC_RELEASE);
+			m_Read.store((read + 1) % Slots, SSMCompat::Release);
 			return true;
 		}
 

@@ -38,8 +38,6 @@ SpiralPlugin::SpiralPlugin()
 	m_IsTerminal=false;
 	m_IsDead=false;
 	m_AudioCH = new ChannelHandler;
-	m_FeedCount=0;
-	m_FeedUsers=0;
 }
 
 SpiralPlugin::~SpiralPlugin()
@@ -47,7 +45,7 @@ SpiralPlugin::~SpiralPlugin()
 	RemoveAllOutputs();	
 	RemoveAllInputs();	
 	delete m_AudioCH;
-	for (int n=0; n<m_FeedCount; n++)
+	for (int n=0; n<m_FeedCount.load(SSMCompat::Relaxed); n++)
 		delete m_Feeds[n].Feed;
 }
 
@@ -263,46 +261,47 @@ Spiral::Core::SampleFeed *SpiralPlugin::RequestFeed(bool output, int port, bool 
 		return NULL;
 
 	const int type = m_PluginInfo.PortTypes[at];
-	const bool control = output && type == Sample::CONTROL && kind == FeedKind::Signal;
+	const bool control = output && type == Sample::CONTROL && kind == Signal;
 	if (type != Sample::AUDIO && !control)
 		return NULL;
 
-	for (int n=0; n<m_FeedCount; n++)
+	for (int n=0; n<m_FeedCount.load(SSMCompat::Relaxed); n++)
 	{
 		if (m_Feeds[n].Output == output && m_Feeds[n].Port == port && m_Feeds[n].Feed->Ordered() == ordered)
 		{
-			if (!__atomic_load_n(&m_Feeds[n].Users, __ATOMIC_ACQUIRE))
+			if (!m_Feeds[n].Users.load(SSMCompat::Acquire))
 				m_Feeds[n].Feed->Discard();
 
-			__sync_fetch_and_add(&m_Feeds[n].Users, 1);
-			__sync_fetch_and_add(&m_FeedUsers, 1);
+			m_Feeds[n].Users.fetch_add(1);
+			m_FeedUsers.fetch_add(1);
 			return m_Feeds[n].Feed;
 		}
 	}
 
-	if (m_FeedCount >= MaxFeeds)
+	const int next = m_FeedCount.load(SSMCompat::Relaxed);
+	if (next >= MaxFeeds)
 		return NULL;
 
-	FeedSlot &slot=m_Feeds[m_FeedCount];
+	FeedSlot &slot=m_Feeds[next];
 	slot.Output=output;
 	slot.Port=port;
 	slot.Feed = new Spiral::Core::SampleFeed(ordered);
-	slot.Users=1;
+	slot.Users.store(1, SSMCompat::Relaxed);
 	__sync_synchronize();
-	__sync_fetch_and_add(&m_FeedCount, 1);
-	__sync_fetch_and_add(&m_FeedUsers, 1);
+	m_FeedCount.fetch_add(1);
+	m_FeedUsers.fetch_add(1);
 
 	return slot.Feed;
 }
 
 void SpiralPlugin::ReleaseFeed(Spiral::Core::SampleFeed *feed)
 {
-	for (int n=0; n<m_FeedCount; n++)
+	for (int n=0; n<m_FeedCount.load(SSMCompat::Relaxed); n++)
 	{
-		if (feed && m_Feeds[n].Feed==feed && m_Feeds[n].Users>0)
+		if (feed && m_Feeds[n].Feed==feed && m_Feeds[n].Users.load(SSMCompat::Relaxed)>0)
 		{
-			__sync_fetch_and_sub(&m_Feeds[n].Users, 1);
-			__sync_fetch_and_sub(&m_FeedUsers, 1);
+			m_Feeds[n].Users.fetch_add(-1);
+			m_FeedUsers.fetch_add(-1);
 			return;
 		}
 	}
@@ -310,12 +309,12 @@ void SpiralPlugin::ReleaseFeed(Spiral::Core::SampleFeed *feed)
 
 void SpiralPlugin::PublishHeldFeeds()
 {
-	const int count = __atomic_load_n(&m_FeedCount, __ATOMIC_ACQUIRE);
+	const int count = m_FeedCount.load(SSMCompat::Acquire);
 
 	for (int n=0; n<count; n++)
 	{
 		const FeedSlot &slot=m_Feeds[n];
-		if (!__atomic_load_n(&slot.Users, __ATOMIC_ACQUIRE))
+		if (!slot.Users.load(SSMCompat::Acquire))
 			continue;
 
 		const Sample *block=NULL;

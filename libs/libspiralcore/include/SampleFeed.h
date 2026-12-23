@@ -20,6 +20,7 @@
 #define SPIRAL_SAMPLE_FEED_H
 
 #include "AtomicTripleBuffer.h"
+#include "ThreadCompatibility.h"
 #include <vector>
 
 namespace Spiral
@@ -64,7 +65,7 @@ namespace Core
 
 		static const unsigned Slots = 8;
 		std::vector<Block> m_Queue;
-		unsigned m_Read, m_Write;
+		SSMCompat::Atomic<unsigned> m_Read, m_Write;
 	};
 }
 }

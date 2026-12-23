@@ -26,6 +26,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include "Sample.h"
+#include "ThreadCompatibility.h"
 using Spiral::Core::Sample;
 using Spiral::Core::Linear;
 using Spiral::Core::feq;
@@ -189,14 +190,14 @@ public:
 	bool IsDead() { return m_IsDead; }
 	 
 	ChannelHandler *GetChannelHandler() { return m_AudioCH; }
-	enum class FeedKind { Signal, Audio };
+	enum FeedKind { Signal, Audio };
 
 	Spiral::Core::SampleFeed *RequestFeed(bool output, int port, bool ordered = false,
-		FeedKind kind = FeedKind::Signal);
+		FeedKind kind = Signal);
 	void ReleaseFeed(Spiral::Core::SampleFeed *feed);
 	void PublishFeeds()
 	{
-		if (__atomic_load_n(&m_FeedUsers, __ATOMIC_ACQUIRE))
+		if (m_FeedUsers.load(SSMCompat::Acquire))
 			PublishHeldFeeds();
 	}
 
@@ -264,12 +265,12 @@ private:
 		bool Output;
 		int Port;
 		Spiral::Core::SampleFeed *Feed;
-		volatile int Users;
+		SSMCompat::Atomic<int> Users;
 	};
 	static const int MaxFeeds = 4;
 	FeedSlot m_Feeds[MaxFeeds];
-	volatile int m_FeedCount;
-	volatile int m_FeedUsers;
+	SSMCompat::Atomic<int> m_FeedCount;
+	SSMCompat::Atomic<int> m_FeedUsers;
 	void PublishHeldFeeds();
 };
 

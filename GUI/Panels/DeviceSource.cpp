@@ -806,7 +806,7 @@ namespace Spiral
 			if (!m_Plugin)
 				return NULL;
 
-			Core::SampleFeed *feed = m_Plugin->RequestFeed(output, port, ordered, SpiralPlugin::FeedKind::Audio);
+			Core::SampleFeed *feed = m_Plugin->RequestFeed(output, port, ordered, SpiralPlugin::Audio);
 
 			return feed ? new FeedReader(*this, feed) : NULL;
 		}
