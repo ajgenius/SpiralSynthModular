@@ -50,7 +50,7 @@ class PoshSamplerPlugin : public Spiral::Core::Device {
       enum GUICommands {NONE, LOAD, SAVE, SETVOL, SETPITCH, SETLOOP, SETPING, SETNOTE, SETOCT,
                         SETPLAYPOINTS, SETREC, CUT, COPY, PASTE, CROP, MIX, REV, AMP, SETCURRENT,
 	                GETSAMPLE, SETRETRIG, GETLOOP, GETPING, GETRETRIG, GETVOL, GETPITCH, GETOCT,
-                        GETNOTE};
+                        GETNOTE, DRAW};
       struct GUIArgs {
          int Num, Int, IntEcho;
          float Value, ValEcho;
@@ -186,6 +186,7 @@ private:
 	void Crop (int n, long s, long e);
 	void Reverse (int n, long s, long e);
 	void Amp (int n, long s, long e);
+	void Draw (int n, const char *stroke);
 	int m_Current;
 	GUIArgs m_GUIArgs;
 	Sample m_CopyBuffer;
