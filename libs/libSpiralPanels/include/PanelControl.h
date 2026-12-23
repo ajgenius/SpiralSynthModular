@@ -149,6 +149,9 @@ namespace Spiral
 					   Spiral::Data::ValueRule &out, const std::string &rows = std::string());
 
 		private:
+			const PanelProperty *NumberProperty(const char *attribute, const std::string &key) const;
+			const PanelProperty *ReadLimit(const char *attribute, double &limit, std::string &key);
+
 			enum Mapping
 			{
 				Direct,

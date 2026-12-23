@@ -152,17 +152,8 @@ namespace Spiral
 				m_HasRange = true;
 			}
 
-			if (node.Get("min") || node.Get("max"))
-				m_HasRange = true;
-			const Spumoni::JSON *min = node.Get("min"), *max = node.Get("max");
-			if (min && min->GetType() == Spumoni::JSON::Object)
-				m_MinProperty = panel.FindOnRow(m_RowSource, m_MinName = TextOf(min->Get("property")));
-			else
-				m_Min = NumberOf(min, m_Min);
-			if (max && max->GetType() == Spumoni::JSON::Object)
-				m_MaxProperty = panel.FindOnRow(m_RowSource, m_MaxName = TextOf(max->Get("property")));
-			else
-				m_Max = NumberOf(max, m_Max);
+			m_MinProperty = ReadLimit("min", m_Min, m_MinName);
+			m_MaxProperty = ReadLimit("max", m_Max, m_MaxName);
 			m_Step = NumberOf(node.Get("step"), m_Step);
 
 			m_Offset = 0;
@@ -176,8 +167,15 @@ namespace Spiral
 
 				if (m_Scale == 0)
 					m_Scale = 1;
-				if (mapping->Get("pow2"))
-					m_ScalePower = panel.FindOnRow(m_RowSource, m_PowerName = TextOf(mapping->Get("pow2")));
+
+				if (const Spumoni::JSON *power = mapping->Get("pow2"))
+				{
+					if (power->GetType() == Spumoni::JSON::String)
+						m_PowerName = power->Text();
+
+					m_ScalePower = NumberProperty("mapping.pow2", m_PowerName);
+				}
+
 				m_Whole = mapping->Get("whole") && mapping->Get("whole")->GetType() == Spumoni::JSON::Boolean &&
 					mapping->Get("whole")->AsBool();
 			}
@@ -341,6 +339,63 @@ namespace Spiral
 				(field == ControlValue::Integer || field == ControlValue::Boolean));
 		}
 
+		static std::string PropertyKey(const Spumoni::JSON &binding)
+		{
+			const Spumoni::JSON *property = binding.Get("property");
+
+			if (!property || property->GetType() != Spumoni::JSON::String || binding.Keys().size() != 1 ||
+			    property->Text().find('\0') != std::string::npos)
+				return std::string();
+
+			return property->Text();
+		}
+
+		const PanelProperty *PanelControl::NumberProperty(const char *attribute, const std::string &key) const
+		{
+			const PanelProperty *property = key.empty() ? NULL : m_Panel.FindOnRow(m_RowSource, key);
+
+			if (property && Accepts(ControlValue::Number, property->GetKind()))
+			{
+				if (m_Panel.IsState(*property))
+					return property;
+
+				Spiral::Data::DataSource &data = m_Panel.Source()->Data();
+				const int field = data.FindField(property->Name());
+
+				if (field >= 0 && Accepts(ControlValue::Number, data.Field(field).Type))
+					return property;
+			}
+
+			m_Panel.Report(m_Name + "." + attribute + ": incompatible field " + key);
+			return NULL;
+		}
+
+		const PanelProperty *PanelControl::ReadLimit(const char *attribute, double &limit, std::string &key)
+		{
+			const Spumoni::JSON *written = m_Node->Get(attribute);
+
+			if (!written)
+				return NULL;
+
+			m_HasRange = true;
+
+			if (written->GetType() == Spumoni::JSON::Number)
+			{
+				limit = NumberOf(written, limit);
+				return NULL;
+			}
+
+			key = PropertyKey(*written);
+
+			if (key.empty())
+			{
+				m_Panel.Report(m_Name + "." + attribute + ": expected a number or a property binding");
+				return NULL;
+			}
+
+			return NumberProperty(attribute, key);
+		}
+
 		void PanelControl::BindAttributes(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source,
 						  Spiral::Data::DataSource *state)
 		{
@@ -368,18 +423,16 @@ namespace Spiral
 				if (attribute->Type == ControlValue::Items && binding->GetType() == Spumoni::JSON::Array)
 					continue;
 
-				const Spumoni::JSON *property = binding->Get("property");
-				if (!property || property->GetType() != Spumoni::JSON::String || binding->Keys().size() != 1 ||
-				    property->Text().empty() || property->Text().find('\0') != std::string::npos)
+				const std::string key = PropertyKey(*binding);
+
+				if (key.empty())
 				{
 					m_Panel.Report(m_Name + "." + keys[i] + ": expected a property binding");
 					continue;
 				}
 
-				const std::string key = property->Text();
 				Spiral::Data::DataSource &data = state && state->FindField(key) >= 0 ? *state : source;
 				const int field = data.FindField(key);
-
 				if (field < 0 || !Accepts(attribute->Type, data.Field(field).Type) ||
 				    !binder.Bind(this, attribute->Name, &data, key))
 					m_Panel.Report(m_Name + "." + keys[i] + ": incompatible field " + key);
