@@ -47,6 +47,9 @@ namespace Spiral
 			void SetCount(long rows);
 			bool CountFrom(const std::string &field);
 
+			std::string CountKey() const;
+			std::string CellKey(long row, int field) const;
+
 			bool PositionFrom(const std::string &field);
 
 			bool GetAt(long row, int field, ControlValue &out) const;

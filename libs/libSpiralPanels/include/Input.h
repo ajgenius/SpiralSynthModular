@@ -61,6 +61,11 @@ namespace Spiral
 			double Playhead() const { return m_PlayheadShown; }
 			double Length() const { return m_LengthShown; }
 			CurvePoint Handle(size_t index, int side) const;
+			bool HasTangents() const
+			{
+				return !m_TangentX.empty();
+			}
+
 			bool Dragging() const
 			{
 				return m_Drag >= 0;
@@ -75,12 +80,12 @@ namespace Spiral
 
 		protected:
 			EnvelopeCurveControl(Panel &panel, const Spumoni::JSON &node);
-			static std::string IndexedKey(const std::string &pattern, unsigned index);
+			bool BindPoints(const Spumoni::JSON &points);
 			double ReadNamed(const std::string &name, double fallback) const;
 			void WriteNamed(const std::string &name, double value);
-			void WriteRow(unsigned index);
+			void WritePair(unsigned index, bool tangent);
 			void WriteAll();
-			void Edited(int moved);
+			void Edited(int moved, bool tangent = false);
 			void SetCount(unsigned count);
 			int SubdivideLongest();
 			int RemoveLeastSignificant();
@@ -88,7 +93,8 @@ namespace Spiral
 
 			CurveView *m_Curve;
 			std::string m_Mode, m_Playhead, m_Length, m_Count;
-			std::string m_XPattern, m_YPattern, m_TangentXPattern, m_TangentYPattern;
+			std::vector<std::string> m_X, m_Y, m_TangentX, m_TangentY;
+			std::vector<unsigned> m_Rows;
 			unsigned m_MaxCount;
 			int m_Hold;
 			std::vector<CurvePoint> m_Points, m_Tangents;

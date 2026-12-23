@@ -187,6 +187,16 @@ namespace Spiral
 			countField = -1;
 		}
 
+		std::string RowSource::CountKey() const
+		{
+			return flat && countField >= 0 ? flat->Field(countField).Key : std::string();
+		}
+
+		std::string RowSource::CellKey(long row, int field) const
+		{
+			return !table && FlatField(row, field) >= 0 ? FlatKey(row, field) : std::string();
+		}
+
 		bool RowSource::CountFrom(const std::string &field)
 		{
 			const int found = flat ? flat->FindField(field) : -1;

@@ -41,12 +41,19 @@
             "property": "PLAYHEAD"
           },
           "points": {
-            "count_property": "COUNT",
-            "max_count": 16,
-            "tangent_x_property": "TANGENTX{index}",
-            "tangent_y_property": "TANGENTY{index}",
-            "x_property": "POINTX{index}",
-            "y_property": "POINTY{index}"
+            "source": "knots",
+            "x": {
+              "property": "POINTX"
+            },
+            "y": {
+              "property": "POINTY"
+            },
+            "tangent_x": {
+              "property": "TANGENTX"
+            },
+            "tangent_y": {
+              "property": "TANGENTY"
+            }
           },
           "tooltip": "Drag a point; alt click adds one, ctrl click or right click removes one. In Bezier mode drag a handle; ctrl click it to reset",
           "type": "Input::EnvelopeCurve"
@@ -200,6 +207,17 @@
         "PLAYHEAD"
       ],
       "schema_version": 1,
+      "sources": {
+        "knots": {
+          "count": "COUNT",
+          "fields": [
+            "POINTX",
+            "POINTY",
+            "TANGENTX",
+            "TANGENTY"
+          ]
+        }
+      },
       "width": 320
     },
     "plugin_id": 33,

@@ -2,7 +2,7 @@
 #include "Input.h"
 #include "ControlSupport.h"
 #include <cmath>
-#include <cstdio>
+#include <set>
 
 namespace Spiral
 {
@@ -18,23 +18,70 @@ namespace Spiral
 			return Viewed(new EnvelopeCurveControl(panel, node));
 		}
 
-		std::string EnvelopeCurveControl::IndexedKey(const std::string &pattern, unsigned index)
+		bool EnvelopeCurveControl::BindPoints(const Spumoni::JSON &points)
 		{
-			const std::string::size_type at = pattern.find("{index}");
+			const Spumoni::JSON *source = points.Get("source");
+			const Spiral::Data::RowSource *rows = source && source->GetType() == Spumoni::JSON::String ?
+				m_Panel.Rows(source->Text()) : NULL;
 
-			if (at == std::string::npos)
-				return pattern;
+			if (!rows)
+				return false;
 
-			char number[16];
-			std::snprintf(number, sizeof(number), "%u", index);
+			m_Count = rows->CountKey();
+			const PanelProperty *count = m_Panel.FindProperty(m_Count);
 
-			return pattern.substr(0, at) + number + pattern.substr(at + 7);
+			if (!count || count->IsReadOnly() || count->Type != PanelProperty::Integer ||
+				count->Max() < 2 || count->Max() > 64 || count->Max() != std::floor(count->Max()))
+				return false;
+
+			m_MaxCount = (unsigned)count->Max();
+			const char *axes[] = {"x", "y", "tangent_x", "tangent_y"};
+			std::vector<std::string> *keys[] = {&m_X, &m_Y, &m_TangentX, &m_TangentY};
+			const unsigned width = points.Get("tangent_x") || points.Get("tangent_y") ? 4 : 2;
+			std::set<int> used;
+
+			if (points.Size() != width + 1)
+				return false;
+
+			for (unsigned axis = 0; axis < width; ++axis)
+			{
+				const Spumoni::JSON *binding = points.Get(axes[axis]);
+				const Spumoni::JSON *key = binding ? binding->Get("property") : NULL;
+
+				if (!key || binding->Size() != 1 || key->GetType() != Spumoni::JSON::String)
+					return false;
+
+				const int field = rows->FindField(key->Text());
+
+				if (field < 0 || !used.insert(field).second)
+					return false;
+
+				for (unsigned row = 0; row < m_MaxCount; ++row)
+				{
+					const std::string cell = rows->CellKey(row, field);
+					const PanelProperty *p = m_Panel.FindProperty(cell);
+
+					if (!p || p->IsReadOnly()
+						|| (p->Type != PanelProperty::Number && p->Type != PanelProperty::Integer))
+						return false;
+
+					keys[axis]->push_back(cell);
+				}
+			}
+
+			for (int f = 0; f < rows->FieldCount(); ++f)
+				if (!used.count(f))
+					for (unsigned row = 0; row < m_MaxCount; ++row)
+						if (rows->CellKey(row, f).empty())
+							return false;
+
+			return true;
 		}
 
 		EnvelopeCurveControl::EnvelopeCurveControl(Panel &panel, const Spumoni::JSON &node):
 			PanelControl(panel, node),
 			m_Curve(NULL),
-			m_MaxCount(16),
+			m_MaxCount(0),
 			m_Hold(0),
 			m_ModeShown(SmoothCurve),
 			m_PlayheadShown(0),
@@ -42,25 +89,28 @@ namespace Spiral
 			m_Drag(-1),
 			m_DragSide(0)
 		{
-			if (node.Get("mode"))
-				m_Mode = TextOf(node.Get("mode")->Get("property"));
+			const char *attributes[] = {"mode", "playhead", "length"};
+			std::string *names[] = {&m_Mode, &m_Playhead, &m_Length};
 
-			if (node.Get("playhead"))
-				m_Playhead = TextOf(node.Get("playhead")->Get("property"));
+			for (unsigned i = 0; i < 3; ++i)
+				if (const Spumoni::JSON *binding = node.Get(attributes[i]))
+				{
+					*names[i] = TextOf(binding->Get("property"));
+					const PanelProperty *p = panel.FindProperty(*names[i]);
 
-			if (node.Get("length") && node.Get("length")->Get("property"))
-				m_Length = TextOf(node.Get("length")->Get("property"));
+					if (!p || (p->Type != PanelProperty::Number && p->Type != PanelProperty::Integer))
+					{
+						panel.Report(Name() + "." + attributes[i] + ": expected a numeric property");
+						return;
+					}
+				}
 
 			const Spumoni::JSON *points = node.Get("points");
 
-			if (points)
+			if (!points || !BindPoints(*points))
 			{
-				m_Count = TextOf(points->Get("count_property"));
-				m_XPattern = TextOf(points->Get("x_property"));
-				m_YPattern = TextOf(points->Get("y_property"));
-				m_TangentXPattern = TextOf(points->Get("tangent_x_property"));
-				m_TangentYPattern = TextOf(points->Get("tangent_y_property"));
-				m_MaxCount = (unsigned)NumberOf(points->Get("max_count"), 16);
+				panel.Report(Name() + ".points: expected a counted source with writable coordinate pairs");
+				return;
 			}
 
 			m_Curve = MakeView<CurveView>("EnvelopeCurve", *this, node);
@@ -107,12 +157,21 @@ namespace Spiral
 
 			std::vector<CurvePoint> points, tangents;
 
+			m_Rows.clear();
+
 			for (unsigned i = 0; i < count; ++i)
 			{
-				points.push_back(CurvePoint(ReadNamed(IndexedKey(m_XPattern, i), 0),
-					ReadNamed(IndexedKey(m_YPattern, i), 0)));
-				tangents.push_back(CurvePoint(ReadNamed(IndexedKey(m_TangentXPattern, i), 0),
-						ReadNamed(IndexedKey(m_TangentYPattern, i), 0)));
+				const CurvePoint point(ReadNamed(m_X[i], 0), ReadNamed(m_Y[i], 0));
+				const CurvePoint tangent = HasTangents() ? CurvePoint(ReadNamed(m_TangentX[i], 0),
+						ReadNamed(m_TangentY[i], 0)) : CurvePoint();
+				unsigned at = i;
+
+				while (at && points[at - 1].x > point.x)
+					--at;
+
+				points.insert(points.begin() + at, point);
+				tangents.insert(tangents.begin() + at, tangent);
+				m_Rows.insert(m_Rows.begin() + at, i);
 			}
 
 			const int mode = (int)ReadNamed(m_Mode, SmoothCurve);
@@ -152,32 +211,54 @@ namespace Spiral
 			if (m_Hold > 0)
 				--m_Hold;
 
+			const int mode = (int)ReadNamed(m_Mode, SmoothCurve);
+
+			if (m_ModeShown != mode)
+			{
+				m_ModeShown = mode;
+				m_Curve->Redraw();
+			}
+
 			ShowPlayhead();
 		}
 
-		void EnvelopeCurveControl::WriteRow(unsigned index)
+		void EnvelopeCurveControl::WritePair(unsigned index, bool tangent)
 		{
-			WriteNamed(IndexedKey(m_XPattern, index), m_Points[index].x);
-			WriteNamed(IndexedKey(m_YPattern, index), m_Points[index].y);
-			WriteNamed(IndexedKey(m_TangentXPattern, index), m_Tangents[index].x);
-			WriteNamed(IndexedKey(m_TangentYPattern, index), m_Tangents[index].y);
+			const unsigned row = m_Rows[index];
+
+			if (!tangent)
+			{
+				WriteNamed(m_X[row], m_Points[index].x);
+				WriteNamed(m_Y[row], m_Points[index].y);
+			}
+			else if (HasTangents())
+			{
+				WriteNamed(m_TangentX[row], m_Tangents[index].x);
+				WriteNamed(m_TangentY[row], m_Tangents[index].y);
+			}
 		}
 
 		void EnvelopeCurveControl::WriteAll()
 		{
+			m_Rows.resize(m_Points.size());
+
 			for (unsigned i = 0; i < m_Points.size(); ++i)
-				WriteRow(i);
+			{
+				m_Rows[i] = i;
+				WritePair(i, false);
+				WritePair(i, true);
+			}
 
 			WriteNamed(m_Count, (double)m_Points.size());
 		}
 
-		void EnvelopeCurveControl::Edited(int moved)
+		void EnvelopeCurveControl::Edited(int moved, bool tangent)
 		{
 			m_Hold = HoldTicks;
 			m_Curve->Redraw();
 
 			if (moved >= 0)
-				WriteRow((unsigned)moved);
+				WritePair((unsigned)moved, tangent);
 			else
 				WriteAll();
 		}
@@ -223,7 +304,7 @@ namespace Spiral
 				return;
 
 			m_Tangents[index] = CurvePoint();
-			Edited((int)index);
+			Edited((int)index, true);
 		}
 
 		void EnvelopeCurveControl::BeginDrag(int index, int side)
@@ -247,7 +328,7 @@ namespace Spiral
 					clamped.x = 1e-6;
 
 				m_Tangents[m_Drag] = clamped;
-				Edited(m_Drag);
+				Edited(m_Drag, true);
 
 				return;
 			}
@@ -332,7 +413,7 @@ namespace Spiral
 					}
 				}
 
-				if (m_ModeShown == BezierCurve && at > 0 && at + 1 < curve.size())
+				if (HasTangents() && m_ModeShown == BezierCurve && at > 0 && at + 1 < curve.size())
 				{
 					const double dx = curve[at + 1].x - curve[at - 1].x;
 					const double dy = curve[at + 1].y - curve[at - 1].y;
