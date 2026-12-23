@@ -107,7 +107,8 @@
             "property": "GRID STEP"
           },
           "show_grid": false,
-          "keys_down": "keys_down"
+          "keys_down": "keys_down",
+          "edit_velocity": true
         },
         {
           "name": "pattern",
