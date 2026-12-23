@@ -20,6 +20,15 @@ class VoiceOutputSource
 public:
 	virtual ~VoiceOutputSource() {}
 	virtual Sample *VoiceOutput(unsigned port, unsigned voice) = 0;
+
+	virtual bool SumsVoices(unsigned) const { return false; }
+};
+
+class VoiceInputSink
+{
+public:
+	virtual ~VoiceInputSink() {}
+	virtual void SetVoiceInput(unsigned port, unsigned voice, const Sample *in) = 0;
 };
 
 class VoicePool
