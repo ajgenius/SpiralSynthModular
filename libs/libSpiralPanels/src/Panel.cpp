@@ -632,7 +632,7 @@ namespace Spiral
 						m_Host.EndSettings();
 					}
 					else
-						m_Unsupported.push_back(node.Type());
+						Report("cannot create settings window for " + node.Type());
 					continue;
 				}
 
@@ -649,7 +649,7 @@ namespace Spiral
 
 				if (!control)
 				{
-					m_Unsupported.push_back(node.Type());
+					Report("cannot create control " + node.Type());
 
 					continue;
 				}

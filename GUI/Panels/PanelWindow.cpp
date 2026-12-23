@@ -109,8 +109,7 @@ namespace Spiral
 			}
 
 			for (size_t i = 0; i < model->Unsupported().size(); ++i)
-				std::cerr << "PanelWindow: " << documentPath << ": no control registered for \""
-					  << model->Unsupported()[i] << "\"" << std::endl;
+				std::cerr << "PanelWindow: " << documentPath << ": " << model->Unsupported()[i] << std::endl;
 
 			if (whole && !generated && !model->Unsupported().empty())
 			{
