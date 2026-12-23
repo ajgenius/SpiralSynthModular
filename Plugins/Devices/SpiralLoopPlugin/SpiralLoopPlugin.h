@@ -86,7 +86,7 @@ public:
 	enum GUICommands{NONE,START,STOP,RECORD,OVERDUB,ENDRECORD,LOAD,SAVE,CUT,
 					 COPY,PASTE,PASTEMIX,ZERO_RANGE,REVERSE_RANGE,SELECT_ALL,DOUBLE,HALF,
 					 MOVE,CROP,KEEPDUB,UNDODUB,CHANGE_LENGTH,NEW_TRIGGER,UPDATE_TRIGGER,
-					 GETSAMPLE};	
+					 GETSAMPLE,SEEK};
 	
 	bool LoadWav(const char *Filename, bool sidecar = false);
 	void SaveWav(const char *Filename);

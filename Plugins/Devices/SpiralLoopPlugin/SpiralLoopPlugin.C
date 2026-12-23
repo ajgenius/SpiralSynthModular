@@ -159,6 +159,12 @@ m_Loaded(0)
 		m_AudioCH->RegisterCommand("LOAD", LOAD, args, "s");
 		args.clear();
 		args.push_back("Start");
+		m_AudioCH->RegisterCommand("MOVE", MOVE, args);
+		args.clear();
+		args.push_back("Start");
+		m_AudioCH->RegisterCommand("SEEK", SEEK, args);
+		args.clear();
+		args.push_back("Start");
 		args.push_back("End");
 		args.push_back("Length");
 		m_AudioCH->RegisterCommand("NEW_TRIGGER", NEW_TRIGGER, args);
@@ -314,6 +320,9 @@ void SpiralLoopPlugin::ExecuteCommands()
 				Halve();
 			break;
 		case MOVE			: Move(m_GUIArgs.Start); break;
+		case SEEK:
+			if (m_GUIArgs.Start >= 0 && m_GUIArgs.Start < AsSigned(m_LoopPoint))
+				SetPos(m_GUIArgs.Start); break;
 		case CROP			: Crop(); break;
 		case KEEPDUB:
 			if (m_StoreBuffer.GetLength() > 0 && m_DubBuffer.GetLength() <= m_StoreBuffer.GetLength())
