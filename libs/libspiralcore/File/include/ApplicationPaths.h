@@ -5,14 +5,14 @@
 // look in, best first. The places are the same for every kind, and so is
 // their order; For says which of them a kind has:
 //
-//   what was asked for  --PluginPath, SSM_BACKEND_PATH, SSM_SCHEMA_DIR
+//   what was asked for  --PluginPath, SSM_BACKEND_PATH, SSM_PANEL_PATH, SSM_SCHEMA_DIR
 //   the settings        the folders under [PATHS]
 //   the user's own      ~/.local/share/spiralsynthmodular, and its like
 //   this copy's         those it came with, wherever it is now
 //   everyone's          /usr/share/spiralsynthmodular, and its like
 //
 // In each of them a kind has a folder of the same name: SpiralPlugins, icons,
-// schemas, Examples.
+// schemas, Examples. Panels and LADSPA are with the plugins, in panels and ladspa.
 #ifndef SPIRAL_APPLICATION_PATHS_H
 #define SPIRAL_APPLICATION_PATHS_H
 
@@ -26,7 +26,7 @@ namespace Core
 class ApplicationPaths
 {
 public:
-	enum Kind { Plugins, Backends, LADSPA, LADSPANames, Icons, Schemas, Examples, Kinds };
+	enum Kind { Plugins, Backends, Panels, LADSPA, LADSPANames, Icons, Schemas, Examples, Kinds };
 
 	static ApplicationPaths *Get();
 	static void PackUpAndGoHome();

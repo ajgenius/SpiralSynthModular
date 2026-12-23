@@ -29,7 +29,7 @@ public:
 	virtual void Reset();
 	virtual void Describe(Spiral::Core::Description &d) {}
 	virtual void Apply(Spiral::Core::Description::Reader &r) {}
-	virtual bool GeneratePanel(const std::string &Directory, std::string &Document);
+	virtual bool GeneratePanel(std::string &Document);
 
 	const Spiral::Core::SubPatchConfig &Config() const { return m_Config; }
 	void SetConfig(const Spiral::Core::SubPatchConfig &config);

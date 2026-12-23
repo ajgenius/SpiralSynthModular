@@ -18,11 +18,12 @@
 
 #include "LADSPAPlugin.h"
 #include "JSON.h"
+#include "ApplicationPaths.h"
+#include "PanelFiles.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <dirent.h>
 #include <sstream>
 #include <unistd.h>
 
@@ -290,41 +291,14 @@ unsigned LADSPAPlugin::PanelGeneration()
 	return (unsigned)generation;
 }
 
-static JSON *FindPanel(const string &directory, unsigned uniqueID)
+static JSON *FindPanel(unsigned uniqueID)
 {
-	DIR *dir = opendir(directory.c_str());
+	Spiral::Core::ApplicationPaths *paths = Spiral::Core::ApplicationPaths::Get();
 
-	if (!dir)
-		return NULL;
-
-	JSON *found = NULL;
-
-	while (struct dirent *entry = readdir(dir))
-	{
-		if (found || entry->d_name[0] == '.')
-			continue;
-
-		const string path = directory + "/" + entry->d_name + "/info.json";
-
-		if (access(path.c_str(), R_OK) != 0)
-			continue;
-
-		Spumoni::JSONOwner info(Spumoni::ParseJSON(path.c_str()));
-		const JSON *target = info.get() ? info->Get("for") : NULL;
-		const JSON *ladspa = target ? target->Get("ladspa") : NULL;
-		const JSON *ui = info.get() ? info->Get("ui") : NULL;
-		long id = 0;
-
-		if (ladspa && ladspa->Integer(id) && id == (long)uniqueID && ui && ui->GetType() == JSON::Object)
-			found = ui->Duplicate();
-	}
-
-	closedir(dir);
-
-	return found;
+	return Spiral::Core::PanelFiles(paths->For(Spiral::Core::ApplicationPaths::Panels)).Read("ladspa", uniqueID);
 }
 
-bool LADSPAPlugin::GeneratePanel(const string &Directory, string &Document)
+bool LADSPAPlugin::GeneratePanel(string &Document)
 {
 	unsigned long count = 0;
 	int page = SetupPage, mode = 0;
@@ -346,7 +320,7 @@ bool LADSPAPlugin::GeneratePanel(const string &Directory, string &Document)
 	m_AudioCH->GetData("GetInputPortSettings", &settings[0]);
 	m_AudioCH->GetData("Connected", &connected[0]);
 
-	Spumoni::JSONOwner custom(uniqueID ? FindPanel(Directory, uniqueID) : NULL);
+	Spumoni::JSONOwner custom(uniqueID ? FindPanel(uniqueID) : NULL);
 	if (page < 0 || page >= Pages)
 		page = SetupPage;
 	const bool own =

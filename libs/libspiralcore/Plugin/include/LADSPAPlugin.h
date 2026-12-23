@@ -198,7 +198,7 @@ public:
 		SETPORTENABLED
 	};
 
-	virtual bool     GeneratePanel(const std::string &Directory, std::string &Document);
+	virtual bool     GeneratePanel(std::string &Document);
 	virtual unsigned PanelGeneration();
 
 private:

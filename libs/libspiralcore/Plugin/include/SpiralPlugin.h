@@ -133,7 +133,7 @@ public:
 	virtual void        RestoreUnavailablePorts(int inputs, int outputs) {}
 	virtual void        Named(const std::string &name) {}
 
-	virtual bool GeneratePanel(const std::string &Directory, std::string &Document)
+	virtual bool GeneratePanel(std::string &Document)
 	{
 		return false;
 	}

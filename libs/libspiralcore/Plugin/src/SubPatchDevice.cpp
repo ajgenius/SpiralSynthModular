@@ -158,7 +158,7 @@ void SubPatchDevice::PortsChanged()
 	}
 }
 
-bool SubPatchDevice::GeneratePanel(const std::string &, std::string &Document)
+bool SubPatchDevice::GeneratePanel(std::string &Document)
 {
 	Document =
 		"{\"panel\":{\"schema_version\":1,\"width\":400,\"height\":82,"

@@ -214,6 +214,24 @@ SearchPaths ApplicationPaths::For(Kind kind) const
 		paths.AddList(list);
 		break;
 
+	// Panel files of the user's own are put before the rest rather than in
+	// place of them: the rest are for other devices.
+	case Panels:
+	{
+		if (System::Environment("SSM_PANEL_PATH", list))
+			paths.AddList(list);
+
+		AddConfigured(Panels, paths);
+
+		if (!System::HomeFolder().empty())
+			paths.AddPath(System::HomeFolder() + "/.spiral/panels");
+
+		const SearchPaths plugins = For(Plugins);
+		for (size_t n = 0; n < plugins.Paths().size(); ++n)
+			paths.AddPath(plugins.Paths()[n] + "/panels");
+		break;
+	}
+
 	case LADSPA:
 	{
 		// Of two plugins with the same ID the first is kept, and the set that

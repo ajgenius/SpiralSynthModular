@@ -71,8 +71,8 @@ namespace Spiral
 			virtual const std::string GetHelpText(const std::string &loc);
 
 			void Fit();
-			static FltkPanel *Build(SpiralPlugin *plugin, const std::string &panel, const std::string &directory,
-					const std::string &documentPath, bool &generated);
+			static FltkPanel *Build(SpiralPlugin *plugin, const std::string &panel, const std::string &documentPath,
+				bool &generated);
 			void Rebuild();
 			Spiral::Core::ClassicEnvelope *m_Envelope;
 			ClassicCurvePanel *m_Curve = nullptr;
@@ -80,7 +80,6 @@ namespace Spiral
 			Panel *m_Panel;
 			int m_Inputs, m_Outputs, m_Height;
 			std::string m_Document;
-			std::string m_Directory;
 			std::string m_DocumentPath;
 			bool m_Generated;
 			unsigned m_Generation;

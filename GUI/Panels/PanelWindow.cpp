@@ -57,11 +57,11 @@ namespace Spiral
 		{
 		}
 
-		FltkPanel *PanelWindow::Build(SpiralPlugin *plugin, const std::string &panel, const std::string &directory,
-				const std::string &documentPath, bool &generated)
+		FltkPanel *PanelWindow::Build(SpiralPlugin *plugin, const std::string &panel, const std::string &documentPath,
+				bool &generated)
 		{
 			std::string error, text;
-			generated = plugin->GeneratePanel(directory, text);
+			generated = plugin->GeneratePanel(text);
 			Spiral::Panels::Document document;
 
 			if (!document.Load(generated ? text : panel, error))
@@ -98,9 +98,8 @@ namespace Spiral
 			if (!plugin)
 				return NULL;
 
-			std::string directory;
 			bool generated = false;
-			FltkPanel *host = Build(plugin, device.Panel, directory, device.Name, generated);
+			FltkPanel *host = Build(plugin, device.Panel, device.Name, generated);
 
 			if (!host)
 				return NULL;
@@ -110,7 +109,6 @@ namespace Spiral
 			window->m_Host = host;
 			window->m_Panel = panel;
 			window->m_Document = device.Panel;
-			window->m_Directory = directory;
 			window->m_DocumentPath = device.Name;
 			window->m_Generated = generated;
 			window->m_Generation = plugin->PanelGeneration();
@@ -366,7 +364,7 @@ namespace Spiral
 			SpiralPlugin *plugin = Plugin();
 			m_Generation = plugin->PanelGeneration();
 			bool generated = false;
-			FltkPanel *host = Build(plugin, m_Document, m_Directory, m_DocumentPath, generated);
+			FltkPanel *host = Build(plugin, m_Document, m_DocumentPath, generated);
 
 			if (!host)
 				return;
