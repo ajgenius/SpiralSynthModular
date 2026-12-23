@@ -68,6 +68,7 @@ SequencerPlugin::SequencerPlugin():
 	m_Zoom(Property::ReadOnly, 1, .01f, 2, .01f, .1f),
 	m_Pixels(Property::ReadOnly, 100, 1, 10000, 1, 1),
 	m_LastTempo(0),
+	m_GridTiming(),
 	m_ShownAutoEnd(Property::ReadOnly, true),
 	m_NoteCount(Property::ReadOnly, 0, 0, EventClip::MaxEvents, 1, 1),
 	m_LiveConnected(false),

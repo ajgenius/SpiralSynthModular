@@ -477,10 +477,11 @@ namespace Spiral
 			class Counter: public Fl_Plastic_Counter
 			{
 			public:
-				Counter(int x, int y, int w, int h): Fl_Plastic_Counter(x, y, w, h), Recessed(true) {}
+				Counter(int x, int y, int w, int h):
+				    Fl_Plastic_Counter(x, y, w, h), Recessed(true), Centred(false) {}
 
 				bool Recessed;
-				bool Centred = false;
+				bool Centred;
 
 				int handle(int event)
 				{
