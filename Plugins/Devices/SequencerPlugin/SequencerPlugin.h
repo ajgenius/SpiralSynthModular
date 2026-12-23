@@ -169,6 +169,16 @@ private:
 	uint64_t ManualEnd(unsigned index) const;
 	bool AutoEnd(unsigned index) const;
 	uint64_t ClipLength(unsigned index) const;
+
+	struct Playable
+	{
+		const SequencerPlugin &sequence;
+
+		bool operator()(unsigned i) const
+		{
+			return i < sequence.m_Sequences.size() && sequence.ClipLength(i);
+		}
+	};
 	void Start(bool record);
 	void PunchOut(unsigned frame);
 	void FinishNotes(unsigned frame);

@@ -722,7 +722,8 @@ void SequencerPlugin::OverdubEvent(const Event &event, unsigned frame)
 
 	if (event.Type == Event::NoteOn)
 	{
-		for (auto i = m_OverdubHeld.begin(); i != m_OverdubHeld.end(); ++i) {
+		for (std::vector<HeldNote>::iterator i = m_OverdubHeld.begin();
+		     i != m_OverdubHeld.end(); ++i) {
 			if (i->Start == at && i->On.NoteNum == event.NoteNum)
 			{
 				m_OverdubHeld.erase(i);
@@ -1412,10 +1413,8 @@ void SequencerPlugin::Execute()
 
 			if (ValueAsBoolean(m_Order.Enabled) && !m_Recording)
 			{
-				const int target = m_Order.Next([this](unsigned i)
-				{
-					return i < m_Sequences.size() && ClipLength(i);
-				});
+				const Playable playable = {*this};
+				const int target = m_Order.Next(playable);
 				if (target < 0)
 				{
 					m_Playing = false;
@@ -1749,7 +1748,11 @@ void SequencerPlugin::PrepareSequences()
 
 void SequencerPlugin::Describe(Description &d)
 {
+#if __cplusplus >= 201103L
 	std::unique_ptr<EventClip> take;
+#else
+	std::auto_ptr<EventClip> take;
+#endif
 	if (m_Recording && m_RecordFrame > m_RecordStart)
 	{
 		take.reset(new EventClip);

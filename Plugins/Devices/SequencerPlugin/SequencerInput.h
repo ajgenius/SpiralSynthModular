@@ -10,28 +10,28 @@
 
 class SequencerInput
 {
-	using Event = Spiral::Core::Event;
+	typedef Spiral::Core::Event Event;
 	struct Key
 	{
 		int original, merged;
 	};
 	std::vector<Key> keys;
 	Event note;
-	int next = 0;
-	bool high = false;
-	bool captured = false;
+	int next;
+	bool high, captured;
 
 	int Available(int first, bool cable) const
 	{
-		constexpr int slots = Spiral::Core::EventBuffer::Capacity + 2;
+		const int slots = Spiral::Core::EventBuffer::Capacity + 2;
 		if (first > INT_MAX - slots)
 			first = 0;
 		std::bitset<slots> busy;
 
 		if (high && unsigned(note.ID - first) < slots)
 			busy.set(note.ID - first);
-		for (const Key &key : keys)
+		for (size_t i = 0; i < keys.size(); ++i)
 		{
+			const Key &key = keys[i];
 			if (unsigned(key.merged - first) >= slots)
 				continue;
 
@@ -48,7 +48,7 @@ class SequencerInput
 	}
 
 public:
-	SequencerInput()
+	SequencerInput() : next(0), high(false), captured(false)
 	{
 		keys.reserve(Spiral::Core::EventBuffer::Capacity);
 	}
@@ -84,12 +84,13 @@ public:
 				return false;
 
 			const int id = Available(event.ID, true);
-			keys.push_back({event.ID, id});
+			const Key key = {event.ID, id};
+			keys.push_back(key);
 			event.ID = id;
 		}
 		else if (event.Type == Event::NoteOff)
 		{
-			for (auto i = keys.begin(); i != keys.end(); ++i)
+			for (std::vector<Key>::iterator i = keys.begin(); i != keys.end(); ++i)
 			{
 				if (i->original != event.ID)
 					continue;
