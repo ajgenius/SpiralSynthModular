@@ -31,9 +31,7 @@
     "Choice": {
       "extends": "Controls::Control",
       "attributes": {
-        "items": ["array"],
-        "items_property": ["string"],
-        "fallback_index": ["integer"],
+        "items": ["array", "field"],
         "icon": ["string"],
         "property": ["string"],
         "size": ["integer"]

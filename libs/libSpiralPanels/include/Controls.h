@@ -280,17 +280,18 @@ namespace Spiral
 			static PanelControl *Create(Panel &panel, const Spumoni::JSON &node);
 
 			virtual void Load();
-			virtual void Tick();
+			virtual const Spiral::Data::Attribute *FindAttribute(const std::string &name) const;
+			virtual bool GetAttribute(const Spiral::Data::Attribute &attribute, Spiral::Data::ControlValue &out) const;
+			virtual bool SetAttribute(const Spiral::Data::Attribute &attribute,
+				const Spiral::Data::ControlValue &value);
 			void Changed(int index);
 
 		protected:
 			ChoiceControl(Panel &panel, const Spumoni::JSON &node);
 
 			ChoiceView *m_Choice;
-			const PanelProperty *m_ItemsProperty;
-			int m_FallbackIndex;
-			std::string m_ItemText;
-			std::vector<std::string> m_Items;
+			bool m_BoundItems;
+			Spiral::Data::ControlValue m_Items;
 			std::vector<double> m_Values;
 			std::vector<int> m_Indices;
 		};

@@ -102,6 +102,8 @@ namespace Spiral
 			char buffer[64];
 			switch (value.type)
 			{
+				case ControlValue::Items:
+					return std::string();
 				case ControlValue::String:
 					return value.text;
 				case ControlValue::Boolean:
@@ -126,10 +128,16 @@ namespace Spiral
 				return true;
 			}
 
+			if (from.type == ControlValue::Items)
+				return false;
+
 			switch (to)
 			{
+				case ControlValue::Items:
+					return false;
 				case ControlValue::String:
 					out = ControlValue(Format(from));
+
 					return true;
 				case ControlValue::Boolean:
 					if (from.type == ControlValue::String)

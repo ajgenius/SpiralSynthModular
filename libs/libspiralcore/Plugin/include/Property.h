@@ -20,6 +20,7 @@
 #include <string>
 #include <cstdio>
 #include <vector>
+#include <utility>
 #include <map>
 
 #include "ChannelHandler.h"
@@ -503,6 +504,33 @@ namespace Core
 		{
 			return "UnsignedProperty";
 		}
+	};
+
+	class ItemListProperty: public UnsignedProperty
+	{
+	public:
+		typedef std::vector<std::pair<double, std::string> > Rows;
+		typedef void (*Reader)(unsigned revision, Rows &rows);
+
+		ItemListProperty(unsigned revision, Reader read, double fallback):
+		    UnsignedProperty(Property::ReadOnly, revision, 0, ~UnsignedType(0), 1, 1),
+		    Read(read),
+		    Fallback(fallback)
+		{
+		}
+
+		virtual Property *Duplicate()
+		{
+			return new ItemListProperty(*this);
+		}
+
+		virtual std::string ClassName()
+		{
+			return "ItemListProperty";
+		}
+
+		const Reader Read;
+		const double Fallback;
 	};
 
 	class FloatProperty : public LinearProperty

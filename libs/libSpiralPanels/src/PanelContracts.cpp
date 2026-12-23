@@ -204,7 +204,7 @@ namespace Spiral
 		bool KnownKind(const std::string &kind)
 		{
 			static const char *kinds[] = {"string", "integer", "number", "boolean", "object", "array", "null",
-					"text", "binding", "handlers", "nodes", "template", "pages"};
+					"text", "binding", "field", "handlers", "nodes", "template", "pages"};
 
 			for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; ++i)
 			{
@@ -242,6 +242,11 @@ namespace Spiral
 
 			if (kind == "text")
 				return IsText(value);
+
+			if (kind == "field")
+				return value->GetType() == JSON::Object && value->Keys().size() == 1 &&
+					IsString(value->Get("property")) && !value->Get("property")->Text().empty() &&
+					value->Get("property")->Text().find('\0') == std::string::npos;
 
 			if (kind == "binding")
 				return IsBinding(value);

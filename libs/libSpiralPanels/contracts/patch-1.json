@@ -59,7 +59,7 @@
         "row_height": ["integer"],
         "ruler": ["boolean"],
         "playhead_color": ["object"],
-        "record_activity": ["object"],
+        "record_activity": ["field"],
         "sequence": ["string"],
         "show_grid": ["boolean"],
         "snap": ["boolean"],

@@ -20,6 +20,7 @@
 #define SPIRAL_DATA_DATA_SOURCE_H
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Spiral
@@ -33,23 +34,29 @@ namespace Spiral
 				Number,
 				Integer,
 				Boolean,
-				String
+				String,
+				Items
 			} type;
 			double number;
 			bool boolean;
 			std::string text;
+			typedef std::vector<std::pair<double, std::string> > Rows;
+			Rows rows;
+			double fallback;
 
 			explicit ControlValue(double v = 0):
 			    type(Number),
 			    number(v),
-			    boolean(false)
+			    boolean(false),
+			    fallback(0)
 			{
 			}
 
 			explicit ControlValue(bool v):
 			    type(Boolean),
 			    number(v ? 1 : 0),
-			    boolean(v)
+			    boolean(v),
+			    fallback(0)
 			{
 			}
 
@@ -57,7 +64,8 @@ namespace Spiral
 			    type(String),
 			    number(0),
 			    boolean(false),
-			    text(v)
+			    text(v),
+			    fallback(0)
 			{
 			}
 		};

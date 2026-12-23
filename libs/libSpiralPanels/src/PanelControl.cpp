@@ -308,6 +308,29 @@ namespace Spiral
 			return true;
 		}
 
+		void PanelControl::BindAttributes(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source)
+		{
+			const std::vector<std::string> keys = m_Node->Keys();
+
+			for (size_t i = 0; i < keys.size(); ++i)
+			{
+				const Spiral::Data::Attribute *attribute = FindAttribute(keys[i]);
+				const Spumoni::JSON *binding = m_Node->Get(keys[i]);
+
+				if (!attribute || attribute == ValueAttribute() || binding->GetType() != Spumoni::JSON::Object)
+					continue;
+
+				const std::string key = TextOf(binding->Get("property"));
+				const int field = source.FindField(key);
+
+				if (key.empty() || binding->Keys().size() != 1 || field < 0
+					|| source.Field(field).Type != attribute->Type
+					||
+				    !binder.Bind(this, attribute->Name, &source, key))
+					m_Panel.Report(m_Name + "." + keys[i] + ": incompatible field " + key);
+			}
+		}
+
 		void PanelControl::BindTo(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source)
 		{
 			if (m_Property && !m_Property->IsCommand())

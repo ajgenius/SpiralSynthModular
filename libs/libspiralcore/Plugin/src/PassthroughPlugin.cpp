@@ -21,7 +21,6 @@
 #include <iostream>
 #include <list>
 #include <sstream>
-#include <cstdio>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -34,13 +33,25 @@ struct Pixmap
 };
 }
 
+static void MonitorVoices(unsigned count, ItemListProperty::Rows &rows)
+{
+	rows.push_back(std::make_pair(0, "All"));
+
+	for (unsigned voice = 1; voice <= count; ++voice)
+	{
+		std::ostringstream name;
+		name << "Voice " << voice;
+		rows.push_back(std::make_pair(voice, name.str()));
+	}
+}
+
 PassthroughPlugin::PassthroughPlugin(const PluginManifest &manifest) :
 m_Pairs(static_cast<int>(manifest.ports.size())),
 m_StateVersion(manifest.stateVersion),
 m_Held(manifest.properties.size()),
 m_Voices(1, this),
 m_MonitorVoice(DefaultLinearFlags, 1, 0, 256, 1, 1),
-m_MonitorVoices(Property::ReadOnly, "All\nVoice 1")
+m_MonitorVoices(1, MonitorVoices, 1)
 {
 	m_PluginInfo.Name = manifest.name;
 	m_PluginInfo.Width = manifest.width;
@@ -56,8 +67,6 @@ m_MonitorVoices(Property::ReadOnly, "All\nVoice 1")
 	SetUnsigned(DeviceVersion, m_StateVersion);
 	RegisterSharedProperty(m_MonitorVoice, "Monitor Voice", "Voice shown by the monitor");
 	RegisterSharedProperty(m_MonitorVoices, "Monitor Voices", "Available monitor voices");
-	std::snprintf(m_VoiceItems, sizeof(m_VoiceItems), "%s", m_MonitorVoices.Value.c_str());
-	m_AudioCH->RegisterData("Monitor Voices", ChannelHandler::OUTPUT, m_VoiceItems, sizeof(m_VoiceItems), 's');
 
 	for (size_t i = 0; i < m_Held.size(); ++i)
 	{
@@ -107,12 +116,7 @@ void PassthroughPlugin::SetVoice(SpiralPlugin *first, unsigned voice, unsigned v
 
 	m_Voices.assign(voices, NULL);
 	m_Voices[0] = this;
-	std::ostringstream items;
-	items << "All";
-	for (unsigned v = 1; v <= voices; ++v)
-		items << "\nVoice " << v;
-	m_MonitorVoices.Value = items.str();
-	std::snprintf(m_VoiceItems, sizeof(m_VoiceItems), "%s", m_MonitorVoices.Value.c_str());
+	m_MonitorVoices.Value.AsUnsigned = voices;
 
 	if (voices > 1 && m_Mix.GetLength() != m_HostInfo->BUFSIZE)
 		m_Mix.Allocate(m_HostInfo->BUFSIZE);

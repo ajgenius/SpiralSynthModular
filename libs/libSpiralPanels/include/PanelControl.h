@@ -78,6 +78,7 @@ namespace Spiral
 			virtual bool GetAttribute(const Spiral::Data::Attribute &attribute, Spiral::Data::ControlValue &out) const;
 			virtual bool SetAttribute(const Spiral::Data::Attribute &attribute,
 				const Spiral::Data::ControlValue &value);
+			void BindAttributes(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source);
 			void BindTo(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source);
 			const PanelProperty *Property() const { return m_Property; }
 			bool Bound() const

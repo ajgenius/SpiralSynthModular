@@ -263,7 +263,13 @@ namespace Spiral
 
 				void Select(int index)
 				{
-					m_Choice->value(index);
+					if (!m_Choice->menu() || index >= m_Choice->size() - 1)
+						return;
+
+					if (index < 0)
+						m_Choice->value(static_cast<const Fl_Menu_Item *>(NULL));
+					else
+						m_Choice->value(index);
 					if (m_Gear && m_Checked != index)
 					{
 						if (m_Checked >= 0)
@@ -811,6 +817,9 @@ namespace Spiral
 					FltkTheme::SizeLabel | FltkTheme::SizeText);
 				look.Apply(choice);
 				look.ApplyText(choice);
+				if (node.Get("items") && node.Get("items")->GetType() == Spumoni::JSON::Object)
+					choice->when(choice->when() | FL_WHEN_NOT_CHANGED);
+
 				choice->callback(ChoiceChanged, static_cast<ChoiceControl *>(&control));
 
 				return new FltkChoice(choice, gear, Text(node, "icon") == "rhythm");

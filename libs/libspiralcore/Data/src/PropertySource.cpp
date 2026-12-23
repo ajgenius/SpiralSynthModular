@@ -119,7 +119,7 @@ namespace Spiral
 					slot.Kind = Float;
 				else if (usable && name == "SignedProperty")
 					slot.Kind = Signed;
-				else if (usable && name == "UnsignedProperty")
+				else if (usable && (name == "UnsignedProperty" || name == "ItemListProperty"))
 					slot.Kind = Unsigned;
 				else if (usable && name == "ToggleProperty")
 					slot.Kind = Toggle;
@@ -136,7 +136,8 @@ namespace Spiral
 					usable = false;
 				if (usable)
 				{
-					type = slot.Kind == Float ? ControlValue::Number
+					type = name == "ItemListProperty" ? ControlValue::Items
+					    : slot.Kind == Float ? ControlValue::Number
 					    : slot.Kind == Toggle ? ControlValue::Boolean
 					    : slot.Kind == Text ? ControlValue::String : ControlValue::Integer;
 					usable = slot.Kind == Text || slot.Size == (int)sizeof(float) || slot.Size == (int)sizeof(double)
@@ -333,9 +334,26 @@ namespace Spiral
 			return field >= 0 && field < (int)m_Slots.size() ? m_Slots[field].Property : NULL;
 		}
 
+		static void ExpandItems(Core::Property *property, ControlValue &out)
+		{
+			const Core::ItemListProperty &items = *static_cast<Core::ItemListProperty *>(property);
+			const unsigned revision = (unsigned)out.number;
+
+			out = ControlValue();
+			out.type = ControlValue::Items;
+			out.fallback = items.Fallback;
+			items.Read(revision, out.rows);
+		}
+
 		bool PropertySource::ReadNow(int field, ControlValue &out) const
 		{
-			return field >= 0 && field < (int)m_Slots.size() && Read(m_Slots[field], out);
+			if (field < 0 || field >= (int)m_Slots.size() || !Read(m_Slots[field], out))
+				return false;
+
+			if (m_Slots[field].Field.Type == ControlValue::Items)
+				ExpandItems(m_Slots[field].Property, out);
+
+			return true;
 		}
 
 		int PropertySource::FieldCount() const
@@ -354,13 +372,14 @@ namespace Spiral
 				return false;
 
 			const Slot &slot = m_Slots[field];
-			if (slot.Known)
-			{
-				out = slot.Value;
-				return true;
-			}
+			if (!slot.Known)
+				return ReadNow(field, out);
 
-			return Read(slot, out);
+			out = slot.Value;
+			if (slot.Field.Type == ControlValue::Items)
+				ExpandItems(slot.Property, out);
+
+			return true;
 		}
 
 		bool PropertySource::Set(int field, const ControlValue &value)
