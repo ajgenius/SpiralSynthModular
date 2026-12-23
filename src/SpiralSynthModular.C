@@ -4092,11 +4092,12 @@ bool SynthModular::ApplyPage(
 				return false;
 			}
 
-			const string title = object.Value("text").empty() ? device.Value("name") : object.Value("text");
+			const bool named = object.Values.count("text") != 0;
+			const string title = named ? object.Value("text") : device.Value("name");
 			if (!merge)
 				temp->FileID = PatchID;
 			temp->m_DeviceGUI->SetID(ID);
-			if (!title.empty())
+			if (named || !title.empty())
 				temp->m_DeviceGUI->SetName(title);
 
 			temp->m_Device->SetUpdateInfoCallback(ID, cb_UpdatePluginInfo);

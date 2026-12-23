@@ -773,7 +773,7 @@ namespace Spiral
 				}
 
 				ReadPlacement(gui, object);
-				if (object.Value("text").empty())
+				if (!object.Values.count("text"))
 					object.SetValue("text", name);
 				return true;
 			}
