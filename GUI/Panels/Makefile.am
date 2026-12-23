@@ -7,7 +7,9 @@ AM_CPPFLAGS = -I$(top_srcdir) -I$(top_builddir) \
 lib_LTLIBRARIES = libSpiralPanelWindow.la
 libSpiralPanelWindow_la_SOURCES = \
 	DeviceSource.h \
-	DeviceSource.cpp
+	DeviceSource.cpp \
+	PanelWindow.h \
+	PanelWindow.cpp
 
 libSpiralPanelWindow_la_LDFLAGS = -shared -version-info $(LT_VERSION_INFO) -no-undefined
 libSpiralPanelWindow_la_LIBADD = \
