@@ -189,6 +189,7 @@ private:
 	Spiral::Core::UnsignedProperty m_ResumeSequence;
 	Spiral::Core::UnsignedProperty m_ResumeFrame;
 	char m_RecordStatus[80];
+	Spiral::Core::UnsignedProperty m_RecordActivity;
 	Spiral::Core::ToggleProperty m_PlayingState, m_RecordingState, m_NoteCut;
 
 	struct HeldNote

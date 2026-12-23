@@ -34,7 +34,7 @@ namespace Spiral
 			m_Playhead(panel.FindProperty(TextOf(node.Get("playhead")))),
 			m_Sequence(panel.FindProperty(TextOf(node.Get("sequence")))),
 			m_GridStep(NULL), m_ColorSource(NULL),
-			m_Activity(panel.FindProperty(TextOf(node.Get("record_activity")))),
+			m_Activity(NULL),
 			m_PlayheadColor(-1), m_RecordActivity(0),
 			m_ShownSequence(0), m_Rows((int)NumberOf(node.Get("keys"), 24)),
 			m_ShownCount(-1), m_KeysCount(-1), m_ShownRevision(0), m_KeysRevision(0),
@@ -47,6 +47,13 @@ namespace Spiral
 			m_Grid.LowRow = (int)NumberOf(node.Get("low_key"), 48);
 			m_Grid.Rows = m_Rows;
 			m_Grid.Span = NumberOf(node.Get("span"), 4);
+			if (const Spumoni::JSON *activity = node.Get("record_activity"))
+			{
+				m_Activity = panel.FindProperty(TextOf(activity->Get("property")));
+				if (!m_Activity)
+					panel.Report(Name() + ".record_activity: no such property");
+			}
+
 			const Spumoni::JSON *color = node.Get("playhead_color");
 
 			if (color)
@@ -181,6 +188,16 @@ namespace Spiral
 							&& (playhead < m_Grid.First || playhead >= m_Grid.First + m_Grid.Span))
 						m_Grid.First = std::floor(playhead / m_Grid.Span) * m_Grid.Span;
 
+					changed = true;
+				}
+			}
+
+			if (m_Activity)
+			{
+				const int activity = int(m_Panel.Read(*m_Activity));
+				if (activity != m_RecordActivity)
+				{
+					m_RecordActivity = activity;
 					changed = true;
 				}
 			}

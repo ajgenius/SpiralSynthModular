@@ -61,6 +61,7 @@
         "row_height": ["integer"],
         "ruler": ["boolean"],
         "playhead_color": ["object"],
+        "record_activity": ["object"],
         "sequence": ["string"],
         "snap": ["boolean"],
         "span": ["number"]

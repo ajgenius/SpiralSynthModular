@@ -267,6 +267,7 @@
       "text": "black",
       "text_font": "helvetica",
       "header_text_size": 10,
+      "record": "$record",
       "note_loud": "white",
       "note_quiet": "blue",
       "note_edge": "black",

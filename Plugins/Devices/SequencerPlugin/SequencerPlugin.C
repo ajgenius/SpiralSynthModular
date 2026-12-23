@@ -49,6 +49,7 @@ SequencerPlugin::SequencerPlugin():
 	m_Selected(0), m_Active(0), m_SelectHigh(false), m_ImportedLength(0),
 	m_ResumeSequence(Property::WriteOnly | Property::Internal, 0, 0, 15, 1, 1),
 	m_ResumeFrame(Property::WriteOnly | Property::Internal, 0, 0, UINT32_MAX, 1, 1),
+	m_RecordActivity(Property::ReadOnly, 0, 0, 4, 1, 1),
 	m_PlayingState(Property::ReadOnly, false),
 	m_RecordingState(Property::ReadOnly, false),
 	m_NoteCut(Property::WriteOnly, false),
@@ -114,6 +115,8 @@ SequencerPlugin::SequencerPlugin():
 	RegisterSharedProperty(m_Speed, "Speed", "How fast the sequence plays; below zero it plays backwards");
 	RegisterSharedProperty(m_NoteCut, "Note Cut", "Note CV drops to 0 while the gate is closed");
 	RegisterSharedProperty(m_PlayingState, "Playing", "Playing now");
+	RegisterSharedProperty(m_RecordActivity, "Record Activity",
+		"Monitoring, auto-record, armed, overwriting or paused");
 	RegisterSharedProperty(m_RecordingState, "Recording", "Overwrite is armed or active");
 	RegisterSharedProperty(m_Position, "Position", "Seconds played");
 	RegisterSharedPropertyWithKey(m_ShownEnd, "End", "Sequence End", "Where the viewed sequence stops, in seconds");
@@ -1406,6 +1409,8 @@ void SequencerPlugin::Execute()
 	ValueSetBoolean(m_ShownAutoEnd, AutoEnd(m_Selected));
 	ValueSetBoolean(m_PlayingState, m_Playing);
 	ValueSetBoolean(m_RecordingState, m_Armed || m_Recording);
+	SetUnsigned(m_RecordActivity, m_Recording ? (paused ? 4 : 3) : m_Armed ? 2 :
+		m_Playing && !paused && ValueAsBoolean(m_AutoRecord) ? 1 : 0);
 	SetFloat(m_Position, m_Recording ? double(m_RecordFrame) / m_Clip.Rate() :
 		m_Selected == m_Active ? double(m_Phase) / m_Clip.Rate() : 0);
 	PublishKeysDown();
@@ -1732,6 +1737,8 @@ void SequencerPlugin::Apply(Description::Reader &r)
 
 	m_Playing = m_Recording = m_Armed = false;
 	ValueSetBoolean(m_RecordingState, false);
+	SetUnsigned(m_RecordActivity, 0);
+
 	ValueSetBoolean(m_Follow, true);
 	ValueSetBoolean(m_AutoRecord, true);
 	m_Follow.Restore(r);

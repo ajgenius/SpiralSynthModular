@@ -84,6 +84,9 @@
                 "write": "COMMAND"
               }
             ]
+          },
+          "record_activity": {
+            "property": "RECORD ACTIVITY"
           }
         },
         {

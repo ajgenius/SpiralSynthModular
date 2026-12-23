@@ -65,6 +65,7 @@ namespace Spiral
 				m_Held = held;
 			}
 
+			int RecordActivity() const { return m_RecordActivity; }
 			int PlayheadColor() const { return m_PlayheadColor; }
 			bool Marks() const { return m_Marks; }
 			bool Ruler() const { return m_Ruler; }

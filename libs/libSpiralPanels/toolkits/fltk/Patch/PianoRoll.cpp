@@ -149,6 +149,10 @@ namespace Spiral
 					char range[192];
 					const GridNote *note = grid.Selection();
 
+					const int activity = m_Control.RecordActivity();
+					const char *status = activity == 1 ? "AUTO REC" : activity == 2 ? "ARMED" :
+						activity == 3 ? "OVERWRITE" : activity == 4 ? "REC PAUSED" : NULL;
+
 					if (m_Control.Ruler())
 					{
 						fl_color(m_Look.Colour("text"));
@@ -168,6 +172,15 @@ namespace Spiral
 						}
 
 						fl_pop_clip();
+
+						if (status)
+						{
+							const int width = int(fl_width(status)) + 8;
+							fl_color(parent() ? parent()->color() : color());
+							fl_rectf(x() + RollW() - width, y(), width, 13);
+							fl_color(m_Look.Colour("record"));
+							fl_draw(status, x() + RollW() - width, y(), width - 2, 13, FL_ALIGN_RIGHT | FL_ALIGN_CLIP);
+						}
 					}
 					else if (note)
 						std::snprintf(range, sizeof(range),
@@ -184,7 +197,17 @@ namespace Spiral
 						char position[40];
 						std::snprintf(position, sizeof(position), "%.3f s", std::max(0., grid.Playhead));
 						fl_draw(position, x(), y(), (int)grid.Gutter, textHeight, FL_ALIGN_CENTER);
-						fl_draw(range, left + 2, y(), RollW() - (int)grid.Gutter - 4, textHeight, FL_ALIGN_LEFT);
+						const int available = RollW() - (int)grid.Gutter - 4;
+						const int badge = status ? std::min(available, int(fl_width(status)) + 8) : 0;
+
+						if (available > badge)
+							fl_draw(range, left + 2, y(), available - badge, textHeight, FL_ALIGN_LEFT | FL_ALIGN_CLIP);
+						if (badge > 0)
+						{
+							fl_color(m_Look.Colour("record"));
+							fl_draw(status, left + 2 + available - badge, y(), badge, textHeight,
+								FL_ALIGN_RIGHT | FL_ALIGN_CLIP);
+						}
 					}
 
 					fl_pop_clip();
