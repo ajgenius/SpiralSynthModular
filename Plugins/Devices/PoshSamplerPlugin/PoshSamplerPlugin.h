@@ -60,6 +60,8 @@ class PoshSamplerPlugin : public Spiral::Core::Device {
       };
       // asks for it, and waits for it if there's no audio running
       void LoadSample (int n, const std::string &Name, bool Wait=true);
+	Spiral::Core::UnsignedProperty m_CurrentSample;
+	Spiral::Core::ToggleProperty m_RecordingProp;
       void SaveSample (int n, const std::string &Name);
       Sample* GetSample (int n) { return m_SampleVec[n]; }
       float GetVolume(int n)

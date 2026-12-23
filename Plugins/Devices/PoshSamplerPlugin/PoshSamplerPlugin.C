@@ -119,6 +119,11 @@ m_Loaded(0)
 			}
 	}
 
+	m_CurrentSample = UnsignedProperty (DefaultLinearFlags, 0, 0, NUM_SAMPLES - 1, 1, 1);
+	RegisterSharedProperty (m_CurrentSample, "CurrentSample", "The sample shown");
+	m_RecordingProp = ToggleProperty (Property::ReadOnly, false);
+	RegisterSharedProperty (m_RecordingProp, "Recording", "Recording into the sample");
+
 	for (int n = 0; n < NUM_SAMPLES; n++)
 	{
 		Sample* NewSample = new Sample;
@@ -145,6 +150,65 @@ m_Loaded(0)
 	m_AudioCH->Register ("BoolEcho", &m_GUIArgs.BoolEcho, ChannelHandler::OUTPUT);
 	m_AudioCH->Register ("ValEcho", &m_GUIArgs.ValEcho, ChannelHandler::OUTPUT);
 	m_AudioCH->Register ("IntEcho", &m_GUIArgs.IntEcho, ChannelHandler::OUTPUT);
+	{
+		std::vector<std::string> none, args;
+		args.clear();
+		args.push_back("Num");
+		args.push_back("Start");
+		args.push_back("End");
+		m_AudioCH->RegisterCommand("AMP", AMP, args, "iii");
+		args.clear();
+		args.push_back("Num");
+		args.push_back("Start");
+		args.push_back("End");
+		m_AudioCH->RegisterCommand("COPY", COPY, args, "iii");
+		args.clear();
+		args.push_back("Num");
+		args.push_back("Start");
+		args.push_back("End");
+		m_AudioCH->RegisterCommand("CROP", CROP, args, "iii");
+		args.clear();
+		args.push_back("Num");
+		args.push_back("Start");
+		args.push_back("End");
+		m_AudioCH->RegisterCommand("CUT", CUT, args, "iii");
+		m_AudioCH->RegisterCommand("GETSAMPLE", GETSAMPLE, none);
+		args.clear();
+		args.push_back("Num");
+		args.push_back("Name");
+		m_AudioCH->RegisterCommand("LOAD", LOAD, args, "is");
+		args.clear();
+		args.push_back("Num");
+		args.push_back("Start");
+		args.push_back("End");
+		m_AudioCH->RegisterCommand("MIX", MIX, args, "iii");
+		args.clear();
+		args.push_back("Num");
+		args.push_back("Start");
+		args.push_back("End");
+		m_AudioCH->RegisterCommand("PASTE", PASTE, args, "iii");
+		args.clear();
+		args.push_back("Num");
+		args.push_back("Start");
+		args.push_back("End");
+		m_AudioCH->RegisterCommand("REV", REV, args, "iii");
+		args.clear();
+		args.push_back("Num");
+		args.push_back("Name");
+		m_AudioCH->RegisterCommand("SAVE", SAVE, args, "is");
+		args.clear();
+		args.push_back("Num");
+		m_AudioCH->RegisterCommand("SETCURRENT", SETCURRENT, args, "i");
+		args.clear();
+		args.push_back("Num");
+		args.push_back("Start");
+		args.push_back("End");
+		args.push_back("LoopStart");
+		m_AudioCH->RegisterCommand("SETPLAYPOINTS", SETPLAYPOINTS, args, "iiii");
+		args.clear();
+		args.push_back("Bool");
+		m_AudioCH->RegisterCommand("SETREC", SETREC, args, "i");
+	}
 }
 
 PoshSamplerPlugin::~PoshSamplerPlugin() {
@@ -446,12 +510,13 @@ void PoshSamplerPlugin::ExecuteCommands() {
           case SETCURRENT:
              if (m_GUIArgs.Num >= 0 && m_GUIArgs.Num < NUM_SAMPLES)
                 m_Current = m_GUIArgs.Num;
+             AsUnsigned (m_CurrentSample) = m_Current;
              break;
           case GETSAMPLE:
              // it's finished with whatever it was copying before
              for (int n=0; n<NUM_SAMPLES; n++) m_Loads[n].Free ();
              m_AudioCH->SetupBulkTransfer ((void*)m_SampleVec[m_Current]->GetBuffer());
-             m_SampleSize = m_SampleVec[m_Current]->GetLengthInBytes();
+             m_SampleSize = m_SampleVec[m_Current]->GetLength();
              break;
           case SETRETRIG:
              SampleBool (m_GUIArgs.Num, SLOT_RETRIG) = m_GUIArgs.Boole;
@@ -481,6 +546,9 @@ void PoshSamplerPlugin::ExecuteCommands() {
      }
 
      for (int n=0; n<NUM_SAMPLES; n++) TakeSample (n);
+
+     m_Current = AsUnsigned (m_CurrentSample);
+     AsBoolean (m_RecordingProp) = m_RecordSlot >= 0;
 }
 
 VectorProperty *PoshSamplerPlugin::NewSampleSettings (int Note)

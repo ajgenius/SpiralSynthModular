@@ -493,9 +493,9 @@ void PoshSamplerPluginGUI::UpdateSampleDisplay(int num) {
      long SampleSize = m_GUICH->GetLong ("SampleSize");
      if (!SampleSize) m_Display->ClearSample();
      else {
-        char *TempBuf = new char[SampleSize];
-        m_GUICH->BulkTransfer ("SampleBuffer", (void*)TempBuf, SampleSize);
-        m_Display->SetSample ((float*)TempBuf, SampleSize / sizeof(float));
+        float *TempBuf = new float[SampleSize];
+        m_GUICH->BulkTransfer ("SampleBuffer", (void*)TempBuf, (int)(SampleSize * sizeof(float)));
+        m_Display->SetSample (TempBuf, SampleSize);
         delete[] TempBuf;
      }
 }
@@ -642,6 +642,7 @@ void PoshSamplerPluginGUI::cb_Note(Fl_Counter* o, void* v)
 inline void PoshSamplerPluginGUI::cb_SampleNum_i (Fl_Counter *o, void *v) {
        if (m_SampleNum->value() < 0) m_SampleNum->value (0);
        if (m_SampleNum->value() > 7) m_SampleNum->value (7);
+       m_GUICH->Set ("CurrentSample", (int)m_SampleNum->value());
        m_GUICH->Set ("Num", (int)m_SampleNum->value());
        m_GUICH->SetCommand (PoshSamplerPlugin::SETCURRENT);
        m_GUICH->Wait();
