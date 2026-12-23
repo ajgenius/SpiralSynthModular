@@ -113,6 +113,17 @@ struct OutputSession
 		if (sameTarget && sameFormat)
 			return;
 
+		if (sameTarget && mode == Hub::OUTPUT && requested == mode && Streaming() &&
+			fragmentSize == host.FRAGSIZE && fragmentCount == host.FRAGCOUNT &&
+			client.ClientName() == "coreaudio" &&
+			client.Stream()->AdoptNativeOutput(host.BUFSIZE, host.SAMPLERATE))
+		{
+			frames = host.BUFSIZE;
+			rate = host.SAMPLERATE;
+			client.AllocateBuffer();
+			return;
+		}
+
 		frames = host.BUFSIZE;
 		rate = host.SAMPLERATE;
 		fragmentSize = host.FRAGSIZE;
