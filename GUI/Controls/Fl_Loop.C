@@ -21,7 +21,7 @@
 #include <FL/fl_draw.H>
 #include <algorithm>
 #include <math.h>
-#include <string.h>
+
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -63,7 +63,7 @@ m_MrkColour (FL_YELLOW)
 {
 	box(FL_NO_BOX);
 	m_MidX=w/2;
-	m_MidY=w/2;
+	m_MidY=h/2;
 }
 
 void Fl_Loop::SetData(float const *set, const int Len)
