@@ -102,15 +102,15 @@ namespace Spiral
 			return -1;
 		}
 
-		std::vector<double> NoteGrid::GridLines(int most) const
+		std::vector<double> NoteGrid::GridLines(int most, double step) const
 		{
 			std::vector<double> lines;
 
-			if (GridStep <= 0 || Span <= 0)
+			if (step <= 0 || Span <= 0)
 				return lines;
 
-			const double stride = std::max(1.0, std::ceil(Span / GridStep / std::max(1, most)));
-			const double spacing = GridStep * stride;
+			const double stride = std::max(1.0, std::ceil(Span / step / std::max(1, most)));
+			const double spacing = step * stride;
 
 			for (double time = std::ceil(First / spacing) * spacing; time <= First + Span; time += spacing)
 				lines.push_back(time);

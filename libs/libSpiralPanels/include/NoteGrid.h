@@ -59,7 +59,7 @@ namespace Spiral
 			double Snapped(double time) const;
 			int HitNote(double x, double y) const;
 			bool Visible(const GridNote &note) const;
-			std::vector<double> GridLines(int most) const;
+			std::vector<double> GridLines(int most, double step) const;
 			void KeySpan(int row, double &top, double &bottom) const;
 			bool KeyDown(int row) const;
 

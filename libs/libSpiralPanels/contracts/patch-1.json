@@ -63,6 +63,7 @@
         "playhead_color": ["object"],
         "record_activity": ["object"],
         "sequence": ["string"],
+        "show_grid": ["boolean"],
         "snap": ["boolean"],
         "span": ["number"]
       }

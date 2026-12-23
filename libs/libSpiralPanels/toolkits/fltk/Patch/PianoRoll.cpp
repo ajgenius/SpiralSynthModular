@@ -127,7 +127,7 @@ namespace Spiral
 						fl_line(left, ry, x() + RollW(), ry);
 					}
 
-					const std::vector<double> lines = grid.GridLines(256);
+					const std::vector<double> lines = grid.GridLines(256, m_Control.LineStep());
 
 					for (size_t i = 0; i < lines.size(); ++i)
 					{

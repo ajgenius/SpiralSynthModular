@@ -77,6 +77,8 @@ namespace Spiral
 			m_Tick = 0;
 			m_Extent = 0;
 			m_EditVelocity = node.Get("edit_velocity") && node.Get("edit_velocity")->AsBool();
+			m_ShowGrid = !node.Get("show_grid") || node.Get("show_grid")->AsBool();
+			m_AutoStep = 0;
 			m_Ruler = node.Get("ruler") && node.Get("ruler")->AsBool();
 			m_FullGrid = node.Get("full_grid") && node.Get("full_grid")->AsBool();
 			m_CursorShown = true;
@@ -160,7 +162,12 @@ namespace Spiral
 					m_Extent = 1000 / scale;
 
 					if (m_AutoGrid)
-						m_Grid.GridStep = step / scale;
+					{
+						m_AutoStep = step / scale;
+
+						if (!m_GridStep)
+							m_Grid.GridStep = m_AutoStep;
+					}
 
 					changed = true;
 				}
@@ -326,6 +333,8 @@ namespace Spiral
 				m_Grid.ShowPlayhead = value != 0;
 			else if (attribute == "click_removes")
 				m_Grid.ClickRemoves = value != 0;
+			else if (attribute == "show_grid")
+				m_ShowGrid = value != 0;
 			else if (attribute == "grid" && value >= 0)
 				m_Grid.GridStep = value;
 			else if (attribute == "span" && value > 0)
@@ -358,6 +367,8 @@ namespace Spiral
 				value = m_Grid.Follow;
 			else if (attribute == "click_removes")
 				value = m_Grid.ClickRemoves;
+			else if (attribute == "show_grid")
+				value = m_ShowGrid;
 			else if (attribute == "selected_velocity")
 			{
 				const GridNote *note = m_Grid.Selection();
