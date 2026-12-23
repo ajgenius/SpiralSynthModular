@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 #include <cstring>
+#include <cstdio>
 #include "SeqSelectorPlugin.h"
 #include "SpiralIcon.xpm"
 #include "NoteTable.h"
@@ -124,6 +125,17 @@ void SeqSelectorPlugin::Reset()
 
 void SeqSelectorPlugin::Execute()
 {
+	const int count = (int)m_Lines.size();
+	int first = 0, end = count;
+	if (count && AsBoolean(m_UseRange))
+	{
+		first = std::max(0, std::min(count - 1, (int)AsSigned(m_Begin)));
+		end = std::max(first + 1, std::min(count, (int)AsSigned(m_End)));
+	}
+
+	if (count && AsUnsigned(m_Pos) >= (unsigned)end)
+		AsUnsigned(m_Pos) = first;
+
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
 		// Sends momentary spike of value when triggered, 
@@ -139,11 +151,8 @@ void SeqSelectorPlugin::Execute()
 			{								
 				AsUnsigned(m_Pos)++;
 				
-				if (AsBoolean(m_UseRange) &&
-				    (AsUnsigned(m_Pos) >= (unsigned)AsSigned(m_End) || AsUnsigned(m_Pos) >= m_Lines.size()))
-					AsUnsigned(m_Pos) = AsSigned(m_Begin);
-				if (AsUnsigned(m_Pos) >= m_Lines.size())
-					AsUnsigned(m_Pos) = 0;
+				if (AsUnsigned(m_Pos) >= (unsigned)end)
+					AsUnsigned(m_Pos) = first;
 
 				for(int i=0; i<8; i++)
 				{
@@ -199,14 +208,14 @@ void SeqSelectorPlugin::ExecuteCommands()
 
 					m_Lines.Add(Added);
 				} break;
-			case REM_LINE  :
+			case REM_LINE:
 				if (m_Lines.size())
 					m_Lines.RemoveLast();
 				break;
-			case SET_VAL   :
-				if (m_GUIArgs.Line>=0 && (unsigned)m_GUIArgs.Line<m_Lines.size() &&
-				    m_GUIArgs.Num>=0 && m_GUIArgs.Num<NUM_VALUES)
-					SetLineValue(m_GUIArgs.Line, m_GUIArgs.Num, m_GUIArgs.Val);
+			case SET_VAL:
+				if (m_GUIArgs.Line >= 0 && (unsigned)m_GUIArgs.Line < m_Lines.size() &&
+				    m_GUIArgs.Num >= 0 && m_GUIArgs.Num < NUM_VALUES)
+					SetLineValue(m_GUIArgs.Line, m_GUIArgs.Num, std::max(-1, std::min(131, m_GUIArgs.Val)));
 				break;
 			default: break;
 		}
@@ -218,12 +227,18 @@ void SeqSelectorPlugin::ExecuteCommands()
 void SeqSelectorPlugin::Describe(Spiral::Core::Description &d)
 {
 	d.Value(DeviceVersion).Separator(" ");
-	d.Value(m_Lines.size()).Separator(" ");
+	d.Value(m_LineCount).Separator(" ");
+	d.Shaped(m_Lines.GetKey(), "ListProperty", "");
 
 	for (UnsignedType line=0; line<m_Lines.size(); line++)
 	{
+		char label[16];
+		snprintf(label, sizeof(label), "%u", (unsigned)line);
+		d.Shaped(m_Lines[line]->GetKey(), "ListProperty", label);
 		for (int n=0; n<NUM_VALUES; n++)
 		{
+			snprintf(label, sizeof(label), "%d", n);
+			d.Shaped(Cell(line, n).GetKey(), "", label);
 			d.Value(Cell(line, n)).Separator(" ");
 		}
 	}
@@ -243,11 +258,11 @@ void SeqSelectorPlugin::Apply(Spiral::Core::Description::Reader &r)
 	while (m_Lines.size())
 		m_Lines.RemoveLast();
 
-	int Num;
+	int Num = 0;
 	r.Count(m_Lines, Num);
 
 	bool valid = Num <= MAX_LINES;
-	for (int i=0; i<Num && r.More() && (valid || !r.Named()); i++)
+	for (int i=0; i<Num && (r.Named() ? valid : r.More()); i++)
 	{
 		m_Lines.Add(NewLine());
 		for (int n=0; n<NUM_VALUES; n++)

@@ -90,6 +90,7 @@ public:
 private:
 
 	GUIArgs m_GUIArgs;
+	enum { MAX_LINES = 255 };
 	void RefreshEcho();
 	int m_EchoValues[MAX_LINES * NUM_VALUES];
 

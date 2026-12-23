@@ -101,6 +101,7 @@
             15
           ],
           "digits": 0,
+          "integer_entry": true,
           "max": 255,
           "min": 0,
           "name": "begin",
@@ -129,6 +130,7 @@
             15
           ],
           "digits": 0,
+          "integer_entry": true,
           "max": 255,
           "min": 0,
           "name": "end",
