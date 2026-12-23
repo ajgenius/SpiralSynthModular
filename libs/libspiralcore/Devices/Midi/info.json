@@ -470,6 +470,16 @@
         "property": "STATUS",
         "read_only": true,
         "type": "string"
+      },
+      {
+        "class": "ToggleProperty",
+        "default": true,
+        "display_name": "Voice Lanes",
+        "hint": "Use the voice allocator for direct MIDI at one voice",
+        "internal": false,
+        "property": "VOICE LANES",
+        "read_only": false,
+        "type": "boolean"
       }
     ],
     "schema_version": 1

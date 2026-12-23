@@ -74,6 +74,7 @@
 #include <FL/fl_ask.H>
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Input.H>
+#include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Return_Button.H>
 #include <FL/Fl_Window.H>
 #include "UnavailablePlugin.h"
@@ -2448,10 +2449,11 @@ namespace
 	class MidiRouteDialog: public Fl_Window
 	{
 	public:
-		MidiRouteDialog(Spiral::Core::MidiRoutable &device, pthread_mutex_t &lock):
-			Fl_Window(260, 215, "MIDI settings"), m_Device(device), m_Lock(lock),
+		MidiRouteDialog(Spiral::Core::MidiRoutable &device, SpiralPlugin &plugin, pthread_mutex_t &lock):
+			Fl_Window(260, 215, "MIDI settings"), m_Device(device), m_Plugin(plugin), m_Lock(lock),
 			m_Backend(8, 25, 244, 22, "Backend"), m_Source(8, 68, 244, 22, "Source"),
-			m_Destination(8, 111, 244, 22, "Destination"), m_Close(194, 162, 58, 20, "Close")
+			m_Destination(8, 111, 244, 22, "Destination"), m_Close(194, 187, 58, 20, "Close"),
+			m_Lanes(8, 159, 244, 22, "Use allocator at one voice")
 		{
 			Fl_Choice *choices[] = {&m_Backend, &m_Source, &m_Destination};
 			for (unsigned i = 0; i < 3; ++i)
@@ -2464,6 +2466,10 @@ namespace
 
 			m_Backend.tooltip("Default follows the MIDI route in host settings.");
 			m_Close.callback(Close, this);
+			m_Lanes.labelsize(12);
+			m_Lanes.tooltip(
+				"When enabled, releasing the sounding key closes the gate. When disabled, the last held key resumes.");
+			m_Lanes.callback(ChangedLanes, this);
 			end();
 			set_modal();
 			Refresh();
@@ -2483,9 +2489,11 @@ namespace
 		}
 
 		Spiral::Core::MidiRoutable &m_Device;
+		SpiralPlugin &m_Plugin;
 		pthread_mutex_t &m_Lock;
 		Fl_Choice m_Backend, m_Source, m_Destination;
 		Fl_Button m_Close;
+		Fl_Check_Button m_Lanes;
 
 		static void Fill(Fl_Choice &choice, vector<string> items, const string &first, const string &selected)
 		{
@@ -2514,6 +2522,12 @@ namespace
 
 		void Refresh()
 		{
+			bool lanes;
+			if (m_Plugin.GetChannelHandler()->Peek("Voice Lanes", 0, &lanes, sizeof(lanes)))
+				m_Lanes.value(lanes);
+			else
+				m_Lanes.hide();
+
 			const Spiral::Core::MidiRoute route = m_Device.Route();
 			const bool own = route.Backend != "Default";
 			const string host = own ? "" : Spiral::Core::MidiDevice::GetDeviceName();
@@ -2530,6 +2544,16 @@ namespace
 				m_Source.deactivate();
 				m_Destination.deactivate();
 			}
+		}
+
+		static void ChangedLanes(Fl_Widget *, void *data)
+		{
+			MidiRouteDialog *dialog = static_cast<MidiRouteDialog *>(data);
+			const bool lanes = dialog->m_Lanes.value() != 0;
+			pthread_mutex_lock(&dialog->m_Lock);
+			dialog->m_Plugin.GetChannelHandler()->SetDataAt("Voice Lanes", 0, &lanes, sizeof(lanes));
+			dialog->m_Plugin.UpdateChannelHandler();
+			pthread_mutex_unlock(&dialog->m_Lock);
 		}
 
 		static void Changed(Fl_Widget *widget, void *data)
@@ -2593,7 +2617,7 @@ void SynthModular::cb_MidiSettings(Fl_Widget *, void *data)
 
 	Fl_Group *previous = Fl_Group::current();
 	Fl_Group::current(NULL);
-	MidiRouteDialog dialog(*device, host->m_CycleLock);
+	MidiRouteDialog dialog(*device, *found->second->m_Device, host->m_CycleLock);
 	Fl_Group::current(previous);
 	dialog.show();
 	while (dialog.shown())
