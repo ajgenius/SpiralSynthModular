@@ -131,8 +131,13 @@ void LogicPlugin::Execute (void) {
 
 void LogicPlugin::ExecuteCommands()
 {
-	if (m_AudioCH->IsCommandWaiting() && m_AudioCH->GetCommand() == SETINPUTS)
+	if (AsUnsigned(m_Inputs) != (unsigned)m_PluginInfo.NumInputs)
 		UpdateInputs();
+}
+
+int LogicPlugin::MovedInput(int port) const
+{
+	return port < m_PluginInfo.NumInputs ? port : -1;
 }
 
 void LogicPlugin::UpdateInputs()
@@ -158,6 +163,7 @@ void LogicPlugin::UpdateInputs()
 
 	for (int port = previous; port < count; ++port)
 		AddInput();
+	m_PluginInfo.PortTypes.resize(count + 1, Sample::AUDIO);
 	UpdatePluginInfoWithHost();
 	for (int port = count; port < previous; ++port)
 		RemoveInput();
