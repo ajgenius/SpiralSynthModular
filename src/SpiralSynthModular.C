@@ -49,6 +49,8 @@
 #include "Midi.h"
 #include "DeviceClassRegistry.h"
 #include "EditorClassRegistry.h"
+#include "PanelRegistry.h"
+#include "PanelWindow.h"
 #include "OutputPlugin.h"
 #include "SubPatchDevice.h"
 #include "OutputPluginGUI.h"
@@ -309,6 +311,7 @@ SynthModular::~SynthModular()
 	delete m_TopWindow;
 	// Editors before devices, the reverse of loading.
 	Spiral::Core::EditorClassRegistry::PackUpAndGoHome();
+	Spiral::Core::PanelRegistry::PackUpAndGoHome();
 	Spiral::Core::DeviceClassRegistry::PackUpAndGoHome();
 	// The MidiPlugin instances are gone with the devices, so the
 	// backend they shared is too; its module can leave now.
@@ -1029,13 +1032,15 @@ void SynthModular::LoadPlugins (string pluginPath) {
 #ifdef HAVE_LADSPA
      Spiral::Core::DeviceClassRegistry::Get()->Register(LADSPAPlugin::Class());
 #endif
+	Spiral::Panels::PanelWindow::Provide();
 
-     // Devices under dsp/, panels under panels/; a panel needs no device
+	// Devices under dsp/, panels under panels/; a panel needs no device
      // module to load, it pairs by ID when a device is made.
      Spiral::Core::DeviceClassRegistry::Get()->LoadModules(plugins);
      Spiral::Core::EditorClassRegistry::Get()->LoadModules(plugins);
      const vector<Spiral::Core::DeviceClass*> &Devices = Spiral::Core::DeviceClassRegistry::Get()->Classes();
-     for (
+
+	for (
 	     vector<Spiral::Core::DeviceClass*>::const_iterator i=Devices.begin();
 	     i!=Devices.end();
 	     i++
@@ -1331,12 +1336,20 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y, bool unavailable)
 	   during the click handler — crash or a window that cannot expand. */
 	Fl_Group *prev = Fl_Group::current();
 	Fl_Group::current(0);
+	const Spiral::Core::PanelClass *Panel =
+		(missing || !SpiralInfo::USEPANELS) ? NULL : Spiral::Core::PanelRegistry::Get()->Find(n);
 	// A device with no editor gets a bare device window; a missing plugin
 	// gets no editor and no icon.
 	const Spiral::Core::EditorClass *Editor = missing ? NULL : Spiral::Core::EditorClassRegistry::Get()->Find(n);
 
-	SpiralGUIType *temp = Editor ? Editor->CreateEditor(nlw->m_Device) : NULL;
-	if (temp) temp->end();
+	SpiralGUIType *temp = Panel ? Panel->Open(nlw->m_Device) : NULL;
+
+	if (!temp && Editor)
+		temp = Editor->CreateEditor(nlw->m_Device);
+
+	if (temp)
+		temp->end();
+
 	Fl_Image *Pix       = (!missing && Plugin) ? Fl_DeviceGUI::CollapsedIcon(*Plugin) : NULL;
 	nlw->m_PluginID     = n;
 

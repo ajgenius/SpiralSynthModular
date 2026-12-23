@@ -65,6 +65,7 @@ unsigned SpiralInfo::SCOPE_MRK_COLOUR = fl_rgb_color (155, 155, 50);
 // Wires have been curves since the canvas learnt fl_curve; the straight line
 // is the option. Session only, as the comment in the header says.
 bool   SpiralInfo::CURVEDWIRES = true;
+bool   SpiralInfo::USEPANELS = false;
 
 // macOS puts the menu in the system menu bar at the top of the screen, so the
 // strip inside the window is a second copy of it and starts hidden. Every
@@ -254,6 +255,7 @@ void SpiralInfo::StreamOutAudioSettingsPrefs (ostream &s)
 	s << "Midi              = " << MIDIFILE << endl;
 	s << "MidiBackend       = " << MIDIBACKEND << endl;
 	s << "UsePluginList     = " << USEPLUGINLIST << endl;
+	s << "DevicePanels      = " << USEPANELS << endl;
 	s << "Polyphony         = " << POLY << endl;
 
 	s << endl; //section spacer
@@ -314,6 +316,8 @@ bool SpiralInfo::StreamInAudioSettingsPrefs (istream &s, string &section, string
 		}
 		else if (ident == "UsePluginList")
 			s >> USEPLUGINLIST;
+		else if (ident == "DevicePanels")
+			s >> USEPANELS;
 		else if (ident == "Polyphony")
 			s >> POLY;
 		else

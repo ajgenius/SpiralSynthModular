@@ -4,7 +4,7 @@ SUBDIRS = libs/libSpumoni libs/libSpiralPanels tools/embed-manifest libs/libspir
 AM_CPPFLAGS =                                              \
                 $(FLTK_CXXFLAGS)                        \
                 $(SPIRALGUI_CFLAGS)           \
-                $(SPIRALCORE_CFLAGS)                    \
+                $(SPIRALCORE_CFLAGS) $(SPIRALPANELS_CFLAGS) \
                 -I$(top_srcdir)/libs/libSpumoni/include \
                 -I$(top_srcdir)/src -I$(top_builddir)/src
 
