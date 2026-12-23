@@ -55,7 +55,7 @@ class PoshSamplerPlugin : public Spiral::Core::Device, public VoiceOutputSource,
          int Num;
          bool Boole;
          long Start, End, LoopStart;
-         char Name[256];
+         char Name[COMMAND_DATA_SIZE];
       };
 	// waits for the file, so not while there's audio running
 	bool LoadSample (int n, const std::string &Name);

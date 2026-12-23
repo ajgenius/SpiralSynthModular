@@ -575,6 +575,9 @@ namespace Spiral
 						: PanelProperty::Number;
 				if (kind == PanelProperty::String)
 				{
+					if (width <= 0 || args[i].size() >= (size_t)width || args[i].find('\0') != std::string::npos)
+						return false;
+
 					types += 's';
 					data.insert(data.end(), args[i].c_str(), args[i].c_str() + args[i].size() + 1);
 				}
@@ -598,6 +601,9 @@ namespace Spiral
 					data.insert(data.end(), (const char *)&value, (const char *)&value + sizeof(value));
 				}
 			}
+
+			if (data.size() > COMMAND_DATA_SIZE)
+				return false;
 
 			return ch->SendCommand(CommandRingBuffer::Command(name.c_str(), types.c_str(),
 				data.empty() ? "" : &data[0], (unsigned int)data.size()));

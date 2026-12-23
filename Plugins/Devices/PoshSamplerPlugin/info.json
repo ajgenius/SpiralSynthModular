@@ -544,7 +544,7 @@
           },
           "source": "samples",
           "text": "Amp",
-          "tooltip": "Amp the selected range",
+          "tooltip": "Apply the volume to the whole sample",
           "type": "Button"
         },
         {
@@ -606,6 +606,10 @@
                   0
                 ],
                 "write": "COMMAND"
+              },
+              {
+                "attribute": "reload",
+                "set": "wave"
               }
             ],
             "on": [

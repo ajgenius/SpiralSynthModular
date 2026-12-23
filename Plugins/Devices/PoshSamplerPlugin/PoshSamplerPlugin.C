@@ -422,6 +422,8 @@ void PoshSamplerPlugin::Execute()
 			m_FirstBlock = false;
 			m_SampleVec[s]->Clear();
 			m_Loads[s].Ask(""); // nor whatever is still loading
+			SetSourceFile(s, "");
+			AudioChanged(s);
 		}
 		// new sample
 		if (m_SampleVec[s]->GetLength() == 0)
@@ -449,19 +451,31 @@ void PoshSamplerPlugin::ExecuteCommands() {
                  m_Loads[m_GUIArgs.Num].Ask(m_GUIArgs.Name);
              break;
           case SAVE:
-             SaveSample (m_GUIArgs.Num, m_GUIArgs.Name);
+             if (m_RecordSlot < 0)
+                 SaveSample(m_GUIArgs.Num, m_GUIArgs.Name);
              break;
           case SETPLAYPOINTS:
-             SampleSigned (m_GUIArgs.Num, SLOT_PLAYSTART)=m_GUIArgs.Start;
-             SampleSigned (m_GUIArgs.Num, SLOT_LOOPSTART)=m_GUIArgs.LoopStart;
-             SampleSigned (m_GUIArgs.Num, SLOT_LOOPEND)=m_GUIArgs.End;
+          {
+             const int slot = m_GUIArgs.Num;
+             if (m_RecordSlot >= 0 || slot < 0 || slot >= NUM_SAMPLES)
+                 break;
+
+             const long length = GetSample(slot)->GetLength();
+             const long end = std::min(length, m_GUIArgs.End);
+             if (m_GUIArgs.Start < 0 || m_GUIArgs.LoopStart < 0 || m_GUIArgs.LoopStart > end)
+                 break;
+
+             SampleSigned(slot, SLOT_PLAYSTART) = std::min(m_GUIArgs.Start, std::max(0L, length - 1));
+             SampleSigned(slot, SLOT_LOOPSTART) = m_GUIArgs.LoopStart;
+             SampleSigned(slot, SLOT_LOOPEND) = end;
              break;
+          }
           case SETREC:
              if (!m_GUIArgs.Boole)
                 m_RecordSlot = -1;
-             else if (m_RecordSlot < 0)
+             else if (m_RecordSlot < 0 && AsUnsigned(m_CurrentSample) < NUM_SAMPLES)
              {
-                m_RecordSlot = m_Current;
+                m_RecordSlot = AsUnsigned(m_CurrentSample);
                 m_FirstBlock = true;
              }
              break;
@@ -478,11 +492,15 @@ void PoshSamplerPlugin::ExecuteCommands() {
              Draw (m_GUIArgs.Num, m_GUIArgs.Name);
              break;
           case SETCURRENT:
-             if (m_GUIArgs.Num >= 0 && m_GUIArgs.Num < NUM_SAMPLES)
-                m_Current = m_GUIArgs.Num;
+             if (m_GUIArgs.Num < 0 || m_GUIArgs.Num >= NUM_SAMPLES)
+                 break;
+             m_Current = m_GUIArgs.Num;
              AsUnsigned (m_CurrentSample) = m_Current;
              break;
           case GETSAMPLE:
+             m_Current = AsUnsigned(m_CurrentSample);
+             if (m_Current < 0 || m_Current >= NUM_SAMPLES)
+                 break;
              // it's finished with whatever it was copying before
              for (int n=0; n<NUM_SAMPLES; n++) m_Loads[n].Free ();
              m_AudioCH->SetupBulkTransfer ((void*)m_SampleVec[m_Current]->GetBuffer());
