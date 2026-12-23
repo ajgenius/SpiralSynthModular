@@ -87,6 +87,12 @@ bool PluginManifest::Take(Spumoni::JSON *root, std::string &error)
 		ok = ok && text(root, "module", module) && basename(module);
 	else
 		ok = ok && !root->Get("module");
+	const JSONValue *panel = root->Get("ui");
+
+	if (panel && panel->GetType() == JSONValue::Object)
+		ui = panel->Stringify(false);
+	else if (panel)
+		ok = false;
 	delete root;
 	if (!ok)
 		error = "Invalid plugin manifest: required fields, types, or schema_version";

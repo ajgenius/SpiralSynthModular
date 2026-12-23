@@ -14,6 +14,7 @@ struct PluginManifest {
 	std::string name, type, category, version, hostVersion, hostABI;
 	std::string module, registration, guiName, guiABI, guiVersion;
 	std::vector<std::string> authors;
+	std::string ui;
 	PluginManifest() : id(-1) {}
 	bool Read(const std::string &path, std::string &error);
 	bool Parse(const std::string &text, std::string &error);

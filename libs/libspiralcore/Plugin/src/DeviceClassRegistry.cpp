@@ -21,6 +21,7 @@
 #include <iostream>
 #include "DeviceClassRegistry.h"
 #include "ApplicationPaths.h"
+#include "PanelRegistry.h"
 #include "Gzip.h"
 #include "PluginManifest.h"
 #include "SpiralPlugin.h"
@@ -95,6 +96,7 @@ bool DeviceClassRegistry::ReadManifest(const unsigned char *data, size_t size, D
 	device.ID = manifest.id;
 	device.Name = manifest.name;
 	device.Category = manifest.category;
+	device.Panel = manifest.ui;
 
 	return true;
 }
@@ -148,6 +150,7 @@ void DeviceClassRegistry::Release(void *, const string &path)
 	{
 		if ((*i)->Module == path)
 		{
+			PanelRegistry::Get()->Forget((*i)->ID);
 			delete *i;
 			i = m_PluginVec.erase(i);
 		}
@@ -159,6 +162,8 @@ bool DeviceClassRegistry::Register(const DeviceClass &device)
 {
 	if (device.ID < 0 || Find(device.ID)) return false;
 	m_PluginVec.push_back(new DeviceClass(device));
+	if (!device.Panel.empty())
+		PanelRegistry::Get()->Offer(device);
 	return true;
 }
 

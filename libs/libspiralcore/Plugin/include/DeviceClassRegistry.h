@@ -33,7 +33,7 @@ namespace Core
 
 /* What a device module hands over. It stays the module's own, and is only
    asked for once the loader has found the module's ABI to be ours. What
-   the device is, its ID, name and category, is in the manifest. */
+   the device is, its ID, name, category and panel, is in the manifest. */
 struct DeviceDescriptor
 {
 	const unsigned char *(*Manifest)(size_t *size);
@@ -55,6 +55,7 @@ struct DeviceClass
 	SpiralPlugin *(*Create)(void);
 	std::string Module;
 	std::string IconName; // the plugin's own name, which its icon files go by
+	std::string Panel;
 
 	SpiralPlugin *CreateInstance() const;
 };
