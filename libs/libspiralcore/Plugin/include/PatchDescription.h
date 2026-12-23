@@ -213,6 +213,10 @@ namespace Core
 
 		std::map<std::string, std::string> Values;
 
+		unsigned Voices;
+
+		PatchDescription(): Voices(0) {}
+
 		const DeviceDescription *FindDevice(const std::string &patchId) const
 		{
 			for (size_t o = 0; o < Objects.size(); o++)
@@ -240,6 +244,7 @@ namespace Core
 			Objects.clear();
 			Wires.clear();
 			Values.clear();
+			Voices = 0;
 		}
 
 		void Swap(PatchDescription &other)
@@ -247,6 +252,9 @@ namespace Core
 			Objects.swap(other.Objects);
 			Wires.swap(other.Wires);
 			Values.swap(other.Values);
+			const unsigned voices = Voices;
+			Voices = other.Voices;
+			other.Voices = voices;
 		}
 	};
 

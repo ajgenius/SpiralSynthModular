@@ -17,6 +17,7 @@
 */ 
 
 #include "Device.h"
+#include "Event.h"
 
 #ifndef PLUGIN
 #define PLUGIN
@@ -52,6 +53,13 @@ private:
 	bool m_Retrigger;
 
 	void Play(int note);
+
+	void NoteEvent(bool on);
+	enum { MAX_PENDING = 64, MIDI_NOTES = 128 };
+	Spiral::Core::Event m_Pending[MAX_PENDING];
+	int m_PendingCount;
+	int m_HeldID[MIDI_NOTES];
+	int m_NextID;
 };
 
 #endif

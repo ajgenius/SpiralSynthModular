@@ -51,6 +51,7 @@
 #include "PanelRegistry.h"
 #include "PanelWindow.h"
 #include "OutputPlugin.h"
+#include "EventInputPlugin.h"
 #include "SubPatchDevice.h"
 #ifdef HAVE_LADSPA
 #include "LADSPAPlugin.h"
@@ -241,6 +242,8 @@ m_DriverRate(0),
 m_Offline(offline),
 m_Frozen(offline),
 m_NextID(0),
+m_RunVoices(false),
+m_VoiceTopology(0),
 m_MainMenu(NULL),
 m_SysMenu(NULL),
 m_WantChrome(false),
@@ -251,6 +254,8 @@ m_Drawer(NULL),
 m_Status(NULL),
 m_Breadcrumb(NULL),
 m_TopWindow(NULL),
+m_PatchVoices(0),
+m_VoicesStale(false),
 m_SavePointCount(0),
 m_MenuStateKnown(false),
 m_MenuSelection(false),
@@ -333,6 +338,8 @@ void SynthModular::ClearUp(bool synchronize)
 	if (synchronize)
 		FreezeAll();
 
+	ClearVoices();
+
 	m_Canvas->Clear();
 
 	for (map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin(); i!=m_DeviceWinMap.end(); i++)
@@ -364,6 +371,10 @@ void SynthModular::ClearUp(bool synchronize)
 	m_Canvas->ResetView();
 	m_DeviceWinMap.clear();
 	m_NextID=0;
+	m_PatchVoices=0;
+
+	if (synchronize)
+		SetPatchVoices(0);
 
 	if (synchronize)
 		ThawAll();
@@ -506,6 +517,8 @@ void SynthModular::Update()
 
 void SynthModular::RenderAudio()
 {
+	m_RunVoices = m_Canvas->Topology() == m_VoiceTopology;
+
 	if (!m_ResetingAudioThread)
 	{
 		for (
@@ -575,6 +588,11 @@ void SynthModular::RunDevice(int id)
 			}
 		}
 
+		map<int, VoicePool *>::iterator pool = m_VoicePools.find(id);
+
+		if (pool != m_VoicePools.end())
+			pool->second->Run(id, di->second->m_Device, m_RunVoices, m_ResetingAudioThread, m_Info.FRAME);
+
 		#ifdef DEBUG_PLUGINS
 		cerr<<"Finished executing"<<endl;
 		#endif
@@ -602,6 +620,11 @@ void SynthModular::UpdatePluginGUIs()
 	}
 
 	SyncSubPatches();
+
+	if (m_VoicesStale || m_Canvas->Topology() != m_VoiceTopology)
+		RebuildVoices();
+
+	SyncVoices();
 
 	// see if any need deleting
 	for (map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin(); i!=m_DeviceWinMap.end(); )
@@ -638,6 +661,9 @@ void SynthModular::UpdatePluginGUIs()
 			{
 				i->second->m_DeviceGUI->GetPluginWindow()->hide();
 			}
+
+			if (m_Canvas->IsBox(i->first))
+				ClearVoices();
 
 			if (m_Canvas->IsBox(i->first))
 				for (
@@ -892,6 +918,7 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 
 	m_Canvas = new Fl_Canvas(-5000, -5000, 10000, 10000, "");
 	m_Canvas->SetGraphLock(&m_CycleLock);
+	m_PatchPool.SetLookup(cb_FindDevice, this);
 	m_Canvas->type(1);
 	m_Canvas->box(FL_FLAT_BOX);
 	m_Canvas->labeltype(FL_ENGRAVED_LABEL);
@@ -927,6 +954,10 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	m_Drawer->color(SpiralInfo::GUICOL_Tool);
 	m_Drawer->selection_color(SpiralInfo::GUICOL_Button);
 	m_Drawer->CollapseChanged = cb_DrawerCollapse;
+	m_Drawer->AddEvents = cb_AddEvents;
+	m_Drawer->AddEventsData = this;
+	m_Drawer->PatchVoicesChanged = cb_PatchVoices;
+	m_Drawer->PatchVoicesChangedData = this;
 	m_Drawer->CollapseChangedData = this;
 	m_Drawer->Bind(&m_Document);
 	m_Drawer->BindPorts(m_Canvas);
@@ -1428,6 +1459,7 @@ DeviceWin* SynthModular::NewSubPatch(
 	device->SetUpdateCallback(cb_Update);
 	device->SetParent((void*)this);
 	device->SetMemberStep(cb_RunDevice, this);
+	device->Voices().SetLookup(cb_FindDevice, this);
 	device->Initialise(&m_Info);
 	device->SetConfig(config);
 	device->PortsChanged();
@@ -1506,7 +1538,8 @@ static int EdgePort(
 		name = label + number;
 	}
 
-	ports.push_back(BoundaryPort(holder, port, name));
+	ports.push_back(BoundaryPort(holder, port, name,
+		canvas->IsEventPort(holder, input, port) ? "MusicalEventPort" : "AudioPort"));
 	return (int)ports.size() - 1;
 }
 
@@ -1650,11 +1683,49 @@ void SynthModular::UngroupSelection()
 			}
 		}
 
+		pthread_mutex_lock(&m_CycleLock);
+		ClearVoices();
+		pthread_mutex_unlock(&m_CycleLock);
 		m_Canvas->RemoveBox(box);
 		Fl_DeviceGUI::Kill(win->second->m_DeviceGUI);
 	}
 
 	m_Canvas->ShowPage(m_Canvas->Page());
+}
+
+void SynthModular::AddEventInput()
+{
+	const int box = m_Canvas->Page();
+	SubPatchDevice *edited = m_Canvas->Box(box);
+	if (!edited)
+		return;
+
+	string name = "Events";
+
+	for (unsigned suffix = 2; ; ++suffix)
+	{
+		bool taken = false;
+
+		for (size_t k = 0; k < edited->Inputs.size() && !taken; ++k)
+			taken = edited->Inputs[k].Name == name;
+
+		if (!taken)
+			break;
+
+		char number[16];
+
+		snprintf(number, sizeof number, "Events %u", suffix);
+		name = number;
+	}
+
+	const int before = m_NextID;
+	AddDevice(289);
+
+	if (m_NextID == before)
+		return;
+
+	m_Canvas->AddBoxPort(box, true, name, "MusicalEventPort");
+	m_Canvas->BindBoxPort(box, true, (int)m_Canvas->Box(box)->Inputs.size() - 1, m_NextID - 1, 0);
 }
 
 void SynthModular::SyncSubPatches()
@@ -1675,11 +1746,157 @@ void SynthModular::SyncSubPatches()
 		if (device->Config().Mode != was.Mode)
 			m_Canvas->SetBoxMode(i->first, device->Config().Mode);
 
+		if (device->Config().Voices != was.Voices)
+			m_Canvas->SetBoxVoices(i->first, device->Config().Voices);
+
 		changed = true;
 	}
 
 	if (changed && m_Drawer)
 		m_Drawer->Refresh();
+}
+
+VoicePool *SynthModular::PoolFor(int id, long &voices)
+{
+	voices = 1;
+	map<int,DeviceWin*>::iterator i = m_DeviceWinMap.find(id);
+
+	if (i == m_DeviceWinMap.end() || !i->second->m_Device || i->second->m_Device->IsAudioDriver()
+	    || HostIO(i->second->m_PluginID) || m_Canvas->IsBox(id))
+		return NULL;
+
+	for (
+			int page = m_Canvas->PageOf(id), depth = 0;
+			page != -1 && depth < 64;
+			page = m_Canvas->PageOf(page), ++depth
+		)
+	{
+		SubPatchDevice *box = m_Canvas->Box(page);
+		if (box && m_Canvas->Owns(page) && box->Config().Voices > 0)
+		{
+			voices = box->Config().Voices;
+
+			return voices > 1 ? &box->Voices() : NULL;
+		}
+	}
+
+	voices = m_PatchVoices ? m_PatchVoices : 1;
+
+	return voices > 1 ? &m_PatchPool : NULL;
+}
+
+SpiralPlugin *SynthModular::cb_FindDevice(int id, void *)
+{
+	map<int,DeviceWin*>::iterator i = m_DeviceWinMap.find(id);
+
+	return i == m_DeviceWinMap.end() ? NULL : i->second->m_Device;
+}
+
+void SynthModular::ClearVoices()
+{
+	std::set<VoicePool *> pools;
+
+	for (map<int, VoicePool *>::iterator p = m_VoicePools.begin(); p != m_VoicePools.end(); ++p)
+		pools.insert(p->second);
+
+	for (std::set<VoicePool *>::iterator p = pools.begin(); p != pools.end(); ++p)
+		(*p)->Clear();
+
+	m_VoicePools.clear();
+}
+
+void SynthModular::SetPatchVoices(unsigned voices)
+{
+	m_PatchVoices = voices;
+	m_VoicesStale = true;
+
+	if (m_Drawer)
+		m_Drawer->SetPatchVoices(voices, voices ? voices : 1);
+}
+
+void SynthModular::cb_PatchVoices(unsigned voices, void *data)
+{
+	((SynthModular *)data)->SetPatchVoices(voices);
+}
+
+void SynthModular::RebuildVoices()
+{
+	m_VoicesStale = false;
+	bool pooled = !m_VoicePools.empty();
+	long voices = 1;
+
+	for (
+			map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin();
+			i != m_DeviceWinMap.end() && !pooled;
+			++i
+		)
+		pooled = PoolFor(i->first, voices) != NULL;
+
+	if (!pooled)
+	{
+		m_VoiceTopology = m_Canvas->Topology();
+
+		return;
+	}
+
+	FinishLoading();
+	FreezeAll();
+	ClearVoices();
+
+	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
+	{
+		VoicePool *pool = PoolFor(i->first, voices);
+		const Spiral::Core::DeviceClass *Plugin = pool == NULL ? NULL
+			: Spiral::Core::DeviceClassRegistry::Get()->Find(i->second->m_PluginID);
+
+		if (!Plugin)
+			continue;
+
+		pool->Add(i->first, i->second->m_Device, *Plugin, (unsigned)voices, &m_Info, m_Sidecars);
+		m_VoicePools[i->first] = pool;
+	}
+
+	const vector<CanvasWire> &wires = m_Canvas->Wires();
+
+	for (int pass = 0; pass < 2; ++pass)
+		for (size_t w = 0; w < wires.size(); ++w)
+		{
+			map<int, VoicePool *>::iterator source = m_VoicePools.find(wires[w].OutputID);
+			map<int, VoicePool *>::iterator dest = m_VoicePools.find(wires[w].InputID);
+			VoicePool *from = source == m_VoicePools.end() ? NULL : source->second;
+			VoicePool *into = dest == m_VoicePools.end() ? NULL : dest->second;
+			const VoicePool::Wire wire = {wires[w].OutputID, wires[w].OutputPort, wires[w].InputID, wires[w].InputPort};
+
+			if (pass == 0 && from && from != into)
+				from->SumOut(wire, m_Info.BUFSIZE);
+			else if (pass == 1 && into)
+				into->Feed(wire, from == into);
+		}
+
+	m_VoiceTopology = m_Canvas->Topology();
+	ThawAll();
+}
+
+void SynthModular::SyncVoices()
+{
+	if (m_VoicePools.empty() || m_Canvas->Topology() != m_VoiceTopology)
+		return;
+
+	std::set<VoicePool *> pools;
+
+	for (map<int, VoicePool *>::iterator p = m_VoicePools.begin(); p != m_VoicePools.end(); ++p)
+		pools.insert(p->second);
+
+	bool rebuild = false;
+	pthread_mutex_lock(&m_CycleLock);
+
+	for (std::set<VoicePool *>::iterator p = pools.begin(); p != pools.end() && !rebuild; ++p)
+		rebuild = !(*p)->Follow();
+
+	pthread_mutex_unlock(&m_CycleLock);
+
+	if (rebuild)
+		RebuildVoices();
 }
 
 void SynthModular::cb_Group(Fl_Widget *o, void *v)
@@ -2500,7 +2717,8 @@ void DescribePage(
 
 					for (size_t k = 0; k < ports.size(); ++k)
 					{
-						(input ? device.Inputs : device.Outputs).push_back(Spiral::Core::PortName(ports[k].Name));
+						(input ? device.Inputs : device.Outputs)
+							.push_back(Spiral::Core::PortName(ports[k].Name, ports[k].Type));
 
 						if (ports[k].InnerID >= 0)
 							device.Binds.push_back(Spiral::Core::PortBind(input != 0, (unsigned)k,
@@ -2546,6 +2764,7 @@ void Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const stri
 
 	patch.Clear();
 	patch.Values["application"] = "SpiralSynthModular";
+	patch.Voices = o.m_PatchVoices;
 
 	// make external files dir
 	bool ExternalDirUsed=false;
@@ -2579,10 +2798,15 @@ void SynthModular::Apply(
 	if (merge)
 		Fl_Canvas::ClearSelection(m_Canvas);
 
+	if (!merge)
+		SetPatchVoices(patch.Voices);
+
 	if (ApplyPage(patch, sidecars, merge, merge ? m_Canvas->Page() : -1, ids) && !merge)
 		m_Canvas->CenterPatch();
 
 	ThawAll();
+	m_Sidecars = sidecars.empty() ? m_FilePath + "_files/" : sidecars;
+	RebuildVoices();
 }
 
 static bool ParseBindPath(const string &path, string &id, bool &input, int &port)
@@ -3290,6 +3514,11 @@ void SynthModular::cb_Relayout (void* v)
 	((SynthModular*)v)->LayoutChrome();
 }
 
+void SynthModular::cb_AddEvents (void* v)
+{
+	((SynthModular*)v)->AddEventInput();
+}
+
 void SynthModular::cb_DrawerCollapse (void* v)
 {
 	((SynthModular*)v)->LayoutChrome();
@@ -3533,6 +3762,17 @@ inline void SynthModular::cb_Connection_i(Fl_Canvas* o, void* v)
 
 	Sample *sample=NULL;
 
+	if (si->second->m_Device->IsEventPort(false, Wire->OutputPort)
+		!= di->second->m_Device->IsEventPort(true, Wire->InputPort))
+		return;
+
+	if (si->second->m_Device->IsEventPort(false, Wire->OutputPort))
+	{
+		di->second->m_Device->SetEventInput(Wire->InputPort, si->second->m_Device->GetEventOutput(Wire->OutputPort));
+
+		return;
+	}
+
 	if (!si->second->m_Device->GetOutput(Wire->OutputPort,&sample))
 	{
 		char num[32];
@@ -3580,6 +3820,8 @@ inline void SynthModular::cb_Unconnect_i(Fl_Canvas* o, void* v)
 	}
 
 	SpiralPlugin *Plugin=di->second->m_Device;
+	if (Plugin)
+		Plugin->SetEventInput(Wire->InputPort,NULL);
 	if (Plugin && !Plugin->SetInput(Wire->InputPort,NULL))
 	{
 		cerr<<"Can't find destination device's Input"<<endl;

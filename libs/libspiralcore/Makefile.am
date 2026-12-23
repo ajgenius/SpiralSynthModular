@@ -23,7 +23,10 @@ libspiralcore_la_SOURCES = \
     include/SampleStream.h \
     src/SampleStream.cpp \
     include/GraphSort.h \
-    src/GraphSort.cpp
+    src/GraphSort.cpp \
+    include/Event.h \
+    include/SpiralTime.h \
+    src/Time.cpp
 libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 5:0:0
 # Spumoni is linked in whole as a convenience library. It has to arrive as a
 # library and not as a trailing linker flag: libtool emits LDFLAGS after the
@@ -39,19 +42,18 @@ libspiralcore_la_SOURCES += Data/include/PropertySource.h Data/src/PropertySourc
 
 EXTRA_DIST = \
     COPYING \
-    include/Event.h \
+    include/EventBuffer.h \
     include/EventQueue.h \
-    include/SpiralTime.h \
+    include/EventVoices.h \
     src/Event.cpp \
-    src/EventQueue.cpp \
-    src/Time.cpp
+    src/EventQueue.cpp
 
 libspiralcore_la_SOURCES += Audio/include/AudioClient.h
 
 libspiralcore_la_SOURCES += Plugin/include/PluginManager.h Plugin/src/PluginManager.cpp
 libspiralcore_la_SOURCES += Plugin/include/DeviceClassRegistry.h Plugin/src/DeviceClassRegistry.cpp Plugin/include/PanelRegistry.h Plugin/src/PanelRegistry.cpp Plugin/include/PanelFiles.h Plugin/src/PanelFiles.cpp
 libspiralcore_la_SOURCES += Plugin/include/PluginManifest.h Plugin/src/PluginManifest.cpp Plugin/include/PassthroughPlugin.h Plugin/src/PassthroughPlugin.cpp
-libspiralcore_la_SOURCES += Plugin/include/SpiralPlugin.h Plugin/src/SpiralPlugin.cpp Audio/include/OutputAudioClient.h Audio/src/OutputAudioClient.cpp Audio/include/AudioTransportHub.h Audio/src/AudioTransportHub.cpp Plugin/include/OutputPlugin.h Plugin/src/OutputPlugin.cpp Plugin/include/OutputIcon.xpm Plugin/include/SubPatchDevice.h Plugin/src/SubPatchDevice.cpp
+libspiralcore_la_SOURCES += Plugin/include/SpiralPlugin.h Plugin/src/SpiralPlugin.cpp Audio/include/OutputAudioClient.h Audio/src/OutputAudioClient.cpp Audio/include/AudioTransportHub.h Audio/src/AudioTransportHub.cpp Plugin/include/OutputPlugin.h Plugin/src/OutputPlugin.cpp Plugin/include/OutputIcon.xpm Plugin/include/EventInputPlugin.h Plugin/src/EventInputPlugin.cpp Plugin/include/EventInputIcon.xpm Plugin/include/SubPatchDevice.h Plugin/src/SubPatchDevice.cpp Plugin/include/VoicePool.h Plugin/src/VoicePool.cpp
 libspiralcore_la_SOURCES += Plugin/include/PatchDescription.h
 libspiralcore_la_SOURCES += Plugin/include/Device.h Plugin/src/Device.cpp
 libspiralcore_la_SOURCES += Plugin/include/Property.h Plugin/src/Property.cpp

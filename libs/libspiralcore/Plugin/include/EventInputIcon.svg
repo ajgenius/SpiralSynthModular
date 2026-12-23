@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>EventInput</title>
+<use href="../../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="none" stroke="#fef100" stroke-width="1.09" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="19.35" cy="20.25" rx="1.75" ry="1.22" transform="rotate(-25 19.35 20.25)" fill="#fef100" stroke="none"/>
+<path d="M20.9 19.85L20.9 13.2"/>
+<path d="M20.9 13.2C21.4 15 23.7 15.4 23.2 18.3"/>
+<path d="M12.4 17.2L17.1 17.2"/>
+<path d="M15.5 15.6L17.1 17.2L15.5 18.8"/>
+</g>
+</svg>

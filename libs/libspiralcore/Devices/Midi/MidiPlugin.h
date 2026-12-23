@@ -18,6 +18,14 @@
 
 #include "Device.h"
 
+namespace Spiral
+{
+namespace Core
+{
+	class MidiEvent;
+}
+}
+
 #ifndef OscillatorPLUGIN
 #define OscillatorPLUGIN
 
@@ -69,6 +77,9 @@ private:
 
 	void PlacePortTypes();
 
+	void SendEvents();
+	void ReceiveEvent(const Spiral::Core::MidiEvent &In);
+
 	void ReleaseOutputNote();
 	void ProcessCVOutput(int channel);
 
@@ -84,6 +95,13 @@ private:
 	Spiral::Core::ToggleProperty  m_ContinuousNotes;
 	int	  m_CurrentNote;
 	int	  m_OutNote, m_OutChannel;
+
+	struct Held
+	{
+		int ID;
+		int Key;
+	} m_Held[1024];
+	int m_NextID;
 
 	static int m_RefCount;
 

@@ -17,7 +17,9 @@
 */ 
 
 #include "Device.h"
+#include "EventVoices.h"
 #include "NoteTable.h"
+#include <vector>
 
 #ifndef MatrixPLUGIN
 #define MatrixPLUGIN
@@ -49,6 +51,7 @@ public:
 	virtual PluginInfo &Initialise(const HostInfo *Host);
 	virtual void Execute();
 	virtual void Reset();
+	virtual void SetVoice(SpiralPlugin *first, unsigned voice, unsigned voices);
 	virtual void ExecuteCommands();
 	virtual void Describe(Spiral::Core::Description &d);
 	virtual void Migrate(Spiral::Core::Description &d);
@@ -214,6 +217,19 @@ private:
 	bool m_Copied;
 	bool  m_PatAdvance;
 	bool  m_PatReset;
+
+	void NoteEvents(const Pattern &p, int step, unsigned frame);
+	enum { AnyVoice = -1, NoVoice = -2 };
+	int VoiceFor(int key);
+	void Send(const Spiral::Core::Event &event, unsigned frame, int lane = -1);
+	MatrixPlugin *m_First;
+	unsigned m_Voice, m_VoiceCount;
+	int m_RowID[MATRIX_PITCHES];
+	int m_RowStart[MATRIX_PITCHES];
+	int m_NextID;
+	bool m_ResetEvents;
+	Spiral::Core::EventVoices m_Voices;
+	std::vector<float> m_Pitch, m_Gate;
 };
 
 #endif

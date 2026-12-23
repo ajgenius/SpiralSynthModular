@@ -5,6 +5,7 @@
 #include "Device.h"
 #include "GraphSort.h"
 #include "PatchDescription.h"
+#include "VoicePool.h"
 
 class BoundaryPort
 {
@@ -12,6 +13,11 @@ public:
 	BoundaryPort(): InnerID(-1), InnerPort(-1) {}
 	BoundaryPort(int id, int port, const std::string &name, const std::string &type = std::string()):
 		InnerID(id), InnerPort(port), Name(name), Type(type) {}
+
+	bool IsEvent() const
+	{
+		return Type == "MusicalEventPort";
+	}
 
 	int InnerID;
 	int InnerPort;
@@ -51,10 +57,13 @@ public:
 		m_Host = host;
 	}
 
+	VoicePool &Voices() { return m_Pool; }
+
 private:
 	void RunMembers();
 
 	GraphSort m_Graph;
+	VoicePool m_Pool;
 	MemberStep m_Step;
 	void *m_Host;
 	Spiral::Core::SubPatchConfig Settings();

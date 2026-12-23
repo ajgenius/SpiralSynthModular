@@ -154,7 +154,13 @@ public:
 	void GroupSelection(const string &title);
 	void UngroupSelection();
 	void PasteCopied(bool grouped);
+	void AddEventInput();
+	void RebuildVoices();
+	void ClearVoices();
+	void SyncVoices();
 	void SyncSubPatches();
+	VoicePool *PoolFor(int id, long &voices);
+	static SpiralPlugin *cb_FindDevice(int id, void *host);
 	bool SavePatch(const char *fn, bool batch = false);
 
 	void StopAudioForExit();
@@ -232,6 +238,7 @@ private:
 	void RenderAudio();
 	void RunDevice(int id);
 	static void cb_RunDevice(int id, void *host);
+	bool m_RunVoices;
 	pthread_mutex_t m_CycleLock;
 	AtomicClock::Waiter m_RenderWait;
 	HostInfo m_Info;
@@ -252,6 +259,14 @@ private:
 	static map<int,DeviceWin*> m_DeviceWinMap;
 
         int m_NextID;
+	map<int, VoicePool *> m_VoicePools;
+	unsigned m_VoiceTopology;
+	string m_Sidecars;
+	unsigned m_PatchVoices;
+	VoicePool m_PatchPool;
+	bool m_VoicesStale;
+	void SetPatchVoices(unsigned voices);
+	static void cb_PatchVoices(unsigned voices, void *data);
 	static bool m_CallbackUpdateMode;
 	string m_FilePath, m_MergeFilePath, m_BranchID;
 	unsigned m_SavePointCount;
@@ -340,6 +355,7 @@ private:
 	// The drawer's rail was dragged: the canvas has to give or take the
 	// width. Same shape as cb_Relayout, for the same reason.
 	static void cb_DrawerCollapse (void *v);
+	static void cb_AddEvents (void *v);
 	// Canvas popup: open the drawer on the patch's own entry.
 	inline void cb_AboutPatch_i (Fl_Widget *o, void *v);
 	static void cb_AboutPatch (Fl_Widget *o, void *v);
