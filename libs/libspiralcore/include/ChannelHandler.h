@@ -84,6 +84,7 @@ public:
 	void     Register(const std::string &ID, void** pData, Type t=ChannelHandler::INPUT)
 	{ RegisterData(ID, t,(void**)pData,sizeof(void*)); }
 	void     UpdateDataNow(unsigned long frame=0);
+	void     SetUsed(const std::string &ID, int bytes);
 	unsigned long GetFrame() const { return m_Frame; }
 		
 	bool     IsCommandWaiting() { return m_Command[0]; }
@@ -210,6 +211,7 @@ public:
 		Type type;
 		void *data_buf;
 		int   size;
+		int   used;
 		void *data;
 		char  kind;
 		bool requested;
