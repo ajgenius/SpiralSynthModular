@@ -26,6 +26,15 @@ namespace Spiral
 {
 namespace Core
 {
+	class Sample;
+
+	class DisplayInputSource
+	{
+	public:
+		virtual ~DisplayInputSource() {}
+		virtual const Sample *DisplayInput(unsigned port) = 0;
+	};
+
 	class SampleFeed
 	{
 	public:
