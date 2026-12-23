@@ -39,6 +39,8 @@ namespace Spiral
 
 			int AddField(const std::string &base);
 
+			std::string MissingField() const;
+
 			void TableFrom(TableFeed *feed, const std::vector<std::string> &columns);
 			void TableFrom(TableFeed *feed, int columns);
 
@@ -80,6 +82,7 @@ namespace Spiral
 			unsigned long revision;
 			std::vector<double> cells;
 
+			std::string FlatKey(long row, int field) const;
 			int FlatField(long row, int field) const;
 			long Present(long limit) const;
 

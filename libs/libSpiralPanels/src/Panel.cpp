@@ -344,6 +344,11 @@ namespace Spiral
 				else if (count)
 					rows->SetCount((long)PanelControl::NumberOf(count, 0));
 
+				const std::string missing = rows->MissingField();
+
+				if (!missing.empty())
+					Report(names[i] + ": no property " + missing);
+
 				const std::string position = PanelControl::TextOf(written.Get("position"));
 
 				if (!position.empty() && !rows->PositionFrom(position))

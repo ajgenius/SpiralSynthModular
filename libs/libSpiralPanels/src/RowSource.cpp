@@ -94,16 +94,52 @@ namespace Spiral
 			TableFrom(feed, names);
 		}
 
+		std::string RowSource::FlatKey(long row, int field) const
+		{
+			char number[32];
+
+			std::snprintf(number, sizeof(number), "%ld", first + row);
+
+			return fields[field].Key + number;
+		}
+
 		int RowSource::FlatField(long row, int field) const
 		{
 			if (!flat || row < 0 || field < 0 || field >= (int)fields.size())
 				return -1;
 
-			char number[32];
+			return flat->FindField(FlatKey(row, field));
+		}
 
-			std::snprintf(number, sizeof(number), "%ld", first + row);
+		std::string RowSource::MissingField() const
+		{
+			if (table || fields.empty())
+				return std::string();
 
-			return flat->FindField(fields[field].Key + number);
+			const long limit = fixedCount < 0 ? kMostRows : fixedCount;
+			const long row = Present(limit);
+
+			if (row == limit)
+				return std::string();
+
+			long required = fixedCount;
+			ControlValue count;
+
+			if (countField >= 0 && flat && flat->Get(countField, count))
+				Whole(count, required);
+
+			bool present = row < required;
+			int missing = -1;
+
+			for (int f = 0; f < FieldCount(); ++f)
+			{
+				if (FlatField(row, f) >= 0)
+					present = true;
+				else if (missing < 0)
+					missing = f;
+			}
+
+			return present && missing >= 0 ? FlatKey(row, missing) : std::string();
 		}
 
 		long RowSource::Present(long limit) const
