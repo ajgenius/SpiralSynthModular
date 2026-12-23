@@ -76,6 +76,7 @@ struct DeviceGUIInfo
 	vector<string> PortTips;
 	string Name;
 	vector<int> PortTypes;
+	vector<int> SavedInputs, SavedOutputs;
 };
 
 class Fl_DeviceGUI : public Fl_Group {

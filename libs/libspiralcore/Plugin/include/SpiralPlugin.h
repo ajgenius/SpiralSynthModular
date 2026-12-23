@@ -59,6 +59,7 @@ struct PluginInfo
 	int NumOutputs;
 	std::vector<std::string> PortTips;
 	std::vector<int> PortTypes;
+	std::vector<int> SavedInputs, SavedOutputs;
 	char BitMap[40][40][3];
 };
 

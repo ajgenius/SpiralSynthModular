@@ -463,6 +463,11 @@ void Fl_Canvas::StreamSelectionWiresIn(istream &s, std::map<int,int> NewDeviceId
 	ReadWires(s, merge);
 }
 
+static int SavedPort(const vector<int> &saved, int port)
+{
+	return port >= 0 && port < (int)saved.size() ? saved[port] : port;
+}
+
 int Fl_Canvas::LoadedOutputPort(int fileID, int port) const
 {
 	std::map<int, std::vector<long> >::const_iterator found = m_LoadedOutputPorts.find(fileID);
@@ -572,6 +577,13 @@ void Fl_Canvas::ReadWires(istream &s, bool merge)
 				wire.OutputID = output->second;
 			}
 		}
+
+		Fl_DeviceGUI *source = FindDevice(wire.OutputID);
+		Fl_DeviceGUI *destination = FindDevice(wire.InputID);
+		if (source)
+			wire.OutputPort = ::SavedPort(source->GetInfo()->SavedOutputs, wire.OutputPort);
+		if (destination)
+			wire.InputPort = ::SavedPort(destination->GetInfo()->SavedInputs, wire.InputPort);
 
 		read.push_back(wire);
 	}
@@ -2396,6 +2408,11 @@ void Apply(const Spiral::Core::PatchDescription &patch, Fl_Canvas &o, const std:
 
 		Fl_DeviceGUI *source = o.FindDevice(NewWire.OutputID);
 		Fl_DeviceGUI *destination = o.FindDevice(NewWire.InputID);
+
+		if (source)
+			NewWire.OutputPort = ::SavedPort(source->GetInfo()->SavedOutputs, NewWire.OutputPort);
+		if (destination)
+			NewWire.InputPort = ::SavedPort(destination->GetInfo()->SavedInputs, NewWire.InputPort);
 		if (!source || !destination
 			|| NewWire.OutputPort < 0 || NewWire.OutputPort >= source->GetInfo()->NumOutputs
 			|| NewWire.InputPort < 0 || NewWire.InputPort >= destination->GetInfo()->NumInputs)

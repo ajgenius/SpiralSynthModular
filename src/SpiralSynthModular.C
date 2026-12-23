@@ -1221,6 +1221,8 @@ DeviceGUIInfo SynthModular::BuildDeviceGUIInfo(PluginInfo &PInfo)
 	}
 
 	// Make the guiinfo struct
+	Info.SavedInputs  = PInfo.SavedInputs;
+	Info.SavedOutputs = PInfo.SavedOutputs;
 	Info.XPos       = 0;
 	Info.YPos       = 0;
 	Info.Width      = 40;
