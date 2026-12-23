@@ -408,6 +408,7 @@ private:
 	static void cb_Group (Fl_Widget *o, void *v);
 	static void cb_Ungroup (Fl_Widget *o, void *v);
 	static void cb_OutputSettings(Fl_Widget *, void *);
+	static void cb_SubPatchSettings(Fl_Widget *, void *);
 	static void cb_PageShown (Fl_Widget *o, void *v);
         // Help menu
         inline void cb_About_i (Fl_Widget *o, void *v);

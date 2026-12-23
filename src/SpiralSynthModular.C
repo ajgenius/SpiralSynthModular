@@ -1744,6 +1744,8 @@ DeviceWin* SynthModular::NewSubPatch(
 	nlw->m_DeviceGUI = new Fl_DeviceGUI(Info, panel, NULL);
 	nlw->m_DeviceGUI->end();
 	Fl_Group::current(prev);
+	if (Spiral::Panels::PanelWindow *window = dynamic_cast<Spiral::Panels::PanelWindow *>(panel))
+		window->SetConfigAction(cb_SubPatchSettings, nlw->m_DeviceGUI);
 	nlw->m_DeviceGUI->SetName(name);
 	Fl_Canvas::SetDeviceCallbacks(nlw->m_DeviceGUI, m_Canvas);
 	m_Canvas->add(nlw->m_DeviceGUI);
@@ -2462,6 +2464,18 @@ void SynthModular::cb_OutputSettings(Fl_Widget *, void *data)
 	dialog.show();
 	while (dialog.shown())
 		Fl::wait();
+}
+
+void SynthModular::cb_SubPatchSettings(Fl_Widget *, void *data)
+{
+	Fl_DeviceGUI *device = static_cast<Fl_DeviceGUI *>(data);
+	Fl_Canvas *canvas = dynamic_cast<Fl_Canvas *>(device->parent());
+	if (!canvas)
+		return;
+
+	canvas->ShowPage(device->GetID());
+	SynthModular *host = static_cast<SynthModular *>(canvas->user_data());
+	host->cb_AboutPatch_i(NULL, host);
 }
 
 void SynthModular::cb_PageShown(Fl_Widget *o, void *v)

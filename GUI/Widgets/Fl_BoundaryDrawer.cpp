@@ -979,6 +979,7 @@ void Fl_BoundaryDrawer::Repopulate()
 	m_PortSection->resizable(NULL);
 	m_Mode = NULL;
 	m_Voices = NULL;
+	m_TransportSettings.clear();
 	m_PortHeaders.clear();
 	m_PortHandles.clear();
 	m_PortNames.clear();
@@ -1013,6 +1014,20 @@ void Fl_BoundaryDrawer::Repopulate()
 		m_Mode->add("Isolated", 0, NULL, NULL, box->Config().Mode == "Isolated" ? 0 : FL_MENU_INACTIVE);
 		m_Mode->value(box->Config().Mode == "Inline" ? 1 : box->Config().Mode == "Isolated" ? 2 : 0);
 		m_Mode->callback(ModePicked, this);
+
+		Fl_Choice *link = new Fl_Choice(0, 0, 1, 1, "Transport");
+		link->add("Internal buffers|JACK");
+		link->value(box->Config().Link == "Jack" ? 1 : 0);
+		link->labelsize(10);
+		link->deactivate();
+		m_TransportSettings.push_back(link);
+
+		Fl_Check_Button *poly = new Fl_Check_Button(0, 0, 1, 1, "Poly output");
+		poly->value(box->Config().PolyOutput);
+		poly->labelsize(10);
+		poly->tooltip("Keep instrument audio voices separate at the output");
+		poly->callback(PolyOutputPicked, this);
+		m_TransportSettings.push_back(poly);
 
 		m_Voices = new Fl_Spinner(m_PortSection->x() + LabelWidth, m_PortSection->y(),
 			std::max(0, m_PortSection->w() - LabelWidth), RowHeight - 2, "Voices");
@@ -1466,7 +1481,7 @@ void Fl_BoundaryDrawer::PlacePorts()
 	if (!m_PortSection)
 		return;
 
-	const size_t rows = (m_Mode ? 1 : 0) + (m_Voices ? 1 : 0) + m_PortHeaders.size()
+	const size_t rows = m_TransportSettings.size() + (m_Mode ? 1 : 0) + (m_Voices ? 1 : 0) + m_PortHeaders.size()
 		+ m_PortNames.size() + (m_AddInput ? 1 : 0) + (m_AddOutput ? 1 : 0)
 		+ (m_BindingHeading ? m_BindingRows.size() + 2 : 0);
 	const int height = std::max(m_PortScroll->h(), int(rows) * RowHeight);
@@ -1488,6 +1503,12 @@ void Fl_BoundaryDrawer::PlacePorts()
 	if (m_Mode)
 	{
 		m_Mode->resize(x + LabelWidth, y, std::max(0, w - LabelWidth), rowH);
+		y += RowHeight;
+	}
+
+	for (size_t i = 0; i < m_TransportSettings.size(); ++i)
+	{
+		m_TransportSettings[i]->resize(x + LabelWidth, y, std::max(0, w - LabelWidth), rowH);
 		y += RowHeight;
 	}
 
@@ -1928,6 +1949,13 @@ void Fl_BoundaryDrawer::VoicesPicked(Fl_Widget *, void *data)
 
 	if (self->m_Voices && self->ShowsPorts())
 		self->m_Canvas->SetBoxVoices(self->m_Page, (long)self->m_Voices->value());
+}
+
+void Fl_BoundaryDrawer::PolyOutputPicked(Fl_Widget *widget, void *data)
+{
+	Fl_BoundaryDrawer *self = static_cast<Fl_BoundaryDrawer *>(data);
+	if (self->ShowsPorts())
+		self->m_Canvas->SetBoxPolyOutput(self->m_Canvas->Page(), static_cast<Fl_Check_Button *>(widget)->value() != 0);
 }
 
 void Fl_BoundaryDrawer::NameEdited(Fl_Widget *widget, void *data)
