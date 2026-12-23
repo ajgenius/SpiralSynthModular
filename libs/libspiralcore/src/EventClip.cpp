@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "EventClip.h"
+#include "../../FrameGrid.h"
 #include <algorithm>
 #include <climits>
 #include <cmath>
@@ -382,8 +383,7 @@ namespace Core
 		if (!(step > 0))
 			return frame;
 
-		const double line = std::floor(frame / step + .5);
-		const uint64_t start = uint64_t(std::floor(line * step + .5));
+		const uint64_t start = uint64_t(FrameGrid::Nearest(frame, step));
 		return loopEnd && frame < loopEnd && start >= loopEnd ? 0 : start;
 	}
 
