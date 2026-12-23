@@ -77,7 +77,6 @@ namespace Spiral
 				return;
 
 			m_View->Size(m_Grid.Width, m_Grid.Height);
-			m_Grid.Gutter = m_H > 0 ? m_NoteNames * m_Grid.Height / m_H : m_NoteNames;
 
 			m_Grid.Resizable = HasResize();
 			m_Grid.VelocityDrag = HasVolume();
