@@ -34,6 +34,7 @@ class JackPlugin : public AudioDriver, public StablePortLayout
 {
 public:
 	static const Spiral::Core::DeviceClass &Class();
+	static void SetCreationDefaults(int sends, int returns, bool attach);
 	JackPlugin();
 	virtual ~JackPlugin();
 

@@ -36,6 +36,15 @@ using namespace Spiral::Core;
 
 int JackPlugin::JackInstanceCount = 0;
 static std::map<long, JackPlugin *> liveGroups;
+static int defaultSends = 4, defaultReturns = 4;
+static bool attachOnCreation = false;
+
+void JackPlugin::SetCreationDefaults(int sends, int returns, bool attach)
+{
+	defaultSends = std::max(MIN_PORTS, std::min(MAX_PORTS, sends));
+	defaultReturns = std::max(MIN_PORTS, std::min(MAX_PORTS, returns));
+	attachOnCreation = attach;
+}
 
 void JackPlugin::ClaimGroup(long desired)
 {
@@ -95,8 +104,8 @@ m_UpdateNames(false),
 m_RingFrames(0),
 m_NativeRate(0),
 m_CaptureFrame(0),
-m_InputCount(4),
-m_OutputCount(4)
+m_InputCount(defaultReturns),
+m_OutputCount(defaultSends)
 {
 	Spiral::Core::AudioClient *client = Spiral::Core::AudioBackendRegistry::Get()->Create("jack");
 	m_JackClient = dynamic_cast<RoutedAudioClient *>(client);
@@ -126,7 +135,7 @@ m_OutputCount(4)
 	m_PluginInfo.NumInputs = m_OutputCount;
 	AsSigned(m_NumInputs) = m_PluginInfo.NumInputs;
 
-	for (int n=0; n<m_InputCount; n++)
+	for (int n=0; n<m_PluginInfo.NumInputs; n++)
 	{
 		char Temp[256];
 		snprintf(Temp, sizeof(Temp), "SSM Input %d",n);
@@ -136,7 +145,7 @@ m_OutputCount(4)
 	m_PluginInfo.NumOutputs = m_InputCount;
 	AsSigned(m_NumOutputs) = m_PluginInfo.NumOutputs;
 
-	for (int n=0; n<m_OutputCount; n++)
+	for (int n=0; n<m_PluginInfo.NumOutputs; n++)
 	{
 		char Temp[256];
 		snprintf(Temp, sizeof(Temp), "SSM Output %d",n);
@@ -151,8 +160,8 @@ m_OutputCount(4)
 
 	int PortFlags = DefaultLinearFlags | Property::ForceUpdate;
 
-	m_NumInputs = SignedProperty(PortFlags, 4, MIN_PORTS, MAX_PORTS, 1, 1);
-	m_NumOutputs = SignedProperty(PortFlags, 4, MIN_PORTS, MAX_PORTS, 1, 1);
+	m_NumInputs = SignedProperty(PortFlags, defaultSends, MIN_PORTS, MAX_PORTS, 1, 1);
+	m_NumOutputs = SignedProperty(PortFlags, defaultReturns, MIN_PORTS, MAX_PORTS, 1, 1);
 
 	m_Group = SignedProperty(Property::WriteOnly | Property::Internal, 1, 1, 0x7fffffff, 1, 1);
 	m_LegacyClient = StringProperty(Property::WriteOnly | Property::Internal, "");
@@ -165,12 +174,12 @@ m_OutputCount(4)
 	m_AudioCH->RegisterData("Port",ChannelHandler::INPUT,&m_GUIArgs.Port,sizeof(m_GUIArgs.Port));
 	m_NumInputPortNames = SignedProperty(Property::ReadOnly, 0, 0, MAX_PORTS, 1, 1);
 	m_NumOutputPortNames = SignedProperty(Property::ReadOnly, 0, 0, MAX_PORTS, 1, 1);
-	m_Attached = ToggleProperty(Property::WriteOnly | Property::Internal, false);
+	m_Attached = ToggleProperty(Property::WriteOnly | Property::Internal, attachOnCreation);
 	RegisterSharedProperty(m_Attached, "ATTACHED", "Requested JACK connection");
 	m_Connected = ToggleProperty(Property::ReadOnly, false);
 	RegisterSharedProperty(m_NumInputPortNames, "NumInputPortNames", "Jack input ports found");
 	RegisterSharedProperty(m_NumOutputPortNames, "NumOutputPortNames", "Jack output ports found");
-	m_Requested = ToggleProperty(Property::ReadOnly, false);
+	m_Requested = ToggleProperty(Property::ReadOnly, attachOnCreation);
 	RegisterSharedProperty(m_Requested, "REQUESTED", "JACK connection requested");
 	RegisterSharedProperty(m_Connected, "Connected", "Attached to Jack");
 	m_AudioCH->RegisterData("InputPortNames",ChannelHandler::OUTPUT,&m_InputPortNames,sizeof(m_InputPortNames));
@@ -657,6 +666,7 @@ void JackPlugin::Apply(Spiral::Core::Description::Reader &r)
 			}
 	}
 
+	AsBoolean(m_Attached) = false;
 	if (r.Find("ATTACHED") >= 0)
 		r.Value(m_Attached);
 	const bool wanted = AsBoolean(m_Attached);
