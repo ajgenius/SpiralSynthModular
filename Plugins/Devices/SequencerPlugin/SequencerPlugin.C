@@ -42,6 +42,7 @@ SequencerPlugin::SequencerPlugin():
 	m_Follow(Property::WriteOnly, true),
 	m_AutoRecord(Property::WriteOnly, true),
 	m_SequenceMode(Property::WriteOnly, false),
+	m_TriggerMode(DefaultLinearFlags, 0, 0, 3, 1, 1),
 	m_ViewSequence(Property::ReadOnly, 1, 1, 16, 1, 1),
 	m_PlaySequence(Property::ReadOnly, 1, 1, 16, 1, 1),
 	m_SequenceCount(Property::ReadOnly, 1, 1, 16, 1, 1),
@@ -98,6 +99,7 @@ SequencerPlugin::SequencerPlugin():
 	RegisterSharedProperty(m_Patterns, "Patterns", "Patterns");
 	RegisterSharedProperty(m_ResumeSequence, "Resume Sequence", "Playing pattern index");
 	RegisterSharedProperty(m_ResumeFrame, "Resume Frame", "Position at the clip sample rate");
+	RegisterSharedProperty(m_TriggerMode, "Trigger Mode", "Pattern select, Start / Retrigger, Stop or Gate");
 	RegisterSharedProperty(m_Pattern, "Pattern", "Pattern shown in the editor");
 	RegisterSharedProperty(m_PlayPattern, "Play Pattern", "Pattern playing");
 	RegisterSharedProperty(m_PatternLength, "Pattern Length", "Length in seconds, zero for automatic");
@@ -1270,14 +1272,17 @@ void SequencerPlugin::Execute()
 	for (unsigned n = 0; n < frames; ++n)
 	{
 		const float pitch = GetInputPitch(SequenceIn, n);
-		const bool select = pitch > 0;
+		const unsigned mode = AsUnsigned(m_TriggerMode);
+		const bool select = mode == 0 ? pitch > 0 : GetInput(SequenceIn, n) > .1f;
 
-		if (!m_Recording)
+		if ((mode == 2 && select && !m_SelectHigh) || (mode == 3 && !select && m_SelectHigh))
+			Stop(n);
+		else if (!m_Recording && mode != 2)
 		{
 			unsigned target = m_Active;
 			bool start = select && !m_SelectHigh;
 
-			if (start && ValueAsBoolean(m_SequenceMode))
+			if (start && mode == 0 && ValueAsBoolean(m_SequenceMode))
 				for (unsigned i = 0; i < m_Sequences.size(); ++i)
 					if (std::fabs(pitch - NoteTable[i]) < .01f)
 					{
@@ -1725,7 +1730,9 @@ void SequencerPlugin::DescribeSettings(Description &d) const
 	m_NoteCut.Describe(d);
 	d.Separator(" ");
 	m_RecordSnap.Describe(d);
-		}
+	d.Separator(" ");
+	m_TriggerMode.Describe(d);
+}
 
 void SequencerPlugin::Apply(Description::Reader &r)
 {
@@ -1743,6 +1750,8 @@ void SequencerPlugin::Apply(Description::Reader &r)
 	ValueSetBoolean(m_AutoRecord, true);
 	m_Follow.Restore(r);
 	m_AutoRecord.Restore(r);
+	SetUnsigned(m_TriggerMode, 0);
+	m_TriggerMode.Restore(r);
 	SetFloat(m_Speed, 1);
 	ValueSetBoolean(m_NoteCut, false);
 	ValueSetBoolean(m_RecordSnap, false);

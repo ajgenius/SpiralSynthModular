@@ -20,7 +20,9 @@
     "plugin_id": 17,
     "host_version": "0.3.43",
     "control_contracts": {
+      "Basic": 1,
       "Controls": 1,
+      "Input": 1,
       "Patch": 1
     },
     "panel": {
@@ -87,6 +89,9 @@
           },
           "record_activity": {
             "property": "RECORD ACTIVITY"
+          },
+          "playhead_color": {
+            "property": "PLAYHEAD COLOR"
           }
         },
         {
@@ -286,6 +291,250 @@
               }
             ]
           }
+        },
+        {
+          "type": "Settings",
+          "name": "settings",
+          "bounds": [
+            0,
+            0,
+            464,
+            271
+          ],
+          "text": "Sequencer settings",
+          "children": [
+            {
+              "type": "Label",
+              "name": "playback-label",
+              "bounds": [
+                16,
+                34,
+                204,
+                18
+              ],
+              "text": "Playback",
+              "size": 12,
+              "align": "left"
+            },
+            {
+              "type": "Label",
+              "name": "recording-label",
+              "bounds": [
+                242,
+                34,
+                204,
+                18
+              ],
+              "text": "Recording",
+              "size": 12,
+              "align": "left"
+            },
+            {
+              "type": "Label",
+              "name": "input-label",
+              "bounds": [
+                16,
+                58,
+                204,
+                16
+              ],
+              "text": "Sequence input",
+              "size": 12,
+              "align": "left"
+            },
+            {
+              "type": "Choice",
+              "name": "input-mode",
+              "bounds": [
+                16,
+                74,
+                204,
+                22
+              ],
+              "property": "TRIGGER MODE",
+              "items": [
+                "Pattern select",
+                "Start / Retrigger",
+                "Stop",
+                "Gate"
+              ],
+              "tooltip": "Pattern select starts a pattern by pitch. Start / Retrigger restarts on a rising edge. Stop ends playback on a rising edge. Gate plays while high."
+            },
+            {
+              "type": "CheckBox",
+              "name": "follow-pattern",
+              "bounds": [
+                16,
+                106,
+                208,
+                20
+              ],
+              "size": 12,
+              "property": "FOLLOW PATTERN",
+              "text": "Follow playing pattern"
+            },
+            {
+              "type": "CheckBox",
+              "name": "auto-record",
+              "bounds": [
+                242,
+                74,
+                208,
+                20
+              ],
+              "size": 12,
+              "property": "AUTO RECORD",
+              "text": "Auto-record",
+              "tooltip": "Add live notes during playback. Turn off to monitor without recording. Overwrite works either way."
+            },
+            {
+              "type": "CheckBox",
+              "name": "record-snap",
+              "bounds": [
+                242,
+                100,
+                208,
+                20
+              ],
+              "size": 12,
+              "property": "RECORD SNAP",
+              "text": "Quantize on record",
+              "tooltip": "Move recorded notes to the nearest grid line and keep their durations"
+            },
+            {
+              "type": "Label",
+              "name": "display-label",
+              "bounds": [
+                16,
+                159,
+                204,
+                18
+              ],
+              "text": "Display and editing",
+              "size": 12,
+              "align": "left"
+            },
+            {
+              "type": "CheckBox",
+              "name": "show-playhead",
+              "bounds": [
+                16,
+                184,
+                204,
+                20
+              ],
+              "text": "Show playhead",
+              "on": {
+                "value_changed": [
+                  {
+                    "attribute": "show_playhead",
+                    "set": "roll"
+                  }
+                ]
+              },
+              "size": 12,
+              "value": {
+                "control": "roll",
+                "attribute": "show_playhead"
+              }
+            },
+            {
+              "type": "CheckBox",
+              "name": "follow",
+              "bounds": [
+                16,
+                207,
+                204,
+                20
+              ],
+              "text": "Scroll during playback",
+              "on": {
+                "value_changed": [
+                  {
+                    "attribute": "follow",
+                    "set": "roll"
+                  }
+                ]
+              },
+              "size": 12,
+              "value": {
+                "control": "roll",
+                "attribute": "follow"
+              }
+            },
+            {
+              "type": "CheckBox",
+              "name": "click-removes",
+              "bounds": [
+                242,
+                184,
+                204,
+                20
+              ],
+              "text": "Click a note to erase",
+              "on": {
+                "value_changed": [
+                  {
+                    "attribute": "click_removes",
+                    "set": "roll"
+                  }
+                ]
+              },
+              "size": 12,
+              "value": {
+                "control": "roll",
+                "attribute": "click_removes"
+              }
+            },
+            {
+              "type": "Label",
+              "name": "playhead-label",
+              "bounds": [
+                242,
+                207,
+                96,
+                20
+              ],
+              "text": "Playhead color",
+              "size": 12,
+              "align": "left"
+            },
+            {
+              "type": "Input::ColorPicker",
+              "name": "playhead-color",
+              "bounds": [
+                340,
+                207,
+                38,
+                20
+              ],
+              "rgb": {
+                "property": "PLAYHEAD COLOR"
+              },
+              "tooltip": "Choose the color of the playhead line and marker"
+            },
+            {
+              "type": "Button",
+              "name": "reset-color",
+              "bounds": [
+                385,
+                207,
+                61,
+                20
+              ],
+              "text": "Reset",
+              "size": 12,
+              "tooltip": "Use the theme playhead color",
+              "on": {
+                "pressed": [
+                  {
+                    "value": -1,
+                    "write": "PLAYHEAD COLOR"
+                  }
+                ]
+              }
+            }
+          ]
         }
       ],
       "sources": {
@@ -300,7 +549,8 @@
           ],
           "table": "NOTEROWS"
         }
-      }
+      },
+      "header_config": "settings-button"
     },
     "properties": [
       {
@@ -348,6 +598,23 @@
         "property": "DEVICEVERSION",
         "read_only": true,
         "step": 0,
+        "type": "integer"
+      }
+    ],
+    "state": [
+      {
+        "class": "SignedProperty",
+        "default": -1,
+        "display_name": "Playhead color",
+        "hint": "RGB color, or -1 to use the theme",
+        "internal": false,
+        "logarithmic": false,
+        "max": 16777215,
+        "min": -1,
+        "page": 1,
+        "property": "PLAYHEAD COLOR",
+        "read_only": false,
+        "step": 1,
         "type": "integer"
       }
     ]

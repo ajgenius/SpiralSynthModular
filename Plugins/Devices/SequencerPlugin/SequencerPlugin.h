@@ -118,6 +118,7 @@ private:
 	std::vector<SavedSequence> m_Sequences;
 	Spiral::Core::ListProperty m_Patterns;
 	Spiral::Core::ToggleProperty m_SequenceMode;
+	Spiral::Core::UnsignedProperty m_TriggerMode;
 	Spiral::Core::UnsignedProperty m_ViewSequence, m_PlaySequence, m_SequenceCount, m_ViewRevision;
 	unsigned m_Selected, m_Active;
 		bool m_SelectHigh;
