@@ -252,10 +252,42 @@
           },
           "text": "Remove Control",
           "type": "Button"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "if_property": "MAPPED",
+          "name": "mapped",
+          "property": "MAPPED",
+          "size": 12,
+          "tooltip": "Controller outputs",
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "if_property": "STATUS",
+          "name": "status",
+          "property": "STATUS",
+          "size": 12,
+          "type": "Label"
         }
       ],
       "height": 124,
       "help": "The MIDI channel to listen on (0 for all) and whether a new note cuts the last.",
+      "poll": [
+        "BACKENDS",
+        "DESTINATIONS",
+        "SOURCES"
+      ],
       "schema_version": 1,
       "width": 76
     },
