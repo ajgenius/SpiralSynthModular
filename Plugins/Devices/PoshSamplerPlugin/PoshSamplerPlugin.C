@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <sstream>
 #include <cstring>
+#include <climits>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -444,7 +445,7 @@ void PoshSamplerPlugin::ExecuteCommands() {
      if (m_AudioCH->IsCommandWaiting()) {
         switch (m_AudioCH->GetCommand()) {
           case LOAD:
-             if (CanLoad(m_GUIArgs.Num, m_GUIArgs.Name))
+             if (m_RecordSlot < 0 && CanLoad(m_GUIArgs.Num, m_GUIArgs.Name))
                  m_Loads[m_GUIArgs.Num].Ask(m_GUIArgs.Name);
              break;
           case SAVE:
@@ -465,25 +466,13 @@ void PoshSamplerPlugin::ExecuteCommands() {
              }
              break;
           case CUT:
-             Cut (m_GUIArgs.Num, m_GUIArgs.Start, m_GUIArgs.End);
-             break;
           case COPY:
-             Copy (m_GUIArgs.Num, m_GUIArgs.Start, m_GUIArgs.End);
-             break;
           case PASTE:
-             Paste (m_GUIArgs.Num, m_GUIArgs.Start, m_GUIArgs.End);
-             break;
           case MIX:
-             Mix (m_GUIArgs.Num, m_GUIArgs.Start, m_GUIArgs.End);
-             break;
           case CROP:
-             Crop (m_GUIArgs.Num, m_GUIArgs.Start, m_GUIArgs.End);
-             break;
           case REV:
-             Reverse (m_GUIArgs.Num, m_GUIArgs.Start, m_GUIArgs.End);
-             break;
           case AMP:
-             Amp (m_GUIArgs.Num, m_GUIArgs.Start, m_GUIArgs.End);
+             Edit(m_AudioCH->GetCommand(), m_GUIArgs.Num, m_GUIArgs.Start, m_GUIArgs.End);
              break;
           case DRAW:
              Draw (m_GUIArgs.Num, m_GUIArgs.Name);
@@ -502,7 +491,9 @@ void PoshSamplerPlugin::ExecuteCommands() {
         }
      }
 
-     for (int n=0; n<NUM_SAMPLES; n++) TakeSample (n);
+     for (int n = 0; n < NUM_SAMPLES; ++n)
+         if (TakeSample(n))
+             AudioChanged(n);
 
      m_Current = AsUnsigned (m_CurrentSample);
      AsBoolean (m_RecordingProp) = m_RecordSlot >= 0;
@@ -721,76 +712,85 @@ void PoshSamplerPlugin::SaveSample(int n, const string &Name)
 		SetSourceFile(n, Name);
 }
 
-// The editor can still be showing a selection from before the last edit.
-bool PoshSamplerPlugin::ClampRange(int n, long &s, long &e) const
+void PoshSamplerPlugin::AudioChanged(int slot)
 {
-	const long length = m_SampleVec[n]->GetLength();
-	s = std::max(0L, std::min(s, length));
-	e = std::max(0L, std::min(e, length));
-	if (s > e)
-		std::swap(s, e);
-	return s < e;
+	SampleFloat(slot, SLOT_SAMPLEPOS) = -1;
+	SampleSigned(slot, SLOT_PLAYSTART) = SampleSigned(slot, SLOT_LOOPSTART) = 0;
+	SampleSigned(slot, SLOT_LOOPEND) = GetSample(slot)->GetLength();
+	m_SampleDescVec[slot]->TriggerUp = true;
+	m_SampleDescVec[slot]->Backwards = false;
 }
 
-// A loop that ran to the end of the sample still does.
-void PoshSamplerPlugin::LengthChanged(int n, long previous)
+void PoshSamplerPlugin::Edit(char action, int slot, long start, long end)
 {
-	const long last = std::max(0, m_SampleVec[n]->GetLength() - 1);
-	if (GetLoopEnd(n) >= previous - 1 || GetLoopEnd(n) > last)
-		SampleSigned(n, SLOT_LOOPEND) = last;
-	SampleSigned(n, SLOT_LOOPSTART) = std::min(GetLoopStart(n), last);
-	SampleSigned(n, SLOT_PLAYSTART) = std::min(GetPlayStart(n), last);
-}
+	if (slot < 0 || slot >= NUM_SAMPLES || m_RecordSlot >= 0)
+		return;
 
-void PoshSamplerPlugin::Cut(int n, long s, long e)
-{
-	const long length = m_SampleVec[n]->GetLength();
-	if (!ClampRange(n, s, e)) return;
-	m_SampleVec[n]->GetRegion(m_CopyBuffer, s, e);
-	m_SampleVec[n]->Remove(s, e);
-	LengthChanged(n, length);
-}
+	Sample &sample = *GetSample(slot);
+	const int length = sample.GetLength();
+	const int first = std::max(0L, std::min<long>(std::min(start, end), length));
+	const int last = std::max(0L, std::min<long>(std::max(start, end), length));
+	const int count = last - first;
 
-void PoshSamplerPlugin::Copy(int n, long s, long e)
-{
-	if (!ClampRange(n, s, e)) return;
-	m_SampleVec[n]->GetRegion(m_CopyBuffer, s, e);
-}
+	if (!count && action != PASTE && action != MIX && action != AMP)
+		return;
+	if (action == COPY || action == CUT)
+	{
+		m_CopyBuffer.Allocate(count);
+		for (int i = 0; i < count; ++i)
+			m_CopyBuffer.Set(i, sample[first + i]);
 
-void PoshSamplerPlugin::Paste(int n, long s, long e)
-{
-	const long length = m_SampleVec[n]->GetLength();
-	if (length==0) return;
-	ClampRange(n, s, e);
-	m_SampleVec[n]->Insert(m_CopyBuffer, s);
-	LengthChanged(n, length);
-}
+		if (action == COPY)
+			return;
+	}
 
-void PoshSamplerPlugin::Mix(int n, long s, long e)
-{
-	ClampRange(n, s, e);
-	if (s >= m_SampleVec[n]->GetLength()) return;
-	m_SampleVec[n]->Mix(m_CopyBuffer, s);
-}
+	const int copied = m_CopyBuffer.GetLength();
+	if ((action == PASTE || action == MIX) && !copied)
+		return;
 
-void PoshSamplerPlugin::Crop(int n, long s, long e)
-{
-	const long length = m_SampleVec[n]->GetLength();
-	if (!ClampRange(n, s, e)) return;
-	m_SampleVec[n]->Remove(e, length);
-	m_SampleVec[n]->Remove(0, s);
-	LengthChanged(n, length);
+	if (action == REV)
+		std::reverse(sample.GetNonConstBuffer() + first, sample.GetNonConstBuffer() + last);
+	else if (action == MIX)
+	{
+		for (int i = 0; i < copied && i < length - first; ++i)
+			sample.Set(first + i, sample[first + i] + m_CopyBuffer[i]);
 }
-
-void PoshSamplerPlugin::Reverse(int n, long s, long e)
+	else if (action == AMP)
 {
-	if (!ClampRange(n, s, e)) return;
-	m_SampleVec[n]->Reverse(s, e);
+	const float gain = GetVolume(slot);
+		for (int i =0; i < length; ++i)
+			sample.Set(i, sample[i] * gain);
+	}
+	else
+	{
+		if (action == PASTE && copied > INT_MAX - length)
+			return;
+
+		const int size = action == CROP ? count : action == CUT ? length - count : length + copied;
+		Sample result(size);
+		int out = 0;
+	if (action != CROP)
+			for (int i = 0; i < first; ++i)
+				result.Set(out++, sample[i]);
+	if (action == PASTE)
+			for (int i = 0; i < copied; ++i)
+				result.Set(out++, m_CopyBuffer[i]);
+
+		for (int i = action == CUT ? last : first; i < (action == CROP ? last : length); ++i)
+			result.Set(out++, sample[i]);
+
+		if (size)
+			sample = result;
+		else
+			sample.Clear();
+	}
+
+	AudioChanged(slot);
 }
 
 void PoshSamplerPlugin::Draw(int n, const char *stroke)
 {
-	if (n < 0 || n >= NUM_SAMPLES)
+	if (n < 0 || n >= NUM_SAMPLES || m_RecordSlot >= 0)
 		return;
 
 	std::istringstream in(stroke);
@@ -807,20 +807,12 @@ void PoshSamplerPlugin::Draw(int n, const char *stroke)
 		points.push_back(std::make_pair(place, value));
 	}
 
-	if (!in.eof())
+	if (!in.eof() || points.empty())
 		return;
 
 	for (size_t i = 0; i < points.size(); i++)
 		m_SampleVec[n]->Set(points[i].first, points[i].second);
-}
-
-void PoshSamplerPlugin::Amp(int n, long s, long e)
-{
-	if (m_SampleVec[n]->GetLength()==0) return;
-	for (int m=0; m<m_SampleVec[n]->GetLength(); m++)
-	{
-		m_SampleVec[n]->Set(m,(*m_SampleVec[n])[m]*SampleFloat (n, SLOT_VOLUME));
-	}
+	AudioChanged(n);
 }
 
 bool PoshSamplerPlugin::SaveExternalFiles (const string &Dir) {
@@ -842,9 +834,10 @@ bool PoshSamplerPlugin::SaveExternalFiles (const string &Dir) {
 void PoshSamplerPlugin::RestoreSample(int slot, const string &file)
 {
 	const long end = GetLoopEnd(slot);
-	LoadSample(slot, file);
-	const long length = GetSample(slot)->GetLength();
+	if (!LoadSample(slot, file))
+		return;
 
+	const long length = GetSample(slot)->GetLength();
 	if (length > 0 && end > 0 && end < length && !(m_OlderSave && end == length - 1))
 		SampleSigned(slot, SLOT_LOOPEND) = end;
 	else if (length > 0)
