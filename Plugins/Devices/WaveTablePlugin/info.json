@@ -189,7 +189,6 @@
                   "cursor": 50,
                   "name": "octave-knob",
                   "property": "OCTAVE",
-                  "scale_ticks": 6,
                   "type": "Knob"
                 },
                 {
@@ -258,7 +257,7 @@
                   ],
                   "mapping": {
                     "pow2": "OCTAVE",
-                    "scale": 110
+                    "scale": 13.75
                   },
                   "name": "freq-spinner",
                   "page": 10,

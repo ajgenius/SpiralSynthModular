@@ -19,6 +19,8 @@
 #include <cmath>
 #include "Finite.h"
 #include "SpiralIcon.xpm"
+#include <stdlib.h>
+#include <algorithm>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -66,7 +68,7 @@ m_TableLength(DEFAULT_TABLE_LEN)
 	};
 
 	m_Type = SetProperty(Property::WriteOnly, 0, NamedPropertySet(WaveTypes, sizeof(WaveTypes)/sizeof(WaveTypes[0])));
-	m_Octave = SignedProperty(DefaultLinearFlags,0,-3,3,1,1);
+	m_Octave = SignedProperty(DefaultLinearFlags,OCTAVE_ORIGIN,0,10,1,1);
 	m_FineFreq = FloatProperty(DefaultLinearFlags,1, 0, 2, 0.000001, 0.0001);
 	m_ModAmount = FloatProperty(DefaultLinearFlags, 1.0f, 0, 2.0f, 0.001, 0.01);
 
@@ -75,7 +77,7 @@ m_TableLength(DEFAULT_TABLE_LEN)
 	RegisterSharedProperty(m_FineFreq, "FineFreq", "FineFreq");
 	RegisterSharedProperty(m_ModAmount, "ModAmount", "ModAmount");
 
-	SetUnsigned(DeviceVersion, 1);
+	SetUnsigned(DeviceVersion, 2);
 	m_CyclePos=0;
 	m_Note=0;
 	
@@ -185,13 +187,12 @@ void WaveTablePlugin::Reset()
 
 void WaveTablePlugin::Execute()
 {
-	const int octave=AsSigned(m_Octave);
-	if (octave < -30 || octave > 30 || AsUnsigned(m_Type) >= NUM_TABLES)
+	if (AsUnsigned(m_Type) >= NUM_TABLES)
 	{
-		for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
-			SetOutput(OUT_MAIN, n, 0);
+		GetOutputBuf(OUT_MAIN)->Zero();
 		return;
 	}
+
  	float Freq=0;
 	float Incr;
 	
@@ -210,25 +211,34 @@ void WaveTablePlugin::Execute()
 		}
 
 		Freq*=AsFloat(m_FineFreq);
-		if (octave > 0)
-			Freq *= 1 << octave;
-		if (octave < 0)
-			Freq /= 1 << (-octave);
+		Freq=ldexpf(Freq,OctaveShift());
 		
 		Incr = Freq*(m_TableLength/(float)m_HostInfo->SAMPLERATE);
 		m_CyclePos+=Incr;
 		
 		if (!Spiral::Core::IsFinite(m_CyclePos))
 			m_CyclePos = 0;
-		if (m_CyclePos >= 1024.0f*m_TableLength)
-				m_CyclePos = fmodf(m_CyclePos, m_TableLength);
-		while (m_CyclePos>=m_TableLength)
-		{
-			m_CyclePos-=m_TableLength;
-		}
+		if (m_CyclePos >= m_TableLength)
+			m_CyclePos = fmodf(m_CyclePos, m_TableLength);
 		
 		if (m_CyclePos<0 || m_CyclePos>=m_TableLength) m_CyclePos=0;
 		
-		SetOutput(OUT_MAIN,n,m_Table[AsUnsigned(m_Type)][m_CyclePos]);
+		SetOutput(OUT_MAIN,n,m_Table[static_cast<unsigned char>(AsUnsigned(m_Type))][m_CyclePos]);
 	}
+}
+
+void WaveTablePlugin::Migrate(Spiral::Core::Description &d)
+{
+	if (d.Version() < 0 || d.Version() >= 2)
+		return;
+
+	int type = d.Field(1, "Wave Type");
+	if (type >= 0)
+		d.SetValue(type, std::min(std::max(atoi(d.Values()[type].c_str()), (int)SINE), (int)INVSINE));
+
+	int octave = d.Field(2, "Octave");
+	if (octave >= 0)
+		d.SetValue(octave, std::min(std::max(atoi(d.Values()[octave].c_str()) + OCTAVE_ORIGIN, 0), 10));
+
+	d.SetValue(0, 2);
 }
