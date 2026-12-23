@@ -538,7 +538,7 @@ namespace Spiral
 
 				m_Controls[i]->BindAttributes(m_Binder, m_Source->Data(), m_State);
 
-				if (rows && property && rows->FindField(m_Controls[i]->m_RowField) >= 0)
+				if (rows && !m_Controls[i]->m_RowField.empty())
 					m_Controls[i]->BindTo(m_Binder, *rows);
 				else
 					m_Controls[i]->BindTo(m_Binder, property ? SourceOf(*property) : m_Source->Data());
@@ -613,12 +613,24 @@ namespace Spiral
 				if (node.String("if_property", needed) && !needed.empty() && !FindProperty(needed))
 					continue;
 
-				std::string source;
-
-				if (node.Has("source") && (!node.String("source", source) || !Rows(source)))
+				if (node.Has("source"))
 				{
-					Report((node.HasName() ? node.Name() : node.Type()) + ".source: no row source named " + source);
-					continue;
+					const std::string &owner = node.HasName() ? node.Name() : node.Type();
+					std::string source, field;
+					const Spiral::Data::RowSource *rows = node.String("source", source) ? Rows(source) : NULL;
+
+					if (!rows)
+					{
+						Report(owner + ".source: no row source named " + source);
+						continue;
+					}
+
+					if (node.Has("property") &&
+					    (!node.String("property", field) || field.empty() || rows->FindField(field) < 0))
+					{
+						Report(owner + ".property: no field '" + field + "' in row source " + source);
+						continue;
+					}
 				}
 
 				double expand = 0;
@@ -746,6 +758,14 @@ namespace Spiral
 
 				for (size_t c = before; c < m_Controls.size(); ++c)
 				{
+					if (node.Has("source") && !m_Controls[c]->Property())
+					{
+						const Spumoni::JSON *key = m_Controls[c]->m_Node->Get("property");
+
+						if (key)
+							Report(node.Name() + ".property: unknown property " + PanelControl::TextOf(key));
+					}
+
 					members.push_back(m_Controls[c]);
 
 					if (m_Controls[c]->View())

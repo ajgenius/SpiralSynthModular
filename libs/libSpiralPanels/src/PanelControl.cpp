@@ -445,8 +445,7 @@ namespace Spiral
 		void PanelControl::BindTo(Spiral::Data::Binder &binder, Spiral::Data::DataSource &source)
 		{
 			if (m_Property && !m_Property->IsCommand())
-				m_Binding = binder.BindValue(this, &source,
-					source.FindField(m_RowField) >= 0 ? m_RowField : m_Property->Name(),
+				m_Binding = binder.BindValue(this, &source, m_RowField.empty() ? m_Property->Name() : m_RowField,
 						new PanelConverter(*this));
 		}
 
