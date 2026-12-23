@@ -166,9 +166,13 @@ void WaveShaperPluginGUI::UpdateValues (SpiralPlugin *o) {
   radio_sines->value (!wt);
   for (int j=0; j<6; j++)
   {
-    char key[16];
-    snprintf (key, sizeof key, "Coef%d", j);
-    knob[j]->value (m_GUICH->GetFloat (key));
+    char name[16];
+    snprintf (name, sizeof name, "COEF%d", j);
+    key = name;
+    Spiral::Core::Property *coef = ((WaveShaperPlugin*)o)->DuplicateProperty (key);
+    if (coef)
+		knob[j]->value(((Spiral::Core::FloatProperty *)coef)->Value.AsFloat);
+    delete coef;
   }
   Update ();
 }
@@ -183,7 +187,6 @@ void WaveShaperPluginGUI::Update () {
 
 inline void WaveShaperPluginGUI::cb_radio_i (Fl_LED_Button*, void*) {
   m_GUICH->Set ("WaveType", (int)radio_polynomial->value ());
-  m_GUICH->SetCommand (WaveShaperPlugin::SETWAVETYPE);
 }
 
 void WaveShaperPluginGUI::cb_radio (Fl_LED_Button* o, void* v) {
@@ -193,9 +196,9 @@ void WaveShaperPluginGUI::cb_radio (Fl_LED_Button* o, void* v) {
 inline void WaveShaperPluginGUI::cb_knob_i (Fl_Knob* o, void* v) {
   for (int j=0; j<6; j++) {
     if (o==knob[j]) {
-      m_GUICH->Set ("CoefNum", j);
-      m_GUICH->Set ("CoefVal", (float)knob[j]->value ());
-      m_GUICH->SetCommand (WaveShaperPlugin::SETCOEF);
+      char key[16];
+      snprintf (key, sizeof key, "Coef%d", j);
+      m_GUICH->Set (key, (float)knob[j]->value ());
       break;
     }
   }
