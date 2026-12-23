@@ -69,6 +69,7 @@ EXTRA_DIST += Plugin/include/LADSPAIcon.xpm
 libspiralcore_la_SOURCES += Plugin/include/BackendModule.h Audio/include/AudioBackend.h Audio/include/RoutedAudioClient.h Audio/src/AudioBackend.cpp Audio/src/AudioBackends.cpp Audio/include/DummyClient.h Audio/src/DummyClient.cpp
 libspiralcore_la_SOURCES += Midi/include/MidiBackend.h Midi/src/MidiBackend.cpp Midi/include/NativeMidi.h Midi/src/NativeMidi.cpp include/ThreadCompatibility.h include/SharedValue.h include/Compatibility.h
 
+libspiralcore_la_SOURCES += include/EventClip.h src/EventClip.cpp
 libspiralcore_la_SOURCES += src/RingBuffer.cpp include/RingBuffer.h src/CommandRingBuffer.cpp include/CommandRingBuffer.h
 
 # The description: a device's state as positional tokens, the form the
@@ -113,7 +114,6 @@ libspiralcore_la_SOURCES += Audio/include/AudioTiming.h Audio/src/AudioTiming.cp
 libspiralcore_la_SOURCES += Audio/include/AudioStream.h Audio/src/AudioStream.cpp Audio/include/PresentationClock.h Audio/src/PresentationClock.cpp Audio/include/SessionClock.h Audio/src/SessionClock.cpp
 
 libspiralcore_la_SOURCES += Audio/include/AudioTimeline.h Audio/src/AudioTimeline.cpp
-libspiralcore_la_SOURCES += include/BreakpointCurve.h
 
 libspiralcore_la_SOURCES += include/AtomicTripleBuffer.h include/SampleFeed.h src/SampleFeed.cpp
 
