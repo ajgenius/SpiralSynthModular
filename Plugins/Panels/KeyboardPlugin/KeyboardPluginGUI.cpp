@@ -161,7 +161,7 @@ void KeyboardPluginGUI::SelectNote()
 		m_GUICH->SetCommand(KeyboardPlugin::NOTE_OFF);
 	else {
 		m_GUICH->Set("Note",note);
-		m_GUICH->SetCommand(KeyboardPlugin::NOTE_ON);
+		m_GUICH->SetCommand(KeyboardPlugin::SELECT_NOTE);
 	}
 
 	m_Last=note;

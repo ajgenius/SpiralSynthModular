@@ -33,7 +33,7 @@ public:
 	virtual void	    Describe(Spiral::Core::Description &d);
 	virtual void	    Apply(Spiral::Core::Description::Reader &r);
 			
-	enum GUICommands{NONE,NOTE_ON,NOTE_OFF};
+	enum GUICommands { NONE, NOTE_ON, NOTE_OFF, SELECT_NOTE };
 	struct GUIArgs
 	{
 	};
