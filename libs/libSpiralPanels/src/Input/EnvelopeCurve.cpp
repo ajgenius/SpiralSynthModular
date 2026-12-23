@@ -10,7 +10,6 @@ namespace Spiral
 	{
 		static PanelControlRegistry::Entry s_EnvelopeCurve("EnvelopeCurve", &EnvelopeCurveControl::Create);
 
-		static const int HoldTicks = 10;
 		static const double MinGap = 0.002;
 
 		PanelControl *EnvelopeCurveControl::Create(Panel &panel, const Spumoni::JSON &node)
@@ -69,11 +68,18 @@ namespace Spiral
 				}
 			}
 
+			std::set<std::string> columns;
+
 			for (int f = 0; f < rows->FieldCount(); ++f)
+			{
+				if (!columns.insert(rows->Field(f).Key).second)
+					return false;
+
 				if (!used.count(f))
 					for (unsigned row = 0; row < m_MaxCount; ++row)
 						if (rows->CellKey(row, f).empty())
 							return false;
+			}
 
 			return true;
 		}
@@ -82,7 +88,6 @@ namespace Spiral
 			PanelControl(panel, node),
 			m_Curve(NULL),
 			m_MaxCount(0),
-			m_Hold(0),
 			m_ModeShown(SmoothCurve),
 			m_PlayheadShown(0),
 			m_LengthShown(1),
@@ -174,6 +179,9 @@ namespace Spiral
 				m_Rows.insert(m_Rows.begin() + at, i);
 			}
 
+			if (!HasTangents() && tangents.size() == m_Tangents.size() && !m_Panel.LoadingPatch())
+				tangents = m_Tangents;
+
 			const int mode = (int)ReadNamed(m_Mode, SmoothCurve);
 			bool changed = !Same(points, m_Points) || !Same(tangents, m_Tangents) || mode != m_ModeShown;
 			m_Points = points;
@@ -201,15 +209,12 @@ namespace Spiral
 
 		void EnvelopeCurveControl::Refresh()
 		{
-			if (!Dragging() && m_Hold <= 0)
+			if (!Dragging())
 			{
 				Load();
 
 				return;
 			}
-
-			if (m_Hold > 0)
-				--m_Hold;
 
 			const int mode = (int)ReadNamed(m_Mode, SmoothCurve);
 
@@ -254,7 +259,6 @@ namespace Spiral
 
 		void EnvelopeCurveControl::Edited(int moved, bool tangent)
 		{
-			m_Hold = HoldTicks;
 			m_Curve->Redraw();
 
 			if (moved >= 0)
@@ -413,7 +417,7 @@ namespace Spiral
 					}
 				}
 
-				if (HasTangents() && m_ModeShown == BezierCurve && at > 0 && at + 1 < curve.size())
+				if (m_ModeShown == BezierCurve && at > 0 && at + 1 < curve.size())
 				{
 					const double dx = curve[at + 1].x - curve[at - 1].x;
 					const double dy = curve[at + 1].y - curve[at - 1].y;

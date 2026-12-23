@@ -72,7 +72,7 @@ namespace Spiral
 
 		int EnvelopeCurveView::NearestHandle(int mx, int my, int &side) const
 		{
-			if (!m_Control.HasTangents() || m_Control.Mode() != BezierCurve)
+			if (m_Control.Mode() != BezierCurve)
 				return -1;
 
 			for (size_t i = 0; i < m_Control.Points().size(); ++i)
@@ -119,7 +119,7 @@ namespace Spiral
 			}
 
 			BuildBreakpointCurve(m_Control.Points(), (CurveMode)m_Control.Mode(), 10, &m_Curve, &m_Control.Tangents());
-			if (m_Control.HasTangents() && m_Control.Mode() == BezierCurve)
+			if (m_Control.Mode() == BezierCurve)
 			{
 				fl_color(axis);
 				for (size_t i = 0; i < m_Control.Points().size(); ++i)

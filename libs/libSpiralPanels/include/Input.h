@@ -96,7 +96,6 @@ namespace Spiral
 			std::vector<std::string> m_X, m_Y, m_TangentX, m_TangentY;
 			std::vector<unsigned> m_Rows;
 			unsigned m_MaxCount;
-			int m_Hold;
 			std::vector<CurvePoint> m_Points, m_Tangents;
 			int m_ModeShown;
 			double m_PlayheadShown, m_LengthShown;
