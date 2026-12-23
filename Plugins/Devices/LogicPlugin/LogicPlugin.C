@@ -70,6 +70,10 @@ LogicPlugin::LogicPlugin()
 
 	m_Inputs = UnsignedProperty(DefaultLinearFlags | Property::ForceUpdate, 2, 2, 256, 1, 1);
 	RegisterSharedProperty(m_Inputs, "Inputs", "Inputs");
+	{
+		std::vector<std::string> none, args;
+		m_AudioCH->RegisterCommand("SETINPUTS", SETINPUTS, none);
+	}
 
 	SetUnsigned(DeviceVersion, 3);
 	m_PluginInfo.NumOutputs = 1;

@@ -86,6 +86,10 @@ m_Translator (NULL)
 		DefaultUnsigned(tr_FreqToNote), DefaultUnsigned(tr_NoteToVolt), DefaultUnsigned(tr_VoltToNote)};
 	m_Method = SetProperty(Property::ForceUpdate|DefaultLinearFlags, 0, PropertySet(MethodSet, 5));
 	RegisterSharedProperty(m_Method, "Method", "Method");
+	{
+		std::vector<std::string> none, args;
+		m_AudioCH->RegisterCommand("SETMETHOD", SETMETHOD, none);
+	}
 
 	SetUnsigned(DeviceVersion, 2);
     m_PluginInfo.Name = "Translate";
