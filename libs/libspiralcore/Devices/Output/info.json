@@ -141,7 +141,7 @@
         }
       ],
       "height": 84,
-      "help": "Audio i/o device. It opens the audio backend chosen in Options / Audio Client and sends whatever arrives at its inputs to the soundcard, in stereo, with separate left and right inputs.\n\nThere are three modes: Read records or processes sound from the soundcard, Write plays sound (the default), and Duplex, if the card supports it, does both at once. Click the active mode again to close the device.",
+      "help": "Choose the Driver and Destination in Output settings. Default follows the host audio settings. The left and right inputs feed stereo playback.\n\nThere are three modes: Read records or processes sound from the soundcard, Write plays sound (the default), and Duplex, if the card supports it, does both at once. Click the active mode again to close the device.",
       "schema_version": 1,
       "width": 96
     },

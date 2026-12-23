@@ -106,9 +106,6 @@ m_ShowMenuBar(NULL)
 	char Samplerate[256];
 	snprintf(Samplerate, sizeof(Samplerate), "%d",SpiralInfo::SAMPLERATE);
 
-	char OutputDevice[256];
-	snprintf(OutputDevice, sizeof(OutputDevice), "%s",SpiralInfo::OUTPUTFILE.c_str());
-
 
 	Line = new Fl_Pack(0,0,100,20,"");
 	Line->type(FL_HORIZONTAL);
@@ -227,6 +224,7 @@ m_ShowMenuBar(NULL)
 	m_AudioClient = new Fl_Choice(0,0,80,20,"");
 	m_AudioClient->labelsize(10);
 	m_AudioClient->tooltip("OutputPlugin backend");
+	m_AudioClient->callback(cb_AudioClient, this);
 	ListAudioClients();
 	Line->add(m_AudioClient);
 	Line->end();
@@ -239,7 +237,7 @@ m_ShowMenuBar(NULL)
 	Name->labelsize(10);
 	Line->add(Name);
 	m_OutputDevice = new Fl_Input(0,0,80,20,"");
-	m_OutputDevice->value(OutputDevice);
+	m_OutputDevice->value(SpiralInfo::OUTPUTFILE.c_str());
 	Line->add(m_OutputDevice);
 	Line->end();
 	m_Options->add(Line);
@@ -339,6 +337,13 @@ void SettingsWindow::show()
 	Fl_Double_Window::show();
 }
 
+void SettingsWindow::cb_AudioClient(Fl_Widget *, void *data)
+{
+	SettingsWindow *window = static_cast<SettingsWindow *>(data);
+	if (const char *driver = window->m_AudioClient->text())
+		window->m_OutputDevice->value(SpiralInfo::AudioDestination(driver).c_str());
+}
+
 // Every backend the registry knows, compiled in or loaded, the current
 // one selected.
 void SettingsWindow::ListAudioClients()
@@ -407,9 +412,7 @@ inline void SettingsWindow::cb_Apply_i(Fl_Button* o, void* v)
 	SpiralInfo::SAMPLERATE=(int)atof(m_Samplerate->value());
 
 	if (m_AudioClient->text())
-		SpiralInfo::AUDIOCLIENT=m_AudioClient->text();
-
-	SpiralInfo::OUTPUTFILE=m_OutputDevice->value();
+		SpiralInfo::SetAudioRoute(m_AudioClient->text(), m_OutputDevice->value());
 	SpiralInfo::MIDIBACKEND=m_MidiBackend->value() ? m_MidiBackend->text() : "";
 	SpiralInfo::MIDIFILE=m_MidiDevice->value();
 	SpiralInfo::CURVEDWIRES=m_CurvedWires->value()!=0;
@@ -444,9 +447,7 @@ inline void SettingsWindow::cb_Save_i(Fl_Button* o, void* v)
 	SpiralInfo::SAMPLERATE=(int)atof(m_Samplerate->value());
 
 	if (m_AudioClient->text())
-		SpiralInfo::AUDIOCLIENT=m_AudioClient->text();
-
-	SpiralInfo::OUTPUTFILE=m_OutputDevice->value();
+		SpiralInfo::SetAudioRoute(m_AudioClient->text(), m_OutputDevice->value());
 	SpiralInfo::MIDIBACKEND=m_MidiBackend->value() ? m_MidiBackend->text() : "";
 	SpiralInfo::MIDIFILE=m_MidiDevice->value();
 	// SavePrefs does not carry the view options yet; Save still applies them.

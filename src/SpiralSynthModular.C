@@ -65,6 +65,7 @@
 #include <memory>
 #include <FL/fl_ask.H>
 #include <FL/Fl_Choice.H>
+#include <FL/Fl_Input.H>
 #include <FL/Fl_Return_Button.H>
 #include <FL/Fl_Window.H>
 #include "UnavailablePlugin.h"
@@ -1400,6 +1401,11 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y, bool unavailable)
 	Info.YPos       = y; //rand()%400;
 
 	nlw->m_DeviceGUI = new Fl_DeviceGUI(Info, temp, Pix, nlw->m_Device->IsTerminal());
+	if (Spiral::Panels::PanelWindow *panel = dynamic_cast<Spiral::Panels::PanelWindow *>(temp))
+	{
+		if (dynamic_cast<OutputPlugin *>(nlw->m_Device))
+			panel->SetConfigAction(cb_OutputSettings, nlw->m_DeviceGUI, "Output settings");
+	}
 	nlw->m_DeviceGUI->end();
 	Fl_Group::current(prev);
 	Fl_Canvas::SetDeviceCallbacks(nlw->m_DeviceGUI, m_Canvas);
@@ -1963,6 +1969,99 @@ void SynthModular::cb_Group(Fl_Widget *o, void *v)
 void SynthModular::cb_Ungroup(Fl_Widget *o, void *v)
 {
 	((SynthModular *)v)->UngroupSelection();
+}
+
+namespace
+{
+	class OutputRouteDialog: public Fl_Window
+	{
+	public:
+		OutputRouteDialog(OutputPlugin &output, pthread_mutex_t &lock)
+			: Fl_Window(210, 148, "Output settings"), m_Output(output), m_Lock(lock),
+			  m_Driver(8, 29, 194, 22, "Driver"), m_Target(8, 71, 194, 22, "Destination"),
+			  m_Close(143, 117, 59, 22, "Close")
+		{
+			pthread_mutex_lock(&m_Lock);
+			const string backend = output.Backend();
+			const string destination = output.Destination();
+			pthread_mutex_unlock(&m_Lock);
+			vector<string> drivers = Spiral::Core::AudioBackendRegistry::Get()->Names();
+			drivers.insert(drivers.begin(), "Default");
+
+			if (std::find(drivers.begin(), drivers.end(), backend) == drivers.end())
+				drivers.push_back(backend);
+			for (size_t i = 0; i < drivers.size(); ++i)
+			{
+				const int item = m_Driver.add("x");
+				m_Driver.replace(item, drivers[i].c_str());
+
+				if (drivers[i] == backend)
+					m_Driver.value(item);
+			}
+
+			m_Target.value(destination.c_str());
+			m_Driver.align(FL_ALIGN_TOP_LEFT);
+			m_Target.align(FL_ALIGN_TOP_LEFT);
+			m_Driver.labelsize(12);
+			m_Driver.textsize(12);
+			m_Target.labelsize(12);
+			m_Target.textsize(12);
+			m_Close.labelsize(12);
+			m_Driver.callback(Changed, this);
+			m_Target.when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
+			m_Target.callback(Changed, this);
+			callback(Close, this);
+			m_Close.callback(Close, this);
+			end();
+			set_modal();
+		}
+
+	private:
+		OutputPlugin &m_Output;
+		pthread_mutex_t &m_Lock;
+		Fl_Choice m_Driver;
+		Fl_Input m_Target;
+		Fl_Button m_Close;
+
+		static void Changed(Fl_Widget *, void *data)
+		{
+			OutputRouteDialog *dialog = static_cast<OutputRouteDialog *>(data);
+			pthread_mutex_lock(&dialog->m_Lock);
+			dialog->m_Output.SetRoute(dialog->m_Driver.text(), dialog->m_Target.value());
+			const string target = dialog->m_Output.Destination();
+			pthread_mutex_unlock(&dialog->m_Lock);
+			dialog->m_Target.value(target.c_str());
+		}
+
+		static void Close(Fl_Widget *, void *data)
+		{
+			OutputRouteDialog *dialog = static_cast<OutputRouteDialog *>(data);
+			Changed(NULL, data);
+			dialog->hide();
+		}
+	};
+}
+
+void SynthModular::cb_OutputSettings(Fl_Widget *, void *data)
+{
+	Fl_DeviceGUI *view = static_cast<Fl_DeviceGUI *>(data);
+	Fl_Canvas *canvas = static_cast<Fl_Canvas *>(view->parent());
+	SynthModular *host = static_cast<SynthModular *>(canvas->user_data());
+	map<int, DeviceWin *>::iterator found = host->m_DeviceWinMap.find(view->GetID());
+	if (found == host->m_DeviceWinMap.end())
+		return;
+
+	OutputPlugin *output = dynamic_cast<OutputPlugin *>(found->second->m_Device);
+	if (!output)
+		return;
+
+	Fl_Group *previous = Fl_Group::current();
+	Fl_Group::current(NULL);
+	OutputRouteDialog dialog(*output, host->m_CycleLock);
+	Fl_Group::current(previous);
+	dialog.show();
+	while (dialog.shown())
+		Fl::wait();
 }
 
 void SynthModular::cb_PageShown(Fl_Widget *o, void *v)

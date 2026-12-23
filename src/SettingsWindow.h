@@ -46,6 +46,7 @@ public:
 
 private:
 	void ListAudioClients();
+	static void cb_AudioClient(Fl_Widget *, void *);
 	void ListMidiBackends();
 	SynthModular *m_App;
 
