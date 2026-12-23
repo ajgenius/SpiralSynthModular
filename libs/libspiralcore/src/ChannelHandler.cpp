@@ -69,9 +69,9 @@ void ChannelHandler::UpdateDataNow(unsigned long frame)
 		
 		m_UpdateIndicator=!m_UpdateIndicator;
 
-        for(map<string, Channel*>::iterator i=m_ChannelMap.begin();
-            i!=m_ChannelMap.end(); i++)
+        for(size_t c=0; c<m_Order.size(); c++)
         {
+			map<string, Channel*>::iterator i=m_Order[c];
 			Channel *ch = i->second;
 
             switch (ch->type)
@@ -162,33 +162,37 @@ void ChannelHandler::UpdateDataNow(unsigned long frame)
 
 void ChannelHandler::RegisterData(const string &ID, Type t,void* pData, int size)
 {
-    // probably don't need to lock here, as if get/set are called before
-    // the channels have been set up they won't work anyway, but...
-    //pthread_mutex_lock(m_Mutex);
+	// probably don't need to lock here, as if get/set are called before
+	// the channels have been set up they won't work anyway, but...
+	//pthread_mutex_lock(m_Mutex);
 
 	#ifdef CHANNEL_DEBUG
 	cerr<<"Registering ["<<ID<<"] "<<pData<<" as "<<size<<" bytes big"<<endl;
 	#endif
 
-    map<string,Channel*>::iterator i=m_ChannelMap.find(ID);
-    if (i!=m_ChannelMap.end())
-    {
-        cerr<<"Channel with ID ["<<ID<<"] already exists"<<endl;
-    }
+	map<string,Channel*>::iterator i=m_ChannelMap.find(ID);
+	if (i!=m_ChannelMap.end())
+	{
+		cerr<<"Channel with ID ["<<ID<<"] already exists"<<endl;
+	}
 
-    Channel *NewCh=new Channel(t);
+	Channel *NewCh=new Channel(t);
 	NewCh->data_buf  = malloc(size);
 #ifdef CHANNEL_DEBUG
 	cerr<<"Registered ["<<ID<<"] "<<NewCh->data_buf<<" "<<size<<endl;
 #endif
-    NewCh->size      = size;
-    NewCh->data      = pData;
+	NewCh->size      = size;
+	NewCh->data      = pData;
 	NewCh->requested = false;
 	NewCh->updated   = false;
-    memcpy(NewCh->data_buf,NewCh->data,size);
-    m_ChannelMap[ID]=NewCh;
+	memcpy(NewCh->data_buf,NewCh->data,size);
+	pair<map<string,Channel*>::iterator,bool> placed=m_ChannelMap.insert(make_pair(ID,NewCh));
+	if (placed.second)
+		m_Order.push_back(placed.first);
+	else
+		placed.first->second = NewCh;
 
-    //pthread_mutex_unlock(m_Mutex);
+	//pthread_mutex_unlock(m_Mutex);
 }
 
 /////////////////////////////////////////////////////////////////////////
