@@ -196,6 +196,8 @@ public:
 	}
 
 	int           ChannelSize(const std::string &ID, Type *t=NULL);
+	int           ChannelUsed(const std::string &ID);
+	char          ChannelKind(const std::string &ID);
 	void          ChannelNames(std::vector<std::string> &names) const;
 	bool          Peek(const std::string &ID, int offset, void *dest, int size);
 	bool          SetDataAt(const std::string &ID, int offset, const void *src, int size);

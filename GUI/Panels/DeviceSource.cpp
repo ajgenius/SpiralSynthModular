@@ -436,9 +436,45 @@ namespace Spiral
 			return ch->Peek(channel, 0, &bytes[0], size);
 		}
 
-		bool DeviceSource::ReadTable(const std::string &, std::vector<double> &) const
+		bool DeviceSource::ReadTable(const std::string &name, std::vector<double> &cells) const
 		{
-			return false;
+			ChannelHandler *ch = m_Plugin ? m_Plugin->GetChannelHandler() : NULL;
+			const std::string channel = name.empty() ? std::string() : ChannelNamed(name);
+
+			if (!ch || channel.empty())
+				return false;
+
+			const char kind = ch->ChannelKind(channel);
+			const int width = kind == 'd' ? (int)sizeof(double) : kind == 'f' ? (int)sizeof(float) : (int)sizeof(int);
+			const int used = ch->ChannelUsed(channel);
+
+			if (used < 0)
+				return false;
+
+			std::vector<unsigned char> bytes(used - used % width);
+			if (!bytes.empty() && !ch->Peek(channel, 0, &bytes[0], (int)bytes.size()))
+				return false;
+
+			cells.resize(bytes.size() / width);
+			for (size_t i = 0; i < cells.size(); ++i)
+			{
+				if (kind == 'd')
+					std::memcpy(&cells[i], &bytes[i * width], sizeof(double));
+				else if (kind == 'f')
+				{
+					float v;
+					std::memcpy(&v, &bytes[i * width], sizeof(v));
+					cells[i] = v;
+				}
+				else
+				{
+					int v;
+					std::memcpy(&v, &bytes[i * width], sizeof(v));
+					cells[i] = v;
+				}
+			}
+
+			return true;
 		}
 
 		bool DeviceSource::ReadFloats(const std::string &name, std::vector<float> &values) const
