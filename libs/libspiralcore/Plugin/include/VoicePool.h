@@ -72,6 +72,7 @@ public:
 
 	void SumOut(const Wire &wire, int size);
 	void Feed(const Wire &wire, bool sourceHere);
+	void FeedFrom(const Wire &wire, const VoicePool *sourcePool);
 
 	void Run(int id, SpiralPlugin *device, bool copies, bool reset, unsigned long frame);
 

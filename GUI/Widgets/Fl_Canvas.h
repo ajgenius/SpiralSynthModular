@@ -162,7 +162,10 @@ public:
 	void RenameBoxPort(int box, bool input, int port, const string &name);
 	void SetBoxMode(int box, const string &mode);
 	void SetBoxVoices(int box, long voices);
+	void SetBoxPolyOutput(int box, bool poly);
 	bool Owns(int box) const;
+	enum OutputRouting { WithinPatch, SumVoices, SeparateVoices };
+	OutputRouting OutputRoute(const CanvasWire &wire) const;
 	unsigned Topology() const { return m_Topology; }
 	// The last item on the popup, after a divider: the patch's own entry
 	// below the device groups. Added once the plugins are in, so it

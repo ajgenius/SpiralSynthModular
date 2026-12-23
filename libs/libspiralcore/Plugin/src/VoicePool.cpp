@@ -100,6 +100,11 @@ void VoicePool::SumOut(const Wire &wire, int size)
 
 void VoicePool::Feed(const Wire &wire, bool sourceHere)
 {
+	FeedFrom(wire, sourceHere ? this : NULL);
+}
+
+void VoicePool::FeedFrom(const Wire &wire, const VoicePool *sourcePool)
+{
 	std::map<int, Member>::iterator into = m_Members.find(wire.InputID);
 	SpiralPlugin *visible = Find(wire.InputID);
 
@@ -107,8 +112,14 @@ void VoicePool::Feed(const Wire &wire, bool sourceHere)
 		return;
 
 	std::vector<SpiralPlugin *> &copies = into->second.Copies;
-	std::map<int, Member>::iterator from = sourceHere ? m_Members.find(wire.OutputID) : m_Members.end();
-	const std::vector<SpiralPlugin *> *sources = from == m_Members.end() ? 0 : &from->second.Copies;
+	const std::vector<SpiralPlugin *> *sources = NULL;
+
+	if (sourcePool)
+	{
+		std::map<int, Member>::const_iterator from = sourcePool->m_Members.find(wire.OutputID);
+		if (from != sourcePool->m_Members.end())
+			sources = &from->second.Copies;
+	}
 
 	if (visible->IsEventPort(true, wire.InputPort))
 	{
@@ -119,7 +130,7 @@ void VoicePool::Feed(const Wire &wire, bool sourceHere)
 		return;
 	}
 
-	VoiceOutputSource *outputs = from == m_Members.end() ? NULL
+	VoiceOutputSource *outputs = !sources ? NULL
 		: dynamic_cast<VoiceOutputSource *>(Find(wire.OutputID));
 
 	if (VoiceInputSink *sink = dynamic_cast<VoiceInputSink *>(visible))
@@ -144,8 +155,10 @@ void VoicePool::Feed(const Wire &wire, bool sourceHere)
 		Sample *out = 0;
 		if (outputs && (out = outputs->VoiceOutput(wire.OutputPort, v + 1)))
 			in = out;
-		else if (sources && v < sources->size() && (*sources)[v]->GetOutput(wire.OutputPort, &out))
-			in = out;
+		else if (sources && !sources->empty())
+			in = v < sources->size() && (*sources)[v]->GetOutput(wire.OutputPort, &out) ? out : NULL;
+		else if (outputs && outputs->VoiceOutput(wire.OutputPort, 1))
+			in = NULL;
 		copies[v]->SetInput(wire.InputPort, in);
 	}
 }

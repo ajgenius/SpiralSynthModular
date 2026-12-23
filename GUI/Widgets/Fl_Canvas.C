@@ -2058,10 +2058,49 @@ void Fl_Canvas::SetBoxVoices(int box, long voices)
 	Reschedule();
 }
 
+void Fl_Canvas::SetBoxPolyOutput(int box, bool poly)
+{
+	SubPatchDevice *edited = Box(box);
+	if (!edited)
+		return;
+
+	Spiral::Core::SubPatchConfig config = edited->Config();
+	config.PolyOutput = poly;
+	edited->SetConfig(config);
+	Reschedule();
+}
+
 bool Fl_Canvas::Owns(int box) const
 {
 	map<int,SubPatchDevice*>::const_iterator i = m_Boxes.find(box);
 	return i != m_Boxes.end() && i->second->Config().Mode != "Virtual";
+}
+
+Fl_Canvas::OutputRouting Fl_Canvas::OutputRoute(const CanvasWire &wire) const
+{
+	OutputRouting route = WithinPatch;
+	int page = PageOf(wire.OutputID);
+
+	for (int depth = 0; page != -1 && depth < 64; ++depth, page = PageOf(page))
+	{
+		if (Holder(wire.InputID, page) != -1)
+			break;
+
+		map<int,SubPatchDevice*>::const_iterator box = m_Boxes.find(page);
+		if (box == m_Boxes.end() || !Owns(page) || !box->second->Config().Voices)
+			continue;
+
+		const int port = PortThrough(page, false, wire.OutputID, wire.OutputPort);
+		if (port < 0)
+			continue;
+
+		if (!box->second->Config().PolyOutput && box->second->Outputs[port].Type != "ControlPort")
+			return SumVoices;
+
+		route = SeparateVoices;
+	}
+
+	return route;
 }
 
 int Fl_Canvas::Scheduled(int id, int scope) const

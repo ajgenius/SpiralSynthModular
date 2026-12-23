@@ -1824,6 +1824,9 @@ void SynthModular::SyncSubPatches()
 
 		if (device->Config().Voices != was.Voices)
 			m_Canvas->SetBoxVoices(i->first, device->Config().Voices);
+		if (device->Config().PolyOutput != was.PolyOutput || device->Config().BufferFrames != was.BufferFrames
+		    || device->Config().Link != was.Link)
+			m_VoicesStale = true;
 
 		changed = true;
 	}
@@ -1853,13 +1856,13 @@ VoicePool *SynthModular::PoolFor(int id, long &voices)
 		{
 			voices = box->Config().Voices;
 
-			return voices > 1 ? &box->Voices() : NULL;
+			return &box->Voices();
 		}
 	}
 
 	voices = m_PatchVoices ? m_PatchVoices : 1;
 
-	return voices > 1 ? &m_PatchPool : NULL;
+	return &m_PatchPool;
 }
 
 SpiralPlugin *SynthModular::cb_FindDevice(int id, void *)
@@ -1896,65 +1899,143 @@ void SynthModular::cb_PatchVoices(unsigned voices, void *data)
 	((SynthModular *)data)->SetPatchVoices(voices);
 }
 
+namespace
+{
+	struct DeviceVoices
+	{
+		DeviceVoices(): Pool(NULL), PoolWidth(1), Width(1) {}
+		VoicePool *Pool;
+		long PoolWidth, Width;
+		vector<DeviceVoices *> Consumers;
+	};
+
+	bool CarriesVoices(SpiralPlugin *source, int port)
+	{
+		VoiceOutputSource *outputs = dynamic_cast<VoiceOutputSource *>(source);
+		if (!outputs)
+			return true;
+
+		const Sample *second = outputs->VoiceOutput(port, 1);
+		return second && second != outputs->VoiceOutput(port, 0);
+	}
+
+	void WidenConsumers(map<int,DeviceVoices> &devices)
+	{
+		vector<DeviceVoices *> pending;
+		for (map<int,DeviceVoices>::iterator i = devices.begin(); i != devices.end(); ++i)
+			if (i->second.Width > 1)
+				pending.push_back(&i->second);
+
+		for (size_t i = 0; i < pending.size(); ++i)
+		{
+			const DeviceVoices &source = *pending[i];
+			for (size_t n = 0; n < source.Consumers.size(); ++n)
+			{
+				DeviceVoices *dest = source.Consumers[n];
+				if (dest->Width < source.Width)
+				{
+					dest->Width = source.Width;
+					pending.push_back(dest);
+				}
+			}
+		}
+	}
+}
+
 void SynthModular::RebuildVoices()
 {
 	m_VoicesStale = false;
 	bool pooled = !m_VoicePools.empty();
-	long voices = 1;
 
-	for (
-			map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin();
-			i != m_DeviceWinMap.end() && !pooled;
-			++i
-		)
-		pooled = PoolFor(i->first, voices) != NULL;
+	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); !pooled && i != m_DeviceWinMap.end(); ++i)
+	{
+		long width;
+		PoolFor(i->first, width);
+		pooled = width > 1;
+	}
 
+	const vector<CanvasWire> &wires = m_Canvas->Wires();
 	if (!pooled)
 	{
 		m_VoiceTopology = m_Canvas->Topology();
-
 		return;
 	}
 
 	FinishLoading();
 	FreezeAll();
-	ClearVoices(true);
-
+	map<int,DeviceVoices> devices;
 	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
 	{
-		VoicePool *pool = PoolFor(i->first, voices);
-		if (!pool)
+		DeviceVoices &device = devices[i->first];
+		SpiralPlugin *plugin = i->second->m_Device;
+		device.Pool = PoolFor(i->first, device.PoolWidth);
+		if (dynamic_cast<VoiceOutputSource *>(plugin))
 		{
-			SpiralPlugin *device = i->second->m_Device;
-			if (dynamic_cast<VoiceOutputSource *>(device) || dynamic_cast<VoiceCopySource *>(device))
+			device.Width = device.PoolWidth;
+			plugin->SetVoice(plugin, 0, device.Width);
+		}
+	}
+
+	vector<bool> separate(wires.size(), false);
+	for (size_t w = 0; w < wires.size(); ++w)
+	{
+		const CanvasWire &wire = wires[w];
+		DeviceVoices &source = devices[wire.OutputID];
+		DeviceVoices &dest = devices[wire.InputID];
+
+		if (!dest.Pool)
+			continue;
+
+		SpiralPlugin *input = cb_FindDevice(wire.InputID, this);
+		if (input->IsEventPort(true, wire.InputPort))
+		{
+			separate[w] = source.Pool == dest.Pool;
+			dest.Width = dest.PoolWidth;
+			continue;
+		}
+
+		const Fl_Canvas::OutputRouting route = m_Canvas->OutputRoute(wire);
+		separate[w] = route == Fl_Canvas::SeparateVoices
+					  || (route == Fl_Canvas::WithinPatch && source.Pool == dest.Pool);
+		if (separate[w] && !dynamic_cast<VoiceOutputSource *>(input)
+		    && CarriesVoices(cb_FindDevice(wire.OutputID, this), wire.OutputPort))
+			source.Consumers.push_back(&dest);
+	}
+
+	WidenConsumers(devices);
+
+	ClearVoices(true);
+	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
+	{
+		DeviceVoices &route = devices[i->first];
+		SpiralPlugin *device = i->second->m_Device;
+		if (!route.Pool || route.Width == 1)
+		{
+			if (dynamic_cast<VoiceCopySource *>(device))
 				device->SetVoice(device, 0, 1);
 			continue;
 		}
 
-		const Spiral::Core::DeviceClass *Plugin = Spiral::Core::DeviceClassRegistry::Get()->Find(i->second->m_PluginID);
-
-		if (!Plugin)
+		const Spiral::Core::DeviceClass *kind = Spiral::Core::DeviceClassRegistry::Get()->Find(i->second->m_PluginID);
+		if (!kind || dynamic_cast<UnavailablePlugin *>(device))
 			continue;
 
-		pool->Add(i->first, i->second->m_Device, *Plugin, (unsigned)voices, &m_Info, m_Sidecars);
-		m_VoicePools[i->first] = pool;
+		route.Pool->Add(i->first, device, *kind, (unsigned)route.Width, &m_Info, m_Sidecars);
+		m_VoicePools[i->first] = route.Pool;
 	}
-
-	const vector<CanvasWire> &wires = m_Canvas->Wires();
 
 	for (int pass = 0; pass < 2; ++pass)
 		for (size_t w = 0; w < wires.size(); ++w)
 		{
-			map<int, VoicePool *>::iterator source = m_VoicePools.find(wires[w].OutputID);
-			map<int, VoicePool *>::iterator dest = m_VoicePools.find(wires[w].InputID);
+			map<int,VoicePool *>::iterator source = m_VoicePools.find(wires[w].OutputID);
+			map<int,VoicePool *>::iterator dest = m_VoicePools.find(wires[w].InputID);
 			VoicePool *from = source == m_VoicePools.end() ? NULL : source->second;
-			VoicePool *into = dest == m_VoicePools.end() ? NULL : dest->second;
 			const VoicePool::Wire wire = {wires[w].OutputID, wires[w].OutputPort, wires[w].InputID, wires[w].InputPort};
 
-			if (pass == 0 && from && from != into)
+			if (pass == 0 && from && !separate[w])
 				from->SumOut(wire, m_Info.BUFSIZE);
-			else if (pass == 1 && into)
-				into->Feed(wire, from == into);
+			else if (pass == 1 && dest != m_VoicePools.end())
+				dest->second->FeedFrom(wire, separate[w] ? from : NULL);
 		}
 
 	m_VoiceTopology = m_Canvas->Topology();
