@@ -27,6 +27,7 @@
 #include "AudioBackend.h"
 #include "AudioTransportHub.h"
 #include "JackIcon.xpm"
+#include "AudioTiming.h"
 #include "DeviceClassRegistry.h"
 #include <iostream>
 
@@ -89,6 +90,7 @@ static const BuiltinDevice Registration(JackPlugin::Class);
 ///////////////////////////////////////////////////////
 
 JackPlugin::JackPlugin() :
+m_NextAttach(0),
 m_UpdateNames(false),
 m_RingFrames(0),
 m_NativeRate(0),
@@ -161,6 +163,8 @@ m_OutputCount(4)
 	m_AudioCH->RegisterData("Port",ChannelHandler::INPUT,&m_GUIArgs.Port,sizeof(m_GUIArgs.Port));
 	m_NumInputPortNames = SignedProperty(Property::ReadOnly, 0, 0, MAX_PORTS, 1, 1);
 	m_NumOutputPortNames = SignedProperty(Property::ReadOnly, 0, 0, MAX_PORTS, 1, 1);
+	m_Attached = ToggleProperty(Property::WriteOnly | Property::Internal, false);
+	RegisterSharedProperty(m_Attached, "ATTACHED", "Requested JACK connection");
 	m_Connected = ToggleProperty(Property::ReadOnly, false);
 	RegisterSharedProperty(m_NumInputPortNames, "NumInputPortNames", "Jack input ports found");
 	RegisterSharedProperty(m_NumOutputPortNames, "NumOutputPortNames", "Jack output ports found");
@@ -223,26 +227,30 @@ PluginInfo &JackPlugin::Initialise(const HostInfo *Host)
 
 void JackPlugin::Attach()
 {
-	if (!m_JackClient)
-	{
-		cerr << "JackPlugin: JACK is not available" << endl;
-		return;
-	}
+	AsBoolean(m_Attached) = true;
+	OpenClient(false);
+}
 
+void JackPlugin::OpenClient(bool deferOpen)
+{
+	if (!m_JackClient)
+		return;
+
+	m_NextAttach = AudioMonotonicTime() + 1;
 	std::string name = m_LegacyClient.Value;
 
 	if (name.empty())
 	{
 		char prefix[40];
 		snprintf(prefix, sizeof(prefix), "Jack%ld_", long(AsSigned(m_Group)));
-		m_JackClient->SetPortGroup(AudioTransportHub::Get(), prefix);
+		m_JackClient->SetPortGroup(AudioTransportHub::Get(), prefix, deferOpen);
 		name = m_HostInfo && m_HostInfo->AUDIOCLIENT == "jack" ? m_HostInfo->OUTPUTFILE : "default";
 
 		if (name.empty() || name == "default")
 			name = "SSM-Output";
 	}
 	else
-		m_JackClient->SetPortGroup(NULL, "");
+		m_JackClient->SetPortGroup(this, "", deferOpen, true);
 	Spiral::Core::AudioClientOptions options;
 	options.InChannels = m_InputCount;
 	options.OutChannels = m_OutputCount;
@@ -255,21 +263,27 @@ void JackPlugin::Attach()
 		BuildRings();
 		if (!m_Stream.Configure(m_JackClient, m_InputCount, m_OutputCount,
 			m_HostInfo->BUFSIZE,
-		        m_HostInfo->SAMPLERATE))
+				m_HostInfo->SAMPLERATE))
 		{
-			Detach();
+			CloseClient();
 			return;
 		}
 
 		m_JackClient->SetCallback(Spiral::Core::AudioStream::Callback, &m_Stream);
 		AudioTransportHub::Get()->RegisterStream(&m_Stream);
 		if (!m_JackClient->Start())
-			Detach();
+			CloseClient();
 	}
 
 }
 
 void JackPlugin::Detach()
+{
+	AsBoolean(m_Attached) = false;
+	CloseClient();
+}
+
+void JackPlugin::CloseClient()
 {
 	AudioTransportHub::Get()->UnregisterStream(&m_Stream);
 	if (m_JackClient) m_JackClient->Detach();
@@ -328,8 +342,10 @@ void JackPlugin::ExecuteCommands()
 	{
 		switch (m_AudioCH->GetCommand()) {
 			case ATTACH:
-				Attach();
-				RefreshConnectionEcho();
+				if (!m_JackClient)
+					cerr << "JackPlugin: JACK is not available" << endl;
+				AsBoolean(m_Attached) = true;
+				m_NextAttach = 0;
 				break;
 			case DETACH:
 				Detach();
@@ -424,8 +440,9 @@ void JackPlugin::Reset()
 		Attach();
 		return;
 	}
+
 	if (reconnect)
-		Detach();
+		CloseClient();
 	BuildRings();
 	if (reconnect)
 		Attach();
@@ -433,10 +450,14 @@ void JackPlugin::Reset()
 
 void JackPlugin::ServiceAudio()
 {
-	// A slave port does not set the host format; the master port does.
-	// A jack period larger than the rings were built for needs new rings.
-	if (m_IsDead || !IsAttached())
+	if (m_IsDead || !m_JackClient)
 		return;
+	if (!m_JackClient->IsAttached())
+	{
+		if (AsBoolean(m_Attached) && (m_JackClient->SessionReady() || AudioMonotonicTime() >= m_NextAttach))
+			OpenClient(true);
+		return;
+	}
 
 	if (m_JackClient->GetBufferSize() != m_RingFrames ||
 		m_JackClient->GetSampleRate() != m_NativeRate || m_Stream.Failed()) Reset();
@@ -476,7 +497,7 @@ void  JackPlugin::SetNumberPorts (int nInputs, int nOutputs) {
 	}
 
 	if (!shared)
-		Detach();
+		CloseClient();
 	const int oldInputs = m_PluginInfo.NumInputs;
 	const int oldOutputs = m_PluginInfo.NumOutputs;
 	CreatePorts (nInputs, nOutputs, false);
@@ -543,7 +564,7 @@ void  JackPlugin::CreatePorts (int nInputs, int nOutputs, bool AddPorts) {
 void JackPlugin::Describe(Spiral::Core::Description &d)
 {
 	d.Value(DeviceVersion).Separator(" ").Value(m_NumInputs).Separator(" ").Value(m_NumOutputs).Separator(" ")
-		.Value(m_Group).Separator(" ").Value(m_LegacyClient).Separator(" ");
+		.Value(m_Group).Separator(" ").Value(m_LegacyClient).Separator(" ").Value(m_Attached).Separator(" ");
 }
 
 void JackPlugin::Apply(Spiral::Core::Description::Reader &r)
@@ -574,11 +595,24 @@ void JackPlugin::Apply(Spiral::Core::Description::Reader &r)
 		m_LegacyClient.Value = name;
 	}
 
-	const bool changeEndpoint = m_JackClient->IsAttached()
+	if (!m_LegacyClient.Value.empty())
+	{
+		for (std::map<long, JackPlugin *>::const_iterator i = liveGroups.begin(); i != liveGroups.end(); ++i)
+			if (i->second != this && i->second->m_LegacyClient.Value == m_LegacyClient.Value)
+			{
+				m_LegacyClient.Value.clear();
+				break;
+			}
+	}
+
+	if (r.Find("ATTACHED") >= 0)
+		r.Value(m_Attached);
+	const bool wanted = AsBoolean(m_Attached);
+	const bool changeEndpoint = IsAttached()
 		&& (previousClient != m_LegacyClient.Value
 			|| (m_LegacyClient.Value.empty() && previousGroup != AsSigned(m_Group)));
-	if (changeEndpoint)
-		Detach();
+	if (changeEndpoint || !wanted)
+		CloseClient();
 
 	switch (Version)
 	{
@@ -603,6 +637,6 @@ void JackPlugin::Apply(Spiral::Core::Description::Reader &r)
 		break;
 	}
 
-	if (changeEndpoint)
-		Attach();
+	AsBoolean(m_Attached) = wanted;
+	m_NextAttach = 0;
 }
