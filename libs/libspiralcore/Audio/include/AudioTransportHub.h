@@ -24,7 +24,6 @@
 #include <vector>
 #include "AudioTimeline.h"
 
-class AtomicClock;
 
 // A device that moves samples across the shared transport. The hub tells
 // it when the transport mode changes so it can report that to its GUI.

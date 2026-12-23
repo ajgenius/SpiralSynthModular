@@ -60,6 +60,21 @@ PipeWire supplies monotonic playback timestamps; capture timing remains estimate
 Driver-reported latency cannot account for unreported external converters or
 acoustic paths; mixed hardware still needs loopback measurement.
 
+## Time and deadlines
+
+`AtomicClock` is the one clock interface. `AtomicClock::Platform()` is the
+implementation for the system SSM was built for: Mach time on macOS, the
+performance counter on Windows and `CLOCK_MONOTONIC` on Linux and BSD. All native
+audio timestamps are its monotonic seconds. Linux needs no ALSA timer for this.
+Each blocking worker has its own waiter, so a timeout cannot wake a second
+client or advance its transport. Dummy can be used without an audio device.
+
+The presentation scheduler still chooses the render deadline from stream
+timestamps and latency. A device callback publishes timing and never waits
+for a timer tick. The engine releases the graph lock before sleeping. With
+no usable stream, deadlines follow the nominal frame rate. A stopped or
+relocated musical transport leaves the monotonic timebase running.
+
 ## Backend extraction boundary
 
 `PluginManager` owns library handles and discovery. `AudioBackendRegistry` validates descriptors, selects clients and tracks their lifetime; it refuses unload while clients remain live and removes module descriptors before `dlclose`. PortAudio, CoreAudio, ALSA, OSS, PipeWire and ESD are loadable modules. JACK and Dummy currently register through the same interface as built-ins. The legacy ALSA timer and its focused test live with the ALSA module; the presentation scheduler does not use that timer. Each factory creates an independent native client.

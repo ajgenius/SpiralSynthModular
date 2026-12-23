@@ -1,4 +1,5 @@
 #include <pthread.h>
+#include "AtomicClock.h"
 /*  SpiralSynthModular
  *  Copyleft (C) 2002 David Griffiths <dave@pawfal.org>
  *
@@ -186,6 +187,7 @@ private:
 
 	void RenderAudio();
 	void ApplyEngineSettings();
+	AtomicClock::Waiter m_RenderWait;
 	int m_DriverFrames, m_DriverRate;
 	int m_SavedFrames, m_SavedRate;
 	std::string m_AppliedMidiBackend;
