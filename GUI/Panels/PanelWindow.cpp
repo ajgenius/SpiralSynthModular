@@ -32,6 +32,11 @@
 #include "JoystickInput.h"
 #include "PanelRegistry.h"
 #include <FL/Fl_Button.H>
+#include <FL/Fl_Choice.H>
+#include <FL/fl_draw.H>
+#include <cstring>
+#include "PanelNode.h"
+#include "PanelControl.h"
 #include <FL/Fl_Window.H>
 #include <algorithm>
 #include <iostream>
@@ -42,6 +47,23 @@ namespace Spiral
 {
 	namespace Panels
 	{
+		class HeaderConfigButton: public Fl_Button
+		{
+		public:
+			HeaderConfigButton(): Fl_Button(0, 0, 12, 12) {}
+			void draw()
+			{
+				const int cx = x() + w() / 2, cy = y() + h() / 2;
+				fl_color(active_r() ? labelcolor() : fl_inactive(labelcolor()));
+				fl_line_style(FL_SOLID, 1);
+				fl_arc(cx - 3, cy - 3, 7, 7, 0, 360);
+				fl_rectf(cx, cy, 2, 2);
+				fl_line_style(FL_SOLID);
+				if (Fl::focus() == this && Fl::visible_focus())
+					draw_focus();
+			}
+		};
+
 		static const int TitleHeight = 14;
 		static const int Margin = 2;
 
@@ -49,6 +71,7 @@ namespace Spiral
 			SpiralPluginGUI(w, h, plugin, plugin->GetChannelHandler()),
 			m_Layout(NULL),
 			m_Mode(NULL),
+			m_Config(NULL),
 			m_Envelope(dynamic_cast<Spiral::Core::ClassicEnvelope *>(plugin)),
 			m_Host(NULL),
 			m_Panel(NULL),
@@ -61,7 +84,7 @@ namespace Spiral
 		}
 
 		FltkPanel *PanelWindow::Build(SpiralPlugin *plugin, const std::string &panel, const std::string &documentPath,
-				bool &generated, bool whole)
+				bool &generated, std::string &config, bool whole)
 		{
 			std::string error, text;
 			generated = plugin->GeneratePanel(text);
@@ -99,6 +122,7 @@ namespace Spiral
 			for (size_t i = 0; i < model->Unbound().size(); ++i)
 				std::cerr << "PanelWindow: " << documentPath << ": unbound " << model->Unbound()[i] << std::endl;
 
+			config = PanelControl::TextOf(document.Panel()->Attribute("header_config"));
 			model->Load();
 
 			return host;
@@ -110,6 +134,7 @@ namespace Spiral
 				return NULL;
 
 			bool generated = false;
+			std::string config;
 			FltkPanel *host = NULL;
 			std::string document = device.Panel, path = device.Name;
 
@@ -121,7 +146,7 @@ namespace Spiral
 
 				if (ui.get())
 				{
-					host = Build(plugin, ui->Stringify(false), file, generated, true);
+					host = Build(plugin, ui->Stringify(false), file, generated, config, true);
 
 					if (host && !generated)
 					{
@@ -137,7 +162,7 @@ namespace Spiral
 			}
 
 			if (!host)
-				host = Build(plugin, device.Panel, device.Name, generated);
+				host = Build(plugin, device.Panel, device.Name, generated, config);
 
 			if (!host)
 				return NULL;
@@ -146,6 +171,7 @@ namespace Spiral
 			PanelWindow *window = new PanelWindow(host->w() + 2 * Margin, host->h() + TitleHeight + Margin, plugin);
 			window->m_Host = host;
 			window->m_Panel = panel;
+			window->m_ConfigControl = config;
 			window->m_Document = document;
 			window->m_DocumentPath = path;
 			window->m_Generated = generated;
@@ -165,6 +191,7 @@ namespace Spiral
 			}
 
 			window->OfferModes();
+			window->LayoutHeader();
 			window->end();
 			return window;
 		}
@@ -239,10 +266,110 @@ namespace Spiral
 				Resize(m_Host->w() + 2 * Margin, h());
 			else if (ports)
 				Resize(w(), h());
-			if (m_Layout)
-				m_Layout->position(x() + w() - 24, y() + 2);
-			if (m_Mode)
-				m_Mode->position(x() + w() - (m_Layout ? 38 : 24), y() + 2);
+			LayoutHeader();
+		}
+
+		Fl_Widget *PanelWindow::ConfigWidget() const
+		{
+			PanelControl *control = m_ConfigControl.empty() ? NULL : m_Panel->FindControl(m_ConfigControl);
+			FltkView *view = control ? dynamic_cast<FltkView *>(control->View()) : NULL;
+			return view ? view->Widget() : NULL;
+		}
+
+		Fl_Button *PanelWindow::ConfigButton()
+		{
+			if (!m_Config)
+			{
+				m_Config = new HeaderConfigButton();
+				m_Config->box(FL_NO_BOX);
+				m_Config->down_box(FL_NO_BOX);
+				m_Config->callback(OpenConfig, this);
+				add(m_Config);
+			}
+
+			return m_Config;
+		}
+
+		void PanelWindow::SetConfigAction(Fl_Callback *action, void *data)
+		{
+			SetConfigAction(action, data, "Open SubPatch settings");
+		}
+
+		void PanelWindow::SetConfigAction(Fl_Callback *action, void *data, const char *tooltip)
+		{
+			ConfigButton()->callback(action, data);
+			m_Config->copy_tooltip(tooltip);
+			LayoutHeader();
+		}
+
+		void PanelWindow::OpenConfig(Fl_Widget *button, void *data)
+		{
+			PanelWindow *panel = static_cast<PanelWindow *>(data);
+			if (panel->m_Host && panel->m_Host->Settings())
+			{
+				panel->m_Host->Settings()->show();
+				return;
+			}
+
+			Fl_Widget *item = panel->ConfigWidget();
+			if (!item || !item->active())
+				return;
+
+			if (Fl_Choice *choice = dynamic_cast<Fl_Choice *>(item))
+			{
+				if (!choice->menu())
+					return;
+
+				const Fl_Menu_Item *picked = choice->menu()->pulldown(button->x(), button->y(), button->w(),
+					button->h(),
+					choice->mvalue(), choice);
+				if (picked)
+					choice->picked(picked);
+			}
+			else if (Fl_Button *action = dynamic_cast<Fl_Button *>(item))
+			{
+				if (action->type() == FL_TOGGLE_BUTTON)
+					action->value(!action->value());
+				action->do_callback();
+			}
+		}
+
+		void PanelWindow::LayoutHeader()
+		{
+			Fl_Widget *control = ConfigWidget();
+			const bool settings = m_Host && m_Host->Settings();
+			const bool hostAction = m_Config && m_Config->callback() != OpenConfig;
+
+			if (settings || hostAction || dynamic_cast<Fl_Choice *>(control) || dynamic_cast<Fl_Button *>(control))
+			{
+				ConfigButton();
+				const char *tip = settings             ? m_Host->Settings()->label()
+								  : hostAction         ? m_Config->tooltip()
+								  : control->tooltip() ? control->tooltip()
+													   : "Device settings";
+				if (!m_Config->tooltip() || std::strcmp(m_Config->tooltip(), tip))
+					m_Config->copy_tooltip(tip);
+				if (settings || hostAction || control->active())
+					m_Config->activate();
+				else
+					m_Config->deactivate();
+				if (control)
+					control->hide();
+				m_Config->show();
+			}
+			else if (m_Config)
+				m_Config->hide();
+
+			Fl_Button *buttons[] = {HelpButton(), m_Config, m_Layout, m_Mode};
+			int right = x() + w() - 1;
+			for (size_t i = 0; i < sizeof(buttons) / sizeof(buttons[0]); ++i)
+			{
+				if (!buttons[i] || !buttons[i]->visible())
+					continue;
+
+				right -= 12;
+				buttons[i]->resize(right, y() + 1, 12, 12);
+			}
 		}
 
 		void PanelWindow::SaveState(std::map<std::string, Spiral::Core::StateValue> &state) const
@@ -328,9 +455,10 @@ namespace Spiral
 			Resize(m_Host->w() + 2 * Margin, m_Host->h() + TitleHeight + Margin);
 			if (m_Layout)
 			{
-				m_Layout->position(x() + w() - 24, y() + 2);
 				m_Layout->copy_tooltip(("Layout: " + m_Panel->LayoutName(index)).c_str());
 			}
+
+			LayoutHeader();
 			redraw();
 		}
 
@@ -402,7 +530,8 @@ namespace Spiral
 			SpiralPlugin *plugin = Plugin();
 			m_Generation = plugin->PanelGeneration();
 			bool generated = false;
-			FltkPanel *host = Build(plugin, m_Document, m_DocumentPath, generated);
+			std::string config;
+			FltkPanel *host = Build(plugin, m_Document, m_DocumentPath, generated, config);
 
 			if (!host)
 				return;
@@ -411,12 +540,12 @@ namespace Spiral
 			delete m_Host;
 			m_Host = host;
 			m_Panel = &host->Model();
+			m_ConfigControl = config;
 			host->position(x() + Margin, y() + TitleHeight);
 			add(host);
 			Resize(host->w() + 2 * Margin, host->h() + TitleHeight + Margin);
-			if (m_Layout)
-				m_Layout->position(x() + w() - 24, y() + 2);
 			OfferModes();
+			LayoutHeader();
 			redraw();
 		}
 
@@ -441,7 +570,6 @@ namespace Spiral
 				add(m_Mode);
 			}
 
-			m_Mode->position(x() + w() - (m_Layout ? 38 : 24), y() + 2);
 			m_Mode->copy_tooltip(("Panel: " + m_Panel->ModeName(m_Panel->Mode())).c_str());
 			m_Mode->show();
 		}

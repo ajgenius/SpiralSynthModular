@@ -57,6 +57,8 @@ namespace Spiral
 			SpiralPlugin *Plugin() const;
 			void SetLayout(size_t index);
 			void OfferModes();
+			void SetConfigAction(Fl_Callback *action, void *data);
+			void SetConfigAction(Fl_Callback *action, void *data, const char *tooltip);
 			void SetMode(size_t index);
 
 		protected:
@@ -65,6 +67,12 @@ namespace Spiral
 			static void NextMode(Fl_Widget *widget, void *data);
 			Fl_Button *m_Layout;
 			Fl_Button *m_Mode;
+			Fl_Button *m_Config;
+			std::string m_ConfigControl;
+			Fl_Button *ConfigButton();
+			Fl_Widget *ConfigWidget() const;
+			void LayoutHeader();
+			static void OpenConfig(Fl_Widget *widget, void *data);
 
 			static SpiralGUIType *CreateForDevice(SpiralPlugin *plugin, const Spiral::Core::DeviceClass &device);
 
@@ -72,7 +80,7 @@ namespace Spiral
 
 			void Fit();
 			static FltkPanel *Build(SpiralPlugin *plugin, const std::string &panel, const std::string &documentPath,
-					bool &generated, bool whole = false);
+					bool &generated, std::string &config, bool whole = false);
 			void Rebuild();
 			Spiral::Core::ClassicEnvelope *m_Envelope;
 			ClassicCurvePanel *m_Curve = nullptr;
