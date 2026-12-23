@@ -71,7 +71,7 @@ EXTRA_DIST += Plugin/include/LADSPAIcon.xpm
 libspiralcore_la_SOURCES += Plugin/include/BackendModule.h Audio/include/AudioBackend.h Audio/include/RoutedAudioClient.h Audio/src/AudioBackend.cpp Audio/src/AudioBackends.cpp Audio/include/DummyClient.h Audio/src/DummyClient.cpp
 libspiralcore_la_SOURCES += Midi/include/MidiBackend.h Midi/src/MidiBackend.cpp Midi/include/NativeMidi.h Midi/src/NativeMidi.cpp include/ThreadCompatibility.h include/SharedValue.h include/Compatibility.h
 
-libspiralcore_la_SOURCES += include/EventClip.h src/EventClip.cpp
+libspiralcore_la_SOURCES += include/EventClip.h src/EventClip.cpp Plugin/include/ScoreProperty.h Plugin/src/ScoreProperty.cpp
 libspiralcore_la_SOURCES += src/RingBuffer.cpp include/RingBuffer.h src/CommandRingBuffer.cpp include/CommandRingBuffer.h
 
 # The description: a device's state as positional tokens, the form the
@@ -92,7 +92,7 @@ dist_schema_DATA = \
     File/schemas/SpiralPositionalText.AUTHORS
 SPIRALCORE_SCHEMA_DIR = $(abs_srcdir)/File/schemas
 AM_CPPFLAGS += -DSPIRALCORE_SCHEMA_DIR='"$(SPIRALCORE_SCHEMA_DIR)"'
-libspiralcore_la_SOURCES += File/include/PositionalReader.h \
+libspiralcore_la_SOURCES += File/include/EventMapImport.h File/src/EventMapImport.cpp File/include/PositionalReader.h \
 	File/include/PatchFile.h File/src/PositionalReader.cpp \
 	File/src/PatchFile.cpp
 libspiralcore_la_SOURCES += File/src/DescriptionJSON.cpp
