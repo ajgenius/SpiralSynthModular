@@ -33,6 +33,8 @@ public:
 	virtual std::string GetInputConnection(int id) const = 0;
 	virtual std::string GetOutputConnection(int id) const = 0;
 
+	virtual void ForgetRoutes() = 0;
+
 	// Lists a port's possible peers for an editor, after changing one if it is named.
 	// BackendSessions::Service does the work, and TakeRoutes fetches the answer.
 	virtual void RequestRoutes(int port, unsigned ticket, const std::string &peer = "", bool connect = false) = 0;

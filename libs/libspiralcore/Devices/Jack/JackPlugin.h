@@ -98,6 +98,7 @@ private:
 	void ClaimGroup(long desired);
 	void OpenClient(bool deferOpen);
 	void CloseClient();
+	void ForgetRoutes();
 	Spiral::Core::ToggleProperty m_Attached, m_Requested;
 	double m_NextAttach;
 	

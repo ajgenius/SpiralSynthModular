@@ -127,12 +127,61 @@ namespace
 		int port;
 		unsigned ticket;
 		string peer;
-		bool connect;
+		bool connect, recovery;
 	};
 	std::deque<RouteRequest> routes;
 	pthread_mutex_t routeMutex = PTHREAD_MUTEX_INITIALIZER;
 	pthread_cond_t routeIdle = PTHREAD_COND_INITIALIZER;
 	JackClient *routing = NULL;
+
+	typedef pair<int, string> CableKey;
+
+	struct Cable
+	{
+		enum State { Connected, Disconnected, Missing, Remove } state;
+		jack_port_id_t source, destination;
+		double checkAt;
+	};
+
+	typedef map<CableKey, Cable> Cables;
+
+	struct GroupRoutes
+	{
+		JackClient *clock;
+		string endpoint, prefix;
+		map<string, int> channels;
+		Cables cables;
+		double nextRetry;
+		bool enabled, needsRecovery;
+		GroupRoutes() : clock(NULL), nextRetry(0), enabled(false), needsRecovery(false) {}
+	};
+
+	typedef map<JackClient *, GroupRoutes> RouteGroups;
+	RouteGroups groups;
+
+	struct RouteLock
+	{
+		RouteLock()
+		{
+			pthread_mutex_lock(&routeMutex);
+		}
+
+		~RouteLock()
+		{
+			pthread_mutex_unlock(&routeMutex);
+		}
+	};
+
+	void ObserveCable(GroupRoutes &group, const string &local, const string &peer,
+		jack_port_id_t source, jack_port_id_t destination)
+	{
+		map<string, int>::const_iterator channel = group.channels.find(local);
+		if (channel == group.channels.end())
+			return;
+
+		Cable cable = {Cable::Connected, source, destination, 0};
+		group.cables[make_pair(channel->second, peer)] = cable;
+	}
 
 	struct RetainedGroup
 	{
@@ -169,12 +218,206 @@ static void ReleaseEmptySession(JackSession *s)
 	delete s;
 }
 
+void JackClient::OnCable(jack_port_id_t source, jack_port_id_t destination, int connected, void *context)
+{
+	JackClient *clock = static_cast<JackClient *>(context);
+	string from, to;
+	if (connected)
+	{
+		jack_port_t *a = jack_port_by_id(clock->m_Client, source);
+		jack_port_t *b = jack_port_by_id(clock->m_Client, destination);
+		const char *sourceName = a ? jack_port_name(a) : NULL;
+		const char *destinationName = b ? jack_port_name(b) : NULL;
+
+		if (!sourceName || !destinationName)
+			return;
+
+		from = sourceName;
+		to = destinationName;
+	}
+
+	RouteLock lock;
+	for (RouteGroups::iterator entry = groups.begin(); entry != groups.end(); ++entry)
+	{
+		GroupRoutes &group = entry->second;
+		if (group.clock != clock)
+			continue;
+
+		if (connected)
+		{
+			ObserveCable(group, from, to, source, destination);
+			ObserveCable(group, to, from, source, destination);
+			continue;
+		}
+
+		for (Cables::iterator item = group.cables.begin(); item != group.cables.end();)
+		{
+			Cables::iterator current = item++;
+			Cable &cable = current->second;
+			const bool matches = (cable.source == source && cable.destination == destination)
+				|| (cable.source == destination && cable.destination == source);
+			if (!matches)
+				continue;
+
+			if (cable.state == Cable::Remove)
+				group.cables.erase(current);
+			else if (cable.state == Cable::Connected)
+			{
+				group.needsRecovery = true;
+				cable.state = Cable::Disconnected;
+				cable.checkAt = AudioMonotonicTime() + 0.25;
+			}
+		}
+	}
+}
+
+void JackClient::OnPortRegistration(jack_port_id_t id, int registered, void *context)
+{
+	RouteLock lock;
+	for (RouteGroups::iterator entry = groups.begin(); entry != groups.end(); ++entry)
+	{
+		GroupRoutes &group = entry->second;
+		if (group.clock != context)
+			continue;
+
+		if (registered)
+		{
+			group.nextRetry = 0;
+			continue;
+		}
+
+		for (Cables::iterator item = group.cables.begin(); item != group.cables.end();)
+		{
+			Cables::iterator current = item++;
+			Cable &cable = current->second;
+
+			if (cable.source != id && cable.destination != id)
+				continue;
+
+			if (cable.state == Cable::Remove)
+				group.cables.erase(current);
+			else
+			{
+				group.needsRecovery = true;
+				cable.state = Cable::Missing;
+				cable.checkAt = 0;
+			}
+		}
+	}
+}
+
+static string GroupPortName(const string &prefix, bool output, unsigned channel)
+{
+	char suffix[32];
+	snprintf(suffix, sizeof(suffix), "%s%u", output ? "Out" : "In", channel);
+	return prefix + suffix;
+}
+
+void JackClient::WatchRoutes(unsigned inputs, unsigned outputs)
+{
+	const char *clientName = jack_get_client_name(Handle());
+	if (!clientName)
+		return;
+
+	const string name = string(clientName) + ":";
+	RouteLock lock;
+	GroupRoutes &group = groups[this];
+
+	if (!group.endpoint.empty() && (group.endpoint != m_Session->name || group.prefix != m_Prefix))
+		group.cables.clear();
+	group.endpoint = m_Session->name;
+	group.prefix = m_Prefix;
+	group.clock = &m_Session->clock;
+	group.channels.clear();
+	for (unsigned n = 0; n < inputs; ++n)
+		group.channels[name + GroupPortName(m_Prefix, false, n)] = -1 - int(n);
+	for (unsigned n = 0; n < outputs; ++n)
+		group.channels[name + GroupPortName(m_Prefix, true, n)] = 1 + int(n);
+}
+
+void JackClient::ForgetRoutes()
+{
+	RouteLock lock;
+	groups.erase(this);
+}
+
+static void QueueRecovery()
+{
+	const double now = AudioMonotonicTime();
+	for (RouteGroups::iterator entry = groups.begin(); entry != groups.end(); ++entry)
+	{
+		GroupRoutes &group = entry->second;
+		if (!group.needsRecovery || !group.enabled || now < group.nextRetry
+			|| !group.clock || !group.clock->IsAttached())
+			continue;
+
+		group.nextRetry = now + 0.25;
+		group.needsRecovery = false;
+		for (Cables::const_iterator item = group.cables.begin(); item != group.cables.end(); ++item)
+		{
+			const Cable &cable = item->second;
+			if (cable.state == Cable::Connected)
+				continue;
+
+			group.needsRecovery = true;
+			if (now < cable.checkAt)
+				continue;
+
+			const RouteRequest request = {entry->first, item->first.first, 0, item->first.second, true, true};
+			routes.push_back(request);
+		}
+	}
+}
+
+void JackClient::RecoverRoute(int port, const string &peer)
+{
+	ClientLifecycleLock native;
+	if (!IsAttached()) return;
+	const CableKey key(port, peer);
+	const bool present = jack_port_by_name(Handle(), peer.c_str()) != NULL;
+
+	bool connect = true;
+	{
+		RouteLock lock;
+		RouteGroups::iterator group = groups.find(this);
+
+		if (group == groups.end() || !group->second.clock || !IsAttached())
+			return;
+
+		Cables &cables = group->second.cables;
+		Cables::iterator i = cables.find(key);
+
+		if (i == cables.end() || i->second.state == Cable::Connected
+			|| AudioMonotonicTime() < i->second.checkAt)
+			return;
+
+		if (i->second.state == Cable::Disconnected && present)
+		{
+			cables.erase(i);
+			return;
+		}
+
+		connect = i->second.state != Cable::Remove;
+		if (!connect && !present)
+		{
+			cables.erase(i);
+			return;
+		}
+
+		if (connect)
+			i->second.state = Cable::Missing;
+	}
+
+	if (present)
+		SetPeerConnected(port < 0, abs(port) - 1, peer, connect);
+}
+
 void JackClient::RequestRoutes(int port, unsigned ticket, const string &peer, bool connect)
 {
 	if (!IsAttached() || port == 0 || port < -64 || port > 64)
 		return;
 
-	const RouteRequest request = {this, port, ticket, peer, connect};
+	const RouteRequest request = {this, port, ticket, peer, connect, false};
 	pthread_mutex_lock(&routeMutex);
 	routes.push_back(request);
 	pthread_mutex_unlock(&routeMutex);
@@ -209,6 +452,9 @@ void JackClient::WithdrawRoutes()
 			++i;
 	}
 
+	RouteGroups::iterator group = groups.find(this);
+	if (group != groups.end())
+		group->second.enabled = false;
 	while (routing == this)
 		pthread_cond_wait(&routeIdle, &routeMutex);
 	m_HaveRouteReply.store(0, SSMCompat::Release);
@@ -218,6 +464,11 @@ void JackClient::WithdrawRoutes()
 
 void JackClient::ServiceRoutes()
 {
+	{
+		RouteLock lock;
+		if (!routing)
+			QueueRecovery();
+	}
 	for (;;)
 	{
 		pthread_mutex_lock(&routeMutex);
@@ -235,6 +486,15 @@ void JackClient::ServiceRoutes()
 		const bool input = request.port < 0;
 		const int channel = (input ? -request.port : request.port) - 1;
 		JackClient *client = request.client;
+
+		if (request.recovery)
+		{
+			client->RecoverRoute(request.port, request.peer);
+			RouteLock lock;
+			routing = NULL;
+			pthread_cond_broadcast(&routeIdle);
+			continue;
+		}
 
 		if (!request.peer.empty())
 			client->SetPeerConnected(input, channel, request.peer, request.connect);
@@ -419,16 +679,15 @@ bool JackClient::ResizePortGroup(unsigned inputs, unsigned outputs)
 	PortMap *maps[] = {&m_InputPortMap, &m_OutputPortMap};
 	const unsigned old[] = {unsigned(m_InputPortMap.size()), unsigned(m_OutputPortMap.size())};
 	const unsigned sizes[] = {inputs, outputs};
+	WatchRoutes(max(old[0], inputs), max(old[1], outputs));
 	bool ok = true;
 
 	for (unsigned dir = 0; ok && dir < 2; ++dir)
 	{
 		for (unsigned n = old[dir]; n < sizes[dir]; ++n)
 		{
-			char suffix[32];
-			snprintf(suffix, sizeof(suffix), "%s%u", dir ? "Out" : "In", n);
 			JackPort port;
-			port.Name = m_Prefix + suffix;
+			port.Name = GroupPortName(m_Prefix, dir != 0, n);
 			port.Port = jack_port_register(Handle(), port.Name.c_str(), JACK_DEFAULT_AUDIO_TYPE,
 				dir ? JackPortIsOutput : JackPortIsInput, 0);
 			if (!port.Port)
@@ -451,6 +710,20 @@ bool JackClient::ResizePortGroup(unsigned inputs, unsigned outputs)
 			ports.erase(last);
 		}
 	}
+	{
+		RouteLock lock;
+		Cables &cables = groups[this].cables;
+
+		for (Cables::iterator i = cables.begin(); i != cables.end();)
+		{
+			const int port = i->first.first;
+			if (port < -int(m_InputPortMap.size()) || port > int(m_OutputPortMap.size()))
+				cables.erase(i++);
+			else
+				++i;
+		}
+	}
+
 	return ok;
 }
 
@@ -514,8 +787,38 @@ void JackClient::DetachGroup()
 	SessionLock lock;
 
 	SuspendPortGroup();
+	{
+		RouteLock routesLock;
+		RouteGroups::iterator group = groups.find(this);
+
+		if (group != groups.end())
+		{
+			group->second.clock = NULL;
+			group->second.needsRecovery = true;
+			group->second.nextRetry = 0;
+			Cables &cables = group->second.cables;
+
+			for (Cables::iterator item = cables.begin(); item != cables.end();)
+			{
+				if (item->second.state == Cable::Remove)
+					cables.erase(item++);
+				else
+				{
+					item->second.state = Cable::Missing;
+					++item;
+				}
+			}
+		}
+	}
+
 	if (IsAttached())
-		ResizePortGroup(0, 0);
+	{
+		for (PortMap::iterator i = m_InputPortMap.begin(); i != m_InputPortMap.end(); ++i)
+			jack_port_unregister(Handle(), i->second.Port);
+		for (PortMap::iterator i = m_OutputPortMap.begin(); i != m_OutputPortMap.end(); ++i)
+			jack_port_unregister(Handle(), i->second.Port);
+	}
+
 	m_InputPortMap.clear();
 	m_OutputPortMap.clear();
 	JackSession *s = m_Session;
@@ -554,6 +857,7 @@ JackClient::~JackClient()
 	WithdrawRoutes();
 	if (m_Session)
 		DetachGroup();
+	ForgetRoutes();
 	ClientLifecycleLock lock;
 	DetachClient();
 	Clients.erase(remove(Clients.begin(), Clients.end(), this), Clients.end());
@@ -603,6 +907,8 @@ bool JackClient::Attach(const string &clientName)
 	m_BufferSize = jack_get_buffer_size(m_Client);
 	m_SampleRate = jack_get_sample_rate(m_Client);
 	if (jack_set_process_callback(m_Client, Process, this) ||
+		jack_set_port_connect_callback(m_Client, OnCable, this) ||
+		jack_set_port_registration_callback(m_Client, OnPortRegistration, this) ||
 		jack_set_sample_rate_callback(m_Client, OnSRateChange, this) ||
 		jack_set_buffer_size_callback(m_Client, OnBufferSizeChange, this))
 	{
@@ -889,11 +1195,23 @@ bool JackClient::SetPeerConnected(bool input, int id, const string &peer, bool c
 	const char *to = input ? local : peer.c_str();
 	const int result = connected ? jack_connect(Handle(), from, to) : jack_disconnect(Handle(), from, to);
 
-	if (result == 0)
-		return true;
+	if (result)
+	{
+		const vector<string> peers = Peers(input, id);
+		if ((find(peers.begin(), peers.end(), peer) != peers.end()) != connected)
+			return false;
+	}
 
-	const vector<string> peers = Peers(input, id);
-	return (find(peers.begin(), peers.end(), peer) != peers.end()) == connected;
+	if (!connected)
+	{
+		RouteLock lock;
+		RouteGroups::iterator group = groups.find(this);
+
+		if (group != groups.end())
+			group->second.cables.erase(make_pair(input ? -1 - id : 1 + id, peer));
+	}
+
+	return true;
 }
 
 string JackClient::Connection(const PortMap &ports, int id) const
@@ -914,8 +1232,20 @@ string JackClient::GetOutputConnection(int id) const { return Connection(m_Outpu
 void JackClient::Disconnect(PortMap &ports, int id)
 {
 	PortMap::iterator i = ports.find(id);
-	if (IsAttached() && i != ports.end() && i->second.Port)
-		jack_port_disconnect(Handle(), i->second.Port);
+	if (!IsAttached() || i == ports.end() || !i->second.Port) return;
+	if (jack_port_disconnect(Handle(), i->second.Port) != 0)
+		return;
+
+	RouteLock lock;
+	RouteGroups::iterator group = groups.find(this);
+	if (group == groups.end())
+		return;
+
+	const int channel = &ports == &m_InputPortMap ? -1 - id : 1 + id;
+	Cables &cables = group->second.cables;
+	Cables::iterator cable = cables.lower_bound(CableKey(channel, string()));
+	while (cable != cables.end() && cable->first.first == channel)
+		cables.erase(cable++);
 
 }
 
@@ -1046,6 +1376,10 @@ bool JackClient::Start()
 	{
 		if (!IsAttached() || !m_Session->clock.Start())
 			return false;
+		{
+			RouteLock lock;
+			groups[this].enabled = true;
+		}
 
 		m_Session->running[m_Slot].store(this);
 		return true;

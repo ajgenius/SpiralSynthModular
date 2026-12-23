@@ -67,6 +67,7 @@ public:
 	bool Retain(const void *scope, const std::string &key, void (*dispose)(RoutedAudioClient *));
 	RoutedAudioClient *Reclaim(const void *scope, const std::string &key);
 	void RequestRoutes(int port, unsigned ticket, const std::string &peer = "", bool connect = false);
+	void ForgetRoutes();
 	bool TakeRoutes(std::string &result);
 	bool ResizePortGroup(unsigned inputs, unsigned outputs);
 
@@ -130,6 +131,10 @@ private:
 	bool AttachGroup(const std::string &name, unsigned inputs, unsigned outputs);
 	void DetachGroup();
 	void WithdrawRoutes();
+	void WatchRoutes(unsigned inputs, unsigned outputs);
+	void RecoverRoute(int port, const std::string &peer);
+	static void OnCable(jack_port_id_t source, jack_port_id_t destination, int connected, void *context);
+	static void OnPortRegistration(jack_port_id_t id, int registered, void *context);
 	static void ServiceRoutes();
 	std::string m_RouteReply;
 	SSMCompat::Atomic<int> m_HaveRouteReply;

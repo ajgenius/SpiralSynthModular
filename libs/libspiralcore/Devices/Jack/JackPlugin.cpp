@@ -316,6 +316,13 @@ void JackPlugin::Detach()
 {
 	AsBoolean(m_Attached) = false;
 	CloseClient();
+	ForgetRoutes();
+}
+
+void JackPlugin::ForgetRoutes()
+{
+	if (m_JackClient)
+		m_JackClient->ForgetRoutes();
 }
 
 void JackPlugin::CloseClient()
@@ -674,7 +681,10 @@ void JackPlugin::Apply(Spiral::Core::Description::Reader &r)
 		&& (previousClient != m_LegacyClient.Value
 			|| (m_LegacyClient.Value.empty() && previousGroup != AsSigned(m_Group)));
 	if (changeEndpoint || !wanted)
+	{
 		CloseClient();
+		ForgetRoutes();
+	}
 
 	switch (Version)
 	{
