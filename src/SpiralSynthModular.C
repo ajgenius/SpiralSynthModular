@@ -3985,9 +3985,20 @@ bool SynthModular::ApplyPage(
 
 		for (size_t d = 0; d < object.Devices.size(); d++)
 		{
-			const Spiral::Core::DeviceDescription &device = object.Devices[d];
-			const string PatchID = device.Value("patch_id");
-			const int PluginID = atoi(device.Value("id").c_str());
+			const Spiral::Core::DeviceDescription &input = object.Devices[d];
+			const string PatchID = input.Value("patch_id");
+			const int PluginID = atoi(input.Value("id").c_str());
+
+			Spiral::Core::DeviceDescription monitor;
+			const bool oldVoice = (PluginID == 1 || PluginID == 123) && input.Value("key").empty()
+				&& input.FindProperty("MONITOR VOICE") && !input.FindProperty("SELECTED MONITOR VOICE");
+			if (oldVoice)
+			{
+				monitor = input;
+				monitor.FindProperty("MONITOR VOICE")->Name = "SELECTED MONITOR VOICE";
+			}
+
+			const Spiral::Core::DeviceDescription &device = oldVoice ? monitor : input;
 
 			if (merge && page != -1 && RootOnlyDevice(device))
 				continue;
