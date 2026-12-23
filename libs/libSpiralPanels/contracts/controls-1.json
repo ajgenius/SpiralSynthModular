@@ -151,7 +151,7 @@
       "extends": "Controls::Control",
       "abstract": true,
       "attributes": {
-        "mapping": ["object", "string"],
+        "mapping": ["mapping", "string"],
         "max": ["number", "object"],
         "min": ["number", "object"],
         "page": ["number"],

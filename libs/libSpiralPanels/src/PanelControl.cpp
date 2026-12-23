@@ -17,6 +17,7 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 #include "PanelControl.h"
+#include "PanelContracts.h"
 #include <cstdio>
 #include "Panel.h"
 #include "PanelProperty.h"
@@ -31,6 +32,11 @@ namespace Spiral
 	namespace Panels
 	{
 		using Spiral::Data::ControlValue;
+
+		static double WholePart(double value)
+		{
+			return value < 0 ? std::ceil(value) : std::floor(value);
+		}
 
 		static const Spiral::Data::Attribute NumberValue = { "value", ControlValue::Number, true };
 		static const Spiral::Data::Attribute TextValue = { "value", ControlValue::String, true };
@@ -109,7 +115,8 @@ namespace Spiral
 			m_VisibleBound(false),
 			m_ValueBound(false),
 			m_Toggle(false),
-			m_Whole(false),
+			m_KeepGesture(false),
+			m_Whole(Fractional),
 			m_Node(&node),
 			m_Binding(NULL),
 			m_DrivenOn(false)
@@ -179,8 +186,10 @@ namespace Spiral
 					m_ScalePower = NumberProperty("mapping.pow2", m_PowerName);
 				}
 
-				m_Whole = mapping->Get("whole") && mapping->Get("whole")->GetType() == Spumoni::JSON::Boolean &&
-					mapping->Get("whole")->AsBool();
+				if (!IsKind("mapping", mapping))
+					panel.Report(m_Name + ".mapping.whole: expected write or both");
+				else if (const Spumoni::JSON *whole = mapping->Get("whole"))
+					m_Whole = whole->Text() == "both" ? WholeBothWays : WholeOnWrite;
 			}
 
 			const std::string named = mapping && mapping->GetType() == Spumoni::JSON::Object
@@ -331,6 +340,11 @@ namespace Spiral
 			if (&attribute != ValueAttribute())
 				return false;
 
+			if (m_KeepGesture && !m_Panel.LoadingPatch() && value.type == ControlValue::Number &&
+			    value.number == WholePart(m_Value.number))
+				return true;
+
+			m_KeepGesture = false;
 			m_Value = value;
 			Load();
 			return true;
@@ -583,13 +597,13 @@ namespace Spiral
 					break;
 			}
 
-			return m_Whole ? (value < 0 ? std::ceil(value) : std::floor(value)) : value;
+			return m_Whole == WholeBothWays ? WholePart(value) : value;
 		}
 
 		double PanelControl::Unmapped(double value) const
 		{
-			if (m_Whole)
-				value = value < 0 ? std::ceil(value) : std::floor(value);
+			if (m_Whole != Fractional)
+				value = WholePart(value);
 			switch (m_Mapping)
 			{
 				case Percent:
@@ -623,6 +637,12 @@ namespace Spiral
 
 			if (m_Property && m_Panel.Constrain(*this, *m_Property, physical))
 				return;
+
+			if (m_Whole == WholeOnWrite && m_Binding)
+			{
+				m_Value = ControlValue(value);
+				m_KeepGesture = true;
+			}
 
 			if (m_Property && !m_Property->IsReadOnly())
 			{

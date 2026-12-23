@@ -207,7 +207,7 @@ namespace Spiral
 				return true;
 
 			static const char *kinds[] = {"string", "integer", "number", "boolean", "object", "array", "null",
-					"text", "binding", "field", "handlers", "nodes", "template", "pages"};
+					"text", "binding", "field", "mapping", "handlers", "nodes", "template", "pages"};
 
 			for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; ++i)
 			{
@@ -236,6 +236,16 @@ namespace Spiral
 
 			if (kind == "boolean")
 				return value->GetType() == JSON::Boolean;
+
+			if (kind == "mapping")
+			{
+				if (value->GetType() != JSON::Object)
+					return false;
+
+				const JSON *whole = value->Get("whole");
+
+				return !whole || (IsString(whole) && (whole->Text() == "write" || whole->Text() == "both"));
+			}
 
 			if (kind == "object")
 				return value->GetType() == JSON::Object;

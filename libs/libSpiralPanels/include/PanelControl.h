@@ -167,7 +167,8 @@ namespace Spiral
 			std::string m_Tooltip;
 			Mapping m_Mapping;
 			Spiral::Data::Handlers m_Handlers;
-			bool m_Toggle, m_Whole;
+			bool m_Toggle, m_KeepGesture;
+			enum WholeUnits { Fractional, WholeOnWrite, WholeBothWays } m_Whole;
 			const Spumoni::JSON *m_Node;
 			class HandlerSink;
 			friend class HandlerSink;
