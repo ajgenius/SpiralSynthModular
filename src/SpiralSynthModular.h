@@ -156,7 +156,7 @@ public:
 	void PasteCopied(bool grouped);
 	void AddEventInput();
 	void RebuildVoices();
-	void ClearVoices();
+	void ClearVoices(bool rebuilding = false);
 	void SyncVoices();
 	void SyncSubPatches();
 	VoicePool *PoolFor(int id, long &voices);

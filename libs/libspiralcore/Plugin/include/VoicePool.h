@@ -50,6 +50,7 @@ public:
 	bool Follow();
 
 	void Clear();
+	void Clear(bool rebuilding);
 
 private:
 	struct Member

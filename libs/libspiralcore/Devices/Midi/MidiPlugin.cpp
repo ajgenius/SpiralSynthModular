@@ -201,6 +201,9 @@ void MidiPlugin::ProcessCVOutput(int channel)
 
 void MidiPlugin::SetVoice(SpiralPlugin *, unsigned, unsigned voices)
 {
+	if (m_Voices.Count() == voices)
+		return;
+
 	m_Voices.Configure(voices);
 	m_ExtraVoices.resize(m_Voices.Count() - 1);
 	ClearVoiceOutputs();
