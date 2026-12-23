@@ -57,6 +57,7 @@ namespace Spiral
 			m_Grid.GridStep = 1;
 			m_Grid.Snap = false;
 			m_Grid.Toggle = true;
+			m_Grid.ClickRemoves = !node.Get("click_removes") || node.Get("click_removes")->AsBool();
 			m_Grid.Movable = false;
 			m_Grid.Header = 0;
 			m_NoteNames = NumberOf(node.Get("note_names"), 0);

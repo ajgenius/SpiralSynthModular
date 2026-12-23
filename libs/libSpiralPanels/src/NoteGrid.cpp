@@ -24,6 +24,7 @@ namespace Spiral
 			Snap(true),
 			Editable(true),
 			Toggle(false),
+			ClickRemoves(false),
 			Movable(true),
 			Resizable(true),
 			VelocityDrag(false),
@@ -238,7 +239,7 @@ namespace Spiral
 			if (drag == Create)
 				return Added;
 
-			if (Toggle && !m_Moved)
+			if (ClickRemoves && !m_Moved)
 			{
 				result = m_Original;
 

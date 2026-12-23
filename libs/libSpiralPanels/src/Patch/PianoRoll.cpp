@@ -51,6 +51,7 @@ namespace Spiral
 			m_Grid.GridStep = m_GridStep ? 0.25 : NumberOf(grid, 0.25);
 			m_Grid.Gutter = NumberOf(node.Get("gutter"), 42);
 			m_Grid.Header = m_Header;
+			m_Grid.ClickRemoves = node.Get("click_removes") && node.Get("click_removes")->AsBool();
 			m_Grid.Snap = !node.Get("snap") || node.Get("snap")->AsBool();
 			m_Grid.Width = m_W;
 			m_Grid.Height = m_H;
@@ -283,6 +284,8 @@ namespace Spiral
 		{
 			if (attribute == "snap")
 				m_Grid.Snap = value != 0;
+			else if (attribute == "click_removes")
+				m_Grid.ClickRemoves = value != 0;
 			else if (attribute == "grid" && value >= 0)
 				m_Grid.GridStep = value;
 			else if (attribute == "span" && value > 0)

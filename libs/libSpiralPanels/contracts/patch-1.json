@@ -5,6 +5,7 @@
     "MatrixGrid": {
       "extends": "Controls::Control",
       "attributes": {
+        "click_removes": ["boolean"],
         "columns": ["integer"],
         "dropped": ["string"],
         "end": ["string"],
@@ -46,6 +47,7 @@
         "cursor": ["string"],
         "end": ["string"],
         "full_grid": ["boolean"],
+        "click_removes": ["boolean"],
         "grid": ["number", "object"],
         "gutter": ["integer"],
         "header": ["integer"],
