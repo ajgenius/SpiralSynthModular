@@ -307,8 +307,12 @@ void StreamPluginGUI::cb_Reset (Fl_Button* o, void* v) {
 
 // Rev
 
+static float Kept (float pitch) {
+       return pitch < -10 ? -10 : pitch > 10 ? 10 : pitch;
+}
+
 inline void StreamPluginGUI::cb_Rev_i (Fl_Button* o, void* v) {
-       m_PitchValue = -m_PitchValue;
+       m_PitchValue = Kept (-m_PitchValue);
        UpdatePitch ();
 }
 
@@ -319,7 +323,7 @@ void StreamPluginGUI::cb_Rev (Fl_Button* o, void* v) {
 // div 2
 
 inline void StreamPluginGUI::cb_Div_i (Fl_Button* o, void* v) {
-       m_PitchValue /= 2.0f;
+       m_PitchValue = Kept (m_PitchValue / 2.0f);
        UpdatePitch ();
 }
 
