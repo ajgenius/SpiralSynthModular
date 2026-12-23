@@ -15,7 +15,7 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
-#include "SeqPlugin.h"
+#include "SequencerPlugin.h"
 #include "Compatibility.h"
 #include "config.h"
 #include <algorithm>
@@ -36,7 +36,7 @@ extern "C" const char *SpiralPlugin_GetHostABI()
 
 static SpiralPlugin *CreateInstance()
 {
-	return new SeqPlugin;
+	return new SequencerPlugin;
 }
 
 static const DeviceDescriptor Descriptor = { ModuleManifest, SpiralIcon_xpm, CreateInstance };
@@ -48,7 +48,7 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 ///////////////////////////////////////////////////////
 
-SeqPlugin::SeqPlugin() :
+SequencerPlugin::SequencerPlugin() :
 m_Revision(1),
 m_Update(true),
 m_InPattern(0),
@@ -126,12 +126,12 @@ m_Triggered(false)
 	m_PluginInfo.PortTips.push_back("Output Trigger");
 }
 
-PluginInfo &SeqPlugin::Initialise(const HostInfo *Host)
+PluginInfo &SequencerPlugin::Initialise(const HostInfo *Host)
 {
 	return SpiralPlugin::Initialise(Host);
 }
 
-void SeqPlugin::SetPattern(int n)
+void SequencerPlugin::SetPattern(int n)
 {
 	if (n >= 0 && n < NUM_PATTERNS && n != AsSigned(m_CurrentPattern))
 	{
@@ -146,7 +146,7 @@ void SeqPlugin::SetPattern(int n)
 	}
 }
 
-void SeqPlugin::Publish()
+void SequencerPlugin::Publish()
 {
 	SSMCompat::TryLock lock(m_Exchange);
 	if (!lock.Acquired())
@@ -165,7 +165,7 @@ void SeqPlugin::Publish()
 	m_View.revision=m_Revision;
 }
 
-void SeqPlugin::ApplyEdits()
+void SequencerPlugin::ApplyEdits()
 {
 	SSMCompat::TryLock lock(m_Exchange);
 	if (!lock.Acquired())
@@ -174,7 +174,7 @@ void SeqPlugin::ApplyEdits()
 	ApplyEdits(m_Edits);
 }
 
-void SeqPlugin::ApplyEdits(std::vector<EditNote> &edits)
+void SequencerPlugin::ApplyEdits(std::vector<EditNote> &edits)
 {
 	for (size_t i = 0; i < edits.size(); ++i)
 	{
@@ -227,7 +227,7 @@ void SeqPlugin::ApplyEdits(std::vector<EditNote> &edits)
 	edits.clear();
 }
 
-void SeqPlugin::Show()
+void SequencerPlugin::Show()
 {
 	const Pattern &map=m_Eventmap[AsSigned(m_CurrentPattern)];
 	m_ShowPattern=AsSigned(m_CurrentPattern);
@@ -256,7 +256,7 @@ void SeqPlugin::Show()
 	m_Shown=m_Revision;
 }
 
-void SeqPlugin::ExecuteCommands()
+void SequencerPlugin::ExecuteCommands()
 {
 	ApplyEdits();
 	if (m_AudioCH->IsCommandWaiting() && SSMCompat::IsFinite(m_Value))
@@ -321,7 +321,7 @@ void SeqPlugin::ExecuteCommands()
 	Show();
 }
 
-void SeqPlugin::Execute()
+void SequencerPlugin::Execute()
 {
 	float Speed;
 
@@ -437,7 +437,7 @@ void SeqPlugin::Execute()
 	}
 }
 
-void SeqPlugin::PatternsFromMaps()
+void SequencerPlugin::PatternsFromMaps()
 {
 	while (m_Patterns.size())
 		m_Patterns.RemoveLast();
@@ -490,7 +490,7 @@ static int SignedAt(VectorProperty &row, int n)
 	return AsSigned((*(SignedProperty *)row[n]));
 }
 
-void SeqPlugin::Describe(Spiral::Core::Description &d)
+void SequencerPlugin::Describe(Spiral::Core::Description &d)
 {
 	ApplyEdits();
 	PatternsFromMaps();
@@ -517,7 +517,7 @@ void SeqPlugin::Describe(Spiral::Core::Description &d)
 	}
 }
 
-void SeqPlugin::Apply(Spiral::Core::Description::Reader &r)
+void SequencerPlugin::Apply(Spiral::Core::Description::Reader &r)
 {
 	int version=0;
 	r.Value(version);

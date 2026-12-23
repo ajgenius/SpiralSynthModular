@@ -14,7 +14,7 @@
     "abi": "0.3.1"
   },
   "registration": "module",
-  "module": "SeqPlugin_DSP.so",
+  "module": "SequencerPlugin_DSP.so",
   "ui": {
     "schema_version": 1,
     "plugin_id": 17,

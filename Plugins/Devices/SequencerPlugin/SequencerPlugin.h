@@ -25,11 +25,11 @@
 
 const int NUM_PATTERNS = 16;
 
-class SeqPlugin : public Spiral::Core::Device, public PatternSource
+class SequencerPlugin : public Spiral::Core::Device, public PatternSource
 {
 public:
-	SeqPlugin();
-	virtual ~SeqPlugin() {}
+	SequencerPlugin();
+	virtual ~SequencerPlugin() {}
 
 	virtual PluginInfo &Initialise(const HostInfo *Host);
 	void Describe(Spiral::Core::Description &state);
