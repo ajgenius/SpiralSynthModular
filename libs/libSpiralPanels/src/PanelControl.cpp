@@ -139,6 +139,9 @@ namespace Spiral
 					snprintf(number, sizeof(number), "%ld", panel.FirstRow(m_RowSource));
 					m_RowField = property->Text();
 					m_Property = panel.FindProperty(m_RowField + number);
+
+					if (!m_Property)
+						panel.Report(m_Name + ".property: unknown property " + m_RowField + number);
 				}
 				else
 					m_Property = panel.FindProperty(property->Text());

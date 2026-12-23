@@ -334,13 +334,12 @@ namespace Spiral
 
 				for (size_t f = 0; table.empty() && named && f < fields->Size(); ++f)
 					if (rows->AddField(PanelControl::TextOf(fields->At(f))) < 0)
-						m_Unbound.push_back(names[i] + "." + PanelControl::TextOf(fields->At(f))
-											+ ": no row has such a property");
+						Report(names[i] + "." + PanelControl::TextOf(fields->At(f)) + ": no row has such a property");
 
 				if (count && count->GetType() == Spumoni::JSON::String)
 				{
 					if (!rows->CountFrom(count->Text()))
-						m_Unbound.push_back(names[i] + ": no count property " + count->Text());
+						Report(names[i] + ": no count property " + count->Text());
 				}
 				else if (count)
 					rows->SetCount((long)PanelControl::NumberOf(count, 0));
@@ -348,7 +347,7 @@ namespace Spiral
 				const std::string position = PanelControl::TextOf(written.Get("position"));
 
 				if (!position.empty() && !rows->PositionFrom(position))
-					m_Unbound.push_back(names[i] + ": no position property " + position);
+					Report(names[i] + ": no position property " + position);
 
 				rows->Observe(this);
 			}
@@ -613,6 +612,14 @@ namespace Spiral
 
 				if (node.String("if_property", needed) && !needed.empty() && !FindProperty(needed))
 					continue;
+
+				std::string source;
+
+				if (node.Has("source") && (!node.String("source", source) || !Rows(source)))
+				{
+					Report((node.HasName() ? node.Name() : node.Type()) + ".source: no row source named " + source);
+					continue;
+				}
 
 				double expand = 0;
 
