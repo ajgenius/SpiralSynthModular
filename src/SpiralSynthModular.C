@@ -2529,6 +2529,10 @@ void DescribePage(
 		device.SetValue("id", text);
 		device.SetValue("name", SavedDeviceName(i->second));
 
+		if (Spiral::Panels::PanelWindow *window =
+				dynamic_cast<Spiral::Panels::PanelWindow *>(i->second->m_DeviceGUI->GetPluginWindow()))
+			window->SaveState(object.State);
+
 		Spiral::Core::Description described;
 		i->second->m_Device->Describe(described);
 		Spiral::File::PatchFile::Properties(described, device);
@@ -2791,6 +2795,11 @@ bool SynthModular::ApplyPage(
 			{
 				if (SpiralPluginGUI *gui = dynamic_cast<SpiralPluginGUI *>(temp->m_DeviceGUI->GetPluginWindow()))
 					gui->UpdateValues(temp->m_Device);
+
+				Spiral::Panels::PanelWindow *window =
+					dynamic_cast<Spiral::Panels::PanelWindow *>(temp->m_DeviceGUI->GetPluginWindow());
+				if (window)
+					window->LoadState(object.State);
 
 				if (object.Value("collapsed") == "true")
 				{

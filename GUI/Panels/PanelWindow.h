@@ -29,6 +29,7 @@ namespace Spiral
 {
 	namespace Core
 	{
+		class StateValue;
 		struct DeviceClass;
 	}
 }
@@ -50,6 +51,8 @@ namespace Spiral
 			virtual void Update();
 
 			Panel *GetPanel() const { return m_Panel; }
+			void SaveState(std::map<std::string, Spiral::Core::StateValue> &state) const;
+			void LoadState(const std::map<std::string, Spiral::Core::StateValue> &state);
 			SpiralPlugin *Plugin() const;
 			void SetLayout(size_t index);
 			void SetMode(size_t index);

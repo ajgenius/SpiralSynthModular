@@ -17,9 +17,11 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 #include "PanelWindow.h"
+#include <iomanip>
 #include "libs/libSpiralPanels/include/Panel.h"
 #include "DeviceSource.h"
 #include "FltkView.h"
+#include "PatchDescription.h"
 #include "JSON.h"
 #include "PanelDocument.h"
 #include "DeviceClassRegistry.h"
@@ -157,6 +159,61 @@ namespace Spiral
 				m_Layout->position(x() + w() - 24, y() + 2);
 			if (m_Mode)
 				m_Mode->position(x() + w() - (m_Layout ? 38 : 24), y() + 2);
+		}
+
+		void PanelWindow::SaveState(std::map<std::string, Spiral::Core::StateValue> &state) const
+		{
+			using Spiral::Core::StateValue;
+			using Spiral::Data::ControlValue;
+
+			if (!m_Panel)
+				return;
+
+			std::map<std::string, ControlValue> values;
+			m_Panel->SaveState(values);
+
+			for (std::map<std::string, ControlValue>::const_iterator i = values.begin(); i != values.end();
+				++i)
+			{
+				const ControlValue &value = i->second;
+
+				if (value.type == ControlValue::String)
+					state[i->first] = StateValue(StateValue::String, value.text);
+				else if (value.type == ControlValue::Boolean)
+					state[i->first] = StateValue(StateValue::Boolean, value.boolean ? "true" : "false");
+				else
+				{
+					std::ostringstream text;
+					const PanelProperty *property = m_Panel->FindProperty(i->first);
+					if (property && property->GetKind() == PanelProperty::Integer)
+						text << std::fixed << std::setprecision(0);
+					text << value.number;
+					state[i->first] = StateValue(StateValue::Number, text.str());
+				}
+			}
+		}
+
+		void PanelWindow::LoadState(const std::map<std::string, Spiral::Core::StateValue> &state)
+		{
+			using Spiral::Core::StateValue;
+			using Spiral::Data::ControlValue;
+
+			if (!m_Panel)
+				return;
+
+			std::map<std::string, ControlValue> values;
+
+			for (std::map<std::string, StateValue>::const_iterator i = state.begin(); i != state.end(); ++i)
+			{
+				if (i->second.Type == StateValue::String)
+					values[i->first] = ControlValue(i->second.Text);
+				else if (i->second.Type == StateValue::Boolean)
+					values[i->first] = ControlValue(i->second.Text == "true");
+				else
+					values[i->first] = ControlValue(std::strtod(i->second.Text.c_str(), NULL));
+			}
+
+			m_Panel->LoadState(values);
 		}
 
 		SpiralPlugin *PanelWindow::Plugin() const
