@@ -92,6 +92,7 @@ m_ResetEvents(false)
 	}
 
 	m_RefCount++;
+	m_Playback = new MidiNoteOutput(*MidiDevice::Get());
 
 	m_PluginInfo.Name="Midi";
 	m_PluginInfo.Width=80;
@@ -142,6 +143,7 @@ m_ResetEvents(false)
 
 MidiPlugin::~MidiPlugin()
 {
+	delete m_Playback;
 	ReleaseOutputNote();
         m_RefCount--;
 	if (m_RefCount==0 && m_OpenedDevice)
@@ -182,6 +184,7 @@ Sample *MidiPlugin::VoiceOutput(unsigned port, unsigned voice)
 
 void MidiPlugin::Reset()
 {
+	m_Playback->Release();
 	ReleaseOutputNote();
 	SpiralPlugin::Reset();
 	m_ResetEvents = m_LastChannel >= 0;
@@ -488,17 +491,28 @@ void MidiPlugin::PlacePortTypes()
 	SetOutPortType(m_PluginInfo, m_PluginInfo.NumOutputs-1, Sample::EVENT);
 }
 
+void MidiPlugin::MusicalInputChanged(unsigned port)
+{
+	if (port == 2)
+		m_Playback->Release();
+}
+
 void MidiPlugin::SendEvents()
 {
+	const int channel = AsSigned(m_DeviceNum);
+	if (m_LastChannel >= 0 && m_LastChannel != channel)
+		m_Playback->Release();
 	const Spiral::Core::EventBuffer *In=GetEventInput(2);
 	for (unsigned i=0; In && i<In->Count(); i++)
 	{
 		const Spiral::Core::Event &Event=In->At(i);
-		if (Event.Type==Spiral::Core::Event::NoteOn)
-			MidiDevice::Get()->SendEvent(AsSigned(m_DeviceNum),
-				MidiEvent(MidiEvent::ON, Event.NoteNum, Event.Volume * 127.0f));
-		else if (Event.Type==Spiral::Core::Event::NoteOff)
-			MidiDevice::Get()->SendEvent(AsSigned(m_DeviceNum),MidiEvent(MidiEvent::OFF,Event.NoteNum,0.0f));
+		if (Event.Type == Spiral::Core::Event::NoteOn)
+			m_Playback->Send(channel, MidiEvent(MidiEvent::ON, Event.NoteNum, std::max(1, int(Event.Volume * 127))));
+		else if (Event.Type == Spiral::Core::Event::NoteOff)
+			m_Playback->Send(channel, MidiEvent(MidiEvent::OFF, Event.NoteNum, 0));
+		else if (Event.Type == Spiral::Core::Event::Reset || (Event.Type == Spiral::Core::Event::Controller
+			&& (Event.Parameter == 120 || Event.Parameter == 123)))
+			m_Playback->Release();
 	}
 }
 

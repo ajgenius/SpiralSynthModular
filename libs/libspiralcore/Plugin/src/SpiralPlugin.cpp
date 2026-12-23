@@ -197,8 +197,12 @@ bool SpiralPlugin::SetEventInput(unsigned int n, const Spiral::Core::EventBuffer
 	if (n>=m_Input.size()) return false;
 	if (m_EventInput.size() <= n)
 		m_EventInput.resize(n + 1, NULL);
-	m_EventInput[n]=e;
+	if (m_EventInput[n] == e)
+		return true;
 
+	m_EventInput[n]=e;
+	if (MusicalInputListener *listener = dynamic_cast<MusicalInputListener *>(this))
+		listener->MusicalInputChanged(n);
 	return true;
 }
 

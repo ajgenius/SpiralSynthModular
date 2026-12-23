@@ -18,6 +18,8 @@
 
 #include "Midi.h"
 #include "NativeMidi.h"
+#include "EventBuffer.h"
+#include <algorithm>
 #include "unistd.h"
 #include "sys/types.h"
 #include "signal.h"
@@ -121,6 +123,7 @@ void MidiDevice::SetDeviceName(string s)
 	{
 		if (m_DeviceName != s)
 		{
+			m_Singleton->ReleaseNoteOutputsLocked();
 			if (m_Singleton->m_Backend)
 				m_Singleton->m_Backend->Select(s, s);
 			m_DeviceName.swap(s);
@@ -171,6 +174,8 @@ m_Backend (NULL)
 MidiDevice::~MidiDevice() {
      pthread_mutex_lock (m_Mutex);
      CloseBackend();
+     for (size_t i = 0; i < m_NoteOutputs.size(); ++i)
+         m_NoteOutputs[i]->m_Device = NULL;
      pthread_mutex_unlock (m_Mutex);
      pthread_mutex_destroy (m_Mutex);
      delete m_Mutex;
@@ -197,6 +202,7 @@ void MidiDevice::CloseBackend()
 {
 	if (m_Backend)
 	{
+		ReleaseNoteOutputsLocked();
 		MidiBackendRegistry::Get()->Destroy(m_BackendName,m_Backend);
 		if (m_PatchInput)
 			m_PatchInput->Collect(MidiPacket(0xff));
@@ -267,11 +273,96 @@ MidiEvent MidiDevice::GetEvent(int Device)
 	return event;
 }
 
-void MidiDevice::SendEvent (int Device, const MidiEvent &Event) {
+MidiNoteOutput::MidiNoteOutput(MidiDevice &device) :
+	m_Device(&device), m_Count(0), m_Channel(0)
+{
+	std::fill(m_Notes, m_Notes + 128, 0u);
+	pthread_mutex_lock(device.m_Mutex);
+	device.m_NoteOutputs.push_back(this);
+	pthread_mutex_unlock(device.m_Mutex);
+}
+
+MidiNoteOutput::~MidiNoteOutput()
+{
+	if (!m_Device)
+		return;
+
+	pthread_mutex_lock(m_Device->m_Mutex);
+	ReleaseLocked();
+	vector<MidiNoteOutput *> &outputs = m_Device->m_NoteOutputs;
+	outputs.erase(std::find(outputs.begin(), outputs.end(), this));
+	pthread_mutex_unlock(m_Device->m_Mutex);
+}
+
+void MidiNoteOutput::ReleaseLocked()
+{
+	for (unsigned key = 0; m_Count && key < 128; ++key)
+		while (m_Notes[key])
+		{
+			m_Device->SendEventLocked(m_Channel, MidiEvent(MidiEvent::OFF, key, 0));
+			--m_Notes[key];
+			--m_Count;
+		}
+}
+
+void MidiNoteOutput::Release()
+{
+	if (!m_Device)
+		return;
+
+	pthread_mutex_lock(m_Device->m_Mutex);
+	ReleaseLocked();
+	pthread_mutex_unlock(m_Device->m_Mutex);
+}
+
+void MidiNoteOutput::Send(int channel, const MidiEvent &event)
+{
+	const int key = event.GetNote();
+	if (!m_Device || key < 0 || key > 127)
+		return;
+
+	pthread_mutex_lock(m_Device->m_Mutex);
+	const bool on = event.GetType() == MidiEvent::ON;
+
+	if (m_Channel != channel || (on && m_Count == EventBuffer::Capacity))
+		ReleaseLocked();
+	m_Channel = channel;
+	if (m_Device->SendEventLocked(channel, event))
+	{
+		if (on)
+		{
+			++m_Notes[key];
+			++m_Count;
+		}
+		else if (m_Notes[key])
+		{
+			--m_Notes[key];
+			--m_Count;
+		}
+	}
+
+	pthread_mutex_unlock(m_Device->m_Mutex);
+}
+
+void MidiDevice::ReleaseNoteOutputsLocked()
+{
+	for (size_t i = 0; i < m_NoteOutputs.size(); ++i)
+		m_NoteOutputs[i]->ReleaseLocked();
+}
+
+void MidiDevice::SendEvent(int channel, const MidiEvent &event)
+{
+	pthread_mutex_lock(m_Mutex);
+	SendEventLocked(channel, event);
+	pthread_mutex_unlock(m_Mutex);
+}
+
+bool MidiDevice::SendEventLocked(int Device, const MidiEvent &Event)
+{
 	if (Device<0 || Device>15)
 	{
 		cerr<<"SendEvent: Invalid Midi device "<<Device<<endl;
-		return;
+		return false;
 	}
 
 	MidiPacket message;
@@ -283,11 +374,9 @@ void MidiDevice::SendEvent (int Device, const MidiEvent &Event) {
 	else if (Event.GetType()==MidiEvent::OFF)
 		message.Status=STATUS_NOTE_OFF+Device;
 	else
-		return;
+		return false;
 
-	pthread_mutex_lock(m_Mutex);
-	if (m_Backend) m_Backend->Send(message);
-	pthread_mutex_unlock(m_Mutex);
+	return m_Backend && m_Backend->Send(message);
 }
 
 // collect events drains what the backend has polled since last time

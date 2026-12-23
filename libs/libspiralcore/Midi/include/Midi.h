@@ -59,6 +59,26 @@ private:
 	int   m_Note;
 };
 
+class MidiDevice;
+
+class MidiNoteOutput
+{
+public:
+	explicit MidiNoteOutput(MidiDevice &device);
+	~MidiNoteOutput();
+	void Send(int channel, const MidiEvent &event);
+	void Release();
+private:
+	friend class MidiDevice;
+	void ReleaseLocked();
+	MidiNoteOutput(const MidiNoteOutput &);
+	MidiNoteOutput &operator=(const MidiNoteOutput &);
+
+	MidiDevice *m_Device;
+	unsigned m_Notes[128], m_Count;
+	int m_Channel;
+};
+
 /* The synth's view of MIDI: events per channel, a clock, and sends. The
    bytes come and go through a MidiBackend from the registry, chosen by
    name; this class knows no hardware API. */
@@ -93,6 +113,9 @@ public:
 private:
 	MidiDevice(Type t);
 	void OpenBackend();
+	friend class MidiNoteOutput;
+	bool SendEventLocked(int channel, const MidiEvent &event);
+	void ReleaseNoteOutputsLocked();
 	void CloseBackend();
 	void ClearEvents();
 	void CollectEvents();
@@ -110,6 +133,7 @@ private:
 	static string m_WantedBackend;
 	MidiBackend *m_Backend;
 	string m_BackendName;
+	vector<MidiNoteOutput *> m_NoteOutputs;
 };
 
 } // namespace Core

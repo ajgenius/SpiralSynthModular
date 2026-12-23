@@ -25,13 +25,17 @@ namespace Spiral
 namespace Core
 {
 	class MidiEvent;
+	class MidiNoteOutput;
 }
 }
 
 #ifndef OscillatorPLUGIN
 #define OscillatorPLUGIN
 
-class MidiPlugin : public Spiral::Core::Device, public VoiceOutputSource, public LiveAudioFormat
+class MidiPlugin : public Spiral::Core::Device,
+				   public VoiceOutputSource,
+				   public LiveAudioFormat,
+				   public MusicalInputListener
 {
 public:
 	MidiPlugin();
@@ -95,6 +99,8 @@ private:
 	std::vector<VoiceCV> m_ExtraVoices;
 	void ClearVoiceOutputs();
 	void ResizeVoiceOutputs();
+	Spiral::Core::MidiNoteOutput *m_Playback;
+	virtual void MusicalInputChanged(unsigned port);
 	void SendEvents();
 	void ProcessCVOutput(int channel);
 	void ReleaseOutputNote();

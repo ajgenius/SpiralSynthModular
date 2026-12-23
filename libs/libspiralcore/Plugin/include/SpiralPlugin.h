@@ -104,6 +104,13 @@ public:
 	static void Apply(SpiralPlugin &device);
 };
 
+class MusicalInputListener
+{
+public:
+	virtual ~MusicalInputListener() {}
+	virtual void MusicalInputChanged(unsigned port) = 0;
+};
+
 // Opt-in for plugins that retain port indices and sample buffers when resized.
 class StablePortLayout
 {
