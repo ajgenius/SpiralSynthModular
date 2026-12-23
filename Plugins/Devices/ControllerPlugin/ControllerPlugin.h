@@ -17,11 +17,13 @@
 */ 
 
 #include "Device.h"
+#include <string.h>
 
 #ifndef ControllerPLUGIN
 #define ControllerPLUGIN
 
 static const int MAX_CHANNELS = 99;
+static const int MAX_VALUE = 0x7FFFFF;
 
 class ControllerPlugin : public Spiral::Core::Device
 {
@@ -81,23 +83,15 @@ public:
 		return *(Spiral::Core::FloatProperty *)m_MaxVal[n];
 	}
 
-	enum GUICommands{NONE,SETALL,SETNAME,SETMAX,SETCHANNEL,SETMIN};
-	struct GUIArgs
-	{
-		int Number;
-		float Value;
-		float Min;
-		float Max;
-		char Name[256];
-	};
-
 private:
-	GUIArgs m_GUIArgs;
+	char  m_NameChannel[MAX_CHANNELS][256];
+	void SyncNames();
 
 	void SetNum(int n);
-	void SetName(int n, const char *name)
-	{
-		((Spiral::Core::StringProperty *)m_Names[n])->Value = name;
+	void SetName(int n, const char* name)
+	{ ((Spiral::Core::StringProperty *)m_Names[n])->Value = name;
+		strncpy(m_NameChannel[n], name, 255);
+		m_NameChannel[n][255] = 0;
 	};
 	void SetChannel(int n, float value)
 	{
@@ -112,7 +106,7 @@ private:
 		((Spiral::Core::FloatProperty *)m_MinVal[n])->Value.AsFloat = min;
 	};
 
-	void SetAll(int n, char *name, float max, float value, float min)
+	void SetAll(int n, const char *name, float max, float value, float min)
 		{ SetName(n, name);
 		  SetMax(n, max);
 		  SetChannel(n, value);

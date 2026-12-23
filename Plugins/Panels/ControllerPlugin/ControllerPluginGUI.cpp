@@ -165,11 +165,7 @@ void ControllerPluginGUI::UpdateValues (SpiralPlugin *o) {
 inline void ControllerPluginGUI::cb_Title_i(Fl_Input* o, void* v)
 {
 	int num=*(int*)(v);
-	char temp[256];
-	sprintf(temp,"%s",m_GUIVec[num]->m_Title->value());
-	m_GUICH->Set("Number",num);
-	m_GUICH->SetData("Name",(void*)temp);
-	m_GUICH->SetCommand(ControllerPlugin::SETNAME);
+	SetName(num,m_GUIVec[num]->m_Title->value());
 }
 void ControllerPluginGUI::cb_Title(Fl_Input* o, void* v)
 { ((ControllerPluginGUI*)(o->parent()->user_data()))->cb_Title_i(o,v);}
@@ -178,8 +174,8 @@ inline void ControllerPluginGUI::cb_Max_i(Fl_Input* o, void* v)
 {
 	int num=*(int*)(v);
 
-	float min = atof(m_GUIVec[num]->m_Min->value());
-	float max = atof(m_GUIVec[num]->m_Max->value());
+	float min = Limited(m_GUIVec[num]->m_Min);
+	float max = Limited(m_GUIVec[num]->m_Max);
 	if (min > max) {
 	// Swap values if arse over tit...
 		float temp = min;
@@ -192,7 +188,8 @@ inline void ControllerPluginGUI::cb_Max_i(Fl_Input* o, void* v)
 		m_GUIVec[num]->m_Min->value(t);
 		sprintf(t,"%.6f",max);
 		m_GUIVec[num]->m_Max->value(t);
-		SetKey("Min", num, min);
+
+		SetKey("Min",num,min);
 	}
 
 	SetKey("Max",num,max);
@@ -217,8 +214,8 @@ inline void ControllerPluginGUI::cb_Min_i(Fl_Input* o, void* v)
 {
 	int num=*(int*)(v);
 
-	float min = atof(m_GUIVec[num]->m_Min->value());
-	float max = atof(m_GUIVec[num]->m_Max->value());
+	float min = Limited(m_GUIVec[num]->m_Min);
+	float max = Limited(m_GUIVec[num]->m_Max);
 	if (min > max) {
 	// Swap values if arse over tit...
 		float temp = min;
@@ -231,7 +228,8 @@ inline void ControllerPluginGUI::cb_Min_i(Fl_Input* o, void* v)
 		m_GUIVec[num]->m_Min->value(t);
 		sprintf(t,"%.6f",max);
 		m_GUIVec[num]->m_Max->value(t);
-		SetKey("Max", num, max);
+
+		SetKey("Max",num,max);
 	}
 
 	SetKey("Min",num,min);
@@ -245,6 +243,27 @@ void ControllerPluginGUI::SetKey (const char *what, int num, float value) {
    m_GUICH->Set (key, value);
 }
 
+void ControllerPluginGUI::SetName (int num, const char *name) {
+   char key[16], temp[256];
+   snprintf (key, sizeof key, "Name%d", num);
+   snprintf (temp, sizeof temp, "%s", name);
+   m_GUICH->SetData (key, (void*)temp);
+}
+
+float ControllerPluginGUI::Limited (Fl_Input *field) {
+   const float typed = atof (field->value());
+   const float kept = typed < -MAX_VALUE ? -MAX_VALUE : typed > MAX_VALUE ? MAX_VALUE : typed;
+
+   if (kept != typed)
+   {
+      char t[64];
+      sprintf (t, "%.6f", kept);
+      field->value (t);
+   }
+
+   return kept;
+}
+
 inline void ControllerPluginGUI::cb_Add_i (Fl_Button* o, void* v) {
    if (m_CVCount < MAX_CHANNELS) {
       AddCV();
@@ -252,14 +271,9 @@ inline void ControllerPluginGUI::cb_Add_i (Fl_Button* o, void* v) {
       float min = atof (m_GUIVec[num - 1]->m_Min->value());
       float max = atof (m_GUIVec[num - 1]->m_Max->value());
       float val = (1.0f-m_GUIVec[num - 1]->m_Chan->value()) * (max-min) + min;
-      char temp[256];
-      sprintf (temp,"%s",m_GUIVec[num - 1]->m_Title->value());
       m_GUICH->Set ("Channels", num);
       m_GUICH->Wait ();
-      m_GUICH->Set ("Number", num - 1);
-      m_GUICH->SetData ("Name", (void*)temp);
-      m_GUICH->SetCommand (ControllerPlugin::SETNAME);
-      m_GUICH->Wait();
+      SetName (num - 1, m_GUIVec[num - 1]->m_Title->value());
       SetKey ("Max", num - 1, max);
       SetKey ("Value", num - 1, val);
       SetKey ("Min", num - 1, min);
