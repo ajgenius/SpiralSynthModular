@@ -27,10 +27,10 @@
 #include <iostream>
 
 #include "LADSPAIcon.xpm"
+#include "Finite.h"
 #include "LADSPAPlugin.h"
 #include <algorithm>
 #include "LADSPAInfo.h"
-#include "Finite.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -254,7 +254,7 @@ void LADSPAPlugin::UsePorts()
 void LADSPAPlugin::RefreshPanelData()
 {
 	AsUnsigned(m_UniqueIDShown) = (UnsignedType)m_UniqueID;
-	if (!m_PanelData.Mins || !m_OutData.InputPortSettings || !m_OutData.InputPortValues)
+	if (!m_PanelData.Mins || !m_OutData.InputPortSettings || !m_OutData.InputPortValues || !m_OutData.InputPortDefaults)
 		return;
 
 	for (unsigned long p = 0; p < m_InputPortCount && p < m_MaxInputPortCount; p++)
@@ -262,7 +262,8 @@ void LADSPAPlugin::RefreshPanelData()
 		m_PanelData.Mins[p] = m_OutData.InputPortSettings[p].Min;
 		m_PanelData.Maxs[p] = m_OutData.InputPortSettings[p].Max;
 		m_PanelData.Clamps[p] = m_OutData.InputPortSettings[p].Clamp;
-		m_PanelData.Values[p] = m_OutData.InputPortValues[p].Value;
+		m_PanelData.Values[p] = m_OutData.InputPortValues[p].Connected
+			? m_OutData.InputPortValues[p].Value : m_OutData.InputPortDefaults[p];
 		if (m_PanelData.Connected[p] != m_OutData.InputPortValues[p].Connected)
 		{
 			m_PanelData.Connected[p] = m_OutData.InputPortValues[p].Connected;
@@ -406,7 +407,7 @@ void LADSPAPlugin::Execute()
 		for (int i=0; i<m_HostInfo->BUFSIZE; i++)
 		{
 			const float sample = m_LADSPABufVec[n+nInputs][Control ? 0 : i] * m_LegacyGain;
-			SetOutput(n,i,IsFinite(sample) ? sample : 0.0f);
+			SetOutput(n, i, IsFinite(sample) ? sample : 0.0f);
 		}
 	}
 }
@@ -508,8 +509,7 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 {
 	if (!m_Unresolved.Values().empty())
 	{
-		for (size_t n = 0; n < m_Unresolved.Values().size(); ++n)
-			d.Value(m_Unresolved.Values()[n]).Separator(" ");
+		d = m_Unresolved;
 		return;
 	}
 
@@ -677,8 +677,8 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 		break;
 		case 8:
 		{
-			r.Value(AsSigned(m_Page));
-			r.Value(AsBoolean(m_UpdateInputs));
+			r.Value(m_Page);
+			r.Value(m_UpdateInputs);
 			r.Value(UniqueID);
 			r.Value(PortCount);
 			if (PortCount > (int)MaxInputPorts)
@@ -711,7 +711,7 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 		break;
 		case 7:
 		{
-			r.Value(AsSigned(m_Page));
+			r.Value(m_Page);
 			r.Value(UniqueID);
 			r.Value(PortCount);
 			if (PortCount > (int)MaxInputPorts)
