@@ -196,6 +196,11 @@ public:
 	bool CommandArguments(const std::string &name, std::vector<std::string> &channels,
 	    std::string *types = NULL) const;
 	bool          SendCommand(const CommandRingBuffer::Command &command);
+	bool HasCommands() const
+	{
+		return !m_NamedCommands.empty();
+	}
+
 	bool CommandsQueued()
 	{
 		return m_Commands && !m_Commands->Empty();

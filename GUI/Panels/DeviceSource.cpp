@@ -479,6 +479,11 @@ namespace Spiral
 
 		void DeviceSource::Describe(std::map<std::string, PanelProperty *> &properties) const
 		{
+			ChannelHandler *ch = m_Plugin ? m_Plugin->GetChannelHandler() : NULL;
+
+			if (ch && ch->HasCommands() && !properties.count("COMMAND"))
+				properties["COMMAND"] = new PanelProperty("COMMAND", PanelProperty::String);
+
 			for (int i = 0; i < FieldCount(); ++i)
 			{
 				PanelProperty *field = DescribeBinding(i);
