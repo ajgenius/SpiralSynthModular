@@ -434,8 +434,11 @@ namespace Spiral
 					continue;
 				}
 
-				Spiral::Data::DataSource &data = state && state->FindField(key) >= 0 ? *state : source;
+				Spiral::Data::RowSource *rows = m_Panel.Rows(m_RowSource);
+				Spiral::Data::DataSource &data = rows && rows->FindField(key) >= 0 ? *rows :
+					state && state->FindField(key) >= 0 ? *state : source;
 				const int field = data.FindField(key);
+
 				if (field < 0 || !Accepts(attribute->Type, data.Field(field).Type) ||
 				    !binder.Bind(this, attribute->Name, &data, key))
 					m_Panel.Report(m_Name + "." + keys[i] + ": incompatible field " + key);

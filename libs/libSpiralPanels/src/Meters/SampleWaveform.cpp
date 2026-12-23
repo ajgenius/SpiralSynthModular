@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "Meters.h"
 #include "ControlSupport.h"
+#include <climits>
 
 namespace Spiral
 {
@@ -16,14 +17,10 @@ namespace Spiral
 		SampleWaveformControl::SampleWaveformControl(Panel &panel, const Spumoni::JSON &node):
 			PanelControl(panel, node),
 			m_Display(MakeView<SampleView>("SampleWaveform", *this, node)),
-			m_Pos(NULL),
-			m_PlayStart(NULL),
-			m_LoopStart(NULL),
-			m_LoopEnd(NULL),
-			m_PosName(TextOf(node.Get("pos"))),
-			m_PlayStartName(TextOf(node.Get("play_start"))),
-			m_LoopStartName(TextOf(node.Get("loop_start"))),
-			m_LoopEndName(TextOf(node.Get("loop_end"))),
+			m_Pos(-1),
+			m_PlayStart(0),
+			m_LoopStart(0),
+			m_LoopEnd(INT_MAX),
 			m_Fetched(false),
 			m_SentPlayStart(-1),
 			m_SentLoopStart(-1),
@@ -38,54 +35,46 @@ namespace Spiral
 				m_BufferChannel = TextOf(sample->Get("buffer"));
 			}
 
-			FindMarks();
+			if (node.Get("pos"))
+				NumberInput("pos", m_Pos);
+			if (node.Get("play_start"))
+				NumberInput("play_start", m_PlayStart);
+			if (node.Get("loop_start"))
+				NumberInput("loop_start", m_LoopStart);
+			if (node.Get("loop_end"))
+				NumberInput("loop_end", m_LoopEnd);
 
 			if (m_Display)
 				Adopt(m_Display);
 		}
 
-		void SampleWaveformControl::FindMarks()
-		{
-			std::string number;
-
-			if (!RowSourceName().empty() && m_Panel.Rows(RowSourceName()))
-				number = TextOfNumber((double)m_Panel.RowNumber(RowSourceName()));
-
-			m_Pos = m_PosName.empty() ? NULL : m_Panel.FindProperty(m_PosName + number);
-			m_PlayStart = m_PlayStartName.empty() ? NULL : m_Panel.FindProperty(m_PlayStartName + number);
-			m_LoopStart = m_LoopStartName.empty() ? NULL : m_Panel.FindProperty(m_LoopStartName + number);
-			m_LoopEnd = m_LoopEndName.empty() ? NULL : m_Panel.FindProperty(m_LoopEndName + number);
-		}
-
 		void SampleWaveformControl::RowMoved()
 		{
-			FindMarks();
-			m_SentPlayStart = m_SentLoopStart = m_SentLoopEnd = -1;
 			m_Fetched = false;
 		}
 
 		void SampleWaveformControl::Load()
 		{
-			if (m_PlayStart)
-				m_Display->SetMarker(SampleView::PlayStart, (long)m_Panel.Read(*m_PlayStart));
+			if (!m_Display)
+				return;
 
-			if (m_LoopStart)
-				m_Display->SetMarker(SampleView::LoopStart, (long)m_Panel.Read(*m_LoopStart));
+			m_Display->SetPlayPosition((long)m_Pos);
 
-			if (m_LoopEnd)
-				m_Display->SetMarker(SampleView::LoopEnd, (long)m_Panel.Read(*m_LoopEnd));
+			if (m_SentPlayStart == (long)m_PlayStart && m_SentLoopStart == (long)m_LoopStart &&
+				m_SentLoopEnd == (long)m_LoopEnd)
+				return;
 
-			m_Display->Redraw();
+			m_Display->SetMarker(SampleView::PlayStart, (long)m_PlayStart);
+			m_Display->SetMarker(SampleView::LoopStart, (long)m_LoopStart);
+			m_Display->SetMarker(SampleView::LoopEnd, (long)m_LoopEnd);
 			MarkersChanged();
+			m_Display->Redraw();
 		}
 
 		void SampleWaveformControl::Refresh()
 		{
 			if (!m_Fetched && m_Display->Displayed())
 				Reload();
-
-			if (m_Pos)
-				m_Display->SetPlayPosition((long)m_Panel.Read(*m_Pos));
 		}
 
 		void SampleWaveformControl::Reload()

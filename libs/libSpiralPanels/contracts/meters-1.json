@@ -45,10 +45,10 @@
     "SampleWaveform": {
       "extends": "Controls::Control",
       "attributes": {
-        "loop_end": ["string"],
-        "loop_start": ["string"],
-        "play_start": ["string"],
-        "pos": ["string"],
+        "loop_end": ["field"],
+        "loop_start": ["field"],
+        "play_start": ["field"],
+        "pos": ["field"],
         "sample": ["object"]
       }
     },
