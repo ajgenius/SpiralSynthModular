@@ -43,6 +43,7 @@ public:
 	void Locate(unsigned long frame);
 
 private:
+	bool Playing(double &delay) const;
 	AudioClient *TransportClient(unsigned long &frame, bool &rolling) const;
 	bool m_ExternalTransport;
 	std::vector<AudioStream *> m_Streams;

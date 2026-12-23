@@ -12,7 +12,7 @@ AudioStream::AudioStream()
 	: m_OutputState(Playing), m_Running(false), m_Stop(0), m_Client(NULL), m_Capacity(0), m_EngineFrames(0),
 	  m_InvalidTiming(0), m_NativeEpoch(1),
 	m_EngineRate(0), m_NativeRate(0), m_QueueOffset(0), m_RouteLead(0), m_PendingRouteUntil(0),
-	m_Errors(0), m_Failed(0), m_Generation(0), m_MasterEpoch(0), m_CallbackOutput(false)
+	m_Errors(0), m_Failed(0), m_Generation(0), m_CallbackOutput(false)
 {
 }
 
@@ -45,8 +45,6 @@ void AudioStream::Clear()
 	m_GraphStarts.Read(unused);
 	m_GraphStart = AudioCycleTiming();
 	m_Generation = 0;
-	m_MasterEpoch.store(0, SSMCompat::Relaxed);
-	m_NextOutputTime.clear();
 	m_CallbackOutput = false;
 	m_InputRate.Reset();
 	m_OutputRate.Reset();
@@ -94,8 +92,6 @@ bool AudioStream::Configure(AudioClient *client, unsigned inputs, unsigned outpu
 	m_Native.assign(m_Capacity * std::max(inputs, outputs), 0);
 	m_NativeMono.assign(m_Capacity, 0);
 	m_EngineMono.assign(engineFrames, 0);
-	if (m_CallbackOutput)
-		m_NextOutputTime.assign(outputs, 0);
 	for (unsigned direction = 0; direction < 2; ++direction)
 	{
 		std::vector<TimedAudioBuffer *> &queues = direction ? m_Input : m_Output;
@@ -139,6 +135,15 @@ double AudioStream::OutputLead(unsigned generation, double masterLatency) const
 	return m_Client->GetOutputLatency() - masterLatency;
 }
 
+bool AudioStream::OutputDelay(unsigned generation, double &delay) const
+{
+	if (!generation || generation != m_Generation || !m_LastTiming.Valid || Failed())
+		return false;
+
+	delay = m_LastTiming.RouteLatency >= 0 ? m_LastTiming.RouteLatency - m_RouteLead : m_QueueOffset;
+	return true;
+}
+
 void AudioStream::SetGeneration(unsigned value, double firstOutputTime, bool master, double masterLatency)
 {
 	if (__sync_fetch_and_add(&m_Generation, 0) == value)
@@ -149,7 +154,6 @@ void AudioStream::SetGeneration(unsigned value, double firstOutputTime, bool mas
 		(m_Client ? m_Client->GetOutputLatency() : 0) - masterLatency;
 	if (m_CallbackOutput)
 	{
-		m_MasterEpoch.store(master ? m_LastTiming.Epoch : 0, SSMCompat::Release);
 		AudioCycleTiming start;
 		start.Epoch = value;
 		start.OutputTime = firstOutputTime + m_QueueOffset;
@@ -268,11 +272,9 @@ bool AudioStream::Transfer(unsigned frames, double &startTime)
 	}
 
 	const int outputState = __sync_fetch_and_add(&m_OutputState, 0);
-	bool continuing = false;
 	if (m_CallbackOutput)
 	{
-		continuing = !m_GraphStarts.Read(m_GraphStart) && m_PreviousTiming.Valid &&
-			timing.Frame == m_PreviousTiming.Frame + m_PreviousTiming.Frames && outputState == Playing;
+		m_GraphStarts.Read(m_GraphStart);
 		stamp.Generation = m_GraphStart.Epoch;
 		startTime = m_GraphStart.OutputTime;
 	}
@@ -320,17 +322,7 @@ bool AudioStream::Transfer(unsigned frames, double &startTime)
 	{
 		double time = m_Client->GetChannelTime(false, c) - route;
 		if (m_CallbackOutput)
-		{
 			time += std::max(0.0, m_GraphStart.RouteLatency);
-			if (continuing && time + tolerance < m_NextOutputTime[c])
-			{
-				const unsigned epoch = m_MasterEpoch.load(SSMCompat::Acquire);
-				if (epoch && epoch != timing.Epoch)
-					time = m_NextOutputTime[c];
-			}
-
-			m_NextOutputTime[c] = time + frames * outputStep;
-		}
 
 		unsigned prefix = 0;
 		if (silence)
