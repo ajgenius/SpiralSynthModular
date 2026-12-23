@@ -371,5 +371,157 @@ namespace Core
 
 		return Rewrite(~0u, ~0u, &first, start, &last, end);
 	}
+
+	static bool EarlierFrame(const Event &left, const Event &right)
+	{
+		return left.TimeStamp.Frame < right.TimeStamp.Frame;
+	}
+
+	uint64_t EventClip::QuantizedStart(uint64_t frame, double step, uint64_t loopEnd)
+	{
+		if (!(step > 0))
+			return frame;
+
+		const double line = std::floor(frame / step + .5);
+		const uint64_t start = uint64_t(std::floor(line * step + .5));
+		return loopEnd && frame < loopEnd && start >= loopEnd ? 0 : start;
+	}
+
+	bool EventClip::SnapStarts(uint64_t first, uint64_t stop, double step, uint64_t loopEnd)
+	{
+		if (!(step > 0) || first >= stop || !Count())
+			return false;
+
+		std::vector<NoteSpan> notes;
+		Notes(notes);
+		bool changed = false;
+
+		for (size_t i = 0; i < notes.size(); ++i)
+		{
+			const NoteSpan &note = notes[i];
+			const uint64_t from = note.Note.TimeStamp.Frame;
+			if (from < first || from >= stop)
+				continue;
+
+			const uint64_t to = std::max(first, QuantizedStart(from, step, loopEnd));
+			const uint64_t end = to + (note.End - from);
+			if (to == from || end >= Limit(Rate()))
+				continue;
+
+			m_Events[note.OnEvent].TimeStamp.Frame = to;
+			if (note.Closed())
+				m_Events[note.OffEvent].TimeStamp.Frame = end;
+			Extend(end + 1);
+			changed = true;
+		}
+
+		if (changed)
+			std::stable_sort(m_Events, m_Events + Count(), EarlierFrame);
+		return changed;
+	}
+
+	bool EventClip::ArrangeRows()
+	{
+		int last[128];
+		std::fill(last, last + 128, -1);
+		bool overlap = false;
+
+		for (unsigned i = 0; i < Count(); ++i)
+		{
+			const Event &event = At(i);
+			if (event.Type == Event::Reset)
+				std::fill(last, last + 128, -1);
+			else if (event.Type == Event::NoteOn)
+			{
+				int &key = last[event.NoteNum];
+				if (key >= 0)
+				{
+					overlap = true;
+					break;
+				}
+
+				key = i;
+			}
+			else if (event.Type == Event::NoteOff)
+			{
+				int &key = last[event.NoteNum];
+				if (key >= 0 && At(key).Channel == event.Channel && At(key).ID == event.ID)
+					key = -1;
+			}
+		}
+
+		if (!overlap)
+			return false;
+
+		std::vector<NoteSpan> notes;
+		Notes(notes);
+		std::vector<int> release(Count(), -1);
+		std::vector<bool> omit(Count(), false);
+		std::fill(last, last + 128, -1);
+		unsigned scan = 0, removed = 0, inserted = 0;
+
+		for (unsigned i = 0; i < notes.size(); ++i)
+		{
+			const NoteSpan &note = notes[i];
+			while (scan < note.OnEvent)
+				if (At(scan++).Type == Event::Reset)
+					std::fill(last, last + 128, -1);
+
+			int &index = last[note.Note.NoteNum];
+			const int previous = index;
+			index = i;
+			if (previous < 0)
+				continue;
+
+			const NoteSpan &prior = notes[previous];
+			if (prior.Closed() && prior.OffEvent < note.OnEvent)
+				continue;
+
+			if (prior.Closed())
+			{
+				omit[prior.OffEvent] = true;
+				++removed;
+			}
+
+			if (prior.Note.TimeStamp.Frame == note.Note.TimeStamp.Frame)
+			{
+				omit[prior.OnEvent] = true;
+				++removed;
+			}
+			else
+			{
+				release[note.OnEvent] = previous;
+				++inserted;
+			}
+		}
+
+		if (!removed && !inserted)
+			return false;
+
+		if (Count() - removed + inserted > MaxEvents)
+			return false;
+
+		std::vector<Event> ordered;
+		ordered.reserve(Count() - removed + inserted);
+
+		for (unsigned i = 0; i < Count(); ++i)
+		{
+			if (release[i] >= 0)
+			{
+				const NoteSpan &previous = notes[release[i]];
+				Event off = previous.Closed() ? At(previous.OffEvent) : previous.Note;
+				off.Type = Event::NoteOff;
+				off.TimeStamp.Frame = At(i).TimeStamp.Frame;
+				ordered.push_back(off);
+			}
+
+			if (!omit[i])
+				ordered.push_back(At(i));
+		}
+
+		std::copy(ordered.begin(), ordered.end(), m_Events);
+		m_Count = ordered.size();
+		return true;
+	}
 }
 }

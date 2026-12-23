@@ -68,6 +68,8 @@ namespace Core
 		bool CopyBefore(const EventClip &source, uint64_t frame);
 		bool AppendFrom(const EventClip &source, uint64_t frame);
 		bool ArrangeRows();
+		static uint64_t QuantizedStart(uint64_t frame, double step, uint64_t loopEnd);
+		bool SnapStarts(uint64_t first, uint64_t stop, double step, uint64_t loopEnd);
 		void Swap(EventClip &other);
 
 	private:
