@@ -21,6 +21,8 @@
 #include <stdio.h>
 #include <iostream>
 #include "PanelRegistry.h"
+#include "PanelFiles.h"
+#include "ApplicationPaths.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -77,8 +79,25 @@ void PanelRegistry::ProvidePanels(const string &toolkit, SpiralGUIType *(*create
 	const vector<DeviceClass*> &devices = DeviceClassRegistry::Get()->Classes();
 
 	for (size_t i = 0; i < devices.size(); ++i)
-		if (!devices[i]->Panel.empty() || devices[i]->PanelGenerated)
+		if (!devices[i]->Panel.empty() || devices[i]->PanelGenerated || HasPanelFile(devices[i]->ID))
 			Offer(*devices[i]);
+}
+
+bool PanelRegistry::HasPanelFile(int device)
+{
+	static vector<string> looked;
+	static PanelFiles files((SearchPaths()));
+	const SearchPaths folders = ApplicationPaths::Get()->For(ApplicationPaths::Panels);
+
+	// Asked for every device there is, so the files are only read again when
+	// there is somewhere else to look.
+	if (looked != folders.Paths())
+	{
+		files = PanelFiles(folders);
+		looked = folders.Paths();
+	}
+
+	return !files.Path("device", device).empty();
 }
 
 void PanelRegistry::Offer(const DeviceClass &device)

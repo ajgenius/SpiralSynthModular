@@ -72,7 +72,7 @@ namespace Spiral
 
 			void Fit();
 			static FltkPanel *Build(SpiralPlugin *plugin, const std::string &panel, const std::string &documentPath,
-				bool &generated);
+					bool &generated, bool whole = false);
 			void Rebuild();
 			Spiral::Core::ClassicEnvelope *m_Envelope;
 			ClassicCurvePanel *m_Curve = nullptr;
