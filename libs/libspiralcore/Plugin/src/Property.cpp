@@ -17,6 +17,7 @@
 #include "Sample.h"
 #include "Property.h"
 #include "Finite.h"
+#include <cstdlib>
 
 using namespace Spiral::Core;
 

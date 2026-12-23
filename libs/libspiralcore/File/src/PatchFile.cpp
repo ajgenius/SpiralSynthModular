@@ -1497,9 +1497,12 @@ namespace Spiral
 		static void UpgradeEventMaps(PatchDescription &patch)
 		{
 			std::set<std::string> converted;
-			for (ObjectDescription &object : patch.Objects)
-				for (DeviceDescription &device : object.Devices)
+			for (size_t i = 0; i < patch.Objects.size(); ++i)
+			{
+				ObjectDescription &object = patch.Objects[i];
+				for (size_t n = 0; n < object.Devices.size(); ++n)
 				{
+					DeviceDescription &device = object.Devices[n];
 					if (device.Value("id") != "17")
 						continue;
 
@@ -1520,9 +1523,11 @@ namespace Spiral
 					PatchFile::Properties(roll, device);
 					converted.insert(device.Value("patch_id"));
 				}
+			}
 
-			for (WireDescription &wire : patch.Wires)
+			for (size_t i = 0; i < patch.Wires.size(); ++i)
 			{
+				WireDescription &wire = patch.Wires[i];
 				if (converted.count(wire.FromDevice))
 				{
 					wire.FromPortName.clear();
