@@ -22,6 +22,7 @@
 #define SEQSELECTORPlugin
 
 static const int NUM_VALUES = 8;
+static const int MAX_LINES = 255;
 
 class SeqSelectorPlugin : public Spiral::Core::Device
 {
@@ -51,8 +52,8 @@ public:
 	{
 		return AsBoolean(m_UseRange);
 	}
-			
-	enum GUICommands{NONE,SET_BEGIN,SET_END,RANGE,ADD_LINE,REM_LINE,SET_VAL};
+
+	enum GUICommands{NONE,ADD_LINE=4,REM_LINE,SET_VAL};
 	
 	struct GUIArgs
 	{
@@ -89,11 +90,14 @@ public:
 private:
 
 	GUIArgs m_GUIArgs;
-	
-	unsigned int m_Pos;
+	void RefreshEcho();
+	int m_EchoValues[MAX_LINES * NUM_VALUES];
+
+	Spiral::Core::UnsignedProperty m_Pos;
 	Spiral::Core::SignedProperty m_Begin;
 	Spiral::Core::SignedProperty m_End;
 	Spiral::Core::ToggleProperty m_UseRange;
+	Spiral::Core::UnsignedProperty m_LineCount;
 	bool m_Triggered;
 };
 

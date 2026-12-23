@@ -147,7 +147,7 @@ m_LastLight(-1)
 	m_Begin->color(Blue());
 	m_Begin->labelsize(10);
 	m_Begin->type(FL_SIMPLE_COUNTER);
-	m_Begin->minimum(0);
+	m_Begin->bounds(0,MAX_LINES);
 	m_Begin->step(1);
 	m_Begin->value(0);
 	m_Begin->callback((Fl_Callback*)cb_Begin);
@@ -157,7 +157,7 @@ m_LastLight(-1)
 	m_End->color(Blue());
 	m_End->labelsize(10);
 	m_End->type(FL_SIMPLE_COUNTER);
-	m_End->minimum(0);
+	m_End->bounds(0,MAX_LINES);
 	m_End->step(1);
 	m_End->value(0);
 	m_End->callback((Fl_Callback*)cb_End);
@@ -240,8 +240,8 @@ void SeqSelectorPluginGUI::RemoveLine()
 
 void SeqSelectorPluginGUI::Update()
 {
-	int p=m_GUICH->GetInt("Pos");
-	if (m_LastLight!=p) 
+	int p=m_GUICH->GetInt("Position");
+	if (m_LastLight!=p)
 	{
 		m_LastLight=p;
 		SetLED(p);
@@ -300,24 +300,22 @@ void SeqSelectorPluginGUI::cb_Delete(Fl_Button* o, void* v)
 
 inline void SeqSelectorPluginGUI::cb_Begin_i(Fl_Counter* o, void* v)
 {
-	m_GUICH->Set("Line",(int)o->value());
-	m_GUICH->SetCommand(SeqSelectorPlugin::SET_BEGIN);
+	m_GUICH->Set("Begin",(int)o->value());
 }
 void SeqSelectorPluginGUI::cb_Begin(Fl_Counter* o, void* v)
 { ((SeqSelectorPluginGUI*)(o->parent()))->cb_Begin_i(o,v); }
 
 inline void SeqSelectorPluginGUI::cb_End_i(Fl_Counter* o, void* v)
 {
-	m_GUICH->Set("Line",(int)o->value());
-	m_GUICH->SetCommand(SeqSelectorPlugin::SET_END);
+	m_GUICH->Set("End",(int)o->value());
 }
 void SeqSelectorPluginGUI::cb_End(Fl_Counter* o, void* v)
 { ((SeqSelectorPluginGUI*)(o->parent()))->cb_End_i(o,v); }
 
 inline void SeqSelectorPluginGUI::cb_UseRange_i(Fl_Button* o, void* v)
 {
-	m_GUICH->Set("Val",(int)o->value());
-	m_GUICH->SetCommand(SeqSelectorPlugin::RANGE);
+	bool on=o->value();
+	m_GUICH->Set("UseRange",on);
 }
 void SeqSelectorPluginGUI::cb_UseRange(Fl_Button* o, void* v)
 { ((SeqSelectorPluginGUI*)(o->parent()))->cb_UseRange_i(o,v); }
