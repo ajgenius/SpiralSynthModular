@@ -24,9 +24,7 @@ libspiralcore_la_SOURCES = \
     src/SampleStream.cpp \
     include/GraphSort.h \
     src/GraphSort.cpp \
-    include/Event.h \
-    include/SpiralTime.h \
-    src/Time.cpp
+    include/Event.h
 libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 5:0:0
 # Spumoni is linked in whole as a convenience library. It has to arrive as a
 # library and not as a trailing linker flag: libtool emits LDFLAGS after the
