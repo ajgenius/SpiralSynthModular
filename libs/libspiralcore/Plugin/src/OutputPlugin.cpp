@@ -44,6 +44,7 @@ m_Registered(false)
 {
 	m_IsTerminal=true;
 	m_NotifyOpenOut=false;
+	m_Volume = m_Hub->Transport()->GetVolume();
 	m_ReportedMode=(int)m_Hub->GetMode();
 	m_AudioCH->Register("Mode",&m_ReportedMode,ChannelHandler::OUTPUT);
 	m_PluginInfo.Name="Output";
@@ -57,6 +58,12 @@ m_Registered(false)
 	m_PluginInfo.PortTips.push_back("Right Out");
 	m_AudioCH->Register ("Volume", &m_Volume);
 	m_AudioCH->Register ("OpenOut", &m_NotifyOpenOut, ChannelHandler::OUTPUT);
+	const std::vector<std::string> none;
+	m_AudioCH->RegisterCommand("OPENREAD", OPENREAD, none);
+	m_AudioCH->RegisterCommand("OPENWRITE", OPENWRITE, none);
+	m_AudioCH->RegisterCommand("OPENDUPLEX", OPENDUPLEX, none);
+	m_AudioCH->RegisterCommand("CLOSE", CLOSE, none);
+	m_AudioCH->RegisterCommand("SET_VOLUME", SET_VOLUME, none);
 }
 
 OutputPlugin::~OutputPlugin()
