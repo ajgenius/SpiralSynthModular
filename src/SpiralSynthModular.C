@@ -1756,10 +1756,24 @@ void SynthModular::ApplyEngineSettings()
 	m_SavedRate = SpiralInfo::SAMPLERATE >= 8000 && SpiralInfo::SAMPLERATE <= 384000 ? SpiralInfo::SAMPLERATE : 44100;
 	m_FollowFormat = SpiralInfo::FOLLOW_AUDIO_FORMAT;
 	m_FollowTransport = SpiralInfo::JACK_TRANSPORT;
+	m_AppliedMidiBackend = SpiralInfo::MIDIBACKEND;
 }
 
 void SynthModular::UpdateHostInfo()
 {
+	pthread_mutex_lock(&m_CycleLock);
+	const bool sameDevices =
+		m_Info.AUDIOCLIENT == SpiralInfo::AUDIOCLIENT && m_Info.OUTPUTFILE == SpiralInfo::OUTPUTFILE
+		&&
+		m_Info.FRAGSIZE == SpiralInfo::FRAGSIZE && m_Info.FRAGCOUNT == SpiralInfo::FRAGCOUNT &&
+		m_Info.MIDIFILE == SpiralInfo::MIDIFILE && m_AppliedMidiBackend == SpiralInfo::MIDIBACKEND
+		&& m_Info.POLY == SpiralInfo::POLY;
+	if (sameDevices)
+		ApplyEngineSettings();
+	pthread_mutex_unlock(&m_CycleLock);
+	if (sameDevices)
+		return;
+
 	/* Pause Audio */
 	FreezeAll();
 
@@ -1779,8 +1793,8 @@ void SynthModular::UpdateHostInfo()
 	m_Info.POLY       = SpiralInfo::POLY;
 	Spiral::Core::MidiDevice::SetBackendName(SpiralInfo::MIDIBACKEND);
 
-	/* Reset all plugin ports/buffers befure Resuming */
-	ResetAudio();
+	m_ResetingAudioThread = true;
+	ThawAll();
 }
 
 //////////////////////////////////////////////////////////
