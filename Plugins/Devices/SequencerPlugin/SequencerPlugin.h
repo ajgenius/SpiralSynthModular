@@ -86,8 +86,8 @@ public:
 
 private:
 	enum Source { Playback, Live };
-	enum Input { SequenceIn, SpeedIn, RecordPitchIn, RecordGateIn, InputCount };
-	enum Output { NoteCV, GateCV, OutputCount };
+	enum Input { SequenceIn, TempoIn, SpeedIn, EventsIn, RecordPitchIn, RecordGateIn, InputCount };
+	enum Output { EventsOut, NoteCV, GateCV, EndOut, OutputCount };
 
 	struct Held
 	{
@@ -162,6 +162,7 @@ private:
 		std::vector<double> &cells);
 	void ShowRows(const std::vector<double> &rows);
 	void SetFirstLength();
+	void SavedLayout(bool sequencer);
 	void SetFirstSettings();
 	float m_ImportedLength;
 	void PrepareSequences();
@@ -228,7 +229,6 @@ private:
 	Source m_BendOwner[16];
 	bool m_LiveConnected;
 	Outgoing *m_OutputQueue;
-	Spiral::Core::EventBuffer m_Events;
 	unsigned m_Queued, m_QueueHead;
 	uint64_t m_BlockFrame;
 	bool m_Overflow;

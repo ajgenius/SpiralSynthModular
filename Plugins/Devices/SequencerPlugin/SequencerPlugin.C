@@ -196,12 +196,16 @@ SequencerPlugin::SequencerPlugin():
 	m_PluginInfo.Height = 260;
 	m_PluginInfo.NumInputs = InputCount;
 	m_PluginInfo.NumOutputs = OutputCount;
-	m_PluginInfo.PortTips.push_back("Play Trigger");
+	m_PluginInfo.PortTips.push_back("Sequence");
+	m_PluginInfo.PortTips.push_back("Tempo");
 	m_PluginInfo.PortTips.push_back("Speed CV");
-	m_PluginInfo.PortTips.push_back("Input Pitch CV");
-	m_PluginInfo.PortTips.push_back("Input Trigger CV");
-	m_PluginInfo.PortTips.push_back("Output Pitch");
-	m_PluginInfo.PortTips.push_back("Output Trigger");
+	m_PluginInfo.PortTips.push_back("Record Events");
+	m_PluginInfo.PortTips.push_back("Record Pitch CV");
+	m_PluginInfo.PortTips.push_back("Record Gate CV");
+	m_PluginInfo.PortTips.push_back("Events");
+	m_PluginInfo.PortTips.push_back("Note CV");
+	m_PluginInfo.PortTips.push_back("Gate CV");
+	m_PluginInfo.PortTips.push_back("End");
 	m_Clip.Clear(m_Rate);
 	SavedSequence first;
 	first.Capture(m_Clip);
@@ -217,6 +221,9 @@ SequencerPlugin::~SequencerPlugin()
 PluginInfo &SequencerPlugin::Initialise(const HostInfo *Host)
 {
 	PluginInfo &info = SpiralPlugin::Initialise(Host);
+	m_PluginInfo.PortTypes.assign(m_PluginInfo.NumInputs + m_PluginInfo.NumOutputs, Sample::CONTROL);
+	SetInPortType(m_PluginInfo, EventsIn, Sample::EVENT);
+	SetOutPortType(m_PluginInfo, EventsOut, Sample::EVENT);
 	m_Rate = Host && Host->SAMPLERATE > 0 ? (unsigned)Host->SAMPLERATE : 48000;
 
 	if (!m_Clip.Count())
@@ -1073,10 +1080,10 @@ void SequencerPlugin::ChangeAudioFormat()
 
 Sample *SequencerPlugin::VoiceOutput(unsigned port, unsigned voice)
 {
-	if (port >= OutputCount || voice >= m_Voices.Count())
+	if (port == EventsOut || port >= OutputCount || voice >= m_Voices.Count())
 		return NULL;
 
-	if (!voice)
+	if (!voice || port == EndOut)
 		return GetOutputBuf(port);
 	return port == NoteCV ? &m_ExtraVoices[voice - 1].Pitch : &m_ExtraVoices[voice - 1].Gate;
 }
@@ -1190,6 +1197,7 @@ void SequencerPlugin::PlayBack(unsigned frame, const PlaybackView &clip, uint64_
 	if (back > m_Phase)
 	{
 		ReleaseAll(Playback, frame);
+		SetOutput(EndOut, frame, 1);
 
 		if (!clip.End)
 		{
@@ -1246,8 +1254,8 @@ void SequencerPlugin::Execute()
 {
 	if (!ValueAsBoolean(m_SequenceMode) && (m_Selected || m_Active))
 		UpdateProperty(m_SequenceMode.GetKey());
-	EventBuffer *out = &m_Events;
-	const EventBuffer *in = NULL;
+	EventBuffer *out = GetEventOutput(EventsOut);
+	const EventBuffer *in = GetEventInput(EventsIn);
 	const unsigned frames = (unsigned)m_HostInfo->BUFSIZE;
 
 	if (!m_Recording && (!ValueAsBoolean(m_AutoRecord) || (m_LiveConnected && !in)))
@@ -1260,7 +1268,7 @@ void SequencerPlugin::Execute()
 
 	m_LiveConnected = in != NULL;
 
-	const double bpm = 0;
+	const double bpm = frames && InputExists(TempoIn) ? GetInput(TempoIn, 0) : 0;
 	const bool follows = ClipTempo::Valid(bpm);
 	if (follows)
 	{
@@ -1289,6 +1297,7 @@ void SequencerPlugin::Execute()
 
 	for (unsigned n = 0; n < frames; ++n)
 	{
+		SetOutput(EndOut, n, 0);
 		const float pitch = GetInputPitch(SequenceIn, n);
 		const unsigned mode = AsUnsigned(m_TriggerMode);
 		const bool select = mode == 0 ? pitch > 0 : GetInput(SequenceIn, n) > .1f;
@@ -1382,6 +1391,7 @@ void SequencerPlugin::Execute()
 			while (m_Next < clip.Count && clip.Events[m_Next].TimeStamp.Frame <= clip.End)
 				Emit(Playback, n, clip.Events[m_Next++]);
 			ReleaseAll(Playback, n);
+			SetOutput(EndOut, n, 1);
 
 			if (ValueAsBoolean(m_Order.Enabled) && !m_Recording)
 			{
@@ -1770,7 +1780,6 @@ void SequencerPlugin::Describe(Description &d)
 	DescribeSettings(d);
 	d.Separator(" ");
 	m_Zoom.Describe(d);
-	d.Value(1).Key("SEQUENCER PORTS", "ToggleProperty");
 
 	m_Follow.Describe(d);
 	if (!ValueAsBoolean(m_AutoRecord))
@@ -1812,6 +1821,21 @@ void SequencerPlugin::DescribeSettings(Description &d) const
 	m_TriggerMode.Describe(d);
 }
 
+void SequencerPlugin::SavedLayout(bool sequencer)
+{
+	static const int sequencerIn[] = {SequenceIn, SpeedIn, RecordPitchIn, RecordGateIn};
+	static const int sequencerOut[] = {NoteCV, GateCV};
+	std::vector<int> &in = m_PluginInfo.SavedInputs, &out = m_PluginInfo.SavedOutputs;
+	in.clear();
+	out.clear();
+	if (sequencer)
+	{
+		in.assign(sequencerIn, sequencerIn + sizeof(sequencerIn) / sizeof(*sequencerIn));
+		out.assign(sequencerOut, sequencerOut + sizeof(sequencerOut) / sizeof(*sequencerOut));
+	}
+	UpdatePluginInfoWithHost();
+}
+
 void SequencerPlugin::Apply(Description::Reader &r)
 {
 	if (!r.Named() || !r.HasShape(m_Patterns.GetKey()))
@@ -1836,6 +1860,7 @@ void SequencerPlugin::Apply(Description::Reader &r)
 	m_AutoRecord.Restore(r);
 	SetUnsigned(m_TriggerMode, 0);
 	m_TriggerMode.Restore(r);
+	SavedLayout(r.Find("SEQUENCER PORTS") >= 0);
 	SetFloat(m_Speed, 1);
 	ValueSetBoolean(m_NoteCut, false);
 	ValueSetBoolean(m_RecordSnap, false);
