@@ -44,8 +44,7 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 
 #include <cmath>
 
-ComplexEnvelopePlugin::ComplexEnvelopePlugin() :
-	m_Changed(false), m_Triggered(false), m_Playhead(-1.f), m_Segment(1)
+ComplexEnvelopePlugin::ComplexEnvelopePlugin()
 {
 	SetUnsigned(DeviceVersion,1);
 	m_PluginInfo.Name="ComplexEnv";
@@ -58,46 +57,15 @@ ComplexEnvelopePlugin::ComplexEnvelopePlugin() :
 	m_PluginInfo.PortTips.push_back("CV");
 	m_PluginInfo.PortTips.push_back("Output");
 	m_Shape.Compile();
-
-	// Internal: the editor hands over whole shapes, not single values
-	m_Position = SignedProperty(Property::ReadOnly | Property::Internal, -1, -1, 0x7FFFFFFF, 1, 1);
-	m_Length = FloatProperty(DefaultLinearFlags | Property::Internal, m_Shape.length, 0.0f, 3600.0f, 0.001f, 0.1f);
-	m_Bezier = ToggleProperty(Property::WriteOnly | Property::Internal, m_Shape.bezier);
-	m_Points = VectorProperty(Property::WriteOnly | Property::Internal);
-	RegisterSharedProperty(m_Position, "Position", "Samples played, -1 when stopped");
-	RegisterSharedProperty(m_Length, "Length", "Seconds across the envelope");
-	RegisterSharedProperty(m_Bezier, "Bezier", "Bezier curves instead of straight lines");
-	RegisterSharedProperty(m_Points, "Points", "Points; a Bezier shape starts with its origin");
-	PropertiesFromShape(m_Shape);
-}
-
-void ComplexEnvelopePlugin::AddPoint(const EnvelopeShape::Point &point)
-{
-	VectorProperty *pair = new VectorProperty(Property::WriteOnly);
-	pair->Add(new FloatProperty(DefaultLinearFlags, point.x, 0.0f, 1.0f, 0.001f, 0.1f));
-	pair->Add(new FloatProperty(DefaultLinearFlags, point.y, 0.0f, 1.0f, 0.001f, 0.1f));
-	m_Points.Add(pair);
-}
-
-void ComplexEnvelopePlugin::PropertiesFromShape(const EnvelopeShape &shape)
-{
-	SetFloat(m_Length, shape.length);
-	SetBoolean(m_Bezier, shape.bezier);
-	while (m_Points.size())
-		m_Points.RemoveLast();
-
-	if (shape.bezier && (shape.hasOrigin || !shape.points.empty()))
-		AddPoint(shape.origin);
-	for (size_t n = 0; n < shape.points.size(); ++n)
-		AddPoint(shape.points[n]);
 }
 
 void ComplexEnvelopePlugin::ExecuteCommands()
 {
-	SSMCompat::TryLock lock(m_Exchange);
-	if (lock.Acquired() && m_Changed)
+	std::unique_lock<std::mutex> lock(m_Exchange,std::try_to_lock);
+
+	if (lock && m_Changed)
 	{
-		m_Shape.Swap(m_Pending);
+		swap(m_Shape,m_Pending);
 		m_Changed=false;
 		m_Segment=1;
 	}
@@ -105,29 +73,29 @@ void ComplexEnvelopePlugin::ExecuteCommands()
 
 void ComplexEnvelopePlugin::Execute()
 {
-	const std::vector<EnvelopeShape::Point> &lines = m_Shape.lines;
+	const auto &lines = m_Shape.lines;
 	const float duration=m_Shape.length*m_HostInfo->SAMPLERATE;
 	for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
 	{
 		bool trigger=GetInput(0,n)>0;
 		if (trigger && !m_Triggered)
 		{
-			AsSigned(m_Position)=0;
+			m_Position=0;
 			m_Segment=1;
 		}
 
 		m_Triggered=trigger;
 		float cv=0;
-		if (AsSigned(m_Position) >= duration)
-			AsSigned(m_Position) = -1;
-		if (AsSigned(m_Position) >= 0)
+		if (m_Position >= duration)
+			m_Position = -1;
+		if (m_Position >= 0)
 		{
-			float t=AsSigned(m_Position)++/duration;
+			float t=m_Position++/duration;
 			while (m_Segment < lines.size() && lines[m_Segment].x <= t)
 				++m_Segment;
 			if (m_Segment < lines.size())
 			{
-				const EnvelopeShape::Point &a = lines[m_Segment - 1], &b = lines[m_Segment];
+				const auto &a = lines[m_Segment - 1], &b = lines[m_Segment];
 				if (b.x > a.x)
 					cv = a.y + (b.y - a.y) * (t - a.x) / (b.x - a.x);
 			}
@@ -137,54 +105,96 @@ void ComplexEnvelopePlugin::Execute()
 		SetOutput(1,n,GetInput(1,n)*cv);
 	}
 
-	m_Playhead.store(AsSigned(m_Position)<0 ? -1.f : AsSigned(m_Position)/duration,SSMCompat::Relaxed);
+	m_Playhead.store(m_Position<0 ? -1.f : m_Position/duration,std::memory_order_relaxed);
 }
 
 void ComplexEnvelopePlugin::Describe(Description &d)
 {
-	PropertiesFromShape(ReadShape());
-	d.Value(1).Separator(" ").Value(AsSigned(m_Position)).Separator(" ").Value(AsFloat(m_Length))
-	 .Separator(" ").Value(AsBoolean(m_Bezier)).Separator(" ").Value(m_Points.size());
-	for (unsigned n = 0; n < m_Points.size(); ++n)
+	const EnvelopeShape shape = ReadShape();
+	d.Value(1);
+	d.Value(m_Position).Key("POSITION", "SignedProperty");
+	d.Value(shape.length).Key("LENGTH", "FloatProperty");
+	d.Value(shape.bezier).Key("BEZIER", "ToggleProperty");
+	if (shape.hasOrigin)
 	{
-		VectorProperty &pair = *(VectorProperty *)m_Points[n];
-		d.Line().Value(((FloatProperty *)pair[0])->Value.AsFloat)
-		 .Separator(" ").Value(((FloatProperty *)pair[1])->Value.AsFloat);
+		d.Value(shape.origin.x).Key("ORIGINX", "FloatProperty");
+		d.Value(shape.origin.y).Key("ORIGINY", "FloatProperty");
 	}
-}
 
-static bool ReadPoint(Description::Reader &r, EnvelopeShape::Point &p)
-{
-	r.Value(p.x).Value(p.y);
-	return !r.Failed() && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
+	d.Value(shape.points.size()).Key("COUNT", "UnsignedProperty");
+	d.Shaped("POINTS", "VectorProperty", "");
+	for (size_t i = 0; i < shape.points.size(); ++i)
+	{
+		const string row = "POINTS[" + to_string(i) + "]";
+		d.Shaped(row, "VectorProperty", "");
+		d.Value(shape.points[i].x).Key(row + "[0]", "FloatProperty");
+		d.Value(shape.points[i].y).Key(row + "[1]", "FloatProperty");
+	}
 }
 
 void ComplexEnvelopePlugin::Apply(Description::Reader &r)
 {
-	int version=0, count=0;
-	EnvelopeShape shape;
-	r.Value(version).Value(AsSigned(m_Position)).Value(shape.length).Value(shape.bezier).Value(count);
-	if (r.Failed() || version!=1 || count<0 || size_t(count)!=r.Remaining()/2 ||
-	    !isfinite(shape.length) || shape.length<=0 || shape.length>3600)
+	int version = 0;
+	r.Value(version);
+	if (version != 1)
 		return r.Fail();
 
-	if (shape.bezier && count > 0)
-	{
-		if (!ReadPoint(r, shape.origin))
+	EnvelopeShape shape;
+	int position = -1;
+	int count = 0;
+
+	if (r.Named())
+{
+	int bezier =0;
+		if (!r.At(r.Find("POSITION"), position) || !r.At(r.Find("LENGTH"), shape.length)
+			|| !r.At(r.Find("BEZIER"), bezier) || !r.At(r.Find("COUNT"), count))
 			return r.Fail();
 
-		shape.hasOrigin=true;
-		--count;
+		shape.bezier = bezier !=0;
+		shape.hasOrigin = r.Find("ORIGINX") >= 0 || r.Find("ORIGINY") >= 0;
+		if (shape.hasOrigin && (!r.At(r.Find("ORIGINX"), shape.origin.x) ||
+			!r.At(r.Find("ORIGINY"), shape.origin.y)))
+			return r.Fail();
+	}
+	else
+	{
+		r.Value(position).Value(shape.length).Value(shape.bezier).Value(count);
+	if (shape.bezier && count > 0)
+		{
+			r.Value(shape.origin.x).Value(shape.origin.y);
+			shape.hasOrigin = true;
+			--count;
+		}
 	}
 
+	auto valid = [](const EnvelopeShape::Point &p) {
+		return p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
+	};
+	if (r.Failed() || count<0 || (size_t)count > r.Remaining()/2 ||
+		(!r.Named() && (size_t)count * 2 != r.Remaining()) ||
+		!(shape.length> 0 && shape.length <= 3600) || !valid(shape.origin))
+		return r.Fail();
+
 	shape.points.resize(count);
-	for (size_t i = 0; i < shape.points.size(); ++i)
-		if (!ReadPoint(r, shape.points[i]))
+	for (int i = 0; i < count; ++i)
+	{
+		auto &p = shape.points[i];
+		if (r.Named())
+		{
+			const string row = "POINTS[" + to_string(i) + "]";
+			if (!r.At(r.Find(row + "[0]"), p.x) || !r.At(r.Find(row + "[1]"), p.y))
 			return r.Fail();
+		}
+		else
+			r.Value(p.x).Value(p.y);
+
+		if (r.Failed() || !valid(p))
+			return r.Fail();
+	}
 
 	shape.Compile();
-	PropertiesFromShape(shape);
-	m_Shape.Swap(shape);
-	m_Segment=1;
-	m_Changed=m_Triggered=false;
+	m_Shape = std::move(shape);
+	m_Position = position;
+	m_Segment = 1;
+	m_Changed = m_Triggered = false;
 }

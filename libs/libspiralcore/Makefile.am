@@ -9,6 +9,7 @@ libspiralcore_la_SOURCES = \
     include/NoteTable.h \
     include/Sample.h \
     include/Types.h \
+    include/ClassicEnvelope.h \
     include/JoystickInput.h \
     include/NETypes.h \
     src/Allocator.cpp \

@@ -15,19 +15,24 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
-#include "ComplexEnvelopePlugin.h"
+#include "ClassicCurvePanel.h"
+#include "ClassicEnvelope.h"
+#include "PanelRegistry.h"
 #include "SpiralPluginGUI.h"
 #include "Fl_Knob.H"
 #include "Fl_LED_Button.H"
 #include "Fl_Plastic_Counter.H"
-#include "config.h"
+#include <algorithm>
 #include <FL/fl_draw.H>
 #include <FL/Fl_Box.H>
 #include <cstdio>
 #include <cmath>
 
+using Spiral::Core::ClassicEnvelope;
+using Spiral::Core::EnvelopeShape;
+
 namespace {
-class Fl_Envelope : public Fl_Widget
+class ClassicPlot : public Fl_Widget
 {
 	using Point=EnvelopeShape::Point;
 	int m_Drag=-1, m_Hover=-1, m_Selected=-1, m_Cursor=-1;
@@ -274,7 +279,7 @@ public:
 		redraw();
 	}
 
-	Fl_Envelope(int x,int y,int w,int h): Fl_Widget(x,y,w,h) {}
+	ClassicPlot(int x,int y,int w,int h): Fl_Widget(x,y,w,h) {}
 	void Load(EnvelopeShape s) {
 		shape=std::move(s);
 		m_Drag=m_Hover=m_Selected=m_Cursor=-1;
@@ -403,10 +408,10 @@ public:
 	}
 };
 
-class ComplexEnvelopePluginGUI : public SpiralPluginGUI
+class CurveControls : public ClassicCurvePanel
 {
-	ComplexEnvelopePlugin *m_Plugin;
-	Fl_Envelope *m_Envelope;
+	ClassicEnvelope *m_Plugin;
+	ClassicPlot *m_Envelope;
 	Fl_LED_Button *m_Straight, *m_Bezier;
 	Fl_Knob *m_Length;
 	Fl_Box *m_Time;
@@ -422,7 +427,7 @@ class ComplexEnvelopePluginGUI : public SpiralPluginGUI
 	}
 
 	static void Changed(Fl_Widget *w,void *data) {
-		auto self=static_cast<ComplexEnvelopePluginGUI *>(data);
+		auto self=static_cast<CurveControls *>(data);
 		auto &shape=self->m_Envelope->shape;
 
 		if (w == self->m_Straight || w == self->m_Bezier)
@@ -448,12 +453,12 @@ class ComplexEnvelopePluginGUI : public SpiralPluginGUI
 		return light;
 	}
 public:
-	ComplexEnvelopePluginGUI(int w,int h,ComplexEnvelopePlugin *o):
-		SpiralPluginGUI(w,h,o,o->GetChannelHandler()),m_Plugin(o)
+	CurveControls(int w, int h, ClassicEnvelope *o, Fl_Color colour):
+		ClassicCurvePanel(w, h), m_Plugin(o)
 	{
 		m_Count=new Fl_Plastic_Counter(10,h-39,58,18,"Points");
 		m_Count->type(FL_SIMPLE_COUNTER);
-		m_Count->color(o->GetHostInfo()->GUI_COLOUR);
+		m_Count->color(colour);
 		m_Count->labelsize(10);
 		m_Count->step(1);
 		m_Count->tooltip("How many points the envelope has");
@@ -461,7 +466,7 @@ public:
 		m_Straight=Mode(74,h-39,"Straight","Join the points with straight lines");
 		m_Bezier=Mode(74,h-23,"Bezier","The gold squares between the round points bend the curve");
 		m_Length=new Fl_Knob(w-49,h-45,40,40);
-		m_Length->color(o->GetHostInfo()->GUI_COLOUR);
+		m_Length->color(colour);
 		m_Length->range(.001,5);
 		m_Length->step(.001);
 		m_Length->callback(Changed,this);
@@ -469,21 +474,22 @@ public:
 		m_Time->box(FL_PLASTIC_DOWN_BOX);
 		m_Time->color(FL_BACKGROUND2_COLOR);
 		m_Time->labelsize(12);
-		m_Envelope=new Fl_Envelope(7,18,w-14,h-68);
+		m_Envelope=new ClassicPlot(7,18,w-14,h-68);
 		m_Envelope->callback(Changed,this);
 		end();
-		UpdateValues(o);
+		Reload();
 	}
 
-	void UpdateValues(SpiralPlugin *) override {
+	void Reload() override {
 		m_Envelope->Load(m_Plugin->ReadShape());
 		m_Straight->value(!m_Envelope->shape.bezier);
 		m_Bezier->value(m_Envelope->shape.bezier);
+		m_Length->maximum(std::max(5.f, m_Envelope->shape.length));
 		m_Length->value(m_Envelope->shape.length);
 		Refresh();
 	}
 
-	const std::string GetHelpText(const std::string &) override {
+	std::string Help() const override {
 		return "A breakpoint envelope, drawn rather than dialled.\n\n"
 		       "Drag a point to move it; it stays between its neighbours, because the\n"
 		       "horizontal axis is time. Alt-click or middle-click in the plot to add a\n"
@@ -506,22 +512,46 @@ public:
 	}
 };
 }
-extern "C" const char *SpiralPlugin_GetHostABI()
+
+ClassicCurvePanel *ClassicCurvePanel::Create(int w, int h, ClassicEnvelope *model, Fl_Color colour)
 {
-	return SSM_HOST_ABI;
+	Fl_Group *parent = Fl_Group::current();
+	Fl_Group::current(nullptr);
+	auto controls = new CurveControls(w, h, model, colour);
+	Fl_Group::current(parent);
+
+	return controls;
 }
 
-static SpiralGUIType *CreateGUI(SpiralPlugin *plugin)
+namespace
 {
-	auto p=static_cast<ComplexEnvelopePlugin *>(plugin);
-	return new ComplexEnvelopePluginGUI(p->GetPluginInfo().Width,p->GetPluginInfo().Height,p);
-}
+class ClassicCurveWindow : public SpiralPluginGUI
+{
+	ClassicCurvePanel *m_Curve;
 
-static const EditorDescriptor Descriptor = {
-	33, CreateGUI
+public:
+	ClassicCurveWindow(SpiralPlugin *p, ClassicEnvelope *model):
+		SpiralPluginGUI(p->GetPluginInfo().Width, p->GetPluginInfo().Height, p, p->GetChannelHandler())
+	{
+		m_Curve = ClassicCurvePanel::Create(w(), h(), model, p->GetHostInfo()->GUI_COLOUR);
+		add(m_Curve);
+		end();
+	}
+
+	void UpdateValues(SpiralPlugin *) override { m_Curve->Reload(); }
+	void Update() override { m_Curve->Update(); }
+	const std::string GetHelpText(const std::string &) override { return m_Curve->Help(); }
 };
+}
 
-extern "C" const EditorDescriptor *SpiralPlugin_GetEditor()
+namespace Spiral
 {
-	return &Descriptor;
+namespace Panels
+{
+SpiralGUIType *OpenClassicCurve(SpiralPlugin *plugin, const Core::DeviceClass &)
+{
+	auto *model = dynamic_cast<Core::ClassicEnvelope *>(plugin);
+	return model ? new ClassicCurveWindow(plugin, model) : nullptr;
+}
+}
 }

@@ -27,10 +27,18 @@
 #include <cmath>
 
 namespace {
+using Spiral::Core::EnvelopeShape;
+
 class Fl_Envelope : public Fl_Widget
 {
 	typedef EnvelopeShape::Point Point;
 	int m_Drag, m_Hover, m_Selected, m_Cursor;
+
+	static Point At(float x, float y)
+	{
+		Point point = {x, y};
+		return point;
+	}
 
 	static bool Before(float x, const Point &point)
 	{
@@ -106,7 +114,7 @@ class Fl_Envelope : public Fl_Widget
 	void Line(const std::vector<Point> &points,Fl_Color color,int width) {
 		fl_color(color);
 		fl_line_style(FL_SOLID,width);
-		Point last;
+		Point last= Point();
 
 		for (size_t i = 0; i < points.size(); ++i)
 		{
@@ -169,7 +177,7 @@ class Fl_Envelope : public Fl_Widget
 
 	static Point Mid(const Point &a, const Point &b)
 	{
-		return Point((a.x + b.x) / 2, (a.y + b.y) / 2);
+		return At((a.x + b.x) / 2, (a.y + b.y) / 2);
 	}
 
 public:
@@ -185,7 +193,7 @@ public:
 
 		if (p.size() == 1)
 		{
-			p.insert(p[0].x < 1 ? p.end() : p.begin(), Point(p[0].x < 1 ? 1.f : 0.f, p[0].y));
+			p.insert(p[0].x < 1 ? p.end() : p.begin(), At(p[0].x < 1 ? 1.f : 0.f, p[0].y));
 			return true;
 		}
 
@@ -232,11 +240,11 @@ public:
 			{
 				Point b,c;
 				Joined(i,b,c);
-				line = Point((p[i-3].x+3*b.x+3*c.x+p[i+3].x)/8,(p[i-3].y+3*b.y+3*c.y+p[i+3].y)/8);
+				line = At((p[i-3].x+3*b.x+3*c.x+p[i+3].x)/8,(p[i-3].y+3*b.y+3*c.y+p[i+3].y)/8);
 			} else {
 				const Point &a=p[i-1], &e=p[i+1];
 				const float t=e.x>a.x ? (p[i].x-a.x)/(e.x-a.x) : .5f;
-				line = Point(p[i].x,a.y+t*(e.y-a.y));
+				line = At(p[i].x,a.y+t*(e.y-a.y));
 			}
 
 			const float bend=Span(p[i],line);
@@ -268,8 +276,8 @@ public:
 	void Joined(size_t i,Point &b,Point &c) const {
 		const std::vector<Point> &p = shape.points;
 		const Point &a=p[i-3], &d=p[i+3];
-		b = Point(Unit(2*p[i-2].x-a.x),Unit(2*p[i-2].y-a.y));
-		c = Point(Unit(2*p[i+2].x-d.x),Unit(2*p[i+2].y-d.y));
+		b = At(Unit(2*p[i-2].x-a.x),Unit(2*p[i-2].y-a.y));
+		c = At(Unit(2*p[i+2].x-d.x),Unit(2*p[i+2].y-d.y));
 		b.x=std::min(b.x,d.x);
 		c.x=std::max(c.x,a.x);
 		if (b.x > c.x)
@@ -289,7 +297,7 @@ public:
 	    Fl_Widget(x,y,w,h), m_Drag(-1), m_Hover(-1), m_Selected(-1), m_Cursor(-1) {}
 
 	void Load(EnvelopeShape s) {
-		shape.Swap(s);
+		std::swap(shape, s);
 		m_Drag=m_Hover=m_Selected=m_Cursor=-1;
 		redraw();
 	}
@@ -353,7 +361,7 @@ public:
 	int handle(int event) {
 		int mx=Fl::event_x(),my=Fl::event_y();
 		std::vector<Point> &points = shape.points;
-		Point p(Unit(float(mx - X(0)) / Width()), Unit(float(Y(0) - my) / Height()));
+		Point p= At(Unit(float(mx - X(0)) / Width()), Unit(float(Y(0) - my) / Height()));
 
 		switch (event)
 		{

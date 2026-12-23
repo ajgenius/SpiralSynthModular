@@ -6,6 +6,8 @@ AM_CPPFLAGS = -I$(top_srcdir) -I$(top_builddir) \
 
 lib_LTLIBRARIES = libSpiralPanelWindow.la
 libSpiralPanelWindow_la_SOURCES = \
+	ClassicCurvePanel.cpp \
+	ClassicCurvePanel.h \
 	JoystickPanel.cpp \
 	DeviceSource.h \
 	DeviceSource.cpp \

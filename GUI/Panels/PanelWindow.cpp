@@ -137,6 +137,7 @@ namespace Spiral
 		}
 
 		SpiralGUIType *OpenJoystick(SpiralPlugin *plugin, const Core::DeviceClass &device);
+		SpiralGUIType *OpenClassicCurve(SpiralPlugin *plugin, const Core::DeviceClass &device);
 
 		void PanelWindow::Provide()
 		{
@@ -148,6 +149,12 @@ namespace Spiral
 			control.Toolkit = "fltk";
 			control.CreatePanel = OpenJoystick;
 			panels->Register(control);
+
+			Core::PanelClass curve;
+			curve.ForDevice = 33;
+			curve.Toolkit = "fltk";
+			curve.CreatePanel = OpenClassicCurve;
+			panels->Register(curve);
 		}
 
 		void PanelWindow::UpdateValues(SpiralPlugin *)
