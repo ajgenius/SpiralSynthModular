@@ -17,6 +17,7 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 #include "DeviceSource.h"
+#include "SubPatchDevice.h"
 #include "SpiralPlugin.h"
 #include "Device.h"
 #include "Property.h"
@@ -45,6 +46,177 @@ namespace Spiral
 				  plugin ? plugin->GetChannelHandler() : NULL),
 			m_Plugin(plugin)
 		{
+		}
+
+		const char *DeviceSource::BindingWidget(const std::string &key, std::vector<double> *choices) const
+		{
+			Core::Property *p = PropertySource::Describe(FindField(key));
+			if (!p || p->IsReadOnly() || p->IsInternal())
+				return NULL;
+
+			if (Core::SetProperty *set = dynamic_cast<Core::SetProperty *>(p))
+			{
+				if (choices)
+				{
+					Core::PropertySet values = set->Set();
+					for (unsigned i = 0; i < values.size(); ++i)
+					{
+						Core::NumericPropertyValue v = values[i];
+						choices->push_back(v.Type == Core::NumericPropertyValue::Float ? double(v.AsFloat)
+							: v.Type == Core::NumericPropertyValue::Unsigned ? double(v.AsUnsigned)
+							: v.Type == Core::NumericPropertyValue::Boolean ? double(v.AsBoolean) : double(v.AsSigned));
+					}
+				}
+
+				return "Choice";
+			}
+
+			if (dynamic_cast<Core::ToggleProperty *>(p))
+				return "CheckBox";
+
+			if (dynamic_cast<Core::StringProperty *>(p))
+				return "TextEntry";
+
+			return dynamic_cast<Core::LinearProperty *>(p) ? "Slider" : NULL;
+		}
+
+		PanelProperty *DeviceSource::DescribeBinding(int field) const
+		{
+			Core::Property *p = PropertySource::Describe(field);
+			if (!p)
+				return NULL;
+
+			if (dynamic_cast<Core::StringProperty *>(p))
+			{
+				PanelProperty *text = new PanelProperty(p->GetKey(), PanelProperty::String);
+				text->Label = p->GetLabel();
+				text->ReadOnly = p->IsReadOnly();
+				return text;
+			}
+
+			return FromRegistered(*p);
+		}
+
+		class BoundSource: public DeviceSource
+		{
+			struct Slot
+			{
+				std::string Id;
+				DeviceSource *Source;
+				int Index;
+				Spiral::Data::DataField Field;
+				ControlValue Last;
+				bool Known;
+			};
+
+			SubPatchDevice &box;
+			std::vector<Slot> slots;
+
+			bool Live(const Slot &slot) const
+			{
+				return box.PanelChild(slot.Id) == slot.Source->Plugin();
+			}
+
+			void Clear()
+			{
+				for (size_t i = 0; i < slots.size(); ++i)
+					delete slots[i].Source;
+				slots.clear();
+			}
+
+		public:
+			explicit BoundSource(SubPatchDevice &device): DeviceSource(&device), box(device) {}
+			~BoundSource()
+			{
+				Clear();
+			}
+
+			void Collect()
+			{
+				Clear();
+				for (BoundPanel::Targets::const_iterator it = box.Panel.Bindings.begin();
+					it != box.Panel.Bindings.end(); ++it)
+				{
+					SpiralPlugin *device = box.PanelChild(it->second.Device);
+					if (!device)
+						continue;
+
+					DeviceSource *source = new DeviceSource(device);
+					source->Collect();
+					int field = source->FindField(it->second.Property);
+
+					if (field < 0 || !source->BindingWidget(it->second.Property))
+					{
+						delete source;
+						continue;
+					}
+
+					Slot slot = {it->second.Device, source, field, source->Field(field), ControlValue(), false};
+					slot.Field.Key = it->first;
+					slots.push_back(slot);
+				}
+			}
+
+			void Describe(std::map<std::string, PanelProperty *> &properties) const
+			{
+				for (size_t i = 0; i < slots.size(); ++i)
+				{
+					const Slot &s = slots[i];
+					PanelProperty *field = s.Source->DescribeBinding(s.Index);
+					if (field)
+					{
+						field->Key = s.Field.Key;
+						properties[field->Key] = field;
+					}
+				}
+			}
+
+			int FieldCount() const
+			{
+				return int(slots.size());
+			}
+
+			const Spiral::Data::DataField &Field(int i) const
+			{
+				return slots[i].Field;
+			}
+
+			bool Get(int i, ControlValue &value) const
+			{
+				return i >= 0 && size_t(i) < slots.size() && Live(slots[i]) &&
+				       slots[i].Source->PropertySource::ReadNow(slots[i].Index, value);
+			}
+
+			bool Set(int i, const ControlValue &value)
+			{
+				if (i < 0 || size_t(i) >= slots.size() || !Live(slots[i]))
+					return false;
+				return slots[i].Source->Set(slots[i].Index, value);
+			}
+
+			void Refresh()
+			{
+				for (size_t i = 0; i < slots.size(); ++i)
+				{
+					Slot &s = slots[i];
+					ControlValue v;
+					if (!Get(int(i), v) || (s.Known && v.number == s.Last.number &&
+					    v.boolean == s.Last.boolean && v.text == s.Last.text))
+						continue;
+
+					s.Known = true;
+					s.Last = v;
+					Changed(int(i));
+				}
+			}
+		};
+
+		DeviceSource *DeviceSource::ForPanel(SpiralPlugin *device)
+		{
+			SubPatchDevice *box = dynamic_cast<SubPatchDevice *>(device);
+			if (box && !box->Panel.Layout.empty())
+				return new BoundSource(*box);
+			return new DeviceSource(device);
 		}
 
 		void DeviceSource::Collect()

@@ -38,7 +38,7 @@ namespace
 
 SubPatchDevice::SubPatchDevice()
 	: DocumentVoices(0), m_BlockIndex(0), m_FilledBlocks(0), m_DelayBlocks(0), m_RequestedFrames(0),
-	  m_BuffersValid(false), m_Step(NULL), m_Host(NULL)
+	  m_BuffersValid(false), m_PanelRevision(0), m_PanelLookup(NULL), m_Step(NULL), m_Host(NULL)
 {
 	const NamedPropertyValue modes[] = {
 		{"Virtual", DefaultUnsigned(0)},
@@ -280,6 +280,12 @@ void SubPatchDevice::PortsChanged()
 
 bool SubPatchDevice::GeneratePanel(std::string &Document)
 {
+	if (!Panel.Layout.empty())
+	{
+		Document = "{\"panel\":" + Panel.Layout + "}";
+		return true;
+	}
+
 	Document =
 		"{\"panel\":{\"schema_version\":1,\"width\":400,\"height\":134,"
 		"\"help\":\"Virtual shares the parent graph. Inline owns a graph on the parent audio thread. "

@@ -301,6 +301,9 @@ private:
 	Fl_MidiBindings *m_MidiPage;
 	int m_PickDevice;
 	bool m_PickOpened;
+	int m_BindPage;
+	static void BeginControlBinding(void *data);
+	static SpiralPlugin *BoundChild(const SubPatchDevice &box, const std::string &id, void *data);
 	void PickMidiDevice();
 	void PickMidiControl(int id);
 	void StopMidiPick();

@@ -43,6 +43,24 @@ public:
 	bool TakeSettings();
 
 	unsigned DocumentVoices;
+	Spiral::BoundPanel Panel;
+	unsigned PanelGeneration() { return m_PanelRevision; }
+	void PanelChanged()
+	{
+		++m_PanelRevision;
+	}
+
+	typedef SpiralPlugin *(*PanelLookup)(const SubPatchDevice &, const std::string &, void *);
+	void SetPanelLookup(PanelLookup lookup)
+	{
+		m_PanelLookup = lookup;
+	}
+
+	SpiralPlugin *PanelChild(const std::string &id) const
+	{
+		return m_PanelLookup ? m_PanelLookup(*this, id, m_Host) : NULL;
+	}
+
 	std::vector<BoundaryPort> Inputs, Outputs;
 	void PortsChanged();
 
@@ -84,6 +102,8 @@ private:
 	size_t m_BlockIndex, m_FilledBlocks, m_DelayBlocks;
 	long m_RequestedFrames;
 	bool m_BuffersValid;
+	unsigned m_PanelRevision;
+	PanelLookup m_PanelLookup;
 	GraphSort m_Graph;
 	VoicePool m_Pool;
 	MemberStep m_Step;

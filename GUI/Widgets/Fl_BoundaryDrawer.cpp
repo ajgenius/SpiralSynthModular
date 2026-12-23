@@ -311,7 +311,7 @@ namespace
 
 Fl_BoundaryDrawer::Fl_BoundaryDrawer(int x, int y, int w, int h):
 	Fl_Group(x, y, w, h),
-	CollapseChanged(NULL), CollapseChangedData(NULL),
+	PickBinding(NULL), PickBindingData(NULL), CollapseChanged(NULL), CollapseChangedData(NULL),
 	AddEvents(NULL), AddEventsData(NULL),
 	DocumentChanged(NULL), DocumentChangedData(NULL),
 	PatchVoicesChanged(NULL), PatchVoicesChangedData(NULL),
@@ -319,11 +319,11 @@ Fl_BoundaryDrawer::Fl_BoundaryDrawer(int x, int y, int w, int h):
 	m_Collapsed(SessionCollapsed()), m_SplitDrag(false), m_SplitX(0), m_SplitW(Rail),
 	m_DocumentSection(NULL), m_CreditSection(NULL),
 	m_About(NULL), m_AboutBuffer(NULL),
-	m_License(NULL),
-	  m_LicenseMenu(NULL), m_Bundle(NULL), m_ViewLicense(NULL), m_Dates(NULL), m_PatchVoices(NULL),
-	  m_PatchPlays(NULL), m_CreditHeader(NULL),
-	m_AddCredit(NULL), m_PortSection(NULL), m_Mode(NULL),
-	  m_Voices(NULL), m_AddInput(NULL), m_AddEvents(NULL), m_AddOutput(NULL),
+	m_License(NULL), m_LicenseMenu(NULL), m_Bundle(NULL), m_ViewLicense(NULL), m_Dates(NULL),
+	m_PatchVoices(NULL), m_PatchPlays(NULL), m_CreditHeader(NULL),
+	m_AddCredit(NULL), m_PortSection(NULL),
+	  m_Mode(NULL), m_Voices(NULL), m_AddInput(NULL), m_AddEvents(NULL), m_AddOutput(NULL),
+	m_BindingHeading(NULL), m_BindingList(NULL), m_BindingAdd(NULL), m_BindingRemove(NULL), m_OfferPage(-1),
 	m_MidiPage(NULL), m_PatchTab(NULL), m_MidiTab(NULL), m_MidiShown(false),
 	m_RemoveRow(0), m_RemovePortRow(0), m_AddPortInput(false), m_DragFrom(0), m_DragY(0)
 {
@@ -955,6 +955,10 @@ void Fl_BoundaryDrawer::Repopulate()
 	m_AddInput = NULL;
 	m_AddEvents = NULL;
 	m_AddOutput = NULL;
+	m_BindingHeading = NULL;
+	if (!SubPatch() || m_Canvas->Page() != m_OfferPage)
+		m_OfferPage = -1;
+	m_Aliases.clear();
 
 	if (const SubPatchDevice *box = SubPatch())
 	// Collapsed is the rail alone. The sections stay built so opening
@@ -1057,6 +1061,14 @@ void Fl_BoundaryDrawer::Repopulate()
 			}
 		}
 
+		m_BindingHeading = new Fl_Box(0, 0, 1, 1, "Bound properties");
+		m_BindingHeading->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+		m_BindingList = new Fl_Choice(0, 0, 1, 1);
+		m_BindingAdd = new Fl_Button(0, 0, 1, 1, "Add");
+		m_BindingRemove = new Fl_Button(0, 0, 1, 1, "Remove");
+		m_BindingAdd->callback(EditBinding, this);
+		m_BindingRemove->callback(EditBinding, this);
+		RefreshBindings();
 		m_PortSection->end();
 		Fl_Group::current(prev);
 		PlacePorts();
@@ -1468,6 +1480,117 @@ void Fl_BoundaryDrawer::PlacePorts()
 				m_AddEvents->resize(x + 100, y, std::max(1, std::min(w - 100, 96)), rowH);
 			y += RowHeight;
 		}
+	}
+
+	if (m_BindingHeading)
+	{
+		m_BindingHeading->resize(x, y, w, rowH);
+		m_BindingList->resize(x, y + RowHeight, w, rowH);
+		m_BindingAdd->resize(x, y + 2 * RowHeight, 64, rowH);
+		m_BindingRemove->resize(x + 68, y + 2 * RowHeight, 64, rowH);
+	}
+}
+
+void Fl_BoundaryDrawer::OfferBinding(int page, const std::string &id, const std::string &key,
+                                     const std::string &widget, const std::string &label,
+                                     const std::vector<double> &choices)
+{
+	if (!SubPatch() || m_Canvas->Page() != page)
+		return;
+
+	m_OfferPage = page;
+	m_OfferId = id;
+	m_OfferKey = key;
+	m_OfferWidget = widget;
+	m_OfferLabel = label;
+	m_OfferChoices = choices;
+	RefreshBindings();
+}
+
+void Fl_BoundaryDrawer::RefreshBindings()
+{
+	SubPatchDevice *box = SubPatch();
+	if (!box || !m_BindingHeading)
+		return;
+
+	if (m_OfferPage != m_Canvas->Page() || !box->PanelChild(m_OfferId))
+		m_OfferPage = -1;
+	m_Aliases.clear();
+	m_BindingList->clear();
+	m_BindingAdd->activate();
+	for (Spiral::BoundPanel::Targets::const_iterator it = box->Panel.Bindings.begin();
+		it != box->Panel.Bindings.end(); ++it)
+	{
+		if (m_OfferPage >= 0 && it->second.Device == m_OfferId && it->second.Property == m_OfferKey)
+			m_BindingAdd->deactivate();
+		m_Aliases.push_back(it->first);
+		m_BindingList->add("Property");
+		std::string title = m_Canvas->Name(atoi(it->second.Device.c_str()));
+		std::string row = it->first + " - " + title;
+		m_BindingList->replace(int(m_Aliases.size()) - 1, row.c_str());
+	}
+
+	if (m_OfferPage >= 0)
+	{
+		m_BindingHeading->copy_label(("Expose " + m_OfferLabel + "?").c_str());
+		m_BindingList->deactivate();
+		m_BindingRemove->label("Cancel");
+		m_BindingRemove->activate();
+	}
+	else
+	{
+		m_BindingHeading->label("Bound properties");
+		m_BindingList->activate();
+		m_BindingRemove->label("Remove");
+		if (!m_Aliases.empty())
+		{
+			m_BindingList->value(0);
+			m_BindingRemove->activate();
+		}
+		else
+			m_BindingRemove->deactivate();
+	}
+
+	redraw();
+}
+
+void Fl_BoundaryDrawer::EditBinding(Fl_Widget *button, void *data)
+{
+	Fl_BoundaryDrawer &drawer = *static_cast<Fl_BoundaryDrawer *>(data);
+	SubPatchDevice *box = drawer.SubPatch();
+
+	if (!box)
+		return;
+
+	if (drawer.m_OfferPage >= 0)
+	{
+		if (button == drawer.m_BindingAdd && drawer.m_Canvas->Page() == drawer.m_OfferPage &&
+		    box->PanelChild(drawer.m_OfferId) &&
+		    box->Panel.Add(drawer.m_OfferId, drawer.m_OfferKey, drawer.m_OfferWidget, drawer.m_OfferLabel,
+				drawer.m_OfferChoices))
+		{
+			box->PanelChanged();
+			drawer.Changed();
+		}
+
+		drawer.m_OfferPage = -1;
+		drawer.RefreshBindings();
+		return;
+	}
+
+	if (button == drawer.m_BindingAdd)
+	{
+		if (drawer.PickBinding)
+			drawer.PickBinding(drawer.PickBindingData);
+		return;
+	}
+
+	int row = drawer.m_BindingList->value();
+	if (row >= 0 && size_t(row) < drawer.m_Aliases.size() && box->Panel.Remove(drawer.m_Aliases[row]))
+	{
+		box->PanelChanged();
+		drawer.RefreshBindings();
+		drawer.Changed();
 	}
 }
 

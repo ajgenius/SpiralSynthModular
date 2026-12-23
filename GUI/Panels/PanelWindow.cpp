@@ -97,7 +97,7 @@ namespace Spiral
 				return NULL;
 			}
 
-			FltkPanel *host = new FltkPanel(Margin, TitleHeight, new DeviceSource(plugin));
+			FltkPanel *host = new FltkPanel(Margin, TitleHeight, DeviceSource::ForPanel(plugin));
 			Panel *model = &host->Model();
 
 			if (!model->Build(document, &error))

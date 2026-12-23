@@ -58,6 +58,10 @@ public:
 	bool ShowsDocument() const;
 
 	void BindPorts(Fl_Canvas *canvas);
+	void (*PickBinding)(void *);
+	void *PickBindingData;
+	void OfferBinding(int page, const std::string &id, const std::string &property,
+	                  const std::string &widget, const std::string &label, const std::vector<double> &choices);
 	bool ShowsPorts() const;
 
 	void BindMidi(Fl_Group *page);
@@ -166,6 +170,15 @@ private:
 	Fl_Button *m_AddInput;
 	Fl_Button *m_AddEvents;
 	Fl_Button *m_AddOutput;
+	Fl_Box *m_BindingHeading;
+	Fl_Choice *m_BindingList;
+	Fl_Button *m_BindingAdd, *m_BindingRemove;
+	std::vector<std::string> m_Aliases;
+	int m_OfferPage;
+	std::vector<double> m_OfferChoices;
+	std::string m_OfferId, m_OfferKey, m_OfferWidget, m_OfferLabel;
+	void RefreshBindings();
+	static void EditBinding(Fl_Widget *, void *);
 	Fl_Group *m_MidiPage;
 	Fl_Button *m_PatchTab;
 	Fl_Button *m_MidiTab;

@@ -44,6 +44,9 @@ namespace Spiral
 		{
 		public:
 			explicit DeviceSource(SpiralPlugin *plugin);
+			static DeviceSource *ForPanel(SpiralPlugin *device);
+			const char *BindingWidget(const std::string &key, std::vector<double> *choices = NULL) const;
+			PanelProperty *DescribeBinding(int field) const;
 
 			Spiral::Data::DataSource &Data() { return *this; }
 			void Collect();

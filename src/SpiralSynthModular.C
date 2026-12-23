@@ -16,6 +16,8 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include <climits>
+#include <sstream>
 #include "SpumoniOwner.h"
 #include "File.h"
 #include "Folder.h"
@@ -56,6 +58,8 @@
 #include "PanelWindow.h"
 #include "libs/libSpiralPanels/include/Panel.h"
 #include "PanelControl.h"
+#include "PanelProperty.h"
+#include "DeviceSource.h"
 #include "FltkView.h"
 #include "OutputPlugin.h"
 #include "EventInputPlugin.h"
@@ -302,6 +306,7 @@ m_MenuPackage(false),
 m_MidiLearn(NULL),
 m_MidiLearnData(NULL),
 m_MidiPage(NULL),
+m_BindPage(-1),
 m_PickDevice(-1),
 m_PickOpened(false)
 {
@@ -749,6 +754,16 @@ void SynthModular::UpdatePluginGUIs()
 					if (m->second->m_DeviceGUI && m_Canvas->PageOf(m->first) == i->first)
 						Fl_DeviceGUI::Kill(m->second->m_DeviceGUI);
 
+			if (SubPatchDevice *owner = m_Canvas->Box(m_Canvas->PageOf(i->first)))
+			{
+				std::ostringstream id;
+				id << i->first;
+				size_t before = owner->Panel.Bindings.size();
+				owner->Panel.RemoveDevice(id.str());
+				if (owner->Panel.Bindings.size() != before)
+					owner->PanelChanged();
+			}
+
 			//Remove Device GUI from canvas
 			m_Canvas->RemoveDevice(i->second->m_DeviceGUI);
 
@@ -1186,6 +1201,8 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	m_MidiPage->Data = this;
 	m_MidiPage->Bind(&m_MidiMap);
 	m_Drawer->BindMidi(m_MidiPage);
+	m_Drawer->PickBinding = BeginControlBinding;
+	m_Drawer->PickBindingData = this;
 
 	m_SettingsWindow = new SettingsWindow;
 	m_SettingsWindow->RegisterApp(this);
@@ -1688,6 +1705,7 @@ DeviceWin* SynthModular::NewSubPatch(
 	device->SetUpdateCallback(cb_Update);
 	device->SetParent((void*)this);
 	device->SetMemberStep(cb_RunDevice, this);
+	device->SetPanelLookup(BoundChild);
 	device->Voices().SetLookup(cb_FindDevice, this);
 	device->Initialise(&m_Info);
 	device->SetConfig(config);
@@ -2446,7 +2464,10 @@ void SynthModular::cb_OutputSettings(Fl_Widget *, void *data)
 void SynthModular::cb_PageShown(Fl_Widget *o, void *v)
 {
 	SynthModular *synth = (SynthModular *)v;
+	if (synth->m_BindPage >= 0 && synth->m_BindPage != synth->m_Canvas->Page())
+		synth->StopMidiPick();
 	const bool inside = synth->m_Canvas->Page() != -1;
+
 	for (size_t i = 0; i < synth->m_DeviceVec.size(); ++i)
 	{
 		Fl_Button *button = synth->m_DeviceVec[i];
@@ -3258,6 +3279,7 @@ void DescribePage(
 			{
 				device.Config = described->Config();
 				device.Inner()->Voices = described->DocumentVoices;
+				device.Inner()->Panel = described->Panel;
 
 				for (int input = 1; input >= 0; --input)
 				{
@@ -3511,6 +3533,24 @@ bool SynthModular::ApplyPage(
 
 				if (device.Inner() && !ApplyPage(*device.Inner(), sidecars, merge, ID, inner))
 					return false;
+
+				box->Panel = device.Inner()->Panel;
+				for (Spiral::BoundPanel::Targets::iterator it = box->Panel.Bindings.begin();
+					it != box->Panel.Bindings.end();)
+				{
+					Spiral::BoundPanel::Targets::iterator binding = it++;
+					std::map<std::string, int>::const_iterator found = inner.find(binding->second.Device);
+					if (found == inner.end())
+						box->Panel.Remove(binding->first);
+					else
+					{
+						std::ostringstream id;
+						id << found->second;
+						binding->second.Device = id.str();
+					}
+				}
+
+				box->PanelChanged();
 
 				for (size_t b = 0; b < device.Binds.size(); ++b)
 				{
@@ -4190,6 +4230,34 @@ void SynthModular::cb_MidiSource (const std::string &source, void *v)
 	Spiral::Core::MidiDevice::SetDeviceName(source);
 }
 
+SpiralPlugin *SynthModular::BoundChild(const SubPatchDevice &box, const string &id, void *data)
+{
+	SynthModular *host = static_cast<SynthModular *>(data);
+	char *end = NULL;
+	long value = strtol(id.c_str(), &end, 10);
+
+	if (id.empty() || *end || value < 0 || value > INT_MAX)
+		return NULL;
+
+	if (host->m_Canvas->Box(host->m_Canvas->PageOf(int(value))) != &box)
+		return NULL;
+	return cb_FindDevice(int(value), host);
+}
+
+void SynthModular::BeginControlBinding(void *data)
+{
+	SynthModular *host = static_cast<SynthModular *>(data);
+	host->StopMidiPick();
+	int page = host->m_Canvas->Page();
+
+	if (!host->m_Canvas->Box(page))
+		return;
+
+	host->m_BindPage = page;
+	host->m_Canvas->StartPick(cb_DeviceAt, cb_DevicePicked, host,
+		"Select a device to expose a property · Esc to cancel");
+}
+
 void SynthModular::PickMidiDevice()
 {
 	StopMidiPick();
@@ -4209,7 +4277,9 @@ void SynthModular::PickMidiControl(int id)
 
 	if (m_PickDevice != id)
 	{
+		int page = m_BindPage;
 		StopMidiPick();
+		m_BindPage = page;
 		Fl_DeviceGUI *gui = i->second->m_DeviceGUI;
 		m_PickOpened = gui->IsMinimised();
 		if (m_PickOpened)
@@ -4221,7 +4291,8 @@ void SynthModular::PickMidiControl(int id)
 	}
 
 	m_Canvas->StartPick(cb_ControlAt, cb_ControlPicked, this,
-		"Click a control to bind it to MIDI \xc2\xb7 Esc when done");
+		m_BindPage >= 0 ? "Select a bound control · Esc to cancel"
+						: "Click a control to bind it to MIDI \xc2\xb7 Esc when done");
 
 	if (m_MidiPage)
 		m_MidiPage->SetPicking(true);
@@ -4244,6 +4315,7 @@ void SynthModular::StopMidiPick()
 	}
 
 	m_PickDevice = -1;
+	m_BindPage = -1;
 	m_PickOpened = false;
 
 	if (m_MidiPage)
@@ -4303,6 +4375,13 @@ void SynthModular::cb_DevicePicked (Fl_Canvas *canvas, const Fl_Canvas::Pick &pi
 	char listed[32];
 
 	snprintf(listed, sizeof listed, "%d", pick.Device);
+	if (synth->m_BindPage >= 0)
+	{
+		if (canvas->PageOf(pick.Device) == synth->m_BindPage)
+			synth->PickMidiControl(pick.Device);
+		return;
+	}
+
 	synth->m_MidiMap.Add(listed);
 	if (synth->m_MidiPage)
 		synth->m_MidiPage->Refresh();
@@ -4318,16 +4397,22 @@ bool SynthModular::cb_ControlAt (Fl_Canvas *canvas, int x, int y, Fl_Canvas::Pic
 	if (!panel)
 		return false;
 
+	Spiral::Panels::DeviceSource *source = dynamic_cast<Spiral::Panels::DeviceSource *>(panel->Source());
 	int area = -1;
 
 	for (size_t n = 0; n < panel->ControlCount(); ++n)
 	{
 		Spiral::Panels::PanelControl *control = panel->Control(n);
 		Fl_Widget *w = Spiral::Panels::FltkView::WidgetOf(*control);
-		if (!w || !w->visible_r() || control->Name().empty() || !control->Drivable())
+		if (!w || !w->visible_r() || control->Name().empty() || (synth->m_BindPage < 0 && !control->Drivable()))
 			continue;
 
 		if (x < w->x() || y < w->y() || x >= w->x() + w->w() || y >= w->y() + w->h())
+			continue;
+
+		if (synth->m_BindPage >= 0 && (!control->Property() || control->Property()->IsReadOnly()
+		    || control->Property()->IsCommand() || !control->RowSourceName().empty() || !control->Bound()
+		    || !source || !source->BindingWidget(control->Property()->Name())))
 			continue;
 
 		if (area >= 0 && w->w() * w->h() >= area)
@@ -4359,6 +4444,32 @@ void SynthModular::cb_ControlPicked (Fl_Canvas *canvas, const Fl_Canvas::Pick &p
 	char listed[32];
 
 	snprintf(listed, sizeof listed, "%d", pick.Device);
+
+	if (synth->m_BindPage >= 0)
+	{
+		const int page = synth->m_BindPage;
+		SubPatchDevice *box = canvas->Box(page);
+		std::map<int, DeviceWin *>::iterator win = synth->m_DeviceWinMap.find(pick.Device);
+		Spiral::Panels::Panel *panel = win == synth->m_DeviceWinMap.end() ? NULL : PanelOf(win->second);
+		Spiral::Panels::PanelControl *control = panel ? panel->FindControl(pick.Control) : NULL;
+		const Spiral::Panels::PanelProperty *field = control ? control->Property() : NULL;
+
+		if (!box || canvas->PageOf(pick.Device) != page || !field || field->IsReadOnly())
+		{
+			synth->StopMidiPick();
+			return;
+		}
+
+		const string property = field->Name(), label = field->Label;
+		std::vector<double> choices;
+		Spiral::Panels::DeviceSource *source = dynamic_cast<Spiral::Panels::DeviceSource *>(panel->Source());
+		const char *widget = source ? source->BindingWidget(property, &choices) : NULL;
+		synth->StopMidiPick();
+
+		if (widget)
+			synth->m_Drawer->OfferBinding(page, listed, property, widget, label, choices);
+		return;
+	}
 
 	if (synth->m_MidiPage)
 		synth->m_MidiPage->EditBinding(listed, pick.Control);
