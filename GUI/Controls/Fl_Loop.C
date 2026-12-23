@@ -48,7 +48,7 @@ m_Pos(0),
 m_Update(true),
 m_StopUpdate(false),
 m_WaveSize(1.0f),
-m_LastMove(0),
+m_Rotation(0),
 m_Button(0),
 m_Snap(false),
 m_SnapDegrees(45),
@@ -214,32 +214,42 @@ int Fl_Loop::handle(int event)
 	if (m_Snap && m_SnapDegrees > 0)
 		angle -= (int)angle % m_SnapDegrees;
 
+	if (event == FL_PUSH)
+	{
+		m_AnchorAngle = angle;
+		m_Rotation = 0;
+	}
+
 	if (button == 1)
 	{
-		if (event == FL_PUSH)
-			m_AnchorAngle = angle;
-
 		m_StartAngle = std::min(m_AnchorAngle, angle);
 		m_EndAngle = std::max(m_AnchorAngle, angle);
 		UpdateRange();
 	}
-	else if (event != FL_RELEASE && button == 2)
+	else if (button == 2 && (event == FL_PUSH || angle != m_AnchorAngle))
 	{
-		m_Pos = (float)angle * (m_Length / 360.0f);
-		if (cb_Seek)
-			cb_Seek(this, (int)m_Pos);
-	}
-	else if (event != FL_RELEASE && button == 3)
-	{
-		const int move = (int)((float)angle * (m_Length / 360.0f));
-		if (event == FL_PUSH)
-			m_LastMove = move;
-		else
-			redraw();
+		const int sample = SampleAt(angle);
 
-		if (cb_Move)
-			cb_Move(this, m_LastMove - move);
-		m_LastMove = move;
+		m_AnchorAngle = angle;
+		m_Pos = sample;
+		if (cb_Seek)
+			cb_Seek(this, sample);
+	}
+	else if (button == 3)
+	{
+		double delta = m_AnchorAngle - angle;
+		if (delta > 180)
+			delta -= 360;
+		if (delta < -180)
+			delta += 360;
+
+		const double previous = trunc(m_Rotation * m_Length / 360.0);
+		m_Rotation += delta;
+		m_AnchorAngle = angle;
+		const int samples = (int)(trunc(m_Rotation * m_Length / 360.0) - previous);
+
+		if (samples && cb_Move)
+			cb_Move(this, samples);
 	}
 	return 1;
 }

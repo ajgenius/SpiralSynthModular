@@ -47,6 +47,7 @@ public:
 	}
 	bool Completed() {return (m_Count==m_Passes); }
 	
+	bool Dragging() const {return m_Dragging;}
 	float GetAngle() {return m_Angle;}
 	void  SetAngle(float s) {m_Angle=s;}
 	int   GetLoop() {return m_Loop;}

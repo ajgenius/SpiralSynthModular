@@ -93,7 +93,7 @@ private:
 	bool   m_Update;
 	bool   m_StopUpdate;
 	float  m_WaveSize;
-	int    m_LastMove;
+	double m_Rotation;
 	int    m_Button;
 	bool   m_Snap;
 	int    m_SnapDegrees;
