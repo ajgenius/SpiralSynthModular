@@ -39,6 +39,7 @@ public:
 		NONE,
 		PLAY,
 		STOP,
+		RECORD,
 		CLEAR,
 		ADD_NOTE,
 		EDIT_NOTE,
@@ -54,6 +55,7 @@ public:
 		SELECT_PATTERN,
 		PLAY_PATTERN,
 		SET_LENGTH,
+		TOGGLE_RECORD,
 		TOGGLE_PLAY,
 		ZOOM
 	};
@@ -76,6 +78,7 @@ public:
 
 	const Spiral::Core::EventClip &Clip() const { return m_Clip; }
 	bool Playing() const { return m_Playing; }
+	bool Recording() const { return m_Recording; }
 
 private:
 	enum Source { Playback, Live };
@@ -157,7 +160,8 @@ private:
 	uint64_t ManualEnd(unsigned index) const;
 	bool AutoEnd(unsigned index) const;
 	uint64_t ClipLength(unsigned index) const;
-	void Start();
+	void Start(bool record);
+	void PunchOut(unsigned frame);
 	void FinishNotes(unsigned frame);
 	void Stop(unsigned frame);
 	void Queue(unsigned frame, const Spiral::Core::Event &value);
@@ -172,6 +176,8 @@ private:
 	void Pedal(Source source, unsigned frame, const Spiral::Core::Event &event);
 	float OutputPedal(int channel) const;
 	void InputEvent(const Spiral::Core::Event &event, unsigned frame, bool record);
+	bool MergeRecording();
+	bool BuildTake(Spiral::Core::EventClip &merged) const;
 	void Published();
 	void PublishKeysDown();
 	void DescribeSettings(Spiral::Core::Description &d) const;
@@ -179,10 +185,11 @@ private:
 	void PlayBack(unsigned frame, const PlaybackView &clip, uint64_t back);
 	uint64_t Frames(double seconds) const;
 	Spiral::Core::EventClip m_Clip;
+	Spiral::Core::EventClip m_Take;
 	Spiral::Core::UnsignedProperty m_ResumeSequence;
 	Spiral::Core::UnsignedProperty m_ResumeFrame;
 	char m_RecordStatus[80];
-	Spiral::Core::ToggleProperty m_PlayingState, m_NoteCut;
+	Spiral::Core::ToggleProperty m_PlayingState, m_RecordingState, m_NoteCut;
 
 	struct HeldNote
 	{
@@ -216,8 +223,9 @@ private:
 	unsigned m_Queued, m_QueueHead;
 	uint64_t m_BlockFrame;
 	bool m_Overflow;
-	bool m_Playing;
-	uint64_t m_Phase;
+	bool m_Playing, m_Recording, m_Armed;
+	uint64_t m_Phase, m_RecordStart, m_RecordFrame;
+	ClipTempo m_RecordClock;
 	ClipTempo m_Clock;
 	double m_OriginalTempo;
 	bool m_TempoPaused;

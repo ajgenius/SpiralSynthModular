@@ -50,6 +50,7 @@ SequencerPlugin::SequencerPlugin():
 	m_ResumeSequence(Property::WriteOnly | Property::Internal, 0, 0, 15, 1, 1),
 	m_ResumeFrame(Property::WriteOnly | Property::Internal, 0, 0, UINT32_MAX, 1, 1),
 	m_PlayingState(Property::ReadOnly, false),
+	m_RecordingState(Property::ReadOnly, false),
 	m_NoteCut(Property::WriteOnly, false),
 	m_ClipChanged(false),
 	m_Chase(false),
@@ -72,7 +73,10 @@ SequencerPlugin::SequencerPlugin():
 	m_BlockFrame(0),
 	m_Overflow(false),
 	m_Playing(true),
+	m_Recording(false),
+	m_Armed(false),
 	m_Phase(0),
+	m_RecordStart(0), m_RecordFrame(0),
 	m_OriginalTempo(0),
 	m_TempoPaused(false),
 	m_Next(0),
@@ -110,6 +114,7 @@ SequencerPlugin::SequencerPlugin():
 	RegisterSharedProperty(m_Speed, "Speed", "How fast the sequence plays; below zero it plays backwards");
 	RegisterSharedProperty(m_NoteCut, "Note Cut", "Note CV drops to 0 while the gate is closed");
 	RegisterSharedProperty(m_PlayingState, "Playing", "Playing now");
+	RegisterSharedProperty(m_RecordingState, "Recording", "Overwrite is armed or active");
 	RegisterSharedProperty(m_Position, "Position", "Seconds played");
 	RegisterSharedPropertyWithKey(m_ShownEnd, "End", "Sequence End", "Where the viewed sequence stops, in seconds");
 	RegisterSharedPropertyWithKey(m_ShownGridNote, "Grid", "Sequence Grid",
@@ -143,9 +148,11 @@ SequencerPlugin::SequencerPlugin():
 	m_AudioCH->RegisterCommand("SELECT_PATTERN", SELECT_PATTERN, index);
 	m_AudioCH->RegisterCommand("PLAY_PATTERN", PLAY_PATTERN, index);
 	m_AudioCH->RegisterCommand("SET_LENGTH", SET_LENGTH, position);
+	m_AudioCH->RegisterCommand("TOGGLE_RECORD", TOGGLE_RECORD, none);
 	m_AudioCH->RegisterCommand("TOGGLE_PLAY", TOGGLE_PLAY, none);
 	m_AudioCH->RegisterCommand("PLAY", PLAY, none);
 	m_AudioCH->RegisterCommand("STOP", STOP, none);
+	m_AudioCH->RegisterCommand("RECORD", RECORD, none);
 	m_AudioCH->RegisterCommand("CLEAR", CLEAR, none);
 	m_AudioCH->RegisterCommand("ADD_NOTE", ADD_NOTE, note);
 	m_AudioCH->RegisterCommand("EDIT_NOTE", EDIT_NOTE, edit);
@@ -454,7 +461,7 @@ void SequencerPlugin::Emit(Source source, unsigned frame, const Event &event)
 	}
 	else if (event.Type == Event::Reset)
 	{
-		if (source == Live && !m_Playing)
+		if (source == Live && (!m_Playing || m_Recording))
 		{
 			notes.clear();
 			m_Tails[source] = 0;
@@ -508,8 +515,42 @@ void SequencerPlugin::ReleaseAll(Source source, unsigned frame)
 	}
 }
 
-void SequencerPlugin::Start()
+void SequencerPlugin::Start(bool record)
 {
+	if (record)
+	{
+		if (m_Recording)
+			return;
+
+		FinishNotes(0);
+		m_InputNotes.BeginTake();
+		m_Armed = false;
+		m_RecordStart = m_Phase;
+
+		if (m_Selected != m_Active)
+		{
+			m_RecordStart = m_Playing ? m_Phase * m_Clip.Rate() / m_Sequences[m_Active].Rate : 0;
+			const uint64_t end = ClipLength(m_Selected);
+
+			if (!AutoEnd(m_Selected) && end)
+				m_RecordStart %= end;
+		}
+
+		m_RecordFrame = m_RecordStart;
+		m_RecordClock.Reset();
+		m_Take.Clear(m_Clip.Rate());
+		m_RecordStatus[0] = 0;
+		m_Recording = true;
+
+		if (m_Selected == m_Active)
+		{
+			ReleaseAll(Playback, 0);
+			m_Playing = true;
+		}
+
+		return;
+	}
+
 	if (!m_Playing)
 	{
 		m_Clock.Reset();
@@ -518,13 +559,20 @@ void SequencerPlugin::Start()
 	}
 
 	m_Playing = true;
+	if (m_Armed)
+		Start(true);
 }
 
 void SequencerPlugin::FinishNotes(unsigned frame)
 {
 	Event release;
 	if (m_InputNotes.Finish(release))
-		OverdubEvent(release, frame);
+	{
+		if (!m_Recording)
+			OverdubEvent(release, frame);
+		else if (!m_Take.Append(m_RecordFrame, release))
+			std::snprintf(m_RecordStatus, sizeof(m_RecordStatus), "Clip full. Held notes release at the end.");
+	}
 
 	while (!m_OverdubHeld.empty())
 	{
@@ -534,17 +582,39 @@ void SequencerPlugin::FinishNotes(unsigned frame)
 	}
 }
 
+void SequencerPlugin::PunchOut(unsigned frame)
+{
+	FinishNotes(frame);
+	if (!MergeRecording())
+		std::snprintf(m_RecordStatus, sizeof(m_RecordStatus), "Take exceeds capacity. Original clip retained.");
+	m_Recording = false;
+	if (m_Selected == m_Active)
+	{
+		m_Next = 0;
+		while (m_Next < m_Clip.Count() && m_Clip.FrameAt(m_Next) < m_Phase)
+			++m_Next;
+	}
+}
+
 void SequencerPlugin::Stop(unsigned frame)
 {
 	ReleaseAll(Playback, frame);
-	FinishNotes(frame);
-	m_Playing = false;
+	if (m_Recording)
+		PunchOut(frame);
+	else
+		FinishNotes(frame);
+	m_Playing = m_Armed = false;
 }
 
 void SequencerPlugin::InputEvent(const Event &event, unsigned frame, bool record)
 {
-	if (record)
+	if (record && !m_Recording)
 		OverdubEvent(event, frame);
+	else if (record && event.Type != Event::Reset && !m_Take.Append(m_RecordFrame, event))
+	{
+		std::snprintf(m_RecordStatus, sizeof(m_RecordStatus), "Recording stopped at clip capacity");
+		Stop(frame);
+	}
 
 	Emit(Live, frame, event);
 }
@@ -652,6 +722,70 @@ void SequencerPlugin::OverdubEvent(const Event &event, unsigned frame)
 	}
 }
 
+bool SequencerPlugin::MergeRecording()
+{
+	if (m_RecordFrame == m_RecordStart && !m_Take.Count())
+		return true;
+
+	if (!m_Clip.Count())
+	{
+		const uint64_t loopEnd = AutoEnd(m_Selected) ? 0 : ClipLength(m_Selected);
+		if (!m_Take.AppendFrom(m_Clip, m_RecordFrame))
+			std::snprintf(m_RecordStatus, sizeof(m_RecordStatus), "Clip full. Held notes release at the end.");
+		m_Take.Extend(m_RecordFrame);
+		if (m_Take.Count() > EditCapacity())
+			return false;
+
+		m_Take.SnapStarts(m_RecordStart, m_RecordFrame, GridFrames(), loopEnd);
+		m_Clip.Swap(m_Take);
+		Published();
+		return true;
+	}
+
+	EventClip merged;
+	if (!BuildTake(merged))
+		return false;
+
+	m_Clip.Swap(merged);
+	Published();
+	return true;
+}
+
+bool SequencerPlugin::BuildTake(EventClip &merged) const
+{
+	const uint64_t loopEnd = AutoEnd(m_Selected) ? 0 : ClipLength(m_Selected);
+	if (!merged.CopyBefore(m_Clip, m_RecordStart))
+		return false;
+
+	int base = -1;
+	for (unsigned i = 0; i < m_Clip.Count(); ++i)
+		if (m_Clip.At(i).Type == Event::NoteOn || m_Clip.At(i).Type == Event::NoteOff)
+			base = std::max(base, m_Clip.At(i).ID);
+
+	for (unsigned i = 0; i < m_Take.Count(); ++i)
+	{
+		Event event = m_Take.At(i);
+		if (event.Type == Event::NoteOn || event.Type == Event::NoteOff)
+		{
+			const int64_t id = int64_t(base) + 1 + event.ID;
+			if (id > INT_MAX)
+				return false;
+
+			event.ID = (int)id;
+		}
+
+		if (!merged.Append(m_Take.FrameAt(i), event))
+			return false;
+	}
+
+	if (!merged.AppendFrom(m_Clip, m_RecordFrame) || merged.Count() > EditCapacity())
+		return false;
+
+	merged.Extend(m_RecordFrame);
+	merged.SnapStarts(m_RecordStart, m_RecordFrame, GridFrames(), loopEnd);
+	return true;
+}
+
 static uint64_t ContentEnd(const EventClip &clip, const std::vector<NoteSpan> &notes)
 {
 	const unsigned count = clip.Count();
@@ -717,7 +851,7 @@ void SequencerPlugin::PublishSelection()
 
 void SequencerPlugin::ShowSequence(unsigned index)
 {
-	if (index != m_Selected)
+	if (index != m_Selected && !m_Recording)
 		FinishNotes(0);
 	const SavedSequence &seq = m_Sequences[index];
 	m_Selected = index;
@@ -781,6 +915,9 @@ void SequencerPlugin::EnsureBank()
 
 void SequencerPlugin::EditEndpoint(bool setTime)
 {
+	if (m_Recording)
+		return;
+
 	if (setTime && !(m_Args.Start > 0 && m_Args.Start <= 86400 &&
 	                  Frames(m_Args.Start) && Frames(m_Args.Start) <= EventClip::Limit(m_Clip.Rate())))
 		return;
@@ -823,7 +960,7 @@ void SequencerPlugin::EnsurePattern(unsigned index)
 
 void SequencerPlugin::AddSequence()
 {
-	if (m_Sequences.size() >= 16)
+	if (m_Recording || m_Sequences.size() >= 16)
 		return;
 
 	FinishNotes(0);
@@ -858,7 +995,7 @@ void SequencerPlugin::SetFirstSettings()
 
 void SequencerPlugin::DeleteSequence()
 			{
-	if (m_Sequences.size() <= 1)
+	if (m_Recording || m_Sequences.size() <= 1)
 		return;
 
 	if (m_Active == m_Selected)
@@ -1090,7 +1227,7 @@ void SequencerPlugin::Execute()
 	const EventBuffer *in = NULL;
 	const unsigned frames = (unsigned)m_HostInfo->BUFSIZE;
 
-	if (!ValueAsBoolean(m_AutoRecord) || (m_LiveConnected && !in))
+	if (!m_Recording && (!ValueAsBoolean(m_AutoRecord) || (m_LiveConnected && !in)))
 		FinishNotes(0);
 	if (m_LiveConnected && !in)
 	{
@@ -1118,6 +1255,8 @@ void SequencerPlugin::Execute()
 	m_TempoPaused = paused;
 
 	PlaybackView clip = PlaybackForBlock(follows ? bpm : 0);
+	const double editTempo = m_Selected ? m_Sequences[m_Selected].Tempo : m_OriginalTempo;
+	const double recordRate = follows && editTempo ? m_Clip.Rate() * bpm / editTempo : m_Clip.Rate();
 
 	if (m_Chase && m_Playing)
 		Chase(clip);
@@ -1130,32 +1269,37 @@ void SequencerPlugin::Execute()
 		const float pitch = GetInputPitch(SequenceIn, n);
 		const bool select = pitch > 0;
 
-		unsigned target = m_Active;
-		bool start = select && !m_SelectHigh;
-
-		if (start && ValueAsBoolean(m_SequenceMode))
-			for (unsigned i = 0; i < m_Sequences.size(); ++i)
-				if (std::fabs(pitch - NoteTable[i]) < .01f)
-				{
-					target = i;
-					start = true;
-					break;
-				}
-
-		if (start)
+		if (!m_Recording)
 		{
-			Stop(n);
-			m_Active = target;
-			SetUnsigned(m_PlaySequence, m_Active + 1);
-			clip = PlaybackForBlock(follows ? bpm : 0);
+			unsigned target = m_Active;
+			bool start = select && !m_SelectHigh;
 
-			if (clip.End || m_Sequences.empty() || ValueAsBoolean(m_AutoRecord))
-				Start();
+			if (start && ValueAsBoolean(m_SequenceMode))
+				for (unsigned i = 0; i < m_Sequences.size(); ++i)
+					if (std::fabs(pitch - NoteTable[i]) < .01f)
+					{
+						target = i;
+						start = true;
+						break;
+					}
+
+			if (start)
+			{
+				const bool armed = m_Armed;
+				Stop(n);
+				m_Armed = armed;
+				m_Active = target;
+				SetUnsigned(m_PlaySequence, m_Active + 1);
+				clip = PlaybackForBlock(follows ? bpm : 0);
+
+				if (clip.End || m_Sequences.empty() || ValueAsBoolean(m_AutoRecord) || m_Armed)
+					Start(false);
+			}
 		}
 
 		m_SelectHigh = select;
 
-		const bool capture = !paused && m_Playing && ValueAsBoolean(m_AutoRecord);
+		const bool capture = !paused && (m_Recording || (m_Playing && ValueAsBoolean(m_AutoRecord)));
 		const float gate = haveGate ? GetInput(RecordGateIn, n) : 0;
 
 		if (m_InputNotes.Changed(gate))
@@ -1182,6 +1326,24 @@ void SequencerPlugin::Execute()
 
 				while (m_Next < clip.Count && clip.Events[m_Next].TimeStamp.Frame < m_Phase)
 					++m_Next;
+			}
+		}
+
+		if (m_Recording && !paused)
+		{
+			m_RecordFrame += m_RecordClock.Advance(recordRate, m_Rate);
+			if (m_RecordFrame >= EventClip::Limit(m_Clip.Rate()))
+			{
+				m_RecordFrame = EventClip::Limit(m_Clip.Rate()) - 1;
+				PunchOut(n);
+				clip = PlaybackForBlock(follows ? bpm : 0);
+				std::snprintf(m_RecordStatus, sizeof(m_RecordStatus), "Pattern length limit reached.");
+			}
+
+			if (m_Selected == m_Active)
+			{
+				m_Phase = m_RecordFrame;
+				continue;
 			}
 		}
 
@@ -1232,7 +1394,7 @@ void SequencerPlugin::Execute()
 		m_Queued = 0;
 
 	m_BlockFrame += frames;
-	if (ValueAsBoolean(m_Follow) && m_Active != m_Selected && m_Playing)
+	if (ValueAsBoolean(m_Follow) && m_Active != m_Selected && !m_Recording && m_Playing)
 		ShowSequence(m_Active);
 	SetUnsigned(m_Pattern, m_Selected);
 	SetUnsigned(m_PlayPattern, m_Active);
@@ -1243,12 +1405,17 @@ void SequencerPlugin::Execute()
 	SetSigned(m_ShownGridNote, m_Selected < m_Sequences.size() ? m_Sequences[m_Selected].Grid : int(Sixteenth));
 	ValueSetBoolean(m_ShownAutoEnd, AutoEnd(m_Selected));
 	ValueSetBoolean(m_PlayingState, m_Playing);
-	SetFloat(m_Position, m_Selected == m_Active ? double(m_Phase) / m_Clip.Rate() : 0);
+	ValueSetBoolean(m_RecordingState, m_Armed || m_Recording);
+	SetFloat(m_Position, m_Recording ? double(m_RecordFrame) / m_Clip.Rate() :
+		m_Selected == m_Active ? double(m_Phase) / m_Clip.Rate() : 0);
 	PublishKeysDown();
 }
 
 bool SequencerPlugin::EditNote(Commands command, uint64_t start, uint64_t end)
 {
+	if (m_Recording)
+		return false;
+
 	NoteSpan previous;
 	Event replacement;
 	const bool adding = command == ADD_NOTE;
@@ -1321,14 +1488,22 @@ void SequencerPlugin::ExecuteCommands()
 		case NONE:
 			return;
 		case TOGGLE_PLAY:
-			if (m_Playing)
+			if (m_Playing || m_Recording)
 				Stop(0);
 			else
-				Start();
+				Start(false);
+			return;
+		case TOGGLE_RECORD:
+			if (m_Recording)
+				PunchOut(0);
+			else if (m_Playing)
+				Start(true);
+			else
+				m_Armed = !m_Armed;
 			return;
 		case SELECT_PATTERN:
 		case PLAY_PATTERN:
-			if (m_Args.Index < 0 || m_Args.Index >= 16)
+			if (m_Recording || m_Args.Index < 0 || m_Args.Index >= 16)
 				return;
 
 			EnsurePattern(m_Args.Index);
@@ -1352,17 +1527,17 @@ void SequencerPlugin::ExecuteCommands()
 			EditEndpoint(m_Args.Start != 0);
 			return;
 		case PLAY:
-			Start();
+			Start(false);
 
 			break;
 		case STOP:
-			if (m_Playing)
+			if (m_Playing || m_Recording || m_Armed)
 				Stop(0);
 
 			break;
 		case SELECT_SEQUENCE:
 		case PLAY_SEQUENCE:
-			if (m_Args.Index >= 1 && unsigned(m_Args.Index) <= m_Sequences.size()
+			if (!m_Recording && m_Args.Index >= 1 && unsigned(m_Args.Index) <= m_Sequences.size()
 			    && (m_Args.Index == 1 || ValueAsBoolean(m_SequenceMode)))
 			{
 				const unsigned index = m_Args.Index - 1;
@@ -1393,9 +1568,13 @@ void SequencerPlugin::ExecuteCommands()
 		case DELETE_SEQUENCE:
 			DeleteSequence();
 			return;
+		case RECORD:
+			Start(true);
+			break;
 		case CLEAR:
 			if (m_Selected == m_Active)
 				ReleaseAll(Playback, 0);
+			m_Recording = m_Armed = false;
 			m_OverdubHeld.clear();
 			FinishNotes(0);
 			m_RecordStatus[0] = 0;
@@ -1413,7 +1592,7 @@ void SequencerPlugin::ExecuteCommands()
 			edited = EditNote(command, start, end);
 			break;
 		case SET_POSITION:
-			if (m_Active == m_Selected && m_Args.Start >= 0)
+			if (m_Active == m_Selected && !m_Recording && m_Args.Start >= 0)
 			{
 				ReleaseAll(Playback, 0);
 				m_Clock.Reset();
@@ -1460,6 +1639,16 @@ void SequencerPlugin::PrepareSequences()
 
 void SequencerPlugin::Describe(Description &d)
 {
+	std::unique_ptr<EventClip> take;
+	if (m_Recording && m_RecordFrame > m_RecordStart)
+	{
+		take.reset(new EventClip);
+		if (BuildTake(*take))
+			take->ArrangeRows();
+		else
+			take.reset();
+	}
+
 	d.Value(DeviceVersion).Separator(" ");
 	while (m_Patterns.size())
 		m_Patterns.RemoveLast();
@@ -1467,7 +1656,7 @@ void SequencerPlugin::Describe(Description &d)
 
 	for (size_t i = 0; i < count; ++i)
 	{
-		if (i)
+		if (i && (i != m_Selected || !take.get()))
 		{
 			m_Sequences[i].AppendTo(m_Patterns);
 			continue;
@@ -1477,7 +1666,7 @@ void SequencerPlugin::Describe(Description &d)
 		if (!m_Sequences.empty())
 			pattern = m_Sequences[i];
 		if (i == m_Selected)
-			pattern.Capture(m_Clip);
+			pattern.Capture(take.get() ? *take : m_Clip);
 		if (!i)
 		{
 			pattern.Tempo = m_OriginalTempo;
@@ -1541,7 +1730,8 @@ void SequencerPlugin::Apply(Description::Reader &r)
 		return;
 	}
 
-	m_Playing = false;
+	m_Playing = m_Recording = m_Armed = false;
+	ValueSetBoolean(m_RecordingState, false);
 	ValueSetBoolean(m_Follow, true);
 	ValueSetBoolean(m_AutoRecord, true);
 	m_Follow.Restore(r);
@@ -1583,7 +1773,7 @@ void SequencerPlugin::Apply(Description::Reader &r)
 	}
 	else
 		PrepareSequences();
-	m_Playing = false;
+	m_Playing = m_Recording = false;
 	m_Phase = 0;
 	m_Clock.Reset();
 

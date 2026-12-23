@@ -222,6 +222,36 @@
           "text": "Zoom"
         },
         {
+          "type": "Button",
+          "name": "record",
+          "bounds": [
+            0,
+            211,
+            45,
+            20
+          ],
+          "text": "Overwrite",
+          "tooltip": "Replace notes in the selected pattern as playback passes. Click again to punch out. Stop turns Overwrite off.",
+          "toggle": true,
+          "property": "RECORDING",
+          "color_role": "record",
+          "on": {
+            "on": [
+              {
+                "value": "TOGGLE_RECORD",
+                "write": "COMMAND"
+              }
+            ],
+            "off": [
+              {
+                "value": "TOGGLE_RECORD",
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "size": 8
+        },
+        {
           "name": "cut",
           "type": "Button",
           "bounds": [
