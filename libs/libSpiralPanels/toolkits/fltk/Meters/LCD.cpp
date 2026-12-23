@@ -26,7 +26,7 @@ namespace Spiral
 			class NumericOutput: public Fl_Output
 			{
 			public:
-				using Fl_Output::Fl_Output;
+				NumericOutput(int x, int y, int w, int h) : Fl_Output(x, y, w, h) {}
 
 				void draw()
 				{

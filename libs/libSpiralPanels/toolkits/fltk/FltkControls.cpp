@@ -457,9 +457,9 @@ namespace Spiral
 			class CentredInput: public Fl_Input
 			{
 			public:
-				using Fl_Input::Fl_Input;
+				CentredInput(int x, int y, int w, int h) : Fl_Input(x, y, w, h) {}
 
-				void draw() override
+				void draw()
 				{
 					if (Fl::focus() == this)
 					{
@@ -494,7 +494,7 @@ namespace Spiral
 				void draw()
 				{
 					if (Recessed)
-						draw_counter(Centred ? DrawCentredValue : nullptr);
+						draw_counter(Centred ? DrawCentredValue : NULL);
 					else
 						Fl_Counter::draw();
 				}
@@ -537,7 +537,7 @@ namespace Spiral
 			public:
 				FltkColorPicker(Fl_Button *button): FltkView(button), m_Button(button) {}
 
-				void SetRGB(int rgb) override
+				void SetRGB(int rgb)
 				{
 					const Fl_Color color = rgb < 0 ? FL_FOREGROUND_COLOR : fl_rgb_color(rgb >> 16, rgb >> 8, rgb);
 					if (m_Button->color() != color)

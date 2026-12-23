@@ -157,6 +157,11 @@ namespace Spiral
 			clear();
 		}
 
+		static void CloseSettings(Fl_Widget *button, void *)
+		{
+			button->window()->hide();
+		}
+
 		bool FltkPanel::BeginSettings(const std::string &title, int width, int height)
 		{
 			if (m_Settings || width < 1 || height < 1)
@@ -169,11 +174,7 @@ namespace Spiral
 			m_Settings->begin();
 			Fl_Button *close = new Fl_Button(width - 66, height - 28, 58, 20, "Close");
 			close->labelsize(11);
-			close->callback(
-				[](Fl_Widget *button, void *)
-				{
-					button->window()->hide();
-				});
+			close->callback(CloseSettings);
 			return true;
 		}
 

@@ -2,6 +2,7 @@
 #include "PanelNode.h"
 #include "JSON.h"
 #include <cstdlib>
+#include <cstdio>
 
 namespace Spiral
 {

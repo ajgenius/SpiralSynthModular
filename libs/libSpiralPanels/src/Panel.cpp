@@ -920,20 +920,22 @@ namespace Spiral
 
 			int originX, originY;
 			m_Host.Origin(originX, originY);
-			for (PanelControl *control : m_Controls)
+			for (size_t i = 0; i < m_Controls.size(); ++i)
 			{
+				PanelControl *control = m_Controls[i];
 				ControlView *view = control->View();
 				const std::string &name = control->Name();
 				if (!view || m_Layouts[0].Controls.count(name))
 					continue;
 
 				// Only controls named by a layout move with the panel. Settings have their own window.
-				for (const PanelLayout &layout : m_Layouts)
-					if (layout.Controls.count(name))
+				for (size_t j = 0; j < m_Layouts.size(); ++j)
+					if (m_Layouts[j].Controls.count(name))
 					{
 						int x, y, w, h;
 						view->GetBounds(x, y, w, h);
-						m_Layouts[0].Controls[name] = {x - originX, y - originY, w, h};
+						const Bounds bounds = {x - originX, y - originY, w, h};
+						m_Layouts[0].Controls[name] = bounds;
 						break;
 					}
 			}
@@ -968,8 +970,9 @@ namespace Spiral
 					continue;
 
 				const std::string &name = m_Controls[i]->Name();
-				const auto &controls = layout.Controls.count(name) ? layout.Controls : m_Layouts[0].Controls;
-				const auto b = controls.find(name);
+				const std::map<std::string, Bounds> &controls =
+				    layout.Controls.count(name) ? layout.Controls : m_Layouts[0].Controls;
+				const std::map<std::string, Bounds>::const_iterator b = controls.find(name);
 				if (b == controls.end())
 					continue;
 

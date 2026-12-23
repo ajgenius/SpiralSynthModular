@@ -83,7 +83,7 @@ namespace Spiral
 					bool &generated, std::string &config, bool whole = false);
 			void Rebuild();
 			Spiral::Core::ClassicEnvelope *m_Envelope;
-			ClassicCurvePanel *m_Curve = nullptr;
+			ClassicCurvePanel *m_Curve;
 			FltkPanel *m_Host;
 			Panel *m_Panel;
 			int m_Inputs, m_Outputs, m_Height;

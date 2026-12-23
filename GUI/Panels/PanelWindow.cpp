@@ -73,6 +73,7 @@ namespace Spiral
 			m_Mode(NULL),
 			m_Config(NULL),
 			m_Envelope(dynamic_cast<Spiral::Core::ClassicEnvelope *>(plugin)),
+			m_Curve(NULL),
 			m_Host(NULL),
 			m_Panel(NULL),
 			m_Inputs(plugin->GetPluginInfo().NumInputs),
@@ -204,7 +205,7 @@ namespace Spiral
 
 		void PanelWindow::Provide()
 		{
-			auto *panels = Core::PanelRegistry::Get();
+			Core::PanelRegistry *panels = Core::PanelRegistry::Get();
 			panels->ProvidePanels("fltk", CreateForDevice);
 
 			Core::PanelClass control;
@@ -225,7 +226,7 @@ namespace Spiral
 					m_Curve->position(m_Host->x(), m_Host->y());
 					m_Host->hide();
 					add(m_Curve);
-					m_Panel = nullptr;
+					m_Panel = NULL;
 				}
 				else
 					m_Curve->Reload();
@@ -236,7 +237,7 @@ namespace Spiral
 			{
 				remove(m_Curve);
 				delete m_Curve;
-				m_Curve = nullptr;
+				m_Curve = NULL;
 				m_Host->show();
 				m_Panel = &m_Host->Model();
 			}
@@ -500,7 +501,7 @@ namespace Spiral
 
 		void PanelWindow::Update()
 		{
-			if (m_Envelope && m_Envelope->UsesClassicCurve() != (m_Curve != nullptr))
+			if (m_Envelope && m_Envelope->UsesClassicCurve() != (m_Curve != NULL))
 				UpdateValues(Plugin());
 			if (m_Curve)
 			{

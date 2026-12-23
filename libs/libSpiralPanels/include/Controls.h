@@ -60,8 +60,8 @@ namespace Spiral
 		{
 		public:
 			static PanelControl *Create(Panel &panel, const Spumoni::JSON &node);
-			void Load() override;
-			void Refresh() override
+			void Load();
+			void Refresh()
 			{
 				Load();
 			}
@@ -149,10 +149,10 @@ namespace Spiral
 		class KnobControl: public PanelControl
 		{
 		public:
-			void SetAttribute(const std::string &attribute, double value) override;
+			void SetAttribute(const std::string &attribute, double value);
 			static PanelControl *Create(Panel &panel, const Spumoni::JSON &node);
 
-			void Load() override;
+			void Load();
 			void Changed(double value);
 
 		protected:
