@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include <limits>
 #include <climits>
 #include <sstream>
 #include "SpumoniOwner.h"
@@ -71,7 +72,6 @@
 #endif
 #include "PatchProject.h"
 #include "PatchFile.h"
-#include <memory>
 #include <FL/fl_ask.H>
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Input.H>
@@ -491,7 +491,7 @@ static void SetRenderPeriod(unsigned frames, unsigned rate)
 		const double ticks = double(timebase.denom) / timebase.numer;
 
 		thread_time_constraint_policy_data_t policy;
-		policy.period = uint32_t(std::min(double(UINT32_MAX), period * ticks));
+		policy.period = uint32_t(std::min(double(std::numeric_limits<uint32_t>::max()), period * ticks));
 		policy.constraint = std::min(policy.period, uint32_t(10 * NSEC_PER_MSEC * ticks));
 		policy.computation = policy.constraint / 2;
 		policy.preemptible = TRUE;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include <limits>
 #include "SequencerPlugin.h"
 #include <sstream>
 #include <memory>
@@ -50,7 +51,7 @@ SequencerPlugin::SequencerPlugin():
 	m_ViewRevision(Property::ReadOnly, 0, 0, 65535, 1, 1),
 	m_Selected(0), m_Active(0), m_SelectHigh(false), m_ImportedLength(0),
 	m_ResumeSequence(Property::WriteOnly | Property::Internal, 0, 0, 15, 1, 1),
-	m_ResumeFrame(Property::WriteOnly | Property::Internal, 0, 0, UINT32_MAX, 1, 1),
+	m_ResumeFrame(Property::WriteOnly | Property::Internal, 0, 0, std::numeric_limits<uint32_t>::max(), 1, 1),
 	m_RecordActivity(Property::ReadOnly, 0, 0, 4, 1, 1),
 	m_PlayingState(Property::ReadOnly, false),
 	m_RecordingState(Property::ReadOnly, false),

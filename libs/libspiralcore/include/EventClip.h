@@ -2,6 +2,7 @@
 #ifndef SPIRALCORE_EVENT_CLIP_H
 #define SPIRALCORE_EVENT_CLIP_H
 
+#include <limits>
 #include "Event.h"
 #include <stdint.h>
 #include <string>
@@ -37,7 +38,8 @@ namespace Core
 		static uint32_t Limit(unsigned rate)
 		{
 			const uint64_t day = uint64_t(rate) * 86400;
-			return day < UINT32_MAX ? uint32_t(day) : UINT32_MAX;
+			const uint32_t maximum = std::numeric_limits<uint32_t>::max();
+			return day < maximum ? uint32_t(day) : maximum;
 		}
 
 		void Clear(unsigned rate);

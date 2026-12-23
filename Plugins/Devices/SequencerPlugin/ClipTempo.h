@@ -2,6 +2,7 @@
 #ifndef SSM_CLIP_TEMPO_H
 #define SSM_CLIP_TEMPO_H
 #include <stdint.h>
+#include <limits>
 
 class ClipTempo
 {
@@ -24,7 +25,8 @@ public:
 
 	uint64_t Advance(double framesPerSecond, unsigned hostRate)
 	{
-		if (!hostRate || !(framesPerSecond >= 0 && framesPerSecond < double(INT64_MAX)))
+		const double maximum = double(std::numeric_limits<int64_t>::max());
+		if (!hostRate || !(framesPerSecond >= 0 && framesPerSecond < maximum))
 			return 0;
 
 		if (rate != hostRate)

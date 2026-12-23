@@ -74,9 +74,11 @@ bool EventProperty::ReadRow(const PropertyDescription &row)
 	int kind;
 	Event data;
 	if (row.Type != "event" || !row.Children.empty() || !get(row, "frame", data.TimeStamp.Frame, true)
-	    || data.TimeStamp.Frame > UINT32_MAX || !get(row, "kind", kind, true) || kind < Event::NoteOn
-		|| kind > Event::Reset
-	    || !fields(NULL, row, data, Event())) return false;
+	    || data.TimeStamp.Frame > std::numeric_limits<uint32_t>::max()
+	    || !get(row, "kind", kind, true) || kind < Event::NoteOn || kind > Event::Reset
+	    || !fields(NULL, row, data, Event()))
+		return false;
+
 	data.Type = Event::Kind(kind);
 	if (!data.Valid())
 		return false;
@@ -96,7 +98,7 @@ void EventProperty::CopyValue(const Property &other)
 
 bool EventProperty::Describe(Description &out) const
 {
-	if (Data.TimeStamp.Frame > UINT32_MAX)
+	if (Data.TimeStamp.Frame > std::numeric_limits<uint32_t>::max())
 		return false;
 
 	DescribeRow(out.AddTree(GetKey(), "event", "EventProperty"));
@@ -141,12 +143,13 @@ void EventSequence::AppendTo(ListProperty &patterns) const
 	VectorProperty *pattern = new VectorProperty(Property::WriteOnly);
 	patterns.Adopt(pattern);
 	const int flags = Property::WriteOnly;
+	const uint32_t maximum = std::numeric_limits<uint32_t>::max();
 	AddField(*pattern, new UnsignedProperty(flags, Rate, 1, 768000, 1, 1), "Rate");
-	AddField(*pattern, new UnsignedProperty(flags, Length, 0, UINT32_MAX, 1, 1), "Length");
+	AddField(*pattern, new UnsignedProperty(flags, Length, 0, maximum, 1, 1), "Length");
 	AddField(*pattern, new FloatProperty(flags, Tempo, 0, 900, .01f, 1), "Tempo");
 	AddField(*pattern, new SignedProperty(flags, Grid, -1, 5, 1, 1), "Grid");
 	AddField(*pattern, new ToggleProperty(flags, Automatic), "Automatic End");
-	AddField(*pattern, new UnsignedProperty(flags, ManualEnd, 0, UINT32_MAX, 1, 1), "End");
+	AddField(*pattern, new UnsignedProperty(flags, ManualEnd, 0, maximum, 1, 1), "End");
 	ListProperty *events = new ListProperty(flags);
 	AddField(*pattern, events, "Events");
 
