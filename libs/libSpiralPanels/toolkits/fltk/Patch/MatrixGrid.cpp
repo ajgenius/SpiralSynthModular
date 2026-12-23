@@ -146,7 +146,7 @@ namespace Spiral
 						}
 
 						fl_color(m_Look.Colour("text"));
-						fl_draw(NoteText[r % 12], x() + 2, ry, gutter - 2, rh, FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+						fl_draw(NoteText[r % 12], x() + 3, ry + 1, gutter - 3, rh, FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
 					}
 				}
 
