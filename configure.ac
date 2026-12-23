@@ -852,15 +852,7 @@ dnl AC_CHECK_LIB(png, png_get_copyright)
 
 AC_SUBST(CFLAGS)
 AC_SUBST(CXXFLAGS)
-dnl The LADSPA device is built in, but its editor is still a module.
-GUI_PLUGINLIST=""
-if test "$build_ladspa" = "y"; then
-    GUI_PLUGINLIST="LADSPAPlugin"
-fi
-ALL_GUI_PLUGINLIST="LADSPAPlugin"
-AC_SUBST(GUI_PLUGINLIST)
 AC_SUBST(PLUGINLIST)
-AC_SUBST(ALL_GUI_PLUGINLIST)
 AC_SUBST(ALL_PLUGINLIST)
 
 AC_PATH_PROG([XSLTPROC], [xsltproc])
@@ -900,7 +892,6 @@ Plugins/Midi/JACK/Makefile
 Plugins/Midi/CoreMIDI/Makefile
 Plugins/Midi/OSS/Makefile
 Plugins/Devices/Makefile
-Plugins/Panels/LADSPAPlugin/Makefile
 Plugins/Panels/Makefile
 third-party/swh-plugins/Makefile
 third-party/cmt/Makefile

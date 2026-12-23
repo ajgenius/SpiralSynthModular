@@ -43,9 +43,8 @@ struct DeviceDescriptor
 
 /* The DSP half of the paired slot (0.3.1 split), one per plugin ID. A
    module's is made from its descriptor when the loader accepts it; a
-   compiled-in device registers one with no module. An editor pairs with
-   it by ID through the EditorClassRegistry. GUI<->DSP traffic stays on
-   ChannelHandler (libspiralcore mutex trylock). */
+   compiled-in device registers one with no module. GUI<->DSP traffic stays
+   on ChannelHandler (libspiralcore mutex trylock). */
 struct DeviceClass
 {
 	int   ID;

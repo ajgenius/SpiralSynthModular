@@ -18,8 +18,6 @@ libSpiralWidgets_la_SOURCES =					\
 					Fl_CommentGUI.C		\
 					Fl_DeviceGUI.h		\
 					Fl_DeviceGUI.C		\
-					OutputPluginGUI.h	\
-					OutputPluginGUI.cpp	\
 			                SpiralGUI.H		\
 			                SpiralGUI.C		\
 					SpiralInfo.h		\

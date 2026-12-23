@@ -48,12 +48,10 @@
 #include "ApplicationPaths.h"
 #include "Midi.h"
 #include "DeviceClassRegistry.h"
-#include "EditorClassRegistry.h"
 #include "PanelRegistry.h"
 #include "PanelWindow.h"
 #include "OutputPlugin.h"
 #include "SubPatchDevice.h"
-#include "OutputPluginGUI.h"
 #ifdef HAVE_LADSPA
 #include "LADSPAPlugin.h"
 #endif
@@ -310,7 +308,6 @@ SynthModular::~SynthModular()
 	delete m_SettingsWindow;
 	delete m_TopWindow;
 	// Editors before devices, the reverse of loading.
-	Spiral::Core::EditorClassRegistry::PackUpAndGoHome();
 	Spiral::Core::PanelRegistry::PackUpAndGoHome();
 	Spiral::Core::DeviceClassRegistry::PackUpAndGoHome();
 	// The MidiPlugin instances are gone with the devices, so the
@@ -1027,8 +1024,7 @@ void SynthModular::LoadPlugins (string pluginPath) {
      Spiral::Core::MidiDevice::SetBackendName(SpiralInfo::MIDIBACKEND);
      // Built-in devices first: a module of the same ID is not loaded.
      Spiral::Core::DeviceClassRegistry::Get()->Register(OutputPlugin::Class());
-     Spiral::Core::EditorClassRegistry::Get()->Register(OutputPluginGUI::Class());
-	Spiral::Core::DeviceClassRegistry::Get()->Register(SubPatchDevice::Class());
+     Spiral::Core::DeviceClassRegistry::Get()->Register(SubPatchDevice::Class());
 #ifdef HAVE_LADSPA
      Spiral::Core::DeviceClassRegistry::Get()->Register(LADSPAPlugin::Class());
 #endif
@@ -1037,8 +1033,7 @@ void SynthModular::LoadPlugins (string pluginPath) {
 	// Devices under dsp/, panels under panels/; a panel needs no device
      // module to load, it pairs by ID when a device is made.
      Spiral::Core::DeviceClassRegistry::Get()->LoadModules(plugins);
-     Spiral::Core::EditorClassRegistry::Get()->LoadModules(plugins);
-     const vector<Spiral::Core::DeviceClass*> &Devices = Spiral::Core::DeviceClassRegistry::Get()->Classes();
+	const vector<Spiral::Core::DeviceClass*> &Devices = Spiral::Core::DeviceClassRegistry::Get()->Classes();
 
 	for (
 	     vector<Spiral::Core::DeviceClass*>::const_iterator i=Devices.begin();
@@ -1339,12 +1334,8 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y, bool unavailable)
 	const Spiral::Core::PanelClass *Panel = missing ? NULL : Spiral::Core::PanelRegistry::Get()->Find(n);
 	// A device with no editor gets a bare device window; a missing plugin
 	// gets no editor and no icon.
-	const Spiral::Core::EditorClass *Editor = missing ? NULL : Spiral::Core::EditorClassRegistry::Get()->Find(n);
 
 	SpiralGUIType *temp = Panel ? Panel->Open(nlw->m_Device) : NULL;
-
-	if (!temp && Editor)
-		temp = Editor->CreateEditor(nlw->m_Device);
 
 	if (temp)
 		temp->end();
@@ -1462,8 +1453,8 @@ DeviceWin* SynthModular::NewSubPatch(
 
 	Fl_Group *prev = Fl_Group::current();
 	Fl_Group::current(NULL);
-	const Spiral::Core::EditorClass *Editor = Spiral::Core::EditorClassRegistry::Get()->Find(nlw->m_PluginID);
-	SpiralGUIType *panel = Editor ? Editor->CreateEditor(device) : NULL;
+	const Spiral::Core::PanelClass *Panel = Spiral::Core::PanelRegistry::Get()->Find(nlw->m_PluginID);
+	SpiralGUIType *panel = Panel ? Panel->Open(device) : NULL;
 
 	if (panel)
 		panel->end();

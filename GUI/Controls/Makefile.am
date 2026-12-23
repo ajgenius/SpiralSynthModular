@@ -8,7 +8,6 @@ lib_LTLIBRARIES = libSpiralControls.la
 libSpiralControls_la_SOURCES = \
 	Fl_DragBar.H \
 	Fl_DragBar.cxx \
-	Fl_Drop_Button.H \
 	Fl_VirtualScrollArea.H \
 	Fl_VirtualScrollArea.cxx \
 	Fl_Knob.H \
@@ -18,7 +17,6 @@ libSpiralControls_la_SOURCES = \
 	Fl_Plastic_Counter.H \
 	Fl_SevenSeg.H \
 	Fl_SevenSeg.cxx \
-	Fl_Readout.H \
 	Fl_VU_Meter.h \
 	Fl_VU_Meter.cxx \
 	Fl_Loop.h \
