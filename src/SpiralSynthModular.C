@@ -440,6 +440,7 @@ void SynthModular::Update()
 		return;
 	}
 
+	hub->FollowExternalTransport(SpiralInfo::JACK_TRANSPORT);
 	m_DriverFrames = m_DriverRate = 0;
 	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); )
 	{
