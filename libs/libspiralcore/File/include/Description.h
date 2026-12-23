@@ -43,6 +43,7 @@ namespace Core
 			return *this;
 		}
 
+		Description &Value(float value);
 		Description &Value(const FloatProperty &p);
 		Description &Value(const SignedProperty &p);
 		Description &Value(const UnsignedProperty &p);
@@ -87,6 +88,8 @@ namespace Core
 			text << v;
 			m_Values[index] = text.str();
 		}
+
+		void SetValue(size_t index, float value);
 
 		// The stream the StreamOut would have written.
 		void Write(std::ostream &s) const;

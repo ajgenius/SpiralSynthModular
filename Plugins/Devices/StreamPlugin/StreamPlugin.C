@@ -317,16 +317,14 @@ float StreamPlugin::GetLength (void) {
 }
 
 void StreamPlugin::Describe(Spiral::Core::Description &d) {
-     d.Value(DeviceVersion).Separator(" ")
-        .Value(m_Volume).Separator(" ")
-        .Value(m_PitchMod).Separator(" ")
-        .Value(m_FileName.Value.size()).Separator(" ")
-        .Value(m_FileName).Separator(" ")
-        // is it really necessary to save this lot??
-        .Value(m_Pos).Separator(" ")
-        .Value(m_StreamPos).Separator(" ")
-        .Value(m_GlobalPos).Separator(" ")
-        .Value(m_Pitch).Separator(" ").Line();
+     d.Value(DeviceVersion).Separator(" ");
+     d.Value(m_Volume).Separator(" ");
+     d.Value(m_PitchMod).Separator(" ");
+     d.Value(m_FileName.Value.size()).Separator(" ").Value(m_FileName).Separator(" ");
+     d.Value(m_Pos).Separator(" ");
+     d.Value(m_StreamPos).Separator(" ");
+     d.Value(m_GlobalPos).Separator(" ");
+     d.Value(m_Pitch).Separator(" ").Line();
 }
 
 void StreamPlugin::Apply(Spiral::Core::Description::Reader &r) {

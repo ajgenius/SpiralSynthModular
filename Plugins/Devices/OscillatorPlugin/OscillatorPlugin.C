@@ -251,14 +251,10 @@ Spiral::Core::Description::Reader &Apply(Spiral::Core::Description::Reader &r, O
 Spiral::Core::Description &Describe(Spiral::Core::Description &d, OscillatorPlugin &o)
 {
 	float dummy=0;
-	d.Value(o.m_Type)
-		.Separator(" ")
-		.Value(o.m_Octave)
-		.Separator(" ")
-		.Value(o.m_FineFreq)
-		.Separator(" ")
-		.Value(o.m_PulseWidth)
-		.Separator(" ")
-	.Value(dummy).Separator(" ").Value(o.m_SHLen).Separator(" ").Value(o.m_ModAmount).Separator(" ");
+	d.Value(o.m_Type).Separator(" ").Value(o.m_Octave).Separator(" ");
+	d.Value(o.m_FineFreq).Separator(" ");
+	d.Value(o.m_PulseWidth).Separator(" ").Value(dummy).Separator(" ");
+	d.Value(o.m_SHLen).Separator(" ").Value(o.m_ModAmount).Separator(" ");
+
 	return d;
 }

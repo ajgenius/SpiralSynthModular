@@ -2,6 +2,7 @@ AUTOMAKE_OPTIONS = foreign subdir-objects
 AM_CPPFLAGS = -I$(top_builddir) -I$(srcdir)/include -I$(srcdir)/File/include -I$(srcdir)/Data/include -I$(top_srcdir)/libs/libSpiralPanels/include -I$(srcdir)/Plugin/include -I$(srcdir)/Audio/include -I$(srcdir)/Midi/include -I$(top_srcdir)/libs/libSpumoni/include
 lib_LTLIBRARIES = libspiralcore.la
 libspiralcore_la_SOURCES = \
+    File/include/SavedFloatText.h \
     include/Allocator.h \
     include/Finite.h \
     include/ChannelHandler.h \

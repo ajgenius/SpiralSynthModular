@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "Description.h"
 #include "Compatibility.h"
+#include "SavedFloatText.h"
 #include <algorithm>
 #include <cerrno>
 #include <cfloat>
@@ -25,6 +26,17 @@ namespace Core
 		m_Between.push_back("");
 		m_Keys.push_back("");
 		m_Classes.push_back("");
+	}
+
+	Description &Description::Value(float value)
+	{
+		AddValue(SavedFloatText(value));
+		return *this;
+	}
+
+	void Description::SetValue(size_t index, float value)
+	{
+		m_Values[index] = SavedFloatText(value);
 	}
 
 	static std::string Folded(const std::string &text)
