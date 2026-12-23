@@ -34,6 +34,7 @@ using namespace std;
 using namespace Spiral::Core;
 
 int MidiPlugin::m_RefCount = 0;
+bool MidiPlugin::m_OpenedDevice = false;
 
 #include <config.h>
 
@@ -86,9 +87,10 @@ m_ResetEvents(false)
 
 	m_Version=2;
 
-	if (m_RefCount==0)
+	if (m_RefCount==0 && !MidiDevice::Get())
 	{
 		MidiDevice::Init("SpiralModular",MidiDevice::READ);
+		m_OpenedDevice=true;
 	}
 
 	m_RefCount++;
@@ -139,8 +141,11 @@ MidiPlugin::~MidiPlugin()
 {
 	ReleaseOutputNote();
         m_RefCount--;
-	if (m_RefCount == 0)
+	if (m_RefCount==0 && m_OpenedDevice)
+	{
 		MidiDevice::PackUpAndGoHome();
+		m_OpenedDevice=false;
+	}
 }
 
 PluginInfo &MidiPlugin::Initialise(const HostInfo *Host)

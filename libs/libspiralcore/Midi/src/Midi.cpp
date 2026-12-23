@@ -17,6 +17,7 @@
 */
 
 #include "Midi.h"
+#include "NativeMidi.h"
 #include "unistd.h"
 #include "sys/types.h"
 #include "signal.h"
@@ -106,10 +107,31 @@ void MidiDevice::SetDeviceName(string s)
 	pthread_mutex_unlock(m_Singleton->m_Mutex);
 }
 
+string MidiDevice::GetDeviceName()
+{
+	if (!m_Singleton)
+		return m_DeviceName;
+
+	string name;
+	pthread_mutex_lock(m_Singleton->m_Mutex);
+	try
+	{
+		name = m_DeviceName;
+	}
+	catch (...)
+	{
+		pthread_mutex_unlock(m_Singleton->m_Mutex);
+		throw;
+	}
+	pthread_mutex_unlock(m_Singleton->m_Mutex);
+	return name;
+}
+
 MidiDevice::MidiDevice(Type t) :
 m_Poly (1),
 m_Clock (1.0f),
 m_ClockCount (0),
+m_PatchInput (new MidiQueue),
 m_Backend (NULL)
 {
      m_Mutex = new pthread_mutex_t;
@@ -123,6 +145,7 @@ MidiDevice::~MidiDevice() {
      pthread_mutex_unlock (m_Mutex);
      pthread_mutex_destroy (m_Mutex);
      delete m_Mutex;
+     delete m_PatchInput;
 }
 
 // The named backend, else the first registered that is not the dummy,
@@ -160,6 +183,29 @@ string MidiDevice::GetStatus()
 	string status=m_Backend ? m_Backend->Status() : "no midi backend";
 	pthread_mutex_unlock(m_Mutex);
 	return status;
+}
+
+vector<string> MidiDevice::Sources()
+{
+	pthread_mutex_lock(m_Mutex);
+	vector<string> ports;
+	if (m_Backend)
+		ports = m_Backend->Ports(false);
+	pthread_mutex_unlock(m_Mutex);
+
+	return ports;
+}
+
+void MidiDevice::Collect()
+{
+	pthread_mutex_lock(m_Mutex);
+	CollectEvents();
+	pthread_mutex_unlock(m_Mutex);
+}
+
+bool MidiDevice::ReadPatchInput(MidiPacket &packet)
+{
+	return m_PatchInput && m_PatchInput->Pop(packet);
 }
 
 // returns the next event off the list, or an
@@ -229,8 +275,12 @@ void MidiDevice::CollectEvents()
 			}
 		}
 		else if (packet.Status>=STATUS_START && packet.Status<STATUS_END)
+		{
+			if (m_PatchInput)
+				m_PatchInput->Push(packet);
 			AddEvent(packet);
 		// 0xff from the backend is a reset: the notes it knew are gone.
+	}
 	}
 }
 

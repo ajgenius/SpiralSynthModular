@@ -54,6 +54,9 @@
 #include "DeviceClassRegistry.h"
 #include "PanelRegistry.h"
 #include "PanelWindow.h"
+#include "libs/libSpiralPanels/include/Panel.h"
+#include "PanelControl.h"
+#include "FltkView.h"
 #include "OutputPlugin.h"
 #include "EventInputPlugin.h"
 #include "SubPatchDevice.h"
@@ -295,7 +298,12 @@ m_MenuStateKnown(false),
 m_MenuSelection(false),
 m_MenuPaste(false),
 m_MenuSavePoints(false),
-m_MenuPackage(false)
+m_MenuPackage(false),
+m_MidiLearn(NULL),
+m_MidiLearnData(NULL),
+m_MidiPage(NULL),
+m_PickDevice(-1),
+m_PickOpened(false)
 {
 	pthread_mutexattr_t recursive;
 
@@ -350,6 +358,7 @@ SynthModular::~SynthModular()
 	// Editors before devices, the reverse of loading.
 	Spiral::Core::PanelRegistry::PackUpAndGoHome();
 	Spiral::Core::DeviceClassRegistry::PackUpAndGoHome();
+	Spiral::Core::MidiDevice::PackUpAndGoHome();
 	// The MidiPlugin instances are gone with the devices, so the
 	// backend they shared is too; its module can leave now.
 	Spiral::Core::MidiBackendRegistry::PackUpAndGoHome();
@@ -409,6 +418,13 @@ void SynthModular::ClearUp(bool synchronize)
 
 	if (synchronize)
 		SetPatchVoices(0);
+
+	StopMidiPick();
+	m_MidiMap.Devices.clear();
+	m_MidiLearn=NULL;
+
+	if (m_MidiPage)
+		m_MidiPage->Refresh();
 
 	if (synchronize)
 		ThawAll();
@@ -487,6 +503,9 @@ void SynthModular::Update()
 
 	hub->FollowExternalTransport(m_FollowTransport);
 	m_DriverFrames = m_DriverRate = 0;
+	if (Spiral::Core::MidiDevice *midi = Spiral::Core::MidiDevice::Get())
+		midi->Collect();
+
 	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); )
 	{
 		SpiralPlugin *plugin = i->second->m_Device;
@@ -657,6 +676,8 @@ void SynthModular::RunDevice(int id)
 void SynthModular::UpdatePluginGUIs()
 {
 	AudioTransportHub::ServiceConnections();
+	ServiceMidiInput();
+
 	if (m_Breadcrumb)
 	{
 		string root = m_FilePath;
@@ -731,6 +752,16 @@ void SynthModular::UpdatePluginGUIs()
 			//Remove Device GUI from canvas
 			m_Canvas->RemoveDevice(i->second->m_DeviceGUI);
 
+			char listed[32];
+
+			snprintf(listed, sizeof listed, "%d", i->first);
+
+			if (m_PickDevice == i->first)
+				StopMidiPick();
+
+			if (m_MidiMap.Remove(listed) && m_MidiPage)
+				m_MidiPage->Refresh();
+
 			Fl_DeviceGUI *gui = i->second->m_DeviceGUI;
 			i->second->m_DeviceGUI = NULL;
 
@@ -767,6 +798,67 @@ void SynthModular::UpdateStatus()
 
 	if (!m_Status->label() || strcmp(text, m_Status->label()))
 		m_Status->copy_label(text);
+}
+
+//////////////////////////////////////////////////////////
+
+Spiral::Panels::PanelControl *SynthModular::MidiControl(const string &device, const string &control)
+{
+	char *end = NULL;
+	const int id = (int)strtol(device.c_str(), &end, 10);
+	map<int,DeviceWin*>::iterator i = m_DeviceWinMap.find(id);
+
+	if (device.empty() || *end || i == m_DeviceWinMap.end() || !i->second->m_DeviceGUI || control.empty())
+		return NULL;
+
+	Spiral::Panels::PanelWindow *window =
+		dynamic_cast<Spiral::Panels::PanelWindow *>(i->second->m_DeviceGUI->GetPluginWindow());
+	Spiral::Panels::Panel *panel = window ? window->GetPanel() : NULL;
+
+	return panel ? panel->FindControl(control) : NULL;
+}
+
+void SynthModular::LearnMidi(void (*learned)(int, int, void *), void *data)
+{
+	m_MidiLearn = learned;
+	m_MidiLearnData = data;
+}
+
+void SynthModular::ServiceMidiInput()
+{
+	Spiral::Core::MidiDevice *midi = Spiral::Core::MidiDevice::Get();
+	if (!midi)
+		return;
+
+	map<pair<int, int>, int> latest;
+	Spiral::Core::MidiPacket packet;
+	int channel, controller, value;
+
+	while (midi->ReadPatchInput(packet))
+	{
+		if (!Spiral::Core::ControlChange(packet, channel, controller, value))
+			continue;
+
+		if (m_MidiLearn)
+		{
+			void (*learned)(int, int, void *) = m_MidiLearn;
+			m_MidiLearn = NULL;
+			learned(channel, controller, m_MidiLearnData);
+
+			continue;
+		}
+
+		latest[make_pair(channel, controller)] = value;
+	}
+
+	for (const auto &entry : latest)
+	{
+		vector<Spiral::Core::MidiMap::Target> targets;
+		m_MidiMap.Match(entry.first.first, entry.first.second, targets);
+		for (const auto &target : targets)
+			if (Spiral::Panels::PanelControl *control = MidiControl(target.Device, target.Control))
+				control->Drive(entry.second / 127.0);
+	}
 }
 
 SpiralWindowType *SynthModular::CreateMainWindow()
@@ -813,6 +905,7 @@ SpiralWindowType *SynthModular::CreateMainWindow()
         //MenuAdd ("Edit/Toolbars/Function", cb_Undefined, (void*)(this), 0);
         MenuAdd ("Edit/Options", cb_Options, (void*)(this), 0);
 	MenuAdd ("View/Center Patch", cb_CenterPatch, (void*)(this), 0);
+	MenuAdd ("View/MIDI Bindings", cb_MidiBindings, (void*)(this), 0);
         // Holds the Plugins menu's place in the order until the plugins load.
         MenuAdd ("Plugins/dummy", NULL, NULL, 0);
 	MenuAdd ("Audio/Pause", cb_PlayPause, NULL, 0);
@@ -1023,6 +1116,16 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	m_Status->labelsize(10);
 	m_Status->align(FL_ALIGN_RIGHT|FL_ALIGN_INSIDE);
 	m_TopWindow->add(m_Status);
+	m_MidiPage = new Fl_MidiBindings (0, 0, 1, 1);
+	m_MidiPage->color(SpiralInfo::GUICOL_Tool);
+	m_MidiPage->DeviceName = cb_MidiDeviceName;
+	m_MidiPage->PickDevice = cb_PickMidiDevice;
+	m_MidiPage->PickControl = cb_PickMidiControl;
+	m_MidiPage->Learn = cb_LearnMidi;
+	m_MidiPage->SourcePicked = cb_MidiSource;
+	m_MidiPage->Data = this;
+	m_MidiPage->Bind(&m_MidiMap);
+	m_Drawer->BindMidi(m_MidiPage);
 
 	m_SettingsWindow = new SettingsWindow;
 	m_SettingsWindow->RegisterApp(this);
@@ -1107,6 +1210,8 @@ void SynthModular::LoadPlugins (string pluginPath) {
      // first that is not the dummy. MidiPlugin opens the device itself.
      Spiral::Core::MidiBackendRegistry::Get()->LoadModules(backends);
      Spiral::Core::MidiDevice::SetBackendName(SpiralInfo::MIDIBACKEND);
+	Spiral::Core::MidiDevice::SetDeviceName(SpiralInfo::MIDIFILE);
+	Spiral::Core::MidiDevice::Init("SpiralModular", Spiral::Core::MidiDevice::READ);
 	Spiral::Panels::PanelWindow::Provide();
 
 	// Devices under dsp/, panels under panels/; a panel needs no device
@@ -2370,6 +2475,7 @@ void SynthModular::UpdateHostInfo()
 	m_Info.AUDIOCLIENT = SpiralInfo::AUDIOCLIENT;
 	m_Info.MIDIFILE   = SpiralInfo::MIDIFILE;
 	m_Info.POLY       = SpiralInfo::POLY;
+	Spiral::Core::MidiDevice::SetDeviceName(SpiralInfo::MIDIFILE);
 	Spiral::Core::MidiDevice::SetBackendName(SpiralInfo::MIDIBACKEND);
 
 	m_ResetingAudioThread = true;
@@ -3155,6 +3261,7 @@ void Describe(Spiral::Core::PatchDescription &patch, SynthModular &o, const stri
 	Spumoni::Path::MakeDirectories(sidecars, directoryError);
 
 	DescribePage(patch, o, sidecars, -1, ExternalDirUsed, NULL);
+	patch.Midi = o.m_MidiMap.Devices;
 
 	// remove it if it wasn't used
 	if (!ExternalDirUsed)
@@ -3180,11 +3287,37 @@ void SynthModular::Apply(
 	if (merge)
 		Fl_Canvas::ClearSelection(m_Canvas);
 
+	m_AppliedIds.clear();
+
 	if (!merge)
 		SetPatchVoices(patch.Voices);
 
 	if (ApplyPage(patch, sidecars, merge, merge ? m_Canvas->Page() : -1, ids) && !merge)
 		m_Canvas->CenterPatch();
+
+	if (!merge)
+		m_MidiMap.Devices.clear();
+
+	for (size_t d = 0; d < patch.Midi.size(); ++d)
+	{
+		std::map<std::string, int>::const_iterator placed = m_AppliedIds.find(patch.Midi[d].Device);
+
+		if (placed == m_AppliedIds.end())
+			continue;
+
+		char listed[32];
+
+		snprintf(listed, sizeof listed, "%d", placed->second);
+		m_MidiMap.Add(listed);
+
+		for (size_t b = 0; b < patch.Midi[d].Bindings.size(); ++b)
+			m_MidiMap.Bind(listed, patch.Midi[d].Bindings[b]);
+	}
+
+	m_AppliedIds.clear();
+
+	if (m_MidiPage)
+		m_MidiPage->Refresh();
 
 	ThawAll();
 	m_Sidecars = sidecars.empty() ? m_FilePath + "_files/" : sidecars;
@@ -3283,6 +3416,7 @@ bool SynthModular::ApplyPage(
 				ID = m_NextID++;
 
 			ids[PatchID] = ID;
+			m_AppliedIds[PatchID] = ID;
 
 			if (!merge && m_NextID <= ID)
 				m_NextID = ID + 1;
@@ -3923,6 +4057,7 @@ inline void SynthModular::cb_AboutPatch_i (Fl_Widget *o, void *v)
 	if (!m_Drawer)
 		return;
 
+	m_Drawer->ShowMidi(false);
 	if (m_Drawer->Collapsed())
 		m_Drawer->SetCollapsed(false);
 	else
@@ -3934,6 +4069,241 @@ inline void SynthModular::cb_AboutPatch_i (Fl_Widget *o, void *v)
 void SynthModular::cb_AboutPatch (Fl_Widget* o, void* v)
 {
 	((SynthModular*)v)->cb_AboutPatch_i (o, v);
+}
+
+inline void SynthModular::cb_MidiBindings_i (Fl_Widget *o, void *v)
+{
+	if (!m_Drawer)
+		return;
+
+	m_Drawer->ShowMidi(true);
+	if (m_Drawer->Collapsed())
+		m_Drawer->SetCollapsed(false);
+	else
+		m_Drawer->Refresh();
+
+	if (m_MidiPage)
+		m_MidiPage->Refresh();
+
+	LayoutChrome();
+}
+
+void SynthModular::cb_MidiBindings (Fl_Widget* o, void* v)
+{
+	((SynthModular*)v)->cb_MidiBindings_i (o, v);
+}
+
+std::string SynthModular::cb_MidiDeviceName (const std::string &device, void *v)
+{
+	SynthModular *synth = (SynthModular*)v;
+	map<int,DeviceWin*>::iterator i = synth->m_DeviceWinMap.find(atoi(device.c_str()));
+
+	if (i == synth->m_DeviceWinMap.end() || !i->second->m_DeviceGUI)
+		return string();
+
+	return i->second->m_DeviceGUI->GetName() + " " + device;
+}
+
+void SynthModular::cb_PickMidiDevice (void *v)
+{
+	SynthModular *synth = (SynthModular*)v;
+	if (synth->m_Canvas->Picking() || synth->m_PickDevice >= 0)
+		synth->StopMidiPick();
+	else
+		synth->PickMidiDevice();
+}
+
+void SynthModular::cb_PickMidiControl (const std::string &device, void *v)
+{
+	((SynthModular*)v)->PickMidiControl(atoi(device.c_str()));
+}
+
+void SynthModular::cb_LearnMidi (void (*learned)(int, int, void *), void *learnData, void *v)
+{
+	((SynthModular*)v)->LearnMidi(learned, learnData);
+}
+
+void SynthModular::cb_MidiSource (const std::string &source, void *v)
+{
+	SpiralInfo::MIDIFILE = source;
+	((SynthModular*)v)->m_Info.MIDIFILE = source;
+	Spiral::Core::MidiDevice::SetDeviceName(source);
+}
+
+void SynthModular::PickMidiDevice()
+{
+	StopMidiPick();
+	m_Canvas->StartPick(cb_DeviceAt, cb_DevicePicked, this,
+		"Click a device to bind its controls to MIDI \xc2\xb7 Esc to stop");
+
+	if (m_MidiPage)
+		m_MidiPage->SetPicking(true);
+}
+
+void SynthModular::PickMidiControl(int id)
+{
+	map<int,DeviceWin*>::iterator i = m_DeviceWinMap.find(id);
+
+	if (i == m_DeviceWinMap.end() || !i->second->m_DeviceGUI)
+		return;
+
+	if (m_PickDevice != id)
+	{
+		StopMidiPick();
+		Fl_DeviceGUI *gui = i->second->m_DeviceGUI;
+		m_PickOpened = gui->IsMinimised();
+		if (m_PickOpened)
+			gui->Maximise();
+
+		m_PickDevice = id;
+		m_Canvas->Isolate(id);
+		m_Canvas->CenterOn(id);
+	}
+
+	m_Canvas->StartPick(cb_ControlAt, cb_ControlPicked, this,
+		"Click a control to bind it to MIDI \xc2\xb7 Esc when done");
+
+	if (m_MidiPage)
+		m_MidiPage->SetPicking(true);
+}
+
+void SynthModular::StopMidiPick()
+{
+	if (m_Canvas && m_Canvas->Picking())
+		m_Canvas->StopPick();
+
+	if (m_Canvas)
+		m_Canvas->Isolate(-1);
+
+	if (m_PickDevice >= 0 && m_PickOpened)
+	{
+		map<int,DeviceWin*>::iterator i = m_DeviceWinMap.find(m_PickDevice);
+
+		if (i != m_DeviceWinMap.end() && i->second->m_DeviceGUI)
+			i->second->m_DeviceGUI->Minimise();
+	}
+
+	m_PickDevice = -1;
+	m_PickOpened = false;
+
+	if (m_MidiPage)
+		m_MidiPage->SetPicking(false);
+}
+
+static Spiral::Panels::Panel *PanelOf(DeviceWin *win)
+{
+	if (!win || !win->m_DeviceGUI || !win->m_Device)
+		return NULL;
+
+	Spiral::Panels::PanelWindow *window =
+		dynamic_cast<Spiral::Panels::PanelWindow *>(win->m_DeviceGUI->GetPluginWindow());
+
+	return window ? window->GetPanel() : NULL;
+}
+
+bool SynthModular::cb_DeviceAt (Fl_Canvas *canvas, int x, int y, Fl_Canvas::Pick &out, void *v)
+{
+	SynthModular *synth = (SynthModular*)v;
+
+	for (int n = canvas->children(); n-- > 0; )
+	{
+		Fl_DeviceGUI *gui = dynamic_cast<Fl_DeviceGUI*>(canvas->child(n));
+		if (!gui || !gui->visible() || x < gui->x() || y < gui->y() || x >= gui->x() + gui->w()
+			|| y >= gui->y() + gui->h())
+			continue;
+
+		map<int,DeviceWin*>::iterator i = synth->m_DeviceWinMap.find(gui->GetID());
+
+		if (i == synth->m_DeviceWinMap.end() || !PanelOf(i->second))
+			return false;
+
+		out.Device = gui->GetID();
+		out.X = gui->x();
+		out.Y = gui->y();
+		out.W = gui->w();
+		out.H = gui->h();
+
+		return true;
+	}
+
+	return false;
+}
+
+void SynthModular::cb_DevicePicked (Fl_Canvas *canvas, const Fl_Canvas::Pick &pick, void *v)
+{
+	SynthModular *synth = (SynthModular*)v;
+
+	if (pick.Device < 0)
+	{
+		synth->StopMidiPick();
+
+		return;
+	}
+
+	char listed[32];
+
+	snprintf(listed, sizeof listed, "%d", pick.Device);
+	synth->m_MidiMap.Add(listed);
+	if (synth->m_MidiPage)
+		synth->m_MidiPage->Refresh();
+
+	synth->PickMidiControl(pick.Device);
+}
+
+bool SynthModular::cb_ControlAt (Fl_Canvas *canvas, int x, int y, Fl_Canvas::Pick &out, void *v)
+{
+	SynthModular *synth = (SynthModular*)v;
+	map<int,DeviceWin*>::iterator i = synth->m_DeviceWinMap.find(synth->m_PickDevice);
+	Spiral::Panels::Panel *panel = i == synth->m_DeviceWinMap.end() ? NULL : PanelOf(i->second);
+	if (!panel)
+		return false;
+
+	int area = -1;
+
+	for (size_t n = 0; n < panel->ControlCount(); ++n)
+	{
+		Spiral::Panels::PanelControl *control = panel->Control(n);
+		Fl_Widget *w = Spiral::Panels::FltkView::WidgetOf(*control);
+		if (!w || !w->visible_r() || control->Name().empty() || !control->Drivable())
+			continue;
+
+		if (x < w->x() || y < w->y() || x >= w->x() + w->w() || y >= w->y() + w->h())
+			continue;
+
+		if (area >= 0 && w->w() * w->h() >= area)
+			continue;
+
+		area = w->w() * w->h();
+		out.Device = synth->m_PickDevice;
+		out.Control = control->Name();
+		out.X = w->x();
+		out.Y = w->y();
+		out.W = w->w();
+		out.H = w->h();
+	}
+
+	return area >= 0;
+}
+
+void SynthModular::cb_ControlPicked (Fl_Canvas *canvas, const Fl_Canvas::Pick &pick, void *v)
+{
+	SynthModular *synth = (SynthModular*)v;
+
+	if (pick.Device < 0)
+	{
+		synth->StopMidiPick();
+
+		return;
+	}
+
+	char listed[32];
+
+	snprintf(listed, sizeof listed, "%d", pick.Device);
+
+	if (synth->m_MidiPage)
+		synth->m_MidiPage->EditBinding(listed, pick.Control);
+
+	synth->PickMidiControl(pick.Device);
 }
 
 /////////////////////////////////

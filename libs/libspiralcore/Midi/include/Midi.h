@@ -27,6 +27,7 @@
 #include <limits.h>
 #include <queue>
 #include <string>
+#include <vector>
 #include <pthread.h>
 #include "config.h"
 #include "MidiBackend.h"
@@ -37,6 +38,8 @@ namespace Spiral
 {
 namespace Core
 {
+
+class MidiQueue;
 
 class MidiEvent
 {
@@ -81,6 +84,11 @@ public:
 	float GetClock() { return m_Clock; }
 	string GetBackendName() { return m_BackendName; }
 	string GetStatus();
+	vector<string> Sources();
+	static string GetDeviceName();
+
+	void Collect();
+	bool ReadPatchInput(MidiPacket &packet);
 
 private:
 	MidiDevice(Type t);
@@ -94,6 +102,7 @@ private:
 	float m_Clock;
 	int   m_ClockCount;
 	queue<MidiEvent> m_EventVec[16];
+	MidiQueue *m_PatchInput;
 	static MidiDevice *m_Singleton;
 	pthread_mutex_t* m_Mutex;
 	static string m_AppName;

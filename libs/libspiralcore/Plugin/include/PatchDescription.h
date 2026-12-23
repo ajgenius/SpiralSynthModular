@@ -206,6 +206,28 @@ namespace Core
 		bool IsComment() const { return Devices.empty(); }
 	};
 
+	class MidiBindingDescription
+	{
+	public:
+		std::string Control;
+		long Channel;
+		long Controller;
+
+		MidiBindingDescription(): Channel(0), Controller(0) {}
+		MidiBindingDescription(const std::string &control, long channel, long controller):
+			Control(control), Channel(channel), Controller(controller) {}
+	};
+
+	class MidiDeviceDescription
+	{
+	public:
+		std::string Device;
+		std::vector<MidiBindingDescription> Bindings;
+
+		MidiDeviceDescription() {}
+		explicit MidiDeviceDescription(const std::string &device): Device(device) {}
+	};
+
 	class PatchDescription
 	{
 	public:
@@ -214,6 +236,8 @@ namespace Core
 		Spiral::BoundPanel Panel;
 
 		std::map<std::string, std::string> Values;
+
+		std::vector<MidiDeviceDescription> Midi;
 
 		unsigned Voices;
 
@@ -246,6 +270,7 @@ namespace Core
 			Objects.clear();
 			Wires.clear();
 			Values.clear();
+			Midi.clear();
 			Voices = 0;
 		}
 
@@ -254,6 +279,7 @@ namespace Core
 			Objects.swap(other.Objects);
 			Wires.swap(other.Wires);
 			Values.swap(other.Values);
+			Midi.swap(other.Midi);
 			const unsigned voices = Voices;
 			Voices = other.Voices;
 			other.Voices = voices;

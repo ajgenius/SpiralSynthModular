@@ -83,6 +83,7 @@ public:
 
 	virtual void draw();
 	virtual int handle(int event);
+	virtual void resize(int X, int Y, int W, int H);
 	int globalhandle(int event);
 
 	void PortClicked(Fl_DeviceGUI* Device, int Type, int Port, bool Value);
@@ -193,7 +194,27 @@ public:
 	void ResetView();
 	// Scroll the view so the patch sits in the middle of it.
 	void CenterPatch();
-        void EnablePlugin(int id, bool enabled);
+        void CenterOn(int id);
+
+	struct Pick
+	{
+		Pick(): Device(-1), X(0), Y(0), W(0), H(0) {}
+		int Device;
+		string Control;
+		int X, Y, W, H;
+	};
+	typedef bool (*PickAt)(Fl_Canvas *canvas, int x, int y, Pick &out, void *data);
+	typedef void (*Picked)(Fl_Canvas *canvas, const Pick &pick, void *data);
+	void StartPick(PickAt at, Picked picked, void *data, const string &hint);
+	void StopPick();
+	bool Picking() const
+	{
+		return m_PickAt != NULL;
+	}
+
+	void Isolate(int id);
+	int Isolated() const { return m_Isolated; }
+	void EnablePlugin(int id, bool enabled);
 	void AddPluginName(const string &s, int ID);
 
         GraphSort* GetGraph() { return &m_Graph; }
@@ -270,6 +291,10 @@ public:
 private:
 	void PopupEditMenu (Fl_Group *group);
 	void DrawSelection();
+	void DrawPick();
+	int PickEvent(int event);
+	void RedrawView();
+	void CenterView(int left, int top, int right, int bottom);
 	void CalculateSelection();
 	void DrawWires();
 	void ClearIncompleteWire();
@@ -310,6 +335,13 @@ private:
 	void RenumberBinds(int box, bool input, const vector<int> &moved);
 	int Scheduled(int id, int scope) const;
 	void Reschedule();
+	PickAt m_PickAt;
+	Picked m_Picked;
+	void *m_PickData;
+	string m_PickHint;
+	bool m_PickHot;
+	Pick m_Hot;
+	int m_Isolated;
 	int m_Page;
 	bool m_Owned;
 	list<int> m_Orders[2];

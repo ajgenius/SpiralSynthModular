@@ -44,8 +44,10 @@
 #include "Fl_Canvas.h"
 #include "Fl_BoundaryDrawer.h"
 #include "Fl_Breadcrumb.h"
+#include "Fl_MidiBindings.h"
 #include "SpiralPlugin.h"
 #include "PatchDescription.h"
+#include "MidiMap.h"
 #include "ChannelHandler.h"
 using Spiral::Core::ChannelHandler;
 namespace Spiral
@@ -90,6 +92,14 @@ typedef SpiralWindow SpiralWindowType;
 // typedef Fl_Window SpiralWindowType;
 
 class SettingsWindow;
+
+namespace Spiral
+{
+	namespace Panels
+	{
+		class PanelControl;
+	}
+}
 
 class DeviceWin
 {
@@ -228,6 +238,11 @@ public:
 	// every pass.
 	void RefreshMenuState();
 
+	Spiral::Core::MidiMap &MidiMap() { return m_MidiMap; }
+	Spiral::Panels::PanelControl *MidiControl(const string &device, const string &control);
+	void LearnMidi(void (*learned)(int channel, int controller, void *data), void *data);
+	void ServiceMidiInput();
+
 private:
 
 
@@ -280,6 +295,16 @@ private:
 	// legacy patch or a new one carries an empty document until it is
 	// saved as a project.
 	Spiral::File::DocumentSection m_Document;
+	Spiral::Core::MidiMap m_MidiMap;
+	void (*m_MidiLearn)(int, int, void *);
+	void *m_MidiLearnData;
+	Fl_MidiBindings *m_MidiPage;
+	int m_PickDevice;
+	bool m_PickOpened;
+	void PickMidiDevice();
+	void PickMidiControl(int id);
+	void StopMidiPick();
+	std::map<std::string, int> m_AppliedIds;
 	bool m_MenuStateKnown, m_MenuSelection, m_MenuPaste, m_MenuSavePoints;
 	bool m_MenuPackage;
 
@@ -364,6 +389,17 @@ private:
 	// Canvas popup: open the drawer on the patch's own entry.
 	inline void cb_AboutPatch_i (Fl_Widget *o, void *v);
 	static void cb_AboutPatch (Fl_Widget *o, void *v);
+	inline void cb_MidiBindings_i (Fl_Widget *o, void *v);
+	static void cb_MidiBindings (Fl_Widget *o, void *v);
+	static std::string cb_MidiDeviceName (const std::string &device, void *v);
+	static void cb_PickMidiDevice (void *v);
+	static void cb_PickMidiControl (const std::string &device, void *v);
+	static void cb_LearnMidi (void (*learned)(int, int, void *), void *learnData, void *v);
+	static void cb_MidiSource (const std::string &source, void *v);
+	static bool cb_DeviceAt (Fl_Canvas *canvas, int x, int y, Fl_Canvas::Pick &out, void *v);
+	static void cb_DevicePicked (Fl_Canvas *canvas, const Fl_Canvas::Pick &pick, void *v);
+	static bool cb_ControlAt (Fl_Canvas *canvas, int x, int y, Fl_Canvas::Pick &out, void *v);
+	static void cb_ControlPicked (Fl_Canvas *canvas, const Fl_Canvas::Pick &pick, void *v);
 	static void cb_Group (Fl_Widget *o, void *v);
 	static void cb_Ungroup (Fl_Widget *o, void *v);
 	static void cb_OutputSettings(Fl_Widget *, void *);
