@@ -16,12 +16,13 @@ namespace Spiral
 
 		ValueTableControl::ValueTableControl(Panel &panel, const Spumoni::JSON &node):
 			PanelControl(panel, node),
-			m_Table(MakeView<TableView>("ValueTable", *this, node)),
+			m_Table(NULL),
 			m_Bounded(node.Get("min") && node.Get("max")),
 			m_Low((int)NumberOf(node.Get("min"), 0)),
 			m_High((int)NumberOf(node.Get("max"), 0)),
 			m_FirstLow((int)NumberOf(node.Get("first_min"), NumberOf(node.Get("min"), 0)))
 		{
+			m_Table = MakeView<TableView>("ValueTable", *this, node);
 			if (m_Table)
 				Adopt(m_Table);
 		}

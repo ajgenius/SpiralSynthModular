@@ -640,20 +640,6 @@
       "device": 21,
       "name": "SeqSelector",
       "controls": [
-        "begin",
-        "end"
-      ],
-      "look": {
-        "box": "plastic_up",
-        "color": [ 0, 109, 191 ],
-        "selection_color": [ 0, 109, 191 ],
-        "label_color": "black"
-      }
-    },
-    {
-      "device": 21,
-      "name": "SeqSelector",
-      "controls": [
         "new",
         "delete",
         "range"

@@ -27,7 +27,7 @@
           "bounds": [
             8,
             6,
-            290,
+            284,
             150
           ],
           "columns": 8,
@@ -52,7 +52,7 @@
           },
           "row_height": 14,
           "source": "lines",
-          "tooltip": "Click a value up, right click down, or use the wheel; the wheel over the line numbers scrolls",
+          "tooltip": "Type a value or use the arrows or wheel. Enter applies the edit. Escape cancels it. The lamp shows the playing row.",
           "type": "Input::ValueTable"
         },
         {
@@ -163,7 +163,7 @@
         }
       ],
       "height": 184,
-      "help": "Each trigger steps to the next line; its eight values go to the outputs. With Range, only lines Begin to End play.",
+      "help": "Each trigger steps to the next line; its eight values go to the outputs. With UseRange on, reaching End wraps playback to Begin.",
       "schema_version": 1,
       "sources": {
         "lines": {

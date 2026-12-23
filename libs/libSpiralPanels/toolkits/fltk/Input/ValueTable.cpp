@@ -19,14 +19,15 @@
 #include "Input.h"
 #include "FltkView.h"
 #include "FltkTheme.h"
-#include "Fl_LED_Button.H"
 #include "JSON.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
-#include <FL/Fl_Counter.H>
-#include <FL/Fl_Group.H>
-#include <FL/Fl_Pack.H>
+#include "IntegerSpinner.h"
+#include "ClassicScroll.h"
 #include <FL/Fl_Scroll.H>
+#include <climits>
+#include <algorithm>
+#include <FL/fl_draw.H>
 #include <cstdio>
 #include <cstring>
 #include <vector>
@@ -43,44 +44,148 @@ namespace Spiral
 			return v;
 		}
 
-		class ValueTableRow: public Fl_Group
+		class RowLamp: public Fl_Box
 		{
 		public:
-			ValueTableRow(int index, int columns, int height, Fl_Color beat, Fl_Callback *changed, void *data):
-				Fl_Group(0, 0, 250, height, "")
+			RowLamp(int x, int y): Fl_Box(x, y, 9, 9), m_Lit(false) {}
+
+			void SetLit(bool lit, Fl_Color onColor)
+			{
+				m_Lit = lit;
+				color(lit ? onColor : fl_rgb_color(45, 45, 45));
+				redraw();
+			}
+
+			void draw()
+			{
+				fl_color(FL_BLACK);
+				fl_pie(x() + 1, y() + 1, 8, 8, 0, 360);
+				fl_color(color());
+				if (!m_Lit)
+					fl_pie(x() + 2, y() + 3, 5, 5, 0, 360);
+				else
+				{
+					fl_pie(x() + 2, y() + 2, 6, 6, 0, 360);
+					fl_color(fl_color_average(fl_rgb_color(255, 217, 179), color(), .45f));
+					fl_pie(x() + 2, y() + 2, 3, 3, 0, 360);
+				}
+			}
+		private:
+			bool m_Lit;
+		};
+
+		class ValueTableView: public ClassicScroll
+		{
+		public:
+			ValueTableView(int x, int y, int w, int h, int columns, int rowHeight, ValueTableControl &owner,
+					const FltkLook &look):
+				ClassicScroll(x, y, w, h), Columns(std::max(1, columns)), RowHeight(std::max(4, rowHeight)),
+				Pos(-1), m_Owner(owner), m_Look(look)
 			{
 				box(FL_FLAT_BOX);
-				if (index % 4 == 0)
-					color(beat);
-
-				snprintf(m_Count, sizeof(m_Count), "%d", index);
-				Fl_Box *number = new Fl_Box(5, 2, 30, 20, m_Count);
-				number->labelsize(10);
-				number->labeltype(FL_ENGRAVED_LABEL);
-				number->align(FL_ALIGN_TOP_LEFT | FL_ALIGN_INSIDE);
-
-				Lamp = new Fl_LED_Button(15, -3, 20, 20, "");
-				Lamp->selection_color(FL_RED);
-
-				for (int c = 0; c < columns; ++c)
-				{
-					Fl_Counter *counter = new Fl_Counter(30 + c * 25, 2, 25, 12, "");
-					counter->labelsize(8);
-					counter->textsize(8);
-					counter->type(FL_SIMPLE_COUNTER);
-					counter->step(1);
-					counter->value(0);
-					counter->callback(changed, data);
-					Counters.push_back(counter);
-				}
+				color(look.Colour("face"));
 				end();
 			}
 
-			Fl_LED_Button *Lamp;
-			std::vector<Fl_Counter *> Counters;
+			void SetRows(int count)
+			{
+				if (count == (int)Rows.size())
+					return;
+
+				Fl_Group *previous = Fl_Group::current();
+				while ((int)Rows.size() > count)
+				{
+					delete Rows.back();
+					Rows.pop_back();
+				}
+
+				while ((int)Rows.size() < count)
+				{
+					const int r = (int)Rows.size();
+					const int width = w() - scrollbar_size();
+					const int ry = y() - yposition() + r * RowHeight;
+					begin();
+					Fl_Group *row = new Fl_Group(x(), ry, width, RowHeight);
+					row->box(FL_FLAT_BOX);
+					row->color(m_Look.Colour(r % 4 == 0 ? "beat" : "face"));
+					char number[16];
+					snprintf(number, sizeof(number), "%d", r);
+					Fl_Box *label = new Fl_Box(x(), ry, 17, RowHeight);
+					label->copy_label(number);
+					label->labelsize(m_Look.Size("text_size"));
+					label->labelfont(m_Look.Font("text_font"));
+					label->labelcolor(m_Look.Colour("text"));
+					RowLamp *lamp = new RowLamp(x() + 17, ry + (RowHeight - 9) / 2);
+					lamp->SetLit(r == Pos, m_Look.Colour("position"));
+
+					for (int c = 0; c < Columns; ++c)
+					{
+						int left = x() + 28 + (width - 28) * c / Columns;
+						int right = x() + 28 + (width - 28) * (c + 1) / Columns;
+						IntegerSpinner *cell = new IntegerSpinner(left, ry + 1, right - left, RowHeight - 2, 8);
+						cell->Minimum = m_Owner.Clamp(r, INT_MIN);
+						cell->Maximum = m_Owner.Clamp(r, INT_MAX);
+						cell->SetValue(IntAt(Values, (size_t)r * Columns + c));
+						cell->callback(Changed, this);
+					}
+
+					row->end();
+					Rows.push_back(row);
+				}
+
+				Fl_Group::current(previous);
+				scroll_to(0, std::min(yposition(), std::max(0, count * RowHeight - h())));
+				redraw();
+			}
+
+			void SetValues(const std::vector<unsigned char> &values)
+			{
+				if (values == Values)
+					return;
+
+				Values = values;
+				for (size_t r = 0; r < Rows.size(); ++r)
+					for (int c = 0; c < Columns; ++c)
+						static_cast<IntegerSpinner *>(Rows[r]->child(c + 2))->SetValue(IntAt(Values, r * Columns + c));
+			}
+
+			void SetPosition(int pos)
+			{
+				if (Pos == pos)
+					return;
+
+				int old = Pos;
+				Pos = pos;
+				UpdateLamp(old);
+				UpdateLamp(pos);
+			}
 
 		private:
-			char m_Count[16];
+			int Columns, RowHeight, Pos;
+			std::vector<Fl_Group *> Rows;
+			std::vector<unsigned char> Values;
+			ValueTableControl &m_Owner;
+			FltkLook m_Look;
+
+			void UpdateLamp(int row)
+			{
+				if (row >= 0 && row < (int)Rows.size())
+					static_cast<RowLamp *>(Rows[row]->child(1))->SetLit(row == Pos, m_Look.Colour("position"));
+			}
+
+			static void Changed(Fl_Widget *widget, void *data)
+			{
+				ValueTableView *self = static_cast<ValueTableView *>(data);
+				Fl_Group *row = widget->parent();
+				int r = (int)(std::find(self->Rows.begin(), self->Rows.end(), row) - self->Rows.begin());
+				int c = row->find(widget) - 2;
+				int value = static_cast<IntegerSpinner *>(widget)->Value();
+				size_t index = (size_t)r * self->Columns + c;
+
+				if ((index + 1) * sizeof(int) <= self->Values.size())
+					memcpy(&self->Values[index * sizeof(int)], &value, sizeof(value));
+				self->m_Owner.Act(r, c, value);
+			}
 		};
 
 		namespace
@@ -88,127 +193,36 @@ namespace Spiral
 			class FltkTable: public FltkView, public virtual TableView
 			{
 			public:
-				FltkTable(Fl_Scroll *scroll, Fl_Pack *pack, int columns, int height, ValueTableControl &owner,
-						const FltkLook &look):
-					FltkView(scroll), m_Scroll(scroll), m_Pack(pack), m_Columns(columns), m_Height(height),
-					m_Position(-1), m_Owner(owner), m_Look(look) {}
+				explicit FltkTable(ValueTableView *view): FltkView(view), m_View(view) {}
 
 				void SetValues(const std::vector<unsigned char> &values)
 				{
-					m_Values = values;
-					ShowValues();
+					m_View->SetValues(values);
 				}
 
 				void SetRows(int rows)
 				{
-					if (rows == (int)m_Rows.size())
-						return;
-
-					while ((int)m_Rows.size() > rows)
-					{
-						ValueTableRow *row = m_Rows.back();
-						m_Rows.pop_back();
-						m_Pack->remove(row);
-						delete row;
-					}
-
-					while ((int)m_Rows.size() < rows)
-					{
-						Fl_Group *current = Fl_Group::current();
-						Fl_Group::current(NULL);
-						ValueTableRow *row = new ValueTableRow((int)m_Rows.size(), m_Columns, m_Height,
-							m_Look.Colour("beat"), CounterChanged, this);
-						Fl_Group::current(current);
-						row->Lamp->value((int)m_Rows.size() == m_Position);
-						m_Pack->add(row);
-						m_Rows.push_back(row);
-					}
-
-					ShowValues();
-					m_Pack->redraw();
-					m_Scroll->redraw();
+					m_View->SetRows(rows);
 				}
 
 				void SetPosition(int position)
 				{
-					if (position == m_Position)
-						return;
-
-					m_Position = position;
-
-					for (size_t r = 0; r < m_Rows.size(); ++r)
-						m_Rows[r]->Lamp->value((int)r == position);
+					m_View->SetPosition(position);
 				}
 
 			private:
-				static void CounterChanged(Fl_Widget *widget, void *data)
-				{
-					static_cast<FltkTable *>(data)->Changed(static_cast<Fl_Counter *>(widget));
-				}
-
-				void Changed(Fl_Counter *counter)
-				{
-					for (size_t r = 0; r < m_Rows.size(); ++r)
-					{
-						for (size_t c = 0; c < m_Rows[r]->Counters.size(); ++c)
-						{
-							if (m_Rows[r]->Counters[c] != counter)
-								continue;
-
-							const int value = m_Owner.Clamp((int)r, (int)counter->value());
-							if (counter->value() != value)
-								counter->value(value);
-
-							const size_t i = r * m_Columns + c;
-							if ((i + 1) * sizeof(int) <= m_Values.size())
-								memcpy(&m_Values[i * sizeof(int)], &value, sizeof(value));
-
-							m_Owner.Act((int)r, (int)c, value);
-							return;
-						}
-					}
-				}
-
-				void ShowValues()
-				{
-					for (size_t r = 0; r < m_Rows.size(); ++r)
-					{
-						for (size_t c = 0; c < m_Rows[r]->Counters.size(); ++c)
-						{
-							const int value = IntAt(m_Values, r * m_Columns + c);
-
-							if (m_Rows[r]->Counters[c]->value() != value)
-								m_Rows[r]->Counters[c]->value(value);
-						}
-					}
-				}
-
-				Fl_Scroll *m_Scroll;
-				Fl_Pack *m_Pack;
-				int m_Columns, m_Height, m_Position;
-				std::vector<ValueTableRow *> m_Rows;
-				std::vector<unsigned char> m_Values;
-				ValueTableControl &m_Owner;
-				FltkLook m_Look;
+				ValueTableView *m_View;
 			};
 
 			ControlView *MakeValueTable(PanelControl &control, const Spumoni::JSON &node)
 			{
-				Fl_Scroll *scroll = new Fl_Scroll(control.X(), control.Y(), control.W(), control.H(), "");
-				scroll->type(Fl_Scroll::VERTICAL_ALWAYS);
-				scroll->box(FL_NO_BOX);
+				ValueTableView *view = new ValueTableView(control.X(), control.Y(), control.W(), control.H(),
+					(int)PanelControl::NumberOf(node.Get("columns"), 8),
+					(int)PanelControl::NumberOf(node.Get("row_height"), 14),
+					static_cast<ValueTableControl &>(control), FltkTheme::For(control, "ValueTable", node));
+				view->SetRows((int)PanelControl::NumberOf(node.Get("rows"), 0));
 
-				Fl_Pack *pack = new Fl_Pack(control.X() - 10, control.Y(), control.W() + 10, control.H(), "");
-				pack->box(FL_NO_BOX);
-				pack->end();
-				scroll->end();
-
-				FltkTable *table = new FltkTable(scroll, pack, (int)PanelControl::NumberOf(node.Get("columns"), 8),
-					(int)PanelControl::NumberOf(node.Get("row_height"), 14), static_cast<ValueTableControl &>(control),
-					FltkTheme::For(control, "ValueTable", node));
-				table->SetRows((int)PanelControl::NumberOf(node.Get("rows"), 0));
-
-				return table;
+				return new FltkTable(view);
 			}
 
 			ViewRegistry::Entry s_ValueTable("ValueTable", &MakeValueTable);
