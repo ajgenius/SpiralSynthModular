@@ -482,16 +482,17 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 	}
 	else if (page == SetupPage)
 	{
-		children->AppendOwned(Label("name", 10, 45, 480, 15, name, 12, "left"));
-		string makerLabel(maker);
+		children->AppendOwned(Label("name", 10, 45, 480, 15, panelID ? name : "", 12, "left"));
+		string makerLabel(panelID ? maker : "");
+
 		for (size_t i = 0; i < makerLabel.size(); ++i)
 			if (makerLabel[i] == '@')
 				makerLabel.insert(i++, 1, '@');
 		JSON *author = Label("maker", 10, 65, 480, 15, makerLabel, 12, "left");
 		author->SetOwned("clip", JSON::MakeBoolean(true));
 		children->AppendOwned(author);
-		children->AppendOwned(Label("plugin-label", 10, 91, 40, 22, "Plugin:", 12, "right"));
-		JSON *chooser = Node("Choice", "plugin", 50, 91, 440, 22);
+		children->AppendOwned(Label("plugin-label", 10, 90, 40, 22, "Plugin:", 12, "right"));
+		JSON *chooser = Node("Choice", "plugin", 50, 90, 440, 22);
 		chooser->SetOwned("property", Text("UNIQUEID"));
 		Writes(chooser, "SELECTPLUGIN");
 		chooser->SetOwned("size", Number(12));
@@ -516,12 +517,13 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 		chooser->SetOwned("items", items);
 		children->AppendOwned(chooser);
 
-		children->AppendOwned(Label("value-label", 15, 121, 60, 15, "Value", 12, "left"));
-		children->AppendOwned(Label("default-label", 77, 121, 60, 15, "Default", 12, "left"));
-		children->AppendOwned(Label("min-label", 139, 121, 60, 15, "Min", 12, "left"));
-		children->AppendOwned(Label("max-label", 201, 121, 60, 15, "Max", 12, "left"));
-		children->AppendOwned(Label("clamp-label", 275, 121, 10, 15, "Clamp?", 12, "left"));
-		children->AppendOwned(Label("port-label", 335, 121, 60, 15, "Port Name", 12, "left"));
+		children->AppendOwned(Label("value-label", 15, 120, 60, 15, "Value", 12, "left"));
+		children->AppendOwned(Label("default-label", 77, 120, 60, 15, "Default", 12, "left"));
+		children->AppendOwned(Label("min-label", 139, 120, 60, 15, "Min", 12, "left"));
+		children->AppendOwned(Label("max-label", 201, 120, 60, 15, "Max", 12, "left"));
+		children->AppendOwned(Label("clamp-label", 275, 120, 60, 15, "Clamp?", 12, "left"));
+		children->AppendOwned(Label("port-label", 335, 120, 60, 15, "Port Name", 12, "left"));
+		children->AppendOwned(Label("wire-label", 445, 120, 40, 15, "Wire?", 10, "left"));
 
 		JSON *rows = JSON::MakeArray();
 		for (unsigned long p = 0; p < count; p++)
@@ -552,28 +554,35 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 			Writes(max, "SETMAX", (long)p);
 			max->SetOwned("format", Text("%.4f"));
 			rows->AppendOwned(max);
-			JSON *clamp = Node("CheckBox", Indexed("clamp-", p), 260, y, 10, 18, true);
+			JSON *clamp = Node("CheckBox", Indexed("clamp-", p), 260, y, 18, 18, true);
 			clamp->SetOwned("property", Text(Indexed("CLAMP", p)));
 			Writes(clamp, "SETCLAMP", (long)p);
 			clamp->SetOwned("size", Number(14));
 			rows->AppendOwned(clamp);
-			JSON *portName = Label(Indexed("port-name-", p), 317, y, 148, 18, &names[p * 256], 10, "left", true);
+			JSON *portName = Label(Indexed("port-name-", p), 288, y, 146, 18, &names[p * 256], 10, "left", true);
 			portName->SetOwned("clip", JSON::MakeBoolean(true));
 			portName->SetOwned("tooltip", Text(&names[p * 256]));
 			rows->AppendOwned(portName);
+			JSON *wire = Node("CheckBox", Indexed("wire-", p), 437, y, 18, 18, true);
+			wire->SetOwned("property", Text(Indexed("ENABLED", p)));
+			Writes(wire, "SETPORTENABLED", (long)p);
+			Locked(wire, p);
+			wire->SetOwned("size", Number(14));
+			rows->AppendOwned(wire);
 		}
 
-		JSON *scroll = Node("VirtualScrollArea", "inputs", 10, 136, 480, 148);
+		JSON *scroll = Node("VirtualScrollArea", "inputs", 10, 135, 480, 145);
 		scroll->SetOwned("children", rows);
 		scroll->SetOwned("horizontal", JSON::MakeBoolean(false));
 		scroll->SetOwned("vertical", JSON::MakeBoolean(true));
+		scroll->SetOwned("always", JSON::MakeBoolean(true));
 		JSON *content = JSON::MakeArray();
 		content->AppendOwned(Number(455));
 		content->AppendOwned(Number(5 + (int)count * 24));
 		scroll->SetOwned("content_size", content);
 		children->AppendOwned(scroll);
 
-		JSON *update = Node("LEDButton", "update-inputs", 10, 286, 25, 25);
+		JSON *update = Node("LEDButton", "update-inputs", 10, 282, 25, 25);
 		update->SetOwned("property", Text("UPDATEINPUTS"));
 		update->SetOwned("text", Text("Update input values?"));
 		update->SetOwned("size", Number(12));
