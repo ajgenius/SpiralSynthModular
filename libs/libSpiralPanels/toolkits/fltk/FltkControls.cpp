@@ -37,7 +37,7 @@
 #include <FL/fl_draw.H>
 #include <algorithm>
 #include <cmath>
-#include <memory>
+#include "../../../SharedPointer.h"
 #include <vector>
 
 namespace Spiral
@@ -763,7 +763,8 @@ namespace Spiral
 			public:
 				MenuChoice(int x, int y, int w, int h): Fl_Choice(x, y, w, h) {}
 
-				std::shared_ptr<ChoiceItems> Bound;
+				typedef SSMCompat::shared_ptr<ChoiceItems> Items;
+				Items Bound;
 
 				int handle(int event)
 				{
@@ -811,7 +812,7 @@ namespace Spiral
 			void FltkChoice::SetItems(const Spiral::Data::ControlValue::Rows &rows)
 			{
 				MenuChoice *choice = static_cast<MenuChoice *>(m_Choice);
-				std::shared_ptr<ChoiceItems> items = std::make_shared<ChoiceItems>(rows, m_Gear, m_Rhythm);
+				MenuChoice::Items items(new ChoiceItems(rows, m_Gear, m_Rhythm));
 				choice->menu(rows.empty() ? NULL : &items->Menu[0]);
 				choice->Bound = items;
 				m_Checked = -1;
@@ -1022,7 +1023,7 @@ namespace Spiral
 
 			Fl_Widget_Tracker tracker(&choice);
 			MenuChoice *menu = dynamic_cast<MenuChoice *>(&choice);
-			const std::shared_ptr<ChoiceItems> shown = menu ? menu->Bound : nullptr;
+			const MenuChoice::Items shown = menu ? menu->Bound : MenuChoice::Items();
 			const Fl_Menu_Item *picked = choice.menu()->pulldown(anchor.x(), anchor.y(), anchor.w(), anchor.h(),
 			                                                    choice.mvalue(), &choice);
 			if (!picked || tracker.deleted())

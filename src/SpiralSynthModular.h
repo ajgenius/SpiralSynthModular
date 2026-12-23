@@ -47,7 +47,8 @@
 #include "Fl_MidiBindings.h"
 #include "SpiralPlugin.h"
 #include "PatchDescription.h"
-#include <memory>
+#include "SpumoniOwner.h"
+#include "../libs/SharedPointer.h"
 #include "MidiMap.h"
 #include "ChannelHandler.h"
 using Spiral::Core::ChannelHandler;
@@ -120,7 +121,7 @@ public:
 	{
 		Spiral::Core::DeviceDescription File, Local;
 	};
-	std::unique_ptr<ImportedState> Imported;
+	Spumoni::Owner<ImportedState>::Ptr Imported;
 	std::string FileID;
 
 	int 		  m_PluginID;
@@ -299,8 +300,8 @@ private:
 	void RouteBufferedOutput(const CanvasWire &wire, SubPatchOutputRoute &route);
 	void ConfigureBufferedOutputs();
 	string m_Sidecars;
-	std::vector<std::shared_ptr<Spiral::File::Project> > m_SampleProjects;
-	std::vector<std::shared_ptr<Spiral::File::Project> > m_ClipboardProjects;
+	std::vector<SSMCompat::shared_ptr<Spiral::File::Project> > m_SampleProjects;
+	std::vector<SSMCompat::shared_ptr<Spiral::File::Project> > m_ClipboardProjects;
 	unsigned m_PatchVoices;
 	VoicePool m_PatchPool;
 	bool m_VoicesStale;

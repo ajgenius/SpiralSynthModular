@@ -4165,7 +4165,7 @@ bool SynthModular::ApplyPage(
 			if ((!device.Inputs.empty() || !device.Outputs.empty()) &&
 			    !dynamic_cast<UnavailablePlugin *>(temp->m_Device))
 			{
-				std::unique_ptr<DeviceWin::ImportedState> imported(new DeviceWin::ImportedState);
+				Spumoni::Owner<DeviceWin::ImportedState>::Ptr imported(new DeviceWin::ImportedState);
 				DescribeDeviceState(*temp, imported->Local);
 				NormalizeNamedRevision(PluginID, imported->Local);
 				const Spiral::Core::DeviceDescription &local = imported->Local;
@@ -4281,7 +4281,7 @@ bool SynthModular::ApplyPage(
 						}
 					}
 
-					temp->Imported.swap(imported);
+					temp->Imported.reset(imported.release());
 				}
 			}
 
@@ -4570,7 +4570,7 @@ void SynthModular::MergePatch(const char *fn, bool asSubPatch, Spiral::File::Doc
 {
 	std::stringstream packaged;
 	std::string source;
-	std::shared_ptr<Spiral::File::Project> project;
+	SSMCompat::shared_ptr<Spiral::File::Project> project;
 	std::string sidecars;
 
 	if (Spiral::File::Project::PathLooksLikePackage(fn))
@@ -4635,10 +4635,16 @@ void SynthModular::MergePatch(const char *fn, bool asSubPatch, Spiral::File::Doc
 			*instrument = sourceDocument;
 		else if (!asSubPatch)
 		{
-			for (auto &object : patch.Objects)
-				for (auto &device : object.Devices)
+			for (size_t i = 0; i < patch.Objects.size(); ++i)
+			{
+				Spiral::Core::ObjectDescription &object = patch.Objects[i];
+				for (size_t n = 0; n < object.Devices.size(); ++n)
+				{
+					Spiral::Core::DeviceDescription &device = object.Devices[n];
 					if (device.Inner())
 						device.Inner()->Document.Inherit(sourceDocument);
+				}
+			}
 		}
 
 		if (asSubPatch)
@@ -4818,9 +4824,12 @@ void SynthModular::PasteCopied(bool grouped)
 	if (!Apply(pasted, m_CopiedFrom.empty() ? string() : m_CopiedFrom + "_files/", true))
 		return;
 
-	for (const auto &project : m_ClipboardProjects)
+	for (size_t n = 0; n < m_ClipboardProjects.size(); ++n)
+	{
+		const SSMCompat::shared_ptr<Spiral::File::Project> &project = m_ClipboardProjects[n];
 		if (std::find(m_SampleProjects.begin(), m_SampleProjects.end(), project) == m_SampleProjects.end())
 			m_SampleProjects.push_back(project);
+	}
 
 	if (grouped)
 		GroupSelection(title);
@@ -5575,7 +5584,7 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool quiet)
 	std::stringstream packaged;
 	std::string importedSource, error;
 	std::string branch;
-	std::shared_ptr<Spiral::File::Project> project;
+	SSMCompat::shared_ptr<Spiral::File::Project> project;
 	std::string sidecars;
 	Spiral::File::DocumentSection document;
 
@@ -5698,8 +5707,8 @@ bool SynthModular::SavePatch(const char *fn, bool quiet)
 		if (!::Describe(patch, *this, project.SidecarDirectory()))
 			return PatchFailure("Could not write the patch sample files", quiet);
 
-		for (const auto &source : m_SampleProjects)
-			project.IncludeLicenses(*source);
+		for (size_t n = 0; n < m_SampleProjects.size(); ++n)
+			project.IncludeLicenses(*m_SampleProjects[n]);
 		if (!project.SetSamplePatch(patch, error))
 		{
 			return PatchFailure(error.c_str(), quiet);
@@ -5815,8 +5824,8 @@ void SynthModular::SaveBranch(bool ask)
 		return;
 	}
 
-	for (const auto &source : m_SampleProjects)
-		project.IncludeLicenses(*source);
+	for (size_t n = 0; n < m_SampleProjects.size(); ++n)
+		project.IncludeLicenses(*m_SampleProjects[n]);
 	if (!project.SetSamplePatch(patch, error))
 	{
 		fl_message("%s", error.c_str());
