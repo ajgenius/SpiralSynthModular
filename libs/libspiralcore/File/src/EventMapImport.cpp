@@ -33,6 +33,7 @@ bool Convert(const Description &old, Description &roll)
 	EventClip clip;
 	unsigned total = 0;
 	float shown = 1;
+	bool hasGrid = false;
 
 	for (int slot = 0; slot < Patterns; ++slot)
 	{
@@ -98,6 +99,7 @@ bool Convert(const Description &old, Description &roll)
 			{
 				note = notes[n];
 				tempo = implied;
+				hasGrid = true;
 			}
 		}
 
@@ -119,7 +121,7 @@ bool Convert(const Description &old, Description &roll)
 	roll.Value(1).Key("SEQUENCE MODE", "ToggleProperty")
 	    .Value(speed).Key("SPEED", "FloatProperty")
 	    .Value(cut ? 1 : 0).Key("NOTE CUT", "ToggleProperty")
-	    .Value(1).Key("RECORD SNAP", "ToggleProperty")
+	    .Value(hasGrid ? 1 : 0).Key("RECORD SNAP", "ToggleProperty")
 	    .Value(pattern).Key("RESUME SEQUENCE", "UnsignedProperty")
 	    .Value(uint32_t(double(phase) * Ticks + .5)).Key("RESUME FRAME", "UnsignedProperty")
 	    .Value(shown).Key("ZOOM", "FloatProperty")
