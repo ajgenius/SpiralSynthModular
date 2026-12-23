@@ -150,3 +150,5 @@ Devices/Midi/manifest.cpp: $(srcdir)/Devices/Midi/info.json $(EMBED_MANIFEST)
 Devices/Output/manifest.cpp: $(srcdir)/Devices/Output/info.json $(EMBED_MANIFEST)
 	$(MKDIR_P) Devices/Output
 	$(EMBED_MANIFEST) $(srcdir)/Devices/Output/info.json $@ OutputManifest
+
+libspiralcore_la_SOURCES += Plugin/include/BoundPanel.h Plugin/src/BoundPanel.cpp

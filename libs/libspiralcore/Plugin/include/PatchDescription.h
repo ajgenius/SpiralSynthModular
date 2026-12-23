@@ -19,6 +19,7 @@
 #ifndef SPIRAL_PATCH_DESCRIPTION
 #define SPIRAL_PATCH_DESCRIPTION
 
+#include "BoundPanel.h"
 #include "PropertyDescription.h"
 #include <map>
 #include <string>
@@ -210,6 +211,7 @@ namespace Core
 	public:
 		std::vector<ObjectDescription> Objects;
 		std::vector<WireDescription> Wires;
+		Spiral::BoundPanel Panel;
 
 		std::map<std::string, std::string> Values;
 
