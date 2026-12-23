@@ -17,6 +17,7 @@
 */ 
 
 #include "Device.h"
+#include "NoteTable.h"
 
 #ifndef MatrixPLUGIN
 #define MatrixPLUGIN
@@ -25,14 +26,18 @@ static const int MATX         = 64;
 static const int MATY         = 32;
 static const int NUM_PATTERNS = 16;
 static const int NUM_PATSEQ   = 16;
+static const int NUM_TRIGGERS = 16;
+static const int MATRIX_PITCHES = sizeof(NoteTable) / sizeof(NoteTable[0]);
 
 struct Pattern
 {
 	int Length;
 	float Speed;
 	int Octave;
-	float Volume[MATX][MATY];
-	bool Matrix[MATX][MATY];
+	int Triggers;
+	float Volume[MATX][MATRIX_PITCHES];
+	bool Matrix[MATX][MATRIX_PITCHES];
+	unsigned char End[MATX][MATRIX_PITCHES];
 };
 
 class MatrixPlugin : public Spiral::Core::Device
@@ -46,12 +51,17 @@ public:
 	virtual void Reset();
 	virtual void ExecuteCommands();
 	virtual void Describe(Spiral::Core::Description &d);
-	virtual void Apply(Spiral::Core::Description::Reader &r);
 	virtual void Migrate(Spiral::Core::Description &d);
+	virtual void Apply(Spiral::Core::Description::Reader &r);
 		
 	bool GetNoteCut()
 	{
 		return AsBoolean(m_NoteCut);
+	}
+
+	bool GetTriggerSelect()
+	{
+		return AsBoolean(m_TriggerSelect);
 	}
 
 	int GetCurrent()
@@ -82,7 +92,7 @@ public:
 		
 	enum GUICommands{NONE,MAT_LENGTH,MAT_SPEED,MAT_ACTIVATE,MAT_DEACTIVATE,
 					 MAT_OCTAVE,COPY,PASTE,CLEAR,TUP,TDOWN,MAT_VOLUME,
-					 SET_CURRENT,SET_PATSEQ,PASTE_NOTES};
+					 SET_CURRENT,SET_PATSEQ,MAT_END,MAT_TRIGGERS,PASTE_NOTES};
 	
 	struct GUIArgs
 	{
@@ -92,6 +102,7 @@ public:
 		int X,Y;
 		int Octave;
 		float Volume;
+		int End;
 	};
 	
 private:
@@ -106,17 +117,20 @@ private:
     bool CanTransposeDown();
 	
 	float m_TickTime;
+	int Shown(int x, int y) const;
 	void RefreshEcho();
 	bool EchoStale();
 	int   m_Echoed;
 	bool  m_EchoGrid[MATX][MATY];
 	float m_EchoVolume[MATX][MATY];
+	unsigned char m_EchoEnd[MATX][MATY];
 	int   m_EchoPatSeq[NUM_PATSEQ];
 	float m_StepTime;
 	Spiral::Core::FloatProperty  m_Time;
 	Spiral::Core::SignedProperty m_Step;
 	Spiral::Core::ToggleProperty m_Loop;
 	Spiral::Core::ToggleProperty m_NoteCut;
+	Spiral::Core::ToggleProperty m_TriggerSelect;
 	
 	Spiral::Core::SignedProperty m_Current;
 	Spiral::Core::SignedProperty m_Pattern;
@@ -129,54 +143,65 @@ private:
 	Spiral::Core::SignedProperty m_Length;
 	Spiral::Core::FloatProperty  m_Speed;
 	Spiral::Core::SignedProperty m_Octave;
+	Spiral::Core::SignedProperty m_TriggerRow;
 	Pattern m_Matrix[NUM_PATTERNS];
 	float m_TriggerLevel[MATY];
-	Spiral::Core::VectorProperty m_PatSeq;
+	Spiral::Core::ListProperty m_PatSeq;
 
-	Spiral::Core::VectorProperty m_Patterns;
+	Spiral::Core::ListProperty m_Patterns;
+	enum { NotesIndex = 4 };
 	Spiral::Core::VectorProperty &PatternProperties(int n)
 	{
 		return *(Spiral::Core::VectorProperty *)m_Patterns[n];
 	}
 
-	Spiral::Core::SignedProperty &PatternLength(int n)
+	Spiral::Core::UnsignedProperty &PatternOctave(int n)
 	{
-		return *(Spiral::Core::SignedProperty *)PatternProperties(n)[0];
+		return *(Spiral::Core::UnsignedProperty *)PatternProperties(n)[0];
+	}
+
+	Spiral::Core::UnsignedProperty &PatternLength(int n)
+	{
+		return *(Spiral::Core::UnsignedProperty *)PatternProperties(n)[1];
 	}
 
 	Spiral::Core::FloatProperty &PatternSpeed(int n)
 	{
-		return *(Spiral::Core::FloatProperty *)PatternProperties(n)[1];
+		return *(Spiral::Core::FloatProperty *)PatternProperties(n)[2];
 	}
 
-	Spiral::Core::SignedProperty &PatternOctave(int n)
+	Spiral::Core::UnsignedProperty &PatternTriggers(int n)
 	{
-		return *(Spiral::Core::SignedProperty *)PatternProperties(n)[2];
+		return *(Spiral::Core::UnsignedProperty *)PatternProperties(n)[3];
 	}
 
-	Spiral::Core::VectorProperty &Notes(int n)
+	Spiral::Core::ListProperty &Notes(int n)
 	{
-		return *(Spiral::Core::VectorProperty *)PatternProperties(n)[3];
+		return *static_cast<Spiral::Core::ListProperty *>(PatternProperties(n)[NotesIndex]);
 	}
 
-	Spiral::Core::SignedProperty &NoteX(int n, int k)
+	int NoteCount(int n)
 	{
-		return *(Spiral::Core::SignedProperty *)(*(Spiral::Core::VectorProperty *)Notes(n)[k])[0];
+		return Notes(n).size();
 	}
 
-	Spiral::Core::SignedProperty &NoteY(int n, int k)
+	Spiral::Core::NoteProperty &Note(int n, int k)
 	{
-		return *(Spiral::Core::SignedProperty *)(*(Spiral::Core::VectorProperty *)Notes(n)[k])[1];
+		return *static_cast<Spiral::Core::NoteProperty *>(Notes(n)[k]);
 	}
 
-	Spiral::Core::FloatProperty &NoteVolume(int n, int k)
-	{
-		return *(Spiral::Core::FloatProperty *)(*(Spiral::Core::VectorProperty *)Notes(n)[k])[2];
-	}
+	static int NotePitch(const Spiral::Core::NoteProperty &note)
+		{
+			return (int)note.Octave * 12 + (int)note.Note - 1;
+		}
 
+	static void SetPitch(Spiral::Core::NoteProperty &note, int pitch);
 	void PatternsFromGrid();
 	void GridFromPatterns();
-	void AddNote(int pattern, int x, int y, float volume);
+	void ApplyNamed(Spiral::Core::Description::Reader &r);
+	void AddNote(int pattern, int x, int pitch, float volume, int end);
+	static int NoteEnd(const Pattern &p, int x, int pitch);
+	static int Covering(const Pattern &p, int step, int pitch);
 	void ClearNotes(int pattern);
 	int   m_CurPatSeq;
 	

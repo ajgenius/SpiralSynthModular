@@ -7,7 +7,7 @@
   "authors": [
     "David Griffiths"
   ],
-  "version": "5",
+  "version": "8",
   "host": {
     "name": "SpiralSynthModular",
     "version": "0.3.1",
@@ -373,6 +373,7 @@
             224
           ],
           "columns": 64,
+          "end": "GridEnd",
           "grid": "Grid",
           "name": "grid",
           "note_names": 15,
@@ -403,6 +404,17 @@
                 "wait": true
               }
             ],
+            "resize": [
+              {
+                "value": "MAT_END",
+                "with": [
+                  "x",
+                  "y",
+                  "end"
+                ],
+                "write": "COMMAND"
+              }
+            ],
             "volume": [
               {
                 "value": "MAT_VOLUME",
@@ -417,16 +429,16 @@
           },
           "rows": 32,
           "step": "Step",
-          "tooltip": "Click a step on or off; drag a note up or down or scroll over it to set its volume, or right-click it for a volume slider",
+          "tooltip": "Click a step on or off, or click and drag right for a longer note; drag a note's right edge to change its length; drag a note up or down or scroll over it to set its volume, or right-click it for a volume slider",
           "type": "Patch::MatrixGrid",
           "volume": "GridVolume"
         },
         {
           "bounds": [
             558,
-            11,
+            10,
             30,
-            10
+            12
           ],
           "name": "patseq-label",
           "size": 10,
@@ -576,6 +588,16 @@
         "hint": "NoteCut",
         "internal": false,
         "property": "NOTECUT",
+        "read_only": false,
+        "type": "boolean"
+      },
+      {
+        "class": "ToggleProperty",
+        "default": false,
+        "display_name": "Trigger Select",
+        "hint": "Trigger Select",
+        "internal": false,
+        "property": "TRIGGERSELECT",
         "read_only": false,
         "type": "boolean"
       },
