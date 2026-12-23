@@ -16,24 +16,19 @@ namespace Spiral
 
 		SampleWaveformControl::SampleWaveformControl(Panel &panel, const Spumoni::JSON &node):
 			PanelControl(panel, node),
-			m_Display(MakeView<SampleView>("SampleWaveform", *this, node)),
+			m_Display(NULL),
 			m_Pos(-1),
 			m_PlayStart(0),
 			m_LoopStart(0),
 			m_LoopEnd(INT_MAX),
 			m_Fetched(false),
+			m_Revision(0),
 			m_SentPlayStart(-1),
 			m_SentLoopStart(-1),
 			m_SentLoopEnd(-1)
 		{
-			const Spumoni::JSON *sample = node.Get("sample");
-
-			if (sample)
-			{
-				m_SampleCommand = TextOf(sample->Get("command"));
-				m_SizeChannel = TextOf(sample->Get("size"));
-				m_BufferChannel = TextOf(sample->Get("buffer"));
-			}
+			if (!SnapshotInput("sample", m_Snapshot))
+				return;
 
 			if (node.Get("pos"))
 				NumberInput("pos", m_Pos);
@@ -44,6 +39,7 @@ namespace Spiral
 			if (node.Get("loop_end"))
 				NumberInput("loop_end", m_LoopEnd);
 
+			m_Display = MakeView<SampleView>("SampleWaveform", *this, node);
 			if (m_Display)
 				Adopt(m_Display);
 		}
@@ -73,19 +69,24 @@ namespace Spiral
 
 		void SampleWaveformControl::Refresh()
 		{
-			if (!m_Fetched && m_Display->Displayed())
+			if (!m_Display->Displayed() || !m_Panel.Source())
+				return;
+
+			if (!m_Fetched || m_Panel.Source()->SnapshotRevision(m_Snapshot) != m_Revision)
 				Reload();
 		}
 
 		void SampleWaveformControl::Reload()
 		{
+			if (!m_Panel.Source())
+				return;
+
+			const int revision = m_Panel.Source()->SnapshotRevision(m_Snapshot);
+			if (!m_Panel.Source()->FetchFloats(m_Snapshot, m_Samples))
+				return;
+
 			m_Fetched = true;
-
-			if (m_SampleCommand.empty() || !m_Panel.Source())
-				return;
-
-			if (!m_Panel.Source()->FetchFloats(m_SampleCommand, m_SizeChannel, m_BufferChannel, m_Samples))
-				return;
+			m_Revision = revision;
 
 			m_Display->SetSample(m_Samples);
 			m_Display->Redraw();

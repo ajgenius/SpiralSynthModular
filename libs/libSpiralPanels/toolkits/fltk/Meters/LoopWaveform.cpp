@@ -76,7 +76,7 @@ namespace Spiral
 
 				void SetData(const std::vector<float> &samples)
 				{
-					m_Loop->SetData(&samples[0], (int)samples.size());
+					m_Loop->SetData(samples.empty() ? NULL : &samples[0], (int)samples.size());
 				}
 
 				void SetLength(int length)
@@ -105,8 +105,37 @@ namespace Spiral
 					m_Loop->SetWaveSize(size);
 				}
 
-				void AddTrigger(int id, int channel, float angle)
+				void TrimTriggers(int count)
 				{
+					while (m_Loop->children() > count)
+					{
+						Fl_Widget *last = m_Loop->child(m_Loop->children() - 1);
+
+						if (last == Fl::pushed())
+							return;
+
+						m_Loop->remove(last);
+						Fl::delete_widget(last);
+						m_Loop->redraw();
+					}
+				}
+
+				void SetTrigger(int id, int channel, float angle)
+				{
+					if (id < m_Loop->children())
+					{
+						Fl_Trigger *trigger = static_cast<Fl_Trigger *>(m_Loop->child(id));
+
+						if (trigger == Fl::pushed() || trigger->Dragging() ||
+							(trigger->GetChannel() == channel && trigger->GetAngle() == angle))
+							return;
+
+						trigger->SetChannel(channel);
+						trigger->SetAngle(angle);
+						m_Loop->redraw();
+						return;
+					}
+
 					Fl_Trigger *trigger = new Fl_Trigger(m_Loop->x(), m_Loop->y(), 20, 20);
 					trigger->SetCentreX(m_Loop->w() / 2);
 					trigger->SetCentreY(m_Loop->h() / 2);

@@ -108,7 +108,8 @@ namespace Spiral
 			virtual void SetPosition(float position) = 0;
 			virtual void SelectAll() = 0;
 			virtual void SetWaveSize(float size) = 0;
-			virtual void AddTrigger(int id, int channel, float angle) = 0;
+			virtual void SetTrigger(int id, int channel, float angle) = 0;
+			virtual void TrimTriggers(int count) = 0;
 			virtual long RangeStart() const = 0;
 			virtual long RangeEnd() const = 0;
 			virtual void Redraw() = 0;
@@ -247,8 +248,9 @@ namespace Spiral
 			SampleView *m_Display;
 			std::vector<float> m_Samples;
 			double m_Pos, m_PlayStart, m_LoopStart, m_LoopEnd;
-			std::string m_SampleCommand, m_SizeChannel, m_BufferChannel;
+			std::string m_Snapshot;
 			bool m_Fetched;
+			int m_Revision;
 			long m_SentPlayStart, m_SentLoopStart, m_SentLoopEnd;
 		};
 
@@ -268,30 +270,24 @@ namespace Spiral
 		protected:
 			virtual void DeclareEvents(std::vector<Event> &out) const;
 
-			struct Trigger
-			{
-				int Id, Channel;
-				float Angle;
-			};
-
 			LoopWaveformControl(Panel &panel, const Spumoni::JSON &node);
 			void ShowLength();
 			void Reload();
-			void AddTrigger(int id, int channel, float angle);
 			void SyncTriggers();
 			void NewTrigger();
-			void WriteMadePoints();
 
 			LoopView *m_Loop;
-			std::vector<Trigger> m_Triggers;
 			std::vector<float> m_Samples;
-			const PanelProperty *m_Pos, *m_Length;
-			std::string m_SampleCommand, m_SizeChannel, m_BufferChannel;
+			double m_Pos, m_Span, m_WaveSize, m_LengthShare;
+			bool m_BoundPosition, m_BoundSpan;
+			std::string m_Snapshot;
 			std::string m_NewTriggerCommand;
 			Spiral::Data::RowSource *m_TriggerRows;
 			int m_ChannelField, m_TimeField;
-			std::vector<int> m_Unwritten;
+			unsigned m_Capacity;
+			std::vector<long> m_Appends;
 			bool m_Fetched;
+			int m_Revision;
 		};
 	}
 }

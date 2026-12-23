@@ -353,6 +353,20 @@ namespace Spiral
 			return property->Text();
 		}
 
+		bool PanelControl::SnapshotInput(const char *name, std::string &key)
+		{
+			const Spumoni::JSON *binding = m_Node->Get(name);
+
+			if (binding)
+				key = PropertyKey(*binding);
+
+			if (!key.empty() && m_Panel.Source() && m_Panel.Source()->HasFloatSnapshot(key))
+				return true;
+
+			m_Panel.Report(m_Name + "." + name + ": expected a float snapshot property: " + key);
+			return false;
+		}
+
 		const PanelProperty *PanelControl::NumberProperty(const char *attribute, const std::string &key) const
 		{
 			const PanelProperty *property = key.empty() ? NULL : m_Panel.FindOnRow(m_RowSource, key);

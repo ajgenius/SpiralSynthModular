@@ -23,6 +23,7 @@
 #include "Property.h"
 #include "SampleFeed.h"
 #include <cctype>
+#include <climits>
 #include <cstdlib>
 #include <cstring>
 #include <vector>
@@ -695,29 +696,43 @@ namespace Spiral
 			return ch->Peek(channel, 0, &values[0], size);
 		}
 
-		bool DeviceSource::FetchFloats(const std::string &command, const std::string &sizeChannel,
-			const std::string &bufferChannel, std::vector<float> &values)
+		bool DeviceSource::HasFloatSnapshot(const std::string &key) const
 		{
 			ChannelHandler *ch = m_Plugin ? m_Plugin->GetChannelHandler() : NULL;
-			if (!ch)
-				return false;
 
-			const std::string size = ChannelNamed(sizeChannel), buffer = ChannelNamed(bufferChannel);
-			if (size.empty() || buffer.empty())
-				return false;
+			return ch && ch->FindFloatSnapshot(key);
+		}
 
-			if (!Command(command, std::vector<std::string>()))
+		int DeviceSource::SnapshotRevision(const std::string &key) const
+		{
+			ChannelHandler *ch = m_Plugin ? m_Plugin->GetChannelHandler() : NULL;
+			const ChannelHandler::FloatSnapshot *snapshot = ch ? ch->FindFloatSnapshot(key) : NULL;
+
+			return snapshot && !snapshot->Revision.empty() ? ch->GetInt(snapshot->Revision) : 0;
+		}
+
+		bool DeviceSource::FetchFloats(const std::string &key, std::vector<float> &values)
+		{
+			ChannelHandler *ch = m_Plugin ? m_Plugin->GetChannelHandler() : NULL;
+			const ChannelHandler::FloatSnapshot *snapshot = ch ? ch->FindFloatSnapshot(key) : NULL;
+
+			if (!snapshot || !Command(snapshot->Command, std::vector<std::string>()))
 				return false;
 
 			do
 				ch->Wait();
 			while (ch->CommandsQueued());
-			ch->RequestChannelAndWait(size);
-			const long count = ch->GetLong(size);
-			values.resize(count > 0 ? count : 0);
 
-			if (count > 0)
-				ch->BulkTransfer(buffer, &values[0], (int)(count * sizeof(float)));
+			ch->RequestChannelAndWait(snapshot->Size);
+			const long count = ch->GetLong(snapshot->Size);
+
+			if (count < 0 || count > INT_MAX / (long)sizeof(float))
+				return false;
+
+			values.resize(count);
+			if (count)
+				ch->BulkTransfer(snapshot->Buffer, &values[0], (int)(count * sizeof(float)));
+
 			return true;
 		}
 

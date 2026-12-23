@@ -112,6 +112,7 @@ namespace Spiral
 		protected:
 			PanelControl(Panel &panel, const Spumoni::JSON &node);
 
+			bool SnapshotInput(const char *name, std::string &key);
 			void NumberInput(const char *name, double &value);
 			void Adopt(ControlView *view);
 			unsigned GUIColour() const;

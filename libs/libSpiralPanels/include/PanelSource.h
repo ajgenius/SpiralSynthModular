@@ -37,8 +37,9 @@ namespace Spiral
 			virtual bool ReadBytes(const std::string &channel, std::vector<unsigned char> &bytes) const = 0;
 			virtual bool ReadFloats(const std::string &channel, std::vector<float> &values) const = 0;
 			virtual bool ReadTable(const std::string &channel, std::vector<double> &cells) const = 0;
-			virtual bool FetchFloats(const std::string &command, const std::string &sizeChannel,
-					const std::string &bufferChannel, std::vector<float> &values) = 0;
+			virtual bool HasFloatSnapshot(const std::string &key) const = 0;
+			virtual int SnapshotRevision(const std::string &) const { return 0; }
+			virtual bool FetchFloats(const std::string &key, std::vector<float> &values) = 0;
 			virtual void Wait() = 0;
 			virtual Feed *RequestFeed(bool output, int port) = 0;
 			virtual void ReleaseFeed(Feed *feed) = 0;

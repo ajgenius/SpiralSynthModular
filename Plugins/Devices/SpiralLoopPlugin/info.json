@@ -31,7 +31,9 @@
             300,
             305
           ],
-          "length": "LOOPPOINT",
+          "span": {
+            "property": "LOOPPOINT"
+          },
           "name": "loop",
           "on": {
             "moved": [
@@ -57,17 +59,21 @@
               }
             ]
           },
-          "pos": "POS",
+          "pos": {
+            "property": "POS"
+          },
           "sample": {
-            "buffer": "SAMPLEBUFFER",
-            "command": "GETSAMPLE",
-            "size": "SAMPLESIZE"
+            "property": "SAMPLEBUFFER"
           },
           "triggers": {
-            "channel": "TRIGGERCHANNEL",
+            "channel": {
+              "property": "TRIGGERCHANNEL"
+            },
             "new": "NEW_TRIGGER",
             "source": "triggers",
-            "time": "TRIGGERTIME"
+            "time": {
+              "property": "TRIGGERTIME"
+            }
           },
           "type": "Meters::LoopWaveform"
         },
@@ -78,6 +84,7 @@
             40,
             25
           ],
+          "bordered": false,
           "down": true,
           "name": "play",
           "on": {
@@ -382,7 +389,7 @@
           },
           "name": "load",
           "on": {
-            "value_changed": [
+            "filename_changed": [
               {
                 "attribute": "reload",
                 "set": "loop"
@@ -726,6 +733,10 @@
               {
                 "value": "CROP",
                 "write": "COMMAND"
+              },
+              {
+                "attribute": "reload",
+                "set": "loop"
               }
             ]
           },

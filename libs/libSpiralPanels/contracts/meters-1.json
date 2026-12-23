@@ -28,10 +28,11 @@
     },
     "LoopWaveform": {
       "extends": "Controls::Control",
+      "required": ["sample"],
       "attributes": {
-        "length": ["string"],
-        "pos": ["string"],
-        "sample": ["object"],
+        "span": ["field"],
+        "pos": ["field"],
+        "sample": ["field"],
         "triggers": ["object"]
       }
     },
@@ -44,12 +45,13 @@
     },
     "SampleWaveform": {
       "extends": "Controls::Control",
+      "required": ["sample"],
       "attributes": {
         "loop_end": ["field"],
         "loop_start": ["field"],
         "play_start": ["field"],
         "pos": ["field"],
-        "sample": ["object"]
+        "sample": ["field"]
       }
     },
     "TimingNotation": {

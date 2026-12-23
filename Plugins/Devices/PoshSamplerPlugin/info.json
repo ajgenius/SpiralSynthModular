@@ -273,9 +273,7 @@
             "property": "SAMPLEPOS"
           },
           "sample": {
-            "buffer": "SampleBuffer",
-            "command": "GETSAMPLE",
-            "size": "SampleSize"
+            "property": "SAMPLEBUFFER"
           },
           "source": "samples",
           "tooltip": "The sample: drag a range, drag the play start, loop start and loop end markers, middle-drag to pan, right-drag to draw at full zoom",
