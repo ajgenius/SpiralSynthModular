@@ -144,6 +144,8 @@ m_OutputCount(4)
 	}
 
 	m_AudioCH->Register("PortIndex",&m_GUIArgs.PortIndex);
+	m_AudioCH->Register("RouteTicket", &m_GUIArgs.RouteTicket);
+	m_AudioCH->RegisterByteSnapshot("RouteChoices");
 	SetString(DeviceName, Class().Name);
 	SetUnsigned(DeviceVersion, 2);
 
@@ -168,6 +170,8 @@ m_OutputCount(4)
 	m_Connected = ToggleProperty(Property::ReadOnly, false);
 	RegisterSharedProperty(m_NumInputPortNames, "NumInputPortNames", "Jack input ports found");
 	RegisterSharedProperty(m_NumOutputPortNames, "NumOutputPortNames", "Jack output ports found");
+	m_Requested = ToggleProperty(Property::ReadOnly, false);
+	RegisterSharedProperty(m_Requested, "REQUESTED", "JACK connection requested");
 	RegisterSharedProperty(m_Connected, "Connected", "Attached to Jack");
 	m_AudioCH->RegisterData("InputPortNames",ChannelHandler::OUTPUT,&m_InputPortNames,sizeof(m_InputPortNames));
 	m_AudioCH->RegisterData("OutputPortNames",ChannelHandler::OUTPUT,&m_OutputPortNames,sizeof(m_OutputPortNames));
@@ -198,6 +202,13 @@ m_OutputCount(4)
 		args.push_back("PortIndex");
 		m_AudioCH->RegisterCommand("DISCONNECT_OUTPUT", DISCONNECT_OUTPUT, args);
 		m_AudioCH->RegisterCommand("UPDATE_NAMES", UPDATE_NAMES, none);
+		args.clear();
+		args.push_back("PortIndex");
+		args.push_back("RouteTicket");
+		m_AudioCH->RegisterCommand("LIST_ROUTES", LIST_ROUTES, args, "ii");
+		args.push_back("Port");
+		m_AudioCH->RegisterCommand("ADD_ROUTE", ADD_ROUTE, args, "iis");
+		m_AudioCH->RegisterCommand("REMOVE_ROUTE", REMOVE_ROUTE, args, "iis");
 	}
 }
 
@@ -366,6 +377,17 @@ void JackPlugin::ExecuteCommands()
 				RefreshConnectionEcho();
 				break;
 
+			case LIST_ROUTES:
+				if (m_JackClient)
+					m_JackClient->RequestRoutes(m_GUIArgs.PortIndex, m_GUIArgs.RouteTicket);
+				break;
+			case ADD_ROUTE:
+			case REMOVE_ROUTE:
+				if (m_JackClient)
+					m_JackClient->RequestRoutes(m_GUIArgs.PortIndex, m_GUIArgs.RouteTicket,
+					m_GUIArgs.Port, m_AudioCH->GetCommand() == ADD_ROUTE);
+				break;
+
 			case UPDATE_NAMES :
 			{
 				int c=0;
@@ -402,6 +424,13 @@ void JackPlugin::ExecuteCommands()
 		}
 	}
 
+	if (m_JackClient)
+	{
+		std::string routes;
+	if (m_JackClient->TakeRoutes(routes))
+		m_AudioCH->PublishBytes("RouteChoices", routes);
+	}
+	AsBoolean(m_Requested) = AsBoolean(m_Attached);
 	AsBoolean(m_Connected)=IsAttached();
 }
 
