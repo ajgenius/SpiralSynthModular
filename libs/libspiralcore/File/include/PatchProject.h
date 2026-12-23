@@ -9,6 +9,7 @@
 #define SPIRAL_FILE_PROJECT_H
 
 #include "Project.h"
+#include "DocumentSection.h"
 #include "SourcePart.h"
 
 #include <string>
@@ -21,52 +22,13 @@ namespace Spiral
 		// What a project says about itself. Spumoni keeps the metadata
 		// file's text opaque because only this handler knows its shape,
 		// so the shape lives here, beside the code that writes it.
-		struct Credit
-		{
-			std::string Name;
-			std::string Role;
-		};
-
-		struct RightsSection
-		{
-			std::string Copyright;
-			std::string License;
 			// When set, a save writes the full licence text into the
 			// package (licenses/LICENSE.txt beside the patch) and records
 			// that path here. The identifier above stays the short name.
-			bool BundleText;
-			std::string LicenseFile;
-			RightsSection() : BundleText(false) {}
-			bool Empty() const
-			{
-				return Copyright.empty() && License.empty()
-					&& !BundleText && LicenseFile.empty();
-			}
-		};
-
-		struct DocumentSection
-		{
-			std::string Title;
-			std::string Description;
 			// Who saved it and when, as the file recorded them. Written by
 			// the save path, not stated by hand.
-			std::string SavedBy;
-			std::string CreatedAt;
-			std::string SavedAt;
-			std::vector<Credit> Credits;
-			RightsSection Rights;
-
 			// Nothing claimed: the project says nothing about itself, so
 			// there is no document to show rather than an empty one.
-			bool Empty() const
-			{
-				return Title.empty() && Description.empty()
-					&& SavedBy.empty() && CreatedAt.empty()
-					&& SavedAt.empty() && Credits.empty()
-					&& Rights.Empty();
-			}
-		};
-
 		class Project : public Spumoni::Project
 		{
 		public:

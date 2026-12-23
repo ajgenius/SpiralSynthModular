@@ -79,7 +79,7 @@ libspiralcore_la_SOURCES += src/RingBuffer.cpp include/RingBuffer.h src/CommandR
 # The description: a device's state as positional tokens, the form the
 # files have always been written in.
 libspiralcore_la_SOURCES += File/include/Description.h File/include/PropertyDescription.h File/src/Description.cpp
-libspiralcore_la_SOURCES += File/include/PatchProject.h File/src/PatchProject.cpp
+libspiralcore_la_SOURCES += File/include/DocumentSection.h File/include/PatchProject.h File/src/PatchProject.cpp
 libspiralcore_la_SOURCES += File/include/SearchPaths.h File/src/SearchPaths.cpp
 # Where the program's files go when they are installed.
 AM_CPPFLAGS += -DSSM_BIN_DIR='"$(bindir)"' -DSSM_PLUGIN_DIR='"@PLUGINDIR@"' -DSSM_SHARE_DIR='"$(pkgdatadir)"'
@@ -95,7 +95,9 @@ dist_schema_DATA = \
 SPIRALCORE_SCHEMA_DIR = $(abs_srcdir)/File/schemas
 AM_CPPFLAGS += -DSPIRALCORE_SCHEMA_DIR='"$(SPIRALCORE_SCHEMA_DIR)"'
 libspiralcore_la_SOURCES += File/include/EventMapImport.h File/src/EventMapImport.cpp File/include/PositionalReader.h \
+	File/include/FileVersion.h \
 	File/include/PatchFile.h File/src/PositionalReader.cpp \
+	File/src/FileVersion.cpp \
 	File/src/PatchFile.cpp
 libspiralcore_la_SOURCES += File/src/DescriptionJSON.cpp
 noinst_PROGRAMS = positional-tokens

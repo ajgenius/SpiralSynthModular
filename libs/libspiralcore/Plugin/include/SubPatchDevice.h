@@ -42,6 +42,7 @@ public:
 	void SetConfig(const Spiral::Core::SubPatchConfig &config);
 	bool TakeSettings();
 
+	Spiral::File::DocumentSection Document;
 	unsigned DocumentVoices;
 	Spiral::BoundPanel Panel;
 	unsigned PanelGeneration() { return m_PanelRevision; }
