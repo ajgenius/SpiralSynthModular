@@ -52,7 +52,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_GrainStoreSize->type(Fl_Knob::DOTLIN);
 	m_GrainStoreSize->color(Info->GUI_COLOUR);
     m_GrainStoreSize->labelsize(10);
-	m_GrainStoreSize->maximum(MAX_GRAINSTORE_SIZE-2);
+	m_GrainStoreSize->maximum(MAX_GRAINSTORE_SIZE-1);
     m_GrainStoreSize->step(1);
     m_GrainStoreSize->value(1);
     m_GrainStoreSize->callback((Fl_Callback*)cb_GrainStoreSize);
@@ -76,7 +76,7 @@ void MasherPluginGUI::UpdateValues(SpiralPlugin *o)
 	MasherPlugin* Plugin = (MasherPlugin*)o;
 	m_Pitch->value(Plugin->GetGrainPitch());
 	m_Random->value(Plugin->GetRandomness());
-	m_GrainStoreSize->value(Plugin->GetGrainStoreSize());
+	m_GrainStoreSize->value(Plugin->GetGrainStoreSize()-1);
 	m_Density->value(Plugin->GetDensity());
 }
 

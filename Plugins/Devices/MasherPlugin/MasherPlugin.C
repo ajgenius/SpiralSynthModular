@@ -67,7 +67,7 @@ m_WriteGrain(0)
 
 	SetUnsigned(DeviceVersion, 1);
 
-	m_GrainStoreSize = SignedProperty(DefaultLinearFlags,MAX_GRAINSTORE_SIZE, 0, MAX_GRAINSTORE_SIZE, 1, 1);
+	m_GrainStoreSize = SignedProperty(DefaultLinearFlags,MAX_GRAINSTORE_SIZE, 1, MAX_GRAINSTORE_SIZE, 1, 1);
 	RegisterSharedProperty(m_GrainStoreSize, "GrainStoreSize", "GrainStoreSize");
 	m_Density = SignedProperty(DefaultLinearFlags,10, 0, MAX_GRAINSTORE_SIZE, 1, 1);
 	RegisterSharedProperty(m_Density, "Density", "Density");
