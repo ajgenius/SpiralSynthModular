@@ -321,6 +321,7 @@ void JackPlugin::Detach()
 
 void JackPlugin::ForgetRoutes()
 {
+	m_UnusedRoutes.clear();
 	if (m_JackClient)
 		m_JackClient->ForgetRoutes();
 }
@@ -633,6 +634,21 @@ void JackPlugin::Describe(Spiral::Core::Description &d)
 {
 	d.Value(DeviceVersion).Separator(" ").Value(m_NumInputs).Separator(" ").Value(m_NumOutputs).Separator(" ")
 		.Value(m_Group).Separator(" ").Value(m_LegacyClient).Separator(" ").Value(m_Attached).Separator(" ");
+	if (d.PositionalText())
+		return;
+
+	VectorProperty routes(Property::WriteOnly);
+	routes.SetKey("JACK CABLES");
+	const RoutedAudioClient::RouteList cables = m_JackClient ? m_JackClient->SavedRoutes() : m_UnusedRoutes;
+	for (RoutedAudioClient::RouteList::const_iterator i = cables.begin(); i != cables.end(); ++i)
+	{
+		VectorProperty *row = new VectorProperty(Property::WriteOnly);
+		row->Adopt(new SignedProperty(Property::WriteOnly, i->first, -MAX_PORTS, MAX_PORTS, 1, 1));
+		row->Adopt(new StringProperty(Property::WriteOnly, i->second));
+		routes.Adopt(row);
+	}
+
+	routes.Describe(d);
 }
 
 void JackPlugin::Apply(Spiral::Core::Description::Reader &r)
@@ -719,5 +735,40 @@ void JackPlugin::Apply(Spiral::Core::Description::Reader &r)
 			m_JackClient = retained;
 			OpenClient(true);
 		}
+	}
+
+	if (r.HasShape("JACK CABLES"))
+	{
+		RoutedAudioClient::RouteList cables;
+		VectorProperty routes(Property::WriteOnly);
+		routes.SetKey("JACK CABLES");
+
+		for (;;)
+		{
+			VectorProperty *row = new VectorProperty(Property::WriteOnly);
+			routes.Adopt(row);
+			SignedProperty *number = new SignedProperty(Property::WriteOnly, 0, -MAX_PORTS, MAX_PORTS, 1, 1);
+			StringProperty *name = new StringProperty(Property::WriteOnly, "");
+			row->Adopt(number);
+			row->Adopt(name);
+
+			if (r.Find(number->GetKey()) < 0 && r.Find(name->GetKey()) < 0)
+				break;
+
+			if (!row->Restore(r))
+				return;
+
+			const int port = number->Value.AsSigned;
+			const string &peer = name->Value;
+
+			if (port && port >= -m_InputCount && port <= m_OutputCount && !peer.empty()
+				&& peer.find(char(0)) == string::npos)
+				cables.insert(make_pair(port, peer));
+		}
+
+		if (m_JackClient)
+			m_JackClient->RestoreRoutes(cables);
+		else
+			m_UnusedRoutes = cables;
 	}
 }

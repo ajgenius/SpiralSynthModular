@@ -130,6 +130,7 @@ private:
 	bool		m_UpdateNames;
 	Spiral::Core::ToggleProperty m_Connected;	
 	RoutedAudioClient *m_JackClient;
+	RoutedAudioClient::RouteList m_UnusedRoutes; // cables to save again when JACK could not be loaded
 	int		m_JackInstanceID;
 	
 	//clunky work-around for unique ID

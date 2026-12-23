@@ -2,6 +2,7 @@
 #ifndef SPIRALCORE_ROUTED_AUDIO_CLIENT_H
 #define SPIRALCORE_ROUTED_AUDIO_CLIENT_H
 #include "AudioClient.h"
+#include <set>
 #include <vector>
 namespace Spiral
 {
@@ -32,6 +33,12 @@ public:
 	virtual void DisconnectOutput(int id) = 0;
 	virtual std::string GetInputConnection(int id) const = 0;
 	virtual std::string GetOutputConnection(int id) const = 0;
+
+	// A route is a port and the peer at the other end. Outputs count up from 1 and
+	// inputs down from -1. Restored routes are made as soon as their peers appear.
+	typedef std::set<std::pair<int, std::string> > RouteList;
+	virtual RouteList SavedRoutes() = 0;
+	virtual void RestoreRoutes(const RouteList &saved) = 0;
 
 	virtual void ForgetRoutes() = 0;
 

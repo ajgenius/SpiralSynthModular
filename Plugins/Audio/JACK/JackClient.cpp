@@ -335,6 +335,62 @@ void JackClient::WatchRoutes(unsigned inputs, unsigned outputs)
 		group.channels[name + GroupPortName(m_Prefix, true, n)] = 1 + int(n);
 }
 
+JackClient::RouteList JackClient::SavedRoutes()
+{
+	RouteLock lock;
+	RouteList saved;
+	RouteGroups::const_iterator group = groups.find(this);
+	if (group == groups.end())
+		return saved;
+
+	const Cables &cables = group->second.cables;
+	for (Cables::const_iterator i = cables.begin(); i != cables.end(); ++i)
+	{
+		if (i->second.state != Cable::Remove
+			&& (i->second.state != Cable::Disconnected || !group->second.clock || !group->second.clock->IsAttached()))
+			saved.insert(i->first);
+	}
+
+	return saved;
+}
+
+void JackClient::RestoreRoutes(const RouteList &saved)
+{
+	RouteLock lock;
+	GroupRoutes &group = groups[this];
+	Cables &cables = group.cables;
+
+	for (Cables::iterator i = cables.begin(); i != cables.end();)
+	{
+		if (saved.count(i->first))
+			++i;
+		else if (i->second.state == Cable::Connected || i->second.state == Cable::Remove)
+		{
+			i->second.state = Cable::Remove;
+			++i;
+		}
+		else
+			cables.erase(i++);
+	}
+
+	const Cable missing = {Cable::Missing, 0, 0, 0};
+	for (RouteList::const_iterator i = saved.begin(); i != saved.end(); ++i)
+	{
+		if (!i->first || i->first < -MAX_INPUTPORTS || i->first > MAX_OUTPUTPORTS
+			|| i->second.empty() || i->second.find(char(0)) != string::npos)
+			continue;
+
+		Cables::iterator existing = cables.find(*i);
+		if (existing != cables.end() && existing->second.state == Cable::Remove)
+			existing->second.state = Cable::Connected;
+		else if (existing == cables.end() || existing->second.state != Cable::Connected)
+			cables[*i] = missing;
+	}
+
+	group.needsRecovery = true;
+	group.nextRetry = 0;
+}
+
 void JackClient::ForgetRoutes()
 {
 	RouteLock lock;

@@ -67,6 +67,8 @@ public:
 	bool Retain(const void *scope, const std::string &key, void (*dispose)(RoutedAudioClient *));
 	RoutedAudioClient *Reclaim(const void *scope, const std::string &key);
 	void RequestRoutes(int port, unsigned ticket, const std::string &peer = "", bool connect = false);
+	RouteList SavedRoutes();
+	void RestoreRoutes(const RouteList &saved);
 	void ForgetRoutes();
 	bool TakeRoutes(std::string &result);
 	bool ResizePortGroup(unsigned inputs, unsigned outputs);
