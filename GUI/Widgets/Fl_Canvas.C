@@ -412,6 +412,16 @@ void Fl_Canvas::PopupEditMenu (Fl_Group *group) {
 	group->remove(m_Menu);
 }
 
+void Fl_Canvas::EnablePlugin(int id, bool enabled)
+{
+	for (int i = 0; m_Menu && i < m_Menu->size(); ++i)
+	{
+		const Fl_Menu_Item &item = m_Menu->menu()[i];
+		if (item.callback() == (Fl_Callback *)cb_AddDeviceFromMenu && item.user_data() == &Numbers[id])
+			m_Menu->mode(i, enabled ? item.flags & ~FL_MENU_INACTIVE : item.flags | FL_MENU_INACTIVE);
+	}
+}
+
 void Fl_Canvas::AddPluginName (const string &s, int ID) {
 	// There's a bug here, that there's no menu at all if no plugins are found
 	// This isn't IMMEDIATELY important, as if you've no plugins - there's nothing to copy/paste/etc anyway.
@@ -571,11 +581,11 @@ void Fl_Canvas::ReadWires(istream &s, bool merge)
 		{
 			map<int, int>::iterator input = MapNewDeviceIds.find(wire.InputID);
 			map<int, int>::iterator output = MapNewDeviceIds.find(wire.OutputID);
-			if (input != MapNewDeviceIds.end() && output != MapNewDeviceIds.end())
-			{
-				wire.InputID = input->second;
-				wire.OutputID = output->second;
-			}
+			if (input == MapNewDeviceIds.end() || output == MapNewDeviceIds.end())
+				continue;
+
+			wire.InputID = input->second;
+			wire.OutputID = output->second;
 		}
 
 		Fl_DeviceGUI *source = FindDevice(wire.OutputID);

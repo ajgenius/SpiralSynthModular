@@ -143,7 +143,7 @@ public:
 	// is chrome too, and the canvas scroll takes what the two leave.
 	void LayoutChrome();
 	void UpdateStatus();
-	void MergePatch(const char *fn);
+	void MergePatch(const char *fn, bool asSubPatch = false);
 	void OpenDropped(const string &path);
 	bool LoadPatch(const char *fn, const char *branchId = NULL, bool batch = false);
 	void Apply(const Spiral::Core::PatchDescription &patch, const string &sidecars, bool merge = false);
@@ -221,7 +221,7 @@ public:
 	bool IsFrozen() { return m_Frozen; }
 
 	iostream &StreamPatchIn(iostream &s, bool merge, const string &sidecars = string(), bool batch = false,
-	                        const Spiral::Core::PositionalReader *preflight = 0);
+	                        const Spiral::Core::PositionalReader *preflight = 0, bool asSubPatch = false);
 	// Menu items that are only worth offering when there is something for
 	// them to act on. Called from the GUI loop on the main thread, and it
 	// compares against what it last set rather than rewriting the menus
@@ -231,6 +231,7 @@ public:
 private:
 
 
+	bool ContainsRootOnlyDevice(int id) const;
 	DeviceWin* NewDeviceWin(int n, int x, int y, bool unavailable=false);
 	bool InsertGainAmp(int sourceID, int port, float gain, bool select);
 	DeviceWin* NewComment(int n, int x, int y);

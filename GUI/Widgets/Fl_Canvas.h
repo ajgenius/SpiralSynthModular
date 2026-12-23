@@ -190,7 +190,8 @@ public:
 	void ResetView();
 	// Scroll the view so the patch sits in the middle of it.
 	void CenterPatch();
-        void AddPluginName(const string &s, int ID);
+        void EnablePlugin(int id, bool enabled);
+	void AddPluginName(const string &s, int ID);
 
         GraphSort* GetGraph() { return &m_Graph; }
 	const list<int> &ExecutionOrder()

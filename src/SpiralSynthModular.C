@@ -218,6 +218,35 @@ static bool ReadDeviceState(iostream &s, const string &text, int PluginID, Spira
 	return false;
 }
 
+static bool HostIO(int plugin)
+{
+	return plugin == 0 || plugin == 2 || plugin == 31 || plugin == 40;
+}
+
+static bool RootOnlyDevice(int plugin)
+{
+	return HostIO(plugin) || plugin == 18 || plugin == Spiral::Core::EventMapImport::Sequencer;
+}
+
+static bool RootOnlyDevice(const Spiral::Core::DeviceDescription &device)
+{
+	if (device.IsSubPatch())
+		return false;
+
+	const long id = device.HasValue("id") ? std::strtol(device.Value("id").c_str(), NULL, 10) : -1;
+	if (id >= 0 && id < 4096)
+		return RootOnlyDevice((int)id);
+
+	const string key = device.Value("key");
+	if (!key.empty())
+		return key == "OutputPlugin" || key == "MidiPlugin" || key == "MatrixPlugin"
+			|| key == "JackPlugin" || key == "KeyboardPlugin" || key == "SequencerPlugin";
+	const string name = device.Value("name");
+
+	return id < 0 && (name == "Output" || name == "Midi" || name == "MIDI" || name == "Matrix"
+		|| name == "Jack" || name == "Keyboard" || name == "Sequencer");
+}
+
 static int Numbers[512];
 
 static const int MAIN_WIDTH     = 700;
@@ -1334,6 +1363,9 @@ static void PrepareLoadedWires(iostream &s, bool merge, map<int,DeviceWin*> &dev
 		if (!s)
 			break;
 
+		if (merge && (remap.find(outId) == remap.end() || remap.find(inId) == remap.end()))
+			continue;
+
 		outPort = canvas->LoadedOutputPort(outId, outPort);
 		outId = RemapLoadedId(merge, remap, outId);
 		inId = RemapLoadedId(merge, remap, inId);
@@ -1419,7 +1451,8 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y, bool unavailable)
 
 void SynthModular::AddDevice(int n, int x=-1, int y=-1)
 {
-	//cerr<<"Adding "<<m_NextID<<endl;
+	if (m_Canvas->Page() != -1 && RootOnlyDevice(n))
+		return;
 
 	if (x==-1)
 	{
@@ -1530,11 +1563,6 @@ DeviceWin* SynthModular::NewSubPatch(
 	return nlw;
 }
 
-static bool HostIO(int plugin)
-{
-	return plugin == 0 || plugin == 2 || plugin == 31 || plugin == 40;
-}
-
 static int EdgePort(
 		Fl_Canvas *canvas,
 		vector<BoundaryPort> &ports,
@@ -1571,6 +1599,24 @@ static int EdgePort(
 	return (int)ports.size() - 1;
 }
 
+bool SynthModular::ContainsRootOnlyDevice(int id) const
+{
+	map<int, DeviceWin *>::const_iterator win = m_DeviceWinMap.find(id);
+	if (win == m_DeviceWinMap.end())
+		return false;
+
+	if (!m_Canvas->IsBox(id))
+	{
+		return RootOnlyDevice(win->second->m_PluginID);
+	}
+
+	for (map<int, DeviceWin *>::const_iterator child = m_DeviceWinMap.begin(); child != m_DeviceWinMap.end();
+		++child)
+		if (m_Canvas->PageOf(child->first) == id && ContainsRootOnlyDevice(child->first))
+			return true;
+	return false;
+}
+
 void SynthModular::GroupSelection(const string &title)
 {
 	const CanvasGroup selection = m_Canvas->Selection();
@@ -1585,7 +1631,7 @@ void SynthModular::GroupSelection(const string &title)
 		if (i == m_DeviceWinMap.end() || !i->second->m_DeviceGUI)
 			continue;
 
-		if (HostIO(i->second->m_PluginID))
+		if (ContainsRootOnlyDevice(i->first))
 			continue;
 
 		Fl_DeviceGUI *gui = i->second->m_DeviceGUI;
@@ -1677,6 +1723,8 @@ void SynthModular::UngroupSelection()
 			return;
 
 		const int page = m_Canvas->PageOf(box);
+		if (page != -1 && ContainsRootOnlyDevice(box))
+			return;
 
 		for (
 				map<int,DeviceWin*>::iterator m = m_DeviceWinMap.begin();
@@ -1945,18 +1993,18 @@ void SynthModular::cb_Group(Fl_Widget *o, void *v)
 	{
 		map<int,DeviceWin*>::iterator i = synth->m_DeviceWinMap.find(selection.m_DeviceIds[s]);
 
-		if (i != synth->m_DeviceWinMap.end() && HostIO(i->second->m_PluginID))
+		if (i != synth->m_DeviceWinMap.end() && synth->ContainsRootOnlyDevice(i->first))
 			++blocked;
 	}
 
 	if (blocked && blocked == selection.m_DeviceIds.size())
 	{
-		fl_alert("You can't group Jack, Output, MIDI or Keyboard into a SubPatch.");
+		fl_alert("You can't group JACK, Output, MIDI, Keyboard, Matrix or Sequencer into a SubPatch.");
 
 		return;
 	}
 
-	if (blocked && fl_choice("You can't group Jack, Output, MIDI or Keyboard into a SubPatch.\n"
+	if (blocked && fl_choice("You can't group JACK, Output, MIDI, Keyboard, Matrix or Sequencer into a SubPatch.\n"
 		"Continue without them?", "Cancel", "Continue", NULL) != 1)
 
 		return;
@@ -2067,6 +2115,21 @@ void SynthModular::cb_OutputSettings(Fl_Widget *, void *data)
 void SynthModular::cb_PageShown(Fl_Widget *o, void *v)
 {
 	SynthModular *synth = (SynthModular *)v;
+	const bool inside = synth->m_Canvas->Page() != -1;
+	for (size_t i = 0; i < synth->m_DeviceVec.size(); ++i)
+	{
+		Fl_Button *button = synth->m_DeviceVec[i];
+		if (RootOnlyDevice(*static_cast<int *>(button->user_data())))
+		{
+			if (inside)
+				button->deactivate();
+			else
+				button->activate();
+			synth->MenuEnable(button->tooltip(), !inside);
+			synth->m_Canvas->EnablePlugin(*static_cast<int *>(button->user_data()), !inside);
+		}
+	}
+
 	if (synth->m_Drawer)
 		synth->m_Drawer->Refresh();
 }
@@ -2425,7 +2488,7 @@ bool SynthModular::InsertGainAmp(int sourceID, int port, float gain, bool select
 }
 
 iostream &SynthModular::StreamPatchIn(iostream &s, bool merge, const string &sidecars, bool batch,
-                                    const Spiral::Core::PositionalReader *preflight)
+                                    const Spiral::Core::PositionalReader *preflight, bool asSubPatch)
 {
 	// Paste and merge also publish devices into the live map before Apply
 	// finishes. Keep channel updates out until loaded INPUT buffers agree.
@@ -2480,7 +2543,11 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool merge, const string &sid
 	//wether pasting or merging we need to clear the current
 	//selection so we can replace it with the new devices
 	if (merge)
+	{
+		m_Copied.m_DeviceIds.clear();
 		Fl_Canvas::ClearSelection(m_Canvas);
+	}
+
 	m_Canvas->ClearLoadedOutputPorts();
 
 	GainOutputs gains;
@@ -2587,6 +2654,8 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool merge, const string &sid
 
 				temp->m_DeviceGUI->SetID(ID);
 				m_DeviceWinMap[ID]=temp;
+				if (merge)
+					m_Canvas->SetPageOf(ID, m_Canvas->Page());
 				((Fl_CommentGUI*)(m_DeviceWinMap[ID]->m_DeviceGUI))->StreamIn(s); // load the plugin
 
 				if (merge)
@@ -2606,6 +2675,9 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool merge, const string &sid
 			}
 
 			const int loadID = LoadAs(PluginID);
+			if (merge && (asSubPatch || m_Canvas->Page() != -1) && RootOnlyDevice(loadID))
+				continue;
+
 			bool unavailable = false;
 			if (PluginID == Spiral::Core::EventMapImport::Sequencer)
 			{
@@ -2648,6 +2720,9 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool merge, const string &sid
 
 				temp->m_Device->SetUpdateInfoCallback(ID,cb_UpdatePluginInfo);
 				m_DeviceWinMap[ID]=temp;
+				if (merge)
+					m_Canvas->SetPageOf(ID, m_Canvas->Page());
+
 				const bool legacyFiles = sharedSampler && PluginID == 32 && state.Version() == 3;
 				temp->m_Device->Migrate(state);
 				Spiral::Core::Description::Reader values(state);
@@ -3025,6 +3100,9 @@ bool SynthModular::ApplyPage(
 			const int PluginID = atoi(device.Value("id").c_str());
 			const string Name = device.Value("name");
 
+			if (merge && page != -1 && RootOnlyDevice(device))
+				continue;
+
 			if (ids.find(PatchID) != ids.end())
 			{
 				SpiralInfo::Alert("Duplicate device ID found in file - aborting load");
@@ -3318,30 +3396,32 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v)
 		MergePatch(fn);
 }
 
-void SynthModular::cb_MergeAsSubPatch (Fl_Widget *o, void *v) {
-       SynthModular *synth = (SynthModular *)v;
-       const char *fn = fl_file_chooser ("Merge a patch as a subpatch",
-          "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
-       if (!fn || !*fn)
-          return;
+void SynthModular::cb_MergeAsSubPatch (Fl_Widget *o, void *v)
+{
+	SynthModular *synth = (SynthModular *)v;
+	const char *fn = fl_file_chooser ("Merge a patch as a subpatch",
+	                                  "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
 
-       const string path = fn;
-       const size_t slash = path.find_last_of("/\\");
-       string name = slash == string::npos ? path : path.substr(slash + 1);
-       const size_t dot = name.find_last_of('.');
+	if (!fn || !*fn)
+		return;
 
-       if (dot != string::npos && dot > 0)
-          name = name.substr(0, dot);
-       const char *title = fl_input("Group name:", name.c_str());
+	const string path = fn;
+	const size_t slash = path.find_last_of("/\\");
+	string name = slash == string::npos ? path : path.substr(slash + 1);
+	const size_t dot = name.find_last_of('.');
 
-       if (!title)
-          return;
+	if (dot != string::npos && dot > 0)
+		name = name.substr(0, dot);
 
-       const string group = title;
-       const int before = synth->m_NextID;
-       synth->MergePatch(path.c_str());
-       if (synth->m_NextID != before)
-          synth->GroupSelection(group);
+	const char *title = fl_input("Group name:", name.c_str());
+	if (!title)
+		return;
+
+	const string group = title;
+	const int before = synth->m_NextID;
+	synth->MergePatch(path.c_str(), true);
+	if (synth->m_NextID != before)
+		synth->GroupSelection(group);
 }
 
 void SynthModular::OpenDropped(const string &path)
@@ -3384,7 +3464,32 @@ void SynthModular::cb_DropFile(Fl_Canvas *o, void *v)
 	((SynthModular *)v)->OpenDropped(o->DroppedFile());
 }
 
-void SynthModular::MergePatch(const char *fn)
+static unsigned OmitHostIO(Spiral::Core::PatchDescription &patch)
+{
+	std::set<string> gone;
+
+	for (size_t n = patch.Objects.size(); n-- > 0; )
+	{
+		vector<Spiral::Core::DeviceDescription> &devices = patch.Objects[n].Devices;
+
+		for (size_t d = devices.size(); d-- > 0; )
+			if (RootOnlyDevice(devices[d]))
+			{
+				gone.insert(devices[d].Value("patch_id"));
+				devices.erase(devices.begin() + d);
+				if (devices.empty())
+					patch.Objects.erase(patch.Objects.begin() + n);
+			}
+	}
+
+	for (size_t w = patch.Wires.size(); w-- > 0; )
+		if (gone.count(patch.Wires[w].FromDevice) || gone.count(patch.Wires[w].ToDevice))
+			patch.Wires.erase(patch.Wires.begin() + w);
+
+	return (unsigned)gone.size();
+}
+
+void SynthModular::MergePatch(const char *fn, bool asSubPatch)
 {
 	std::stringstream packaged;
 	std::string source;
@@ -3431,8 +3536,7 @@ void SynthModular::MergePatch(const char *fn)
 
 	packaged.str(source);
 	m_MergeFilePath = fn;
-	m_Copied.m_DeviceIds.clear();
-	StreamPatchIn(packaged, true, sidecars, false, reader);
+	StreamPatchIn(packaged, true, sidecars, false, reader, asSubPatch);
 }
 
 void SynthModular::cb_Merge (Fl_Widget *o, void *v)
@@ -3541,31 +3645,6 @@ void SynthModular::cb_PasteAsSubPatch (Fl_Widget *o, void *v)
 
 static const int PASTE_OFFSET = 20;
 
-static unsigned OmitHostIO(Spiral::Core::PatchDescription &patch)
-{
-	std::set<string> gone;
-
-	for (size_t n = patch.Objects.size(); n-- > 0; )
-	{
-		vector<Spiral::Core::DeviceDescription> &devices = patch.Objects[n].Devices;
-
-		for (size_t d = devices.size(); d-- > 0; )
-			if (HostIO(atoi(devices[d].Value("id").c_str())))
-			{
-				gone.insert(devices[d].Value("patch_id"));
-				devices.erase(devices.begin() + d);
-				if (devices.empty())
-					patch.Objects.erase(patch.Objects.begin() + n);
-			}
-	}
-
-	for (size_t w = patch.Wires.size(); w-- > 0; )
-		if (gone.count(patch.Wires[w].FromDevice) || gone.count(patch.Wires[w].ToDevice))
-			patch.Wires.erase(patch.Wires.begin() + w);
-
-	return (unsigned)gone.size();
-}
-
 void SynthModular::PasteCopied(bool grouped)
 {
 	if (m_CopiedPatch.Objects.empty())
@@ -3595,16 +3674,16 @@ void SynthModular::PasteCopied(bool grouped)
 		object.SetValue("y", at);
 	}
 
-	if (m_Canvas->Page() != -1 && OmitHostIO(pasted))
+	if ((grouped || m_Canvas->Page() != -1) && OmitHostIO(pasted))
 	{
 		if (pasted.Objects.empty())
 		{
-			fl_message("Jack, Output, MIDI and Keyboard can't be pasted into a SubPatch.");
+			fl_message("JACK, Output, MIDI, Keyboard, Matrix and Sequencer can't be pasted into a SubPatch.");
 
 			return;
 		}
 
-		fl_message("Jack, Output, MIDI and Keyboard were not pasted into the SubPatch.");
+		fl_message("JACK, Output, MIDI, Keyboard, Matrix and Sequencer were not pasted into the SubPatch.");
 	}
 
 	Apply(pasted, m_CopiedFrom.empty() ? string() : m_CopiedFrom + "_files/", true);
