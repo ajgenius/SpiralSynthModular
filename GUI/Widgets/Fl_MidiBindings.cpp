@@ -304,6 +304,12 @@ void Fl_MidiBindings::ListSources()
 	const int active = found == sources.end() ? 0 : int(found - sources.begin()) + 1;
 	if (m_Source->value() != active)
 		m_Source->value(active);
+
+	const std::string tip = chosen.empty() || active
+		? "Where the patch's MIDI input listens: one of the backend's inputs, or its default"
+		: "The setting asks for " + chosen + ", which this backend does not have";
+	if (!m_Source->tooltip() || tip != m_Source->tooltip())
+		m_Source->copy_tooltip(tip.c_str());
 }
 
 void Fl_MidiBindings::ShowStatus()

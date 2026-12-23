@@ -25,6 +25,34 @@
 
 using namespace Spiral::Core;
 
+namespace Spiral
+{
+namespace Core
+{
+	class PatchMidiInput : public MidiQueue
+	{
+	public:
+		PatchMidiInput(): resetPending(false) {}
+
+		void Collect(const MidiPacket &packet)
+		{
+			FlushReset();
+			if (!resetPending && !Push(packet))
+				resetPending = true;
+		}
+
+		void FlushReset()
+		{
+			if (resetPending && Push(MidiPacket(0xff)))
+				resetPending = false;
+		}
+
+	private:
+		bool resetPending;
+	};
+}
+}
+
 static const int MIDI_SCANBUFSIZE=256;
 static const int MIDI_KEYOFFSET=0;
 
@@ -84,19 +112,20 @@ void MidiDevice::SetDeviceName(string s)
 {
 	if (!m_Singleton)
 	{
-		m_DeviceName=s;
+		m_DeviceName = s;
 		return;
 	}
 
 	pthread_mutex_lock(m_Singleton->m_Mutex);
 	try
 	{
-		if (m_DeviceName!=s)
+		if (m_DeviceName != s)
 		{
 			if (m_Singleton->m_Backend)
-				m_Singleton->m_Backend->Select(s,s);
+				m_Singleton->m_Backend->Select(s, s);
 			m_DeviceName.swap(s);
 			m_Singleton->ClearEvents();
+			m_Singleton->m_PatchInput->Collect(MidiPacket(0xff));
 		}
 	}
 	catch (...)
@@ -131,7 +160,7 @@ MidiDevice::MidiDevice(Type t) :
 m_Poly (1),
 m_Clock (1.0f),
 m_ClockCount (0),
-m_PatchInput (new MidiQueue),
+m_PatchInput (new PatchMidiInput),
 m_Backend (NULL)
 {
      m_Mutex = new pthread_mutex_t;
@@ -166,7 +195,12 @@ void MidiDevice::OpenBackend()
 
 void MidiDevice::CloseBackend()
 {
-	if (m_Backend) MidiBackendRegistry::Get()->Destroy(m_BackendName,m_Backend);
+	if (m_Backend)
+	{
+		MidiBackendRegistry::Get()->Destroy(m_BackendName,m_Backend);
+		if (m_PatchInput)
+			m_PatchInput->Collect(MidiPacket(0xff));
+	}
 	m_Backend=NULL;
 	ClearEvents();
 }
@@ -261,6 +295,8 @@ void MidiDevice::SendEvent (int Device, const MidiEvent &Event) {
 // Called with the mutex held.
 void MidiDevice::CollectEvents()
 {
+	if (m_PatchInput)
+		m_PatchInput->FlushReset();
 	if (!m_Backend) return;
 	MidiPacket packet;
 	for (int n=0; n<1024 && m_Backend->Poll(packet); n++)
@@ -274,10 +310,15 @@ void MidiDevice::CollectEvents()
 				m_ClockCount=0;
 			}
 		}
+		else if (packet.Status == 0xff)
+		{
+			if (m_PatchInput)
+				m_PatchInput->Collect(packet);
+		}
 		else if (packet.Status>=STATUS_START && packet.Status<STATUS_END)
 		{
 			if (m_PatchInput)
-				m_PatchInput->Push(packet);
+				m_PatchInput->Collect(packet);
 			AddEvent(packet);
 		// 0xff from the backend is a reset: the notes it knew are gone.
 	}

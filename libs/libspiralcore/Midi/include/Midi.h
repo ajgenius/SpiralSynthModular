@@ -39,7 +39,7 @@ namespace Spiral
 namespace Core
 {
 
-class MidiQueue;
+class PatchMidiInput;
 
 class MidiEvent
 {
@@ -102,7 +102,7 @@ private:
 	float m_Clock;
 	int   m_ClockCount;
 	queue<MidiEvent> m_EventVec[16];
-	MidiQueue *m_PatchInput;
+	PatchMidiInput *m_PatchInput;
 	static MidiDevice *m_Singleton;
 	pthread_mutex_t* m_Mutex;
 	static string m_AppName;
