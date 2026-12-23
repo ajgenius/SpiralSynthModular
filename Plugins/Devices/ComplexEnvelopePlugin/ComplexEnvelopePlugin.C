@@ -68,7 +68,7 @@ ComplexEnvelopePlugin::ComplexEnvelopePlugin():
 
 	const float def[][2] = {{0.0f, 0.0f}, {0.15f, 1.0f}, {0.4f, 0.6f}, {1.0f, 0.0f}};
 	m_Count = SignedProperty(DefaultLinearFlags, 4, 2, MaxPoints, 1, 1);
-	m_Length = FloatProperty(DefaultLinearFlags, 2.0f, 0.001f, 60.0f, 0.001f, 0.1f);
+	m_Length = FloatProperty(DefaultLinearFlags, 2.0f, MIN_LENGTH, MAX_LENGTH, 0.001f, 0.01f);
 	m_Mode = SignedProperty(DefaultLinearFlags, Spiral::SmoothCurve, 0, 2, 1, 1);
 	m_Playhead = FloatProperty(Property::ReadOnly, 0.0f, 0.0f, 1.0f, 0.001f, 0.1f);
 	RegisterSharedProperty(m_Count, "Count", "Points in use");
