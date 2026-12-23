@@ -58,7 +58,8 @@ static bool passthrough(const JSONValue *root, PluginManifest &m)
 		if (!text(p, "input", port.input) || !text(p, "output", port.output))
 			return false;
 
-		if (p->Get("shadow") && (!text(p, "shadow", port.shadow) || port.shadow != "snapshot"))
+		if (p->Get("shadow") && (!text(p, "shadow", port.shadow) ||
+		    (port.shadow != "snapshot" && port.shadow != "ring" && port.shadow != "both" && port.shadow != "none")))
 			return false;
 
 		m.ports.push_back(port);
