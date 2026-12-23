@@ -67,6 +67,7 @@ namespace Core
 
 		bool CopyBefore(const EventClip &source, uint64_t frame);
 		bool AppendFrom(const EventClip &source, uint64_t frame);
+		bool ArrangeRows();
 		void Swap(EventClip &other);
 
 	private:
