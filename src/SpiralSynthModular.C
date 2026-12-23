@@ -41,6 +41,7 @@
 #include <FL/Fl_File_Chooser.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Tooltip.H>
+#include "EventMapImport.h"
 #include "SpiralSynthModular.h"
 #include "AudioTransportHub.h"
 #include "AudioBackend.h"
@@ -2499,11 +2500,19 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool merge, const string &sid
 				return s;
 			}
 
-			const size_t marker = state.Version() == 1 ? 1 : 7;
-			const bool arranger = PluginID == 17 &&
-				(state.Values().size() <= marker || state.Values()[marker] != "EventMap");
-			DeviceWin* temp = NewDeviceWin(LoadAs(PluginID), x, y, arranger);
+			const int loadID = LoadAs(PluginID);
+			bool unavailable = false;
+			if (PluginID == Spiral::Core::EventMapImport::Sequencer)
+			{
+				Spiral::Core::Description roll;
+				if (Spiral::Core::DeviceClassRegistry::Get()->Find(loadID) &&
+				    Spiral::Core::EventMapImport::Convert(state, roll))
+					state = roll;
+				else
+					unavailable = true;
+			}
 
+			DeviceWin *temp = NewDeviceWin(loadID, x, y, unavailable);
 			if (temp)
 			{
 				int oldID=ID;

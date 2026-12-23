@@ -7,7 +7,7 @@
   "authors": [
     "David Griffiths"
   ],
-  "version": "2",
+  "version": "5",
   "host": {
     "name": "SpiralSynthModular",
     "version": "0.3.1",
@@ -29,7 +29,7 @@
       "height": 274,
       "children": [
         {
-          "name": "map",
+          "name": "roll",
           "type": "Patch::PianoRoll",
           "bounds": [
             48,
@@ -39,8 +39,8 @@
           ],
           "notes": "notes",
           "playhead": "POSITION",
-          "sequence": "PATTERN",
-          "end": "LENGTH",
+          "sequence": "SEQUENCE VIEW REVISION",
+          "end": "END",
           "pixels_per_second": "PIXELS",
           "auto_grid": true,
           "centre_notes": true,
@@ -53,33 +53,35 @@
             "note_added": [
               {
                 "value": "ADD_NOTE",
-                "write": "COMMAND",
                 "with": [
                   "start",
                   "end",
-                  "key"
-                ]
+                  "key",
+                  "velocity"
+                ],
+                "write": "COMMAND"
               }
             ],
             "note_changed": [
               {
                 "value": "EDIT_NOTE",
-                "write": "COMMAND",
                 "with": [
                   "index",
                   "start",
                   "end",
-                  "key"
-                ]
+                  "key",
+                  "velocity"
+                ],
+                "write": "COMMAND"
               }
             ],
             "note_removed": [
               {
                 "value": "DELETE_NOTE",
-                "write": "COMMAND",
                 "with": [
                   "index"
-                ]
+                ],
+                "write": "COMMAND"
               }
             ]
           }
@@ -101,7 +103,7 @@
           "on": {
             "value_changed": [
               {
-                "value": "PATTERN",
+                "value": "SELECT_PATTERN",
                 "write": "COMMAND",
                 "with": [
                   "value"
@@ -137,7 +139,7 @@
           "on": {
             "value_changed": [
               {
-                "value": "LENGTH",
+                "value": "SET_LENGTH",
                 "write": "COMMAND",
                 "with": [
                   "value"
@@ -145,7 +147,7 @@
               }
             ]
           },
-          "property": "LENGTH"
+          "property": "PATTERN LENGTH"
         },
         {
           "name": "length-label",
@@ -170,17 +172,6 @@
           "min": -2,
           "max": 2,
           "step": 0.01,
-          "on": {
-            "value_changed": [
-              {
-                "value": "SPEED",
-                "write": "COMMAND",
-                "with": [
-                  "value"
-                ]
-              }
-            ]
-          },
           "property": "SPEED"
         },
         {
@@ -241,18 +232,7 @@
           ],
           "text": "NoteCut",
           "toggle": true,
-          "on": {
-            "value_changed": [
-              {
-                "value": "CUT",
-                "write": "COMMAND",
-                "with": [
-                  "value"
-                ]
-              }
-            ]
-          },
-          "property": "NOTECUT"
+          "property": "NOTE CUT"
         },
         {
           "name": "clear",
@@ -282,7 +262,8 @@
             "end",
             "key",
             "velocity",
-            "index"
+            "index",
+            "channel"
           ],
           "table": "NOTEROWS"
         }
@@ -290,115 +271,51 @@
     },
     "properties": [
       {
-        "property": "COMMAND",
-        "type": "string",
-        "internal": true,
-        "read_only": false,
-        "omitted": "internal",
-        "display_name": "Command",
-        "hint": "Command",
+        "class": "StringProperty",
         "default": "",
-        "class": "StringProperty"
-      },
-      {
-        "class": "FloatProperty",
-        "default": 10,
-        "display_name": "Length",
-        "hint": "Length",
-        "internal": false,
-        "logarithmic": false,
-        "max": 30,
-        "min": 0,
-        "page": 0.01,
-        "property": "LENGTH",
+        "display_name": "Record Status",
+        "hint": "Recording and storage status",
+        "property": "RECORD STATUS",
         "read_only": true,
-        "step": 0.01,
-        "type": "number"
+        "type": "string"
       },
       {
-        "class": "ToggleProperty",
-        "default": false,
-        "display_name": "NoteCut",
-        "hint": "NoteCut",
+        "class": "StringProperty",
+        "default": "",
+        "display_name": "COMMAND",
+        "hint": "Command",
+        "internal": true,
+        "omitted": "internal",
+        "property": "COMMAND",
+        "read_only": false,
+        "type": "string"
+      },
+      {
+        "class": "StringProperty",
+        "default": "Sequencer",
+        "display_name": "DeviceType",
+        "hint": "DeviceType",
         "internal": false,
-        "property": "NOTECUT",
+        "omitted": "identity",
+        "property": "DEVICETYPE",
         "read_only": true,
-        "type": "boolean"
+        "type": "string"
       },
       {
-        "class": "FloatProperty",
+        "class": "UnsignedProperty",
         "default": 0,
-        "display_name": "Pattern",
-        "hint": "Pattern",
+        "display_name": "DeviceVersion",
+        "hint": "DeviceVersion",
         "internal": false,
         "logarithmic": false,
-        "max": 15,
+        "max": 0,
         "min": 0,
-        "page": 1,
-        "property": "PATTERN",
+        "omitted": "identity",
+        "page": 0,
+        "property": "DEVICEVERSION",
         "read_only": true,
-        "step": 1,
-        "type": "number"
-      },
-      {
-        "class": "FloatProperty",
-        "default": 100,
-        "display_name": "Pixels per second",
-        "hint": "Pixels per second",
-        "internal": false,
-        "logarithmic": false,
-        "max": 10000,
-        "min": 1,
-        "page": 1,
-        "property": "PIXELS",
-        "read_only": true,
-        "step": 1,
-        "type": "number"
-      },
-      {
-        "class": "FloatProperty",
-        "default": 0,
-        "display_name": "Position",
-        "hint": "Position",
-        "internal": false,
-        "logarithmic": false,
-        "max": 3600,
-        "min": -3600,
-        "page": 0.001,
-        "property": "POSITION",
-        "read_only": true,
-        "step": 0.001,
-        "type": "number"
-      },
-      {
-        "class": "FloatProperty",
-        "default": 1,
-        "display_name": "Speed",
-        "hint": "Speed",
-        "internal": false,
-        "logarithmic": false,
-        "max": 2,
-        "min": -2,
-        "page": 0.01,
-        "property": "SPEED",
-        "read_only": true,
-        "step": 0.01,
-        "type": "number"
-      },
-      {
-        "class": "FloatProperty",
-        "default": 1,
-        "display_name": "Zoom",
-        "hint": "Zoom",
-        "internal": false,
-        "logarithmic": false,
-        "max": 2,
-        "min": 0.01,
-        "page": 0.01,
-        "property": "ZOOM",
-        "read_only": true,
-        "step": 0.01,
-        "type": "number"
+        "step": 0,
+        "type": "integer"
       }
     ]
   }

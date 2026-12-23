@@ -36,6 +36,7 @@ bool Convert(const Description &old, Description &roll)
 	patterns.SetKey("PATTERNS");
 	EventClip clip;
 	unsigned total = 0;
+	float shown = 1;
 
 	for (int slot = 0; slot < Patterns; ++slot)
 	{
@@ -46,6 +47,8 @@ bool Convert(const Description &old, Description &roll)
 		 .Value(startLoop).Value(endLoop).Value(position).Value(previous).Value(bar).Value(beats).Value(count);
 		if (r.Failed() || tag != "EventMap" || pixels <= 0 || grid < 0 ||
 		    count < 0 || unsigned(count) > (EventClip::MaxEvents - total) / 2) return false;
+		if (slot == pattern)
+			shown = zoom;
 		std::ostringstream written;
 		written.imbue(std::locale::classic());
 		written << std::setprecision(9) << tag << ' ' << mode << ' ' << zoom << ' ' << grid << ' ' << gridY
@@ -138,6 +141,7 @@ bool Convert(const Description &old, Description &roll)
 	    .Value(1).Key("RECORD SNAP", "ToggleProperty")
 	    .Value(pattern).Key("RESUME SEQUENCE", "UnsignedProperty")
 	    .Value(uint32_t(double(phase) * Ticks + .5)).Key("RESUME FRAME", "UnsignedProperty")
+	    .Value(shown).Key("ZOOM", "FloatProperty")
 	    .Value(1).Key("SEQUENCER PORTS", "ToggleProperty");
 	return true;
 }
