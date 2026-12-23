@@ -104,9 +104,9 @@ namespace Spiral
 			if (attribute == "datum")
 				value = m_Datum;
 			else if (attribute == "min")
-				value = m_Low;
+				value = m_Low <= m_High ? m_Low : 0;
 			else if (attribute == "max")
-				value = m_High;
+				value = m_Low <= m_High ? m_High : 0;
 			else
 				return false;
 
