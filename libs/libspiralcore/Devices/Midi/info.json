@@ -32,6 +32,7 @@
           "digits": 0,
           "name": "channel",
           "property": "DEVICENUM",
+          "tooltip": "0 selects MIDI channel 1. 15 selects MIDI channel 16.",
           "simple": true,
           "size": 14,
           "step": 1,
@@ -284,7 +285,7 @@
         }
       ],
       "height": 124,
-      "help": "The MIDI channel to listen on (0 for all) and whether a new note cuts the last.",
+      "help": "Select one MIDI channel (0-15 for channels 1-16). Note Cut clears pitch on release. Continuous Notes keeps the gate high between overlapping notes. The header settings button selects the MIDI backend, input source and output destination for this device. Default follows the host MIDI route.",
       "layouts": [
         {
           "height": 124,
@@ -392,7 +393,7 @@
         "class": "IntProperty",
         "default": 0,
         "display_name": "Device",
-        "hint": "MIDI device/channel",
+        "hint": "MIDI channel 0-15 (wire channels 1-16)",
         "internal": false,
         "logarithmic": false,
         "max": 15,
