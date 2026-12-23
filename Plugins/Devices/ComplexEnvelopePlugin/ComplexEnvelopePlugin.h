@@ -19,8 +19,7 @@
 #define COMPLEX_ENVELOPE_PLUGIN_H
 
 #include "ClassicEnvelope.h"
-#include <atomic>
-#include <mutex>
+#include "ThreadCompatibility.h"
 #include "Device.h"
 #include "BreakpointCurve.h"
 #include <vector>
@@ -41,25 +40,25 @@ public:
 	virtual void Describe(Spiral::Core::Description &d);
 	virtual void Apply(Spiral::Core::Description::Reader &r);
 
-	bool UsesClassicCurve() const override { return m_Classic; }
-	float Playhead() const override
+	bool UsesClassicCurve() const { return m_Classic; }
+	float Playhead() const
 	{
-		return m_ClassicHead.load(std::memory_order_relaxed);
+		return m_ClassicHead.load(SSMCompat::Relaxed);
 	}
 
-	Spiral::Core::EnvelopeShape ReadShape() override;
-	void Edit(const Spiral::Core::EnvelopeShape &shape) override;
+	Spiral::Core::EnvelopeShape ReadShape();
+	void Edit(const Spiral::Core::EnvelopeShape &shape);
 
 protected:
 	void ReadClassic(Spiral::Core::Description::Reader &r);
 	void DescribeClassic(Spiral::Core::Description &d);
 	void ExecuteClassic();
 
-	bool m_Classic = false;
-	bool m_Changed = false;
-	size_t m_Segment = 1;
-	std::atomic<float> m_ClassicHead{-1.0f};
-	std::mutex m_Exchange;
+	bool m_Classic;
+	bool m_Changed;
+	size_t m_Segment;
+	SSMCompat::AtomicFloat m_ClassicHead;
+	SSMCompat::Mutex m_Exchange;
 	Spiral::Core::EnvelopeShape m_Shape, m_Pending;
 
 	unsigned LiveCount() const;

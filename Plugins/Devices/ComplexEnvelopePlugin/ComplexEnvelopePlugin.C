@@ -18,6 +18,7 @@
 #include <cmath>
 #include <limits>
 #include "ComplexEnvelopePlugin.h"
+#include "Compatibility.h"
 #include "SpiralIcon.xpm"
 #include <config.h>
 
@@ -47,6 +48,10 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 ///////////////////////////////////////////////////////
 
 ComplexEnvelopePlugin::ComplexEnvelopePlugin():
+	m_Classic(false),
+	m_Changed(false),
+	m_Segment(1),
+	m_ClassicHead(-1.f),
 	m_Changes(0),
 	m_EnvelopeLength(0),
 	m_ReservedRate(0),
@@ -293,13 +298,13 @@ void ComplexEnvelopePlugin::Apply(Spiral::Core::Description::Reader &r)
 
 EnvelopeShape ComplexEnvelopePlugin::ReadShape()
 {
-	std::lock_guard<std::mutex> lock(m_Exchange);
+	SSMCompat::Lock lock(m_Exchange);
 	return m_Changed ? m_Pending : m_Shape;
 }
 
 void ComplexEnvelopePlugin::Edit(const EnvelopeShape &shape)
 {
-	std::lock_guard<std::mutex> lock(m_Exchange);
+	SSMCompat::Lock lock(m_Exchange);
 	m_Pending = shape;
 	m_Changed = true;
 }
@@ -307,16 +312,16 @@ void ComplexEnvelopePlugin::Edit(const EnvelopeShape &shape)
 void ComplexEnvelopePlugin::ExecuteClassic()
 {
 	{
-		std::unique_lock<std::mutex> lock(m_Exchange, std::try_to_lock);
-		if (lock && m_Changed)
+		SSMCompat::TryLock lock(m_Exchange);
+		if (lock.Acquired() && m_Changed)
 		{
-			swap(m_Shape, m_Pending);
+			m_Shape.Swap(m_Pending);
 			m_Changed = false;
 			m_Segment = 1;
 		}
 	}
 
-	const auto &lines = m_Shape.lines;
+	const std::vector<EnvelopeShape::Point> &lines = m_Shape.lines;
 	const float duration=m_Shape.length*m_HostInfo->SAMPLERATE;
 	for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
 	{
@@ -338,7 +343,7 @@ void ComplexEnvelopePlugin::ExecuteClassic()
 				++m_Segment;
 			if (m_Segment < lines.size())
 			{
-				const auto &a = lines[m_Segment - 1], &b = lines[m_Segment];
+				const EnvelopeShape::Point &a = lines[m_Segment - 1], &b = lines[m_Segment];
 				if (b.x > a.x)
 					cv = a.y + (b.y - a.y) * (t - a.x) / (b.x - a.x);
 			}
@@ -348,7 +353,7 @@ void ComplexEnvelopePlugin::ExecuteClassic()
 		SetOutput(1,n,GetInput(1,n)*cv);
 	}
 
-	m_ClassicHead.store(m_Position<0 ? -1.f : m_Position/duration,std::memory_order_relaxed);
+	m_ClassicHead.store(m_Position<0 ? -1.f : m_Position/duration,SSMCompat::Relaxed);
 }
 
 void ComplexEnvelopePlugin::DescribeClassic(Description &d)
@@ -368,11 +373,16 @@ void ComplexEnvelopePlugin::DescribeClassic(Description &d)
 	d.Shaped("POINTS", "VectorProperty", "");
 	for (size_t i = 0; i < shape.points.size(); ++i)
 	{
-		const string row = "POINTS[" + to_string(i) + "]";
+		const string row = "POINTS[" + SSMCompat::ToString(i) + "]";
 		d.Shaped(row, "VectorProperty", "");
 		d.Value(shape.points[i].x).Key(row + "[0]", "FloatProperty");
 		d.Value(shape.points[i].y).Key(row + "[1]", "FloatProperty");
 	}
+}
+
+static bool ValidPoint(const EnvelopeShape::Point &p)
+{
+	return p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
 }
 
 void ComplexEnvelopePlugin::ReadClassic(Description::Reader &r)
@@ -405,33 +415,30 @@ void ComplexEnvelopePlugin::ReadClassic(Description::Reader &r)
 		}
 	}
 
-	auto valid = [](const EnvelopeShape::Point &p) {
-		return p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
-	};
 	if (r.Failed() || count<0 || (size_t)count > r.Remaining()/2 ||
 		(!r.Named() && (size_t)count * 2 != r.Remaining()) ||
-		!(shape.length> 0 && shape.length <= 3600) || !valid(shape.origin))
+		!(shape.length> 0 && shape.length <= 3600) || !ValidPoint(shape.origin))
 		return r.Fail();
 
 	shape.points.resize(count);
 	for (int i = 0; i < count; ++i)
 	{
-		auto &p = shape.points[i];
+		EnvelopeShape::Point &p = shape.points[i];
 		if (r.Named())
 		{
-			const string row = "POINTS[" + to_string(i) + "]";
+			const string row = "POINTS[" + SSMCompat::ToString(i) + "]";
 			if (!r.At(r.Find(row + "[0]"), p.x) || !r.At(r.Find(row + "[1]"), p.y))
 			return r.Fail();
 		}
 		else
 			r.Value(p.x).Value(p.y);
 
-		if (r.Failed() || !valid(p))
+		if (r.Failed() || !ValidPoint(p))
 			return r.Fail();
 	}
 
 	shape.Compile();
-	m_Shape = std::move(shape);
+	m_Shape.Swap(shape);
 	m_Position = position;
 	m_Segment = 1;
 	m_Changed = m_Triggered = false;
