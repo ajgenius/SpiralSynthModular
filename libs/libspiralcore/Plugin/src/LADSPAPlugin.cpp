@@ -19,6 +19,7 @@
 */
 #include <config.h>
 
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -505,6 +506,48 @@ void LADSPAPlugin::ExecuteCommands()
 	RefreshPanelData();
 }
 
+enum PortField { Minimum, Maximum, ClampFlag, DefaultValue, EnabledFlag };
+static const char *const PortFields[] = { "MIN", "MAX", "CLAMP", "DEFAULT", "ENABLED" };
+
+static Property *SavedPortValue(FloatProperty &property)
+{
+	FloatProperty *copy = new FloatProperty(property);
+	copy->Value.AsFloat = ssm_sanitize(copy->Value.AsFloat, 0.0f);
+	return copy;
+}
+
+static Property *SavedPortValue(ToggleProperty &property)
+{
+	return property.Duplicate();
+}
+
+template<class Ports>
+static void WritePortList(Description &d, Ports &ports, PortField field, const vector<unsigned> &missingFields)
+{
+	size_t count = ports.size();
+	const unsigned bit = 1u << field;
+	const bool sparse = !d.PositionalText() && !missingFields.empty();
+
+	if (sparse)
+		while (count && !(missingFields[count - 1] & bit))
+			--count;
+	if (!count)
+		return;
+
+	VectorProperty list(Property::WriteOnly);
+	list.SetKey(ports.List.GetKey());
+	for (size_t i = 0; i < count; ++i)
+	{
+		if (sparse && !(missingFields[i] & bit))
+			list.Adopt(new VectorProperty(Property::WriteOnly));
+		else
+			list.Adopt(SavedPortValue(ports.At(i)));
+	}
+
+	list.Describe(d);
+	d.Separator(" ");
+}
+
 void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 {
 	if (!m_Unresolved.Values().empty())
@@ -533,50 +576,144 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 				d.Value(m_LegacyGain).Separator(" ");
 			else
 				d.Value(m_Page).Separator(" ").Value(m_UpdateInputs).Separator(" ");
-			d.Value(m_UniqueID).Key("UNIQUE ID", "").Separator(" ");
+			d.Value(m_UniqueID).Key("UNIQUE ID", "UnsignedProperty").Separator(" ");
 			d.Value(m_InputPortMin.size()).Separator(" ");
 			if (!withGain)
 				d.Value(m_UnconnectedInputs).Separator(" ");
 			assert(m_InputPortMin.size()==m_InputPortMax.size());
 			assert(m_InputPortMin.size()==m_InputPortClamp.size());
 			assert(m_InputPortMin.size()==m_InputPortDefault.size());
-			for (size_t i=0; i<m_InputPortMin.size(); i++)
-			{
-				FloatProperty value = m_InputPortMin.At(i);
-				if (!ssm_finite(value.Value.AsFloat))
-					value.Value.AsFloat = 0.0f;
-				d.Value(value).Separator(" ");
-			}
-
-			for (size_t i=0; i<m_InputPortMax.size(); i++)
-			{
-				FloatProperty value = m_InputPortMax.At(i);
-				if (!ssm_finite(value.Value.AsFloat))
-					value.Value.AsFloat = 0.0f;
-				d.Value(value).Separator(" ");
-			}
-
-			for (size_t i=0; i<m_InputPortClamp.size(); i++)
-			{
-				d.Value(m_InputPortClamp.At(i)).Separator(" ");
-			}
-
-			for (size_t i=0; i<m_InputPortDefault.size(); i++)
-			{
-				FloatProperty value = m_InputPortDefault.At(i);
-				if (!ssm_finite(value.Value.AsFloat))
-					value.Value.AsFloat = 0.0f;
-				d.Value(value).Separator(" ");
-			}
-
+			WritePortList(d, m_InputPortMin, Minimum, m_MissingFields);
+			WritePortList(d, m_InputPortMax, Maximum, m_MissingFields);
+			WritePortList(d, m_InputPortClamp, ClampFlag, m_MissingFields);
+			WritePortList(d, m_InputPortDefault, DefaultValue, m_MissingFields);
 			if (!withGain && m_Version > 9)
-				for (size_t i=0; i<m_InputPortEnabled.size(); i++)
-					d.Value(m_InputPortEnabled.At(i)).Separator(" ");
+				WritePortList(d, m_InputPortEnabled, EnabledFlag, m_MissingFields);
 		}
 		break;
 		default:
 			break;
 	}
+}
+
+static string UpperKey(string key)
+{
+	for (size_t i = 0; i < key.size(); ++i)
+		key[i] = toupper((unsigned char)key[i]);
+	return key;
+}
+
+static bool ParsePortField(const string &name, PortField &field, unsigned &port, bool &grouped)
+{
+	for (size_t f = 0; f < sizeof PortFields / sizeof PortFields[0]; ++f)
+	{
+		size_t pos = strlen(PortFields[f]);
+		if (name.compare(0, pos, PortFields[f]) != 0)
+			continue;
+
+		grouped = pos < name.size() && name[pos] == '[';
+		if (grouped)
+			++pos;
+		if (pos == name.size() || name[pos] < '0' || name[pos] > '9')
+			return false;
+
+		port = 0;
+		while (pos < name.size() && name[pos] >= '0' && name[pos] <= '9')
+		{
+			port = 10 * port + (name[pos++] - '0');
+			if (port >= MaxInputPorts)
+				return false;
+		}
+
+		field = (PortField)f;
+		return grouped ? pos + 1 == name.size() && name[pos] == ']' : pos == name.size();
+	}
+
+	return false;
+}
+
+bool LADSPAPlugin::IsSavedSetting(const string &key)
+{
+	const string name = UpperKey(key);
+	if (name == "PAGE" || name == "UPDATEINPUTS" || name == "UNIQUE ID" || name == "UNCONNECTEDINPUTS")
+		return true;
+
+	for (size_t i = 0; i < sizeof PortFields / sizeof PortFields[0]; ++i)
+		if (name == PortFields[i])
+			return true;
+
+	PortField field;
+	unsigned port;
+	bool grouped;
+	return ParsePortField(name, field, port, grouped);
+}
+
+void LADSPAPlugin::ReadNamedPorts(Description::Reader &r)
+{
+	ResetPortSettings();
+	SyncPortEnabled();
+	Description saved;
+	r.Rest(saved);
+	Description::Reader values(saved);
+
+	for (int pass = 0; pass < 2; ++pass)
+		for (size_t i = 0; i < saved.Keys().size(); ++i)
+		{
+			PortField field;
+			unsigned port;
+			bool grouped;
+
+			if (!ParsePortField(UpperKey(saved.Keys()[i]), field, port, grouped) || grouped != (pass == 1))
+				continue;
+
+			if (m_PlugDesc && port >= m_InputPortMin.size())
+				continue;
+
+			float value;
+			if (field == ClampFlag || field == EnabledFlag)
+			{
+				const string &flag = saved.Values()[i];
+				if (flag == "1" || flag == "on" || flag == "true")
+					value = 1;
+				else if (flag == "0" || flag == "off" || flag == "false")
+					value = 0;
+				else
+					continue;
+			}
+			else if (!values.At(i, value) || !ssm_finite(value))
+				continue;
+
+			while (m_InputPortMin.size() <= port)
+			{
+				m_InputPortMin.push_back(-1);
+				m_InputPortMax.push_back(1);
+				m_InputPortClamp.push_back(true);
+				m_InputPortDefault.push_back(0);
+				m_InputPortEnabled.push_back(true);
+				m_MissingFields.push_back(0);
+			}
+
+			if (!m_PlugDesc)
+				m_MissingFields[port] |= 1u << field;
+			switch (field)
+			{
+				case Minimum:
+					m_InputPortMin[port] = value;
+					break;
+				case Maximum:
+					m_InputPortMax[port] = value;
+					break;
+				case ClampFlag:
+					m_InputPortClamp[port] = value != 0;
+					break;
+				case DefaultValue:
+					m_InputPortDefault[port] = value;
+					break;
+				case EnabledFlag:
+					m_InputPortEnabled[port] = value != 0;
+					break;
+			}
+		}
 }
 
 void LADSPAPlugin::Migrate(Spiral::Core::Description &d)
@@ -635,9 +772,12 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 			r.Value(m_Page);
 			r.Value(m_UpdateInputs);
 			if (r.Named())
+			{
 				r.At(r.Find("UNIQUE ID"), UniqueID);
-			else
-				r.Value(UniqueID);
+				r.Value(m_UnconnectedInputs);
+				break;
+			}
+			r.Value(UniqueID);
 			r.Count(m_InputPortMin.List, PortCount);
 			if (PortCount > (int)MaxInputPorts)
 				PortCount = MaxInputPorts;
@@ -952,8 +1092,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 		if (Version < 9 && AsSigned(m_Page) == 1)
 			AsSigned(m_Page) = 2;
 
-		if (SelectPlugin(UniqueID)) {
+		const bool available = SelectPlugin(UniqueID);
+		if (r.Named() && (Version == 9 || Version == 10))
+			ReadNamedPorts(r);
+		else if (available)
 			ResetPortSettings();
+		if (available)
+		{
 			if (Version < 9)
 				AsUnsigned(m_UnconnectedInputs) = m_InputPortCount;
 			SyncPortEnabled();
@@ -978,15 +1123,32 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 
 bool LADSPAPlugin::UpdatePlugin(unsigned long UniqueID)
 {
+	const bool retry = !m_PlugDesc && !m_MissingFields.empty() && m_UniqueID == UniqueID;
+	Description saved;
+	if (retry)
+		Describe(saved);
 	ClearPlugin();
 	PanelChanged();
 	if (SelectPlugin(UniqueID)) {
-		ResetPortSettings();
+		if (retry)
+		{
+			ClearPortSettings();
+			Description::Reader overrides(saved);
+			ReadNamedPorts(overrides);
+		}
+		else
+			ResetPortSettings();
 		SyncPortEnabled();
 		SetGUIExports();
 		RefreshPanelData();
 
 		return true;
+	}
+
+	if (retry && m_MissingFields.empty())
+	{
+		Description::Reader overrides(saved);
+		ReadNamedPorts(overrides);
 	}
 
 	m_SSMPluginReset = false;
@@ -1037,7 +1199,7 @@ bool LADSPAPlugin::SelectPlugin(unsigned long UniqueID)
 		{
 			if (LADSPA_IS_PORT_INPUT(m_PlugDesc->PortDescriptors[n]))
 			{
-				LADSPA_Data *NewPort = new LADSPA_Data[m_HostInfo->BUFSIZE];
+				LADSPA_Data *NewPort = new LADSPA_Data[m_HostInfo->BUFSIZE]();
 				m_LADSPABufVec.push_back(NewPort);
 				m_PlugDesc->connect_port(m_PlugInstHandle, n, m_LADSPABufVec[c]);
  				m_PortID.push_back(n);
@@ -1224,6 +1386,7 @@ void LADSPAPlugin::ClearPortSettings()
 	m_InputPortClamp.clear();
 	m_InputPortEnabled.clear();
 	m_InputPortDefault.clear();
+	m_MissingFields.clear();
 }
 
 void LADSPAPlugin::SyncPortEnabled(void)

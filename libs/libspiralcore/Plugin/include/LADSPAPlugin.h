@@ -65,7 +65,7 @@ public:
 
 	void push_back(ValueType v)
 	{
-		List.Add(Make(v));
+		List.Adopt(Make(v));
 	}
 
 	void clear()
@@ -121,7 +121,9 @@ public:
 	virtual void Apply(Spiral::Core::Description::Reader &r);
 	virtual void Migrate(Spiral::Core::Description &d);
 
+	static bool IsSavedSetting(const std::string &name);
 	unsigned long  GetUniqueID() { return m_UniqueID; }
+	const LADSPA_Descriptor *EffectDescriptor() const { return m_PlugDesc; }
 	bool HasEffect()
 	{
 		return m_PlugDesc != NULL;
@@ -208,6 +210,7 @@ private:
 	void ResetPortSettings(void);
 	void ClearPortSettings();
 	void SyncPortEnabled(void);
+	void ReadNamedPorts(Spiral::Core::Description::Reader &r);
 	void SetGUIExports(void);
 	void SyncPortTypes(void);
 
@@ -222,6 +225,7 @@ private:
 	PortFloats              m_InputPortMax;
 	PortFlags               m_InputPortClamp;
 	PortFlags               m_InputPortEnabled;
+	std::vector<unsigned>   m_MissingFields;
 	PortFloats              m_InputPortDefault;
 
 	int             m_Version;
