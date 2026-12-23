@@ -35,9 +35,9 @@
           "type": "Patch::PianoRoll",
           "bounds": [
             48,
-            6,
+            3,
             483,
-            264
+            268
           ],
           "notes": "notes",
           "playhead": "POSITION",
@@ -137,7 +137,7 @@
           "type": "Knob",
           "bounds": [
             3,
-            46,
+            51,
             40,
             40
           ],
@@ -162,7 +162,7 @@
           "type": "Label",
           "bounds": [
             0,
-            86,
+            91,
             46,
             12
           ],
@@ -173,7 +173,7 @@
           "type": "Knob",
           "bounds": [
             3,
-            101,
+            113,
             40,
             40
           ],
@@ -187,54 +187,18 @@
           "type": "Label",
           "bounds": [
             0,
-            141,
+            153,
             46,
             12
           ],
           "text": "Speed"
         },
         {
-          "name": "zoom",
-          "type": "Knob",
-          "bounds": [
-            3,
-            156,
-            40,
-            40
-          ],
-          "min": 0.01,
-          "max": 2,
-          "step": 0.01,
-          "on": {
-            "value_changed": [
-              {
-                "value": "ZOOM",
-                "write": "COMMAND",
-                "with": [
-                  "value"
-                ]
-              }
-            ]
-          },
-          "property": "ZOOM"
-        },
-        {
-          "name": "zoom-label",
-          "type": "Label",
-          "bounds": [
-            0,
-            196,
-            46,
-            12
-          ],
-          "text": "Zoom"
-        },
-        {
           "type": "Button",
           "name": "record",
           "bounds": [
             0,
-            211,
+            188,
             45,
             20
           ],
@@ -264,7 +228,7 @@
           "type": "Button",
           "bounds": [
             0,
-            231,
+            217,
             45,
             20
           ],
@@ -277,7 +241,7 @@
           "type": "Button",
           "bounds": [
             0,
-            251,
+            246,
             45,
             20
           ],
@@ -420,7 +384,7 @@
               "bounds": [
                 16,
                 184,
-                204,
+                164,
                 20
               ],
               "text": "Show playhead",
@@ -444,7 +408,7 @@
               "bounds": [
                 16,
                 207,
-                204,
+                164,
                 20
               ],
               "text": "Scroll during playback",
@@ -461,6 +425,43 @@
                 "control": "roll",
                 "attribute": "follow"
               }
+            },
+            {
+              "name": "zoom",
+              "type": "Knob",
+              "bounds": [
+                191,
+                184,
+                40,
+                40
+              ],
+              "min": 0.01,
+              "max": 2,
+              "step": 0.01,
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "ZOOM",
+                    "write": "COMMAND",
+                    "with": [
+                      "value"
+                    ]
+                  }
+                ]
+              },
+              "property": "ZOOM",
+              "tooltip": "Seconds per 100 pixels. Turn down to see more detail."
+            },
+            {
+              "name": "zoom-label",
+              "type": "Label",
+              "bounds": [
+                188,
+                224,
+                46,
+                14
+              ],
+              "text": "Zoom"
             },
             {
               "type": "CheckBox",
