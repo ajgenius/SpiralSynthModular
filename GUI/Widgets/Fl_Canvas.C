@@ -17,6 +17,7 @@
 */
 
 #include <FL/fl_draw.H>
+#include <FL/Fl_Input_.H>
 #include <FL/Fl_Scroll.H>
 #include "Fl_Canvas.h"
 #include "Fl_DeviceGUI.h"
@@ -571,6 +572,8 @@ void Fl_Canvas::ClearIncompleteWire()
 int Fl_Canvas::handle (int event) {
     if (Fl_Group::handle (event)) return 1;
     if (event==FL_PUSH) {
+       // Clicking away from a text box finishes typing in it.
+       if (dynamic_cast<Fl_Input_*>(Fl::focus())) Fl::focus(window());
        ClearIncompleteWire();
        redraw();
        m_DragX=Fl::event_x();
