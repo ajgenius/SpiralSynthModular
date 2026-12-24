@@ -15,6 +15,7 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
+#include <cstdio>
 #include <cstring>
 #include <climits>
 #include "MatrixPlugin.h"
@@ -213,6 +214,8 @@ m_ResetEvents(false)
 	m_AudioCH->RegisterData("Notes",ChannelHandler::OUTPUT,m_EchoNotes,sizeof(m_EchoNotes),'f');
 
 	m_AudioCH->RegisterData("PatSeq",ChannelHandler::OUTPUT,m_EchoPatSeq,sizeof(m_EchoPatSeq));
+	m_AudioCH->RegisterData("PasteQuestion",ChannelHandler::OUTPUT,m_PasteQuestion,sizeof(m_PasteQuestion));
+	m_AudioCH->RegisterData("PasteWarning",ChannelHandler::OUTPUT,m_PasteWarning,sizeof(m_PasteWarning));
 	{
 		std::vector<std::string> none, args;
 		m_AudioCH->RegisterCommand("CLEAR", CLEAR, none);
@@ -611,6 +614,7 @@ void MatrixPlugin::RefreshEcho()
 
 	AsUnsigned(m_NoteCount) = count;
 	m_AudioCH->SetUsed("Notes", (int)(count*sizeof(m_EchoNotes[0])));
+	RefreshPaste();
 }
 
 int MatrixPlugin::NoteEnd(const Pattern &p, int x, int pitch)
@@ -796,6 +800,63 @@ void MatrixPlugin::ClearNotes(int pattern)
 		Notes(pattern).RemoveLast();
 }
 
+static void AddChange(char *text, size_t size, const char *format, double from, double to)
+{
+	const size_t used = strlen(text);
+	if (from != to)
+		snprintf(text + used, size - used, format, from, to);
+}
+
+// What the panel asks before Paste: each setting that differs, and the notes that would give way.
+void MatrixPlugin::RefreshPaste()
+{
+	m_PasteQuestion[0] = m_PasteWarning[0] = 0;
+	if (!m_Copied)
+		return;
+
+	const Pattern &from = m_Clipboard;
+	const Pattern &to = m_Matrix[Edited()];
+	char changes[sizeof m_PasteQuestion] = "";
+	AddChange(changes, sizeof changes, "\nLength from %g to %g", to.Length, from.Length);
+	AddChange(changes, sizeof changes, "\nSpeed from %g to %g", to.Speed*8, from.Speed*8);
+	AddChange(changes, sizeof changes, "\nOctave from %g to %g", to.Octave, from.Octave);
+	if (from.Triggers != to.Triggers)
+	{
+		static const char *const names[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+		const size_t used = strlen(changes);
+		snprintf(changes + used, sizeof changes - used, "\nTrigger 1 from %s%d to %s%d", names[to.Triggers%12],
+			to.Triggers/12, names[from.Triggers%12], from.Triggers/12);
+	}
+
+	if (changes[0])
+		snprintf(m_PasteQuestion, sizeof m_PasteQuestion, "Overwrite this pattern's settings as well?\n%s", changes);
+
+	int replaced = 0, cut = 0;
+	for (int y = 0; y < MATRIX_PITCHES; y++)
+	{
+		bool covered[MATX];
+		Cover(from, y, covered);
+		for (int x = 0; x < MATX; x++)
+		{
+			if (!to.Matrix[x][y])
+				continue;
+
+			const int end = NoteEnd(to, x, y);
+			if (!covered[x])
+				cut += std::find(covered + x, covered + end, true) != covered + end;
+			else if (!from.Matrix[x][y] || NoteEnd(from, x, y) != end || from.Volume[x][y] != to.Volume[x][y])
+				++replaced;
+		}
+	}
+
+	if (replaced && cut)
+		snprintf(m_PasteWarning, sizeof m_PasteWarning, "Pasting will replace %d note%s and cut into %d.",
+			replaced, replaced == 1 ? "" : "s", cut);
+	else if (replaced || cut)
+		snprintf(m_PasteWarning, sizeof m_PasteWarning, "Pasting will %s %d note%s.",
+			replaced ? "replace" : "cut into", replaced + cut, replaced + cut == 1 ? "" : "s");
+}
+
 void MatrixPlugin::PastePattern(bool settings) {
 	if (!m_Copied)
 		return;
@@ -805,9 +866,9 @@ void MatrixPlugin::PastePattern(bool settings) {
 	if (settings)
 	{
 	to.Length = from.Length;
-	to.Speed = from.Speed;
-	to.Octave = from.Octave;
-	to.Triggers = from.Triggers;
+		to.Speed = from.Speed;
+		to.Octave = from.Octave;
+		to.Triggers = from.Triggers;
 	}
 
 	for (int y =0; y < MATRIX_PITCHES; y++)

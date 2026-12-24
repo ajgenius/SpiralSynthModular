@@ -272,13 +272,18 @@
           "on": {
             "pressed": [
               {
+                "ask": {
+                  "no": "PASTE_NOTES",
+                  "question": "PASTEQUESTION",
+                  "warning": "PASTEWARNING"
+                },
                 "value": "PASTE",
                 "write": "COMMAND"
               }
             ]
           },
           "text": "Paste",
-          "tooltip": "Add the copied notes to the pattern shown and use the copied pattern settings",
+          "tooltip": "Add the copied notes to the pattern shown",
           "type": "Button"
         },
         {
@@ -2745,6 +2750,28 @@
         "read_only": true,
         "step": 0,
         "type": "integer"
+      },
+      {
+        "class": "StringProperty",
+        "default": "",
+        "display_name": "Asked before Paste",
+        "hint": "Asked before Paste",
+        "internal": true,
+        "omitted": "internal",
+        "property": "PASTEQUESTION",
+        "read_only": true,
+        "type": "string"
+      },
+      {
+        "class": "StringProperty",
+        "default": "",
+        "display_name": "Notes that Paste would change",
+        "hint": "Notes that Paste would change",
+        "internal": true,
+        "omitted": "internal",
+        "property": "PASTEWARNING",
+        "read_only": true,
+        "type": "string"
       },
       {
         "class": "ToggleProperty",

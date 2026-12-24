@@ -113,6 +113,7 @@ private:
 	GUIArgs m_GUIArgs;
 
     void PastePattern(bool settings);
+    void RefreshPaste();
     void ClearPattern();
     void TransposeUp();
     bool CanTransposeUp();
@@ -216,6 +217,8 @@ private:
 	bool  m_ClockHigh;
 	Pattern m_Clipboard;
 	bool m_Copied;
+	char m_PasteQuestion[200];
+	char m_PasteWarning[80];
 	bool  m_PatAdvance;
 	bool  m_PatReset;
 
