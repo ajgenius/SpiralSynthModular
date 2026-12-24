@@ -622,6 +622,14 @@ int MatrixPlugin::NoteEnd(const Pattern &p, int x, int pitch)
 	return end;
 }
 
+void MatrixPlugin::Cover(const Pattern &p, int pitch, bool covered[MATX])
+{
+	std::fill(covered, covered + MATX, false);
+	for (int x = 0; x < MATX; ++x)
+		if (p.Matrix[x][pitch])
+			std::fill(covered + x, covered + NoteEnd(p, x, pitch), true);
+}
+
 int MatrixPlugin::Covering(const Pattern &p, int step, int pitch)
 {
 	if (step < 0 || step >= MATX)
@@ -804,6 +812,37 @@ void MatrixPlugin::PastePattern(bool settings) {
 
 	for (int y =0; y < MATRIX_PITCHES; y++)
 	{
+		bool covered[MATX];
+		Cover(from, y, covered);
+
+		// A pasted note sounds for its whole length. A note that starts under it
+		// gives way; one already sounding stops there and resumes afterwards.
+		for (int x = 0; x < MATX; x++)
+		{
+			if (!to.Matrix[x][y])
+				continue;
+
+			if (covered[x])
+			{
+				to.Matrix[x][y] = false;
+				continue;
+			}
+
+			const int end = NoteEnd(to, x, y);
+			const int cut = (int)(std::find(covered + x, covered + end, true) - covered);
+			if (cut == end)
+				continue;
+
+			const int resume = (int)(std::find(covered + cut, covered + end, false) - covered);
+			to.End[x][y] = (unsigned char)cut;
+			if (resume < end)
+			{
+				to.Matrix[resume][y] = true;
+				to.Volume[resume][y] = to.Volume[x][y];
+				to.End[resume][y] = (unsigned char)end;
+			}
+		}
+
 		for (int x =0; x < MATX; x++)
 		{
 			if (from.Matrix[x][y])

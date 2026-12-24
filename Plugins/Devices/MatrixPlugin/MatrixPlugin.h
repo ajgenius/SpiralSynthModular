@@ -204,6 +204,7 @@ private:
 	void ApplyNamed(Spiral::Core::Description::Reader &r);
 	void AddNote(int pattern, int x, int pitch, float volume, int end);
 	static int NoteEnd(const Pattern &p, int x, int pitch);
+	static void Cover(const Pattern &p, int pitch, bool covered[MATX]);
 	static int Covering(const Pattern &p, int step, int pitch);
 	void ClearNotes(int pattern);
 	int   m_CurPatSeq;
