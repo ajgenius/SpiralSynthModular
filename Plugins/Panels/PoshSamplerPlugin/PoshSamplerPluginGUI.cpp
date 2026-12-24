@@ -709,7 +709,10 @@ inline void PoshSamplerPluginGUI::cb_Paste_i(Fl_Button* o, void* v)
 	m_GUICH->Set("Num",(int)m_SampleNum->value());
 	m_GUICH->SetCommand(PoshSamplerPlugin::PASTE);
 	m_GUICH->Wait();
+	const bool toEnd = m_Display->LoopsToEnd();
 	UpdateSampleDisplay((int)m_SampleNum->value());
+	if (toEnd)
+		m_Display->LoopToEnd();
 	m_Display->redraw();
 }
 void PoshSamplerPluginGUI::cb_Paste(Fl_Button* o, void* v)

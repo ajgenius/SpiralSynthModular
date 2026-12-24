@@ -568,41 +568,70 @@ void PoshSamplerPlugin::SaveSample(int n, const string &Name)
 	Wav.Save(*m_SampleVec[n]);
 }
 
+// The editor can still be showing a selection from before the last edit.
+bool PoshSamplerPlugin::ClampRange(int n, long &s, long &e) const
+{
+	const long length = m_SampleVec[n]->GetLength();
+	s = std::max(0L, std::min(s, length));
+	e = std::max(0L, std::min(e, length));
+	if (s > e)
+		std::swap(s, e);
+	return s < e;
+}
+
+// A loop that ran to the end of the sample still does.
+void PoshSamplerPlugin::LengthChanged(int n, long previous)
+{
+	const long last = std::max(0, m_SampleVec[n]->GetLength() - 1);
+	if (GetLoopEnd(n) >= previous - 1 || GetLoopEnd(n) > last)
+		SampleSigned(n, SLOT_LOOPEND) = last;
+	SampleSigned(n, SLOT_LOOPSTART) = std::min(GetLoopStart(n), last);
+	SampleSigned(n, SLOT_PLAYSTART) = std::min(GetPlayStart(n), last);
+}
+
 void PoshSamplerPlugin::Cut(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	const long length = m_SampleVec[n]->GetLength();
+	if (!ClampRange(n, s, e)) return;
 	m_SampleVec[n]->GetRegion(m_CopyBuffer, s, e);
 	m_SampleVec[n]->Remove(s, e);
+	LengthChanged(n, length);
 }
 
 void PoshSamplerPlugin::Copy(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	if (!ClampRange(n, s, e)) return;
 	m_SampleVec[n]->GetRegion(m_CopyBuffer, s, e);
 }
 
 void PoshSamplerPlugin::Paste(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	const long length = m_SampleVec[n]->GetLength();
+	if (length==0) return;
+	ClampRange(n, s, e);
 	m_SampleVec[n]->Insert(m_CopyBuffer, s);
+	LengthChanged(n, length);
 }
 
 void PoshSamplerPlugin::Mix(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	ClampRange(n, s, e);
+	if (s >= m_SampleVec[n]->GetLength()) return;
 	m_SampleVec[n]->Mix(m_CopyBuffer, s);
 }
 
 void PoshSamplerPlugin::Crop(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	const long length = m_SampleVec[n]->GetLength();
+	if (!ClampRange(n, s, e)) return;
+	m_SampleVec[n]->Remove(e, length);
 	m_SampleVec[n]->Remove(0, s);
-	m_SampleVec[n]->Remove(e, m_SampleVec[n]->GetLength()-1);
+	LengthChanged(n, length);
 }
 
 void PoshSamplerPlugin::Reverse(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	if (!ClampRange(n, s, e)) return;
 	m_SampleVec[n]->Reverse(s, e);
 }
 
