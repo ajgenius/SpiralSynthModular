@@ -51,6 +51,7 @@ private:
 	uint64_t m_Frame;
 	double m_Latency;
 	AudioCycleTiming m_Timing;
+	AudioTimeSmoother m_InputClock, m_OutputClock;
 	unsigned int m_Samplerate;
 	int m_NumBuffers;
 	unsigned int m_FragSize;
