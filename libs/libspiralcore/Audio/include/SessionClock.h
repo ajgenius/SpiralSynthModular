@@ -28,8 +28,9 @@ public:
 	bool Following() const { return m_Counted.Anchor != 0; }
 
 	double Time(double platform) const { return m_Host.ToGraph(platform); }
-	const AudioTimebase &Host() const { return m_Host; }
-	const AudioTimebase &Counted() const { return m_Counted; }
+
+	// How a clock that a stream runs on relates to this one.
+	AudioTimebase Timebase(const AtomicClock &clock) const;
 
 private:
 	void Place(const Moment &moment);

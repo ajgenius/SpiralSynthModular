@@ -84,7 +84,9 @@ implementation for the system SSM was built for: Mach time on macOS, the
 performance counter on Windows and `CLOCK_MONOTONIC` on Linux and BSD. All native
 audio timestamps are its monotonic seconds. Linux needs no ALSA timer for this.
 Each blocking worker has its own waiter, so a timeout cannot wake a second
-client or advance its transport. Dummy can be used without an audio device.
+client or advance its transport. Dummy can be used without an audio device. It has
+no time of its own: it waits on the session clock and is given the graph's samples
+unconverted, whatever drives that clock.
 
 Render deadlines follow the nominal frame rate from a whole sample of that
 clock, less the lead the attached streams need. A device callback publishes
