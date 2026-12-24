@@ -457,8 +457,21 @@ void MatrixPlugin::ClearNotes(int pattern)
 }
 
 void MatrixPlugin::PastePattern() {
-     if (m_Copied)
-		 m_Matrix[m_GUICurrent] = m_Clipboard;
+	if (!m_Copied)
+		return;
+
+	Pattern &to = m_Matrix[m_GUICurrent];
+	to.Length = m_Clipboard.Length;
+	to.Speed = m_Clipboard.Speed;
+	to.Octave = m_Clipboard.Octave;
+
+	for (int x=0; x<MATX; x++)
+		for (int y=0; y<MATY; y++)
+			if (m_Clipboard.Matrix[x][y])
+			{
+				to.Matrix[x][y] = true;
+				to.Volume[x][y] = m_Clipboard.Volume[x][y];
+			}
 }
 
 void MatrixPlugin::ClearPattern() {
