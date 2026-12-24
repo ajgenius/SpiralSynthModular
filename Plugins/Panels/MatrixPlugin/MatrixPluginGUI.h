@@ -78,6 +78,7 @@ protected:
 private:
 
 	void UpdateMatrix();
+	int ConfirmPaste();
 
 	int Numbers[MATX*MATY];
 	Pattern m_GUIMatrix[NUM_PATTERNS];
