@@ -354,7 +354,7 @@ void PoshSamplerPlugin::Execute()
 			m_SampleDescVec[s]->SampleRate = m_HostInfo->SAMPLERATE;
 			m_SampleDescVec[s]->Stereo = false;
 			m_SampleDescVec[s]->Backwards = false;
-			m_InitialPitch[s] = m_SampleDescVec[s]->Pitch;
+			m_InitialPitch[s] = m_SampleDescVec[s]->Pitch = 1.0f;
 			SampleSigned (s, SLOT_LOOPEND) = m_SampleVec[s]->GetLength();
 		}
 		else
@@ -553,7 +553,7 @@ void PoshSamplerPlugin::LoadSample (int n, const string &Name) {
         m_SampleDescVec[n]->Backwards = false;
         m_SampleDescVec[n]->SampleRate = Wav.GetSamplerate();
         m_SampleDescVec[n]->Stereo = Wav.IsStereo();
-        m_InitialPitch[n] = m_SampleDescVec[n]->Pitch;
+        m_InitialPitch[n] = 1.0f;
         m_SampleDescVec[n]->Pitch = m_InitialPitch[n] * m_SampleDescVec[n]->SampleRate / (float)m_HostInfo->SAMPLERATE;
         SampleSigned (n, SLOT_LOOPEND) = m_SampleVec[n]->GetLength()-1;
      }
