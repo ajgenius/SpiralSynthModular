@@ -24,6 +24,7 @@
 
 #include "config.h"
 #include "JackPlugin.h"
+#include "AudioBackend.h"
 #include "AudioTransportHub.h"
 #include "SpiralIcon.xpm"
 
@@ -86,7 +87,10 @@ m_CaptureFrame(0),
 m_InputCount(4),
 m_OutputCount(4)
 {
-        m_JackClient=new JackClient;
+	Spiral::Core::AudioClient *client = Spiral::Core::AudioBackendRegistry::Get()->Create("jack");
+	m_JackClient = dynamic_cast<RoutedAudioClient *>(client);
+	if (client && !m_JackClient)
+		Spiral::Core::AudioBackendRegistry::Get()->Destroy("jack", client);
 
 	//clunky way to ensure unique JackID - JackInstanceCount is never dec 
 	//so new JackInstances per session always get a higher number even on 
@@ -95,10 +99,6 @@ m_OutputCount(4)
 	m_JackInstanceID = JackInstanceCount;
 	JackInstanceCount++;
 
-	for (int n = 0; n < m_InputCount; ++n) m_JackClient->AddInputPort();
-
-	for (int n = 0; n < m_OutputCount; ++n) m_JackClient->AddOutputPort();
-        
 	// we are an output
 	m_IsTerminal = true;
 	
@@ -149,7 +149,7 @@ JackPlugin::~JackPlugin()
 	if (m_JackClient)
 	{
 		Detach();
-		delete m_JackClient; 
+		Spiral::Core::AudioBackendRegistry::Get()->Destroy("jack", m_JackClient);
 		m_JackClient=NULL;
 	}
 
@@ -169,6 +169,12 @@ PluginInfo &JackPlugin::Initialise(const HostInfo *Host)
 
 void JackPlugin::Attach()
 {
+	if (!m_JackClient)
+	{
+		cerr << "JackPlugin: JACK is not available" << endl;
+		return;
+	}
+
 	char name[32];
 	sprintf(name, "SSM%d", m_JackInstanceID);
 	Spiral::Core::AudioClientOptions options;
@@ -191,14 +197,14 @@ void JackPlugin::Attach()
 void JackPlugin::Detach()
 {
 	AudioTransportHub::Get()->UnregisterStream(&m_Stream);
-	m_JackClient->Detach();
+	if (m_JackClient) m_JackClient->Detach();
 }
 
 // Engine scratch is rebuilt only under the host gate. AudioStream owns its
 // separate native scratch and queues, configured before callbacks start.
 void JackPlugin::BuildRings()
 {
-	if (!m_HostInfo || m_HostInfo->BUFSIZE <= 0) return;
+	if (!m_JackClient || !m_HostInfo || m_HostInfo->BUFSIZE <= 0) return;
 
 	m_RingFrames = m_JackClient->GetBufferSize();
 	m_NativeRate = m_JackClient->GetSampleRate();
@@ -214,7 +220,7 @@ void JackPlugin::DropRings()
 
 void JackPlugin::Execute()
 {
-	if (m_IsDead || m_EnginePeriod.empty() || !m_JackClient->IsAttached()) return;
+	if (m_IsDead || m_EnginePeriod.empty() || !IsAttached()) return;
 
 	const unsigned frames = m_HostInfo->BUFSIZE;
 
@@ -239,8 +245,8 @@ void JackPlugin::ExecuteCommands()
 			case DETACH: Detach(); break;
 			case CONNECT_INPUT: ConnectInput(m_GUIArgs.PortIndex, m_GUIArgs.Port); break;
 			case CONNECT_OUTPUT: ConnectOutput(m_GUIArgs.PortIndex, m_GUIArgs.Port); break;
-			case DISCONNECT_INPUT: m_JackClient->DisconnectInput(m_GUIArgs.PortIndex); break;
-			case DISCONNECT_OUTPUT: m_JackClient->DisconnectOutput(m_GUIArgs.PortIndex); break;
+			case DISCONNECT_INPUT: DisconnectInput(m_GUIArgs.PortIndex); break;
+			case DISCONNECT_OUTPUT: DisconnectOutput(m_GUIArgs.PortIndex); break;
 			case SET_PORT_COUNT :
 				SetNumberPorts (m_GUIArgs.NumInputs, m_GUIArgs.NumOutputs);				
 			break;	
@@ -279,7 +285,7 @@ void JackPlugin::ExecuteCommands()
 			default : break;
 		}
 	}
-	m_Connected=m_JackClient->IsAttached();
+	m_Connected=IsAttached();
 }
 
 bool JackPlugin::Kill()
@@ -298,7 +304,7 @@ void JackPlugin::Reset()
 	ResetPorts();
 	if (!m_HostInfo) return;
 
-	const bool reconnect = m_JackClient->IsAttached();
+	const bool reconnect = IsAttached();
 	if (reconnect) Detach();
 	BuildRings();
 	if (reconnect) Attach();
@@ -308,7 +314,7 @@ void JackPlugin::ServiceAudio()
 {
 	// A slave port does not set the host format; the master port does.
 	// A jack period larger than the rings were built for needs new rings.
-	if (m_IsDead || !m_JackClient->IsAttached()) return;
+	if (m_IsDead || !IsAttached()) return;
 
 	if (m_JackClient->GetBufferSize() != m_RingFrames ||
 		m_JackClient->GetSampleRate() != m_NativeRate || m_Stream.Failed()) Reset();
@@ -319,7 +325,7 @@ void JackPlugin::ProcessAudio()
 	if (m_IsDead || m_EnginePeriod.empty()) return;
 
 	const unsigned frames = m_HostInfo->BUFSIZE;
-	const bool silent = m_HostInfo->PAUSED || !m_JackClient->IsAttached();
+	const bool silent = m_HostInfo->PAUSED || !IsAttached();
 	const Spiral::Core::AudioStamp &stamp = AudioTransportHub::Get()->CaptureStamp();
 	if (!silent) m_Stream.Capture(&m_EnginePeriod[0], frames, stamp);
 
@@ -334,7 +340,7 @@ void JackPlugin::ProcessAudio()
 void  JackPlugin::SetNumberPorts (int nInputs, int nOutputs) {
      nInputs = std::max(MIN_PORTS, std::min(MAX_PORTS, nInputs));
      nOutputs = std::max(MIN_PORTS, std::min(MAX_PORTS, nOutputs));
-     const bool reconnect = m_JackClient->IsAttached();
+     const bool reconnect = IsAttached();
      Detach();
      const int oldInputs = m_PluginInfo.NumInputs;
      const int oldOutputs = m_PluginInfo.NumOutputs;

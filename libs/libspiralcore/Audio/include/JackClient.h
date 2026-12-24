@@ -17,7 +17,7 @@
 #ifndef JACK_CLIENT
 #define JACK_CLIENT
 
-#include "AudioClient.h"
+#include "RoutedAudioClient.h"
 #include "ThreadCompatibility.h"
 #include <map>
 #include <vector>
@@ -34,7 +34,7 @@ const int MAX_OUTPUTPORTS = 256;
 
 struct JackSession;
 
-class JackClient : public AudioClient
+class JackClient : public RoutedAudioClient
 {
 public:
 	JackClient();

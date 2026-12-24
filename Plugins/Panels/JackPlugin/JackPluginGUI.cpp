@@ -116,7 +116,7 @@ void JackPluginGUI::UpdateValues(SpiralPlugin *o)
 
 void JackPluginGUI::Update()
 {
-	JackClient *client = m_JackPlugin->GetJackClient();
+	RoutedAudioClient *client = m_JackPlugin->GetJackClient();
 	for (unsigned int n = 0; n < m_OutputButton.size(); ++n)
 	{
 		std::string name = client ? client->GetOutputConnection(n) : "";
@@ -361,7 +361,7 @@ void JackPluginGUI::cb_OutputConnect_i(Fl_Button* o)
 
 	vector<string> Inputs;
 	for (int n=0; n<ninputs; n++) Inputs.push_back(inputs[n]);
-	JackClient *client=m_JackPlugin->GetJackClient();
+	RoutedAudioClient *client=m_JackPlugin->GetJackClient();
 	int choice=ChoosePort(o,Inputs,client ? client->GetOutputConnection(index) : "");
 
 	// connect this plugin's output to a jack input, or to none
@@ -391,7 +391,7 @@ void JackPluginGUI::cb_InputConnect_i(Fl_Button* o)
 	if ( it != m_InputButton.end() )
 		index = std::distance( m_InputButton.begin(), it );
 
-	JackClient *client=m_JackPlugin->GetJackClient();
+	RoutedAudioClient *client=m_JackPlugin->GetJackClient();
 	if (!client || !client->IsAttached())
 		return;
 

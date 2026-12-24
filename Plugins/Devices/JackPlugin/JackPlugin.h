@@ -17,9 +17,9 @@
 */ 
 
 #include "SpiralPlugin.h"
-#include "JackClient.h"
+#include "RoutedAudioClient.h"
 #include "AudioStream.h"
-using Spiral::Core::JackClient;
+using Spiral::Core::RoutedAudioClient;
 
 using namespace std;
 
@@ -59,7 +59,9 @@ public:
 	unsigned long GetClientFrame() { Spiral::Core::AudioCycleTiming timing; return m_Stream.Timing(timing) ? timing.Frame : 0; }
 	unsigned long GetCaptureFrame() const { return m_CaptureFrame; }
 
-	JackClient *GetJackClient()           { return m_JackClient; }
+	// NULL when the JACK backend could not be loaded.
+	RoutedAudioClient *GetJackClient()    { return m_JackClient; }
+	bool IsAttached() const { return m_JackClient && m_JackClient->IsAttached(); }
 
         void SetNumberPorts (int nInputs, int nOutputs);
 
@@ -92,15 +94,21 @@ private:
 	int  m_NumOutputPortNames;
 	char m_OutputPortNames[MAX_PORTS][256];
 
-	void GetPortNames(std::vector<std::string> &InputNames,std::vector<std::string> &OutputNames) { m_JackClient->GetPortNames(InputNames,OutputNames); }
-	void ConnectInput(int n, const std::string &JackPort)  { m_JackClient->ConnectInput(n,JackPort); }
-	void ConnectOutput(int n, const std::string &JackPort) { m_JackClient->ConnectOutput(n,JackPort); }
+	void GetPortNames(std::vector<std::string> &InputNames, std::vector<std::string> &OutputNames)
+	{
+		if (m_JackClient) m_JackClient->GetPortNames(InputNames, OutputNames);
+	}
+
+	void ConnectInput(int n, const std::string &JackPort)  { if (m_JackClient) m_JackClient->ConnectInput(n,JackPort); }
+	void ConnectOutput(int n, const std::string &JackPort) { if (m_JackClient) m_JackClient->ConnectOutput(n,JackPort); }
+	void DisconnectInput(int n)  { if (m_JackClient) m_JackClient->DisconnectInput(n); }
+	void DisconnectOutput(int n) { if (m_JackClient) m_JackClient->DisconnectOutput(n); }
 
         void CreatePorts (int nInputs, int nOutputs, bool );
 
 	bool		m_UpdateNames;
 	bool		m_Connected;	
-	JackClient 	*m_JackClient;
+	RoutedAudioClient *m_JackClient;
 	int		m_JackInstanceID;
 	
 	//clunky work-around for unique ID

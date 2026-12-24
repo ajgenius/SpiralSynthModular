@@ -14,6 +14,7 @@
 #include "AudioClient.h"
 #include "BackendModule.h"
 #include "PluginManager.h"
+#include "ThreadCompatibility.h"
 namespace Spiral
 {
 namespace Core
@@ -40,7 +41,10 @@ namespace Core
 		AudioClient *Create(const std::string &name);
 		void Destroy(const std::string &name, AudioClient *client);
 
-		// PluginKind
+		void ServiceSessions() const;
+		void BeginReplacement(const void *scope) const;
+		void EndReplacement(const void *scope) const;
+
 		virtual const char *Name() const { return "audio"; }
 		virtual const char *Subdirectory() const { return "audio"; }
 		virtual const char *Suffix() const { return "_Audio"; }
@@ -54,6 +58,7 @@ namespace Core
 		~AudioBackendRegistry();
 		std::vector<const BackendDescriptor *> entries;
 		std::map<AudioClient *, const BackendDescriptor *> clients;
+		SSMCompat::Mutex clientLock;
 		static AudioBackendRegistry *m_Singleton;
 		AudioBackendRegistry(const AudioBackendRegistry &);
 		AudioBackendRegistry &operator=(const AudioBackendRegistry &);
