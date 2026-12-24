@@ -8,3 +8,6 @@ ALSA_Audio_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $(ALS
 
 install-data-hook:
 	-rm -f "$(DESTDIR)$(plugindir)/ALSA_Audio.la"
+
+uninstall-local:
+	rm -f "$(DESTDIR)$(plugindir)/ALSA_Audio.so"

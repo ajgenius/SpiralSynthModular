@@ -12,3 +12,6 @@ endif
 
 install-data-hook:
 	-rm -f "$(DESTDIR)$(plugindir)/ESD_Audio.la"
+
+uninstall-local:
+	rm -f "$(DESTDIR)$(plugindir)/ESD_Audio.so"
