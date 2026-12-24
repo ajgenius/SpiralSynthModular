@@ -18,6 +18,7 @@ starts is reported and skipped.
 | OSS | `--disable-oss-output` |
 | PipeWire | `--disable-pipewire` |
 | PortAudio | `--disable-portaudio` |
+| sndio, for OpenBSD | `--disable-sndio` |
 | WASAPI | `--disable-wasapi` |
 
 Rebuild the host, core library and modules together when updating this

@@ -143,7 +143,7 @@ and configure prints what it found and what it skipped when it finishes.
 
 Found if present, skipped with a reason if not:
 
-  audio out     JACK, ALSA, OSS, PortAudio, PipeWire, ESD, and on macOS a
+  audio out     JACK, ALSA, OSS, sndio, PortAudio, PipeWire, ESD, and on macOS a
                 native CoreAudio client built from the system frameworks
   midi          ALSA sequencer, JACK MIDI, RtMidi, CoreMIDI
   files         libsndfile, for everything that loads or writes audio:
@@ -156,7 +156,7 @@ Found if present, skipped with a reason if not:
 
 Turn any of them off with --disable-NAME: --disable-jack, --disable-ladspa,
 --disable-sndfile, --disable-lrdf, --disable-portaudio, --disable-pipewire,
---disable-alsa-output, --disable-oss-output, --disable-coreaudio,
+--disable-alsa-output, --disable-oss-output, --disable-sndio, --disable-coreaudio,
 --disable-rtmidi, --disable-alsa-midi, --disable-jack-midi, --disable-esd.
 
 --disable-bundled-ladspa leaves out the vendored swh-plugins, for packagers
