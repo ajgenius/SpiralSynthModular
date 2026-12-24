@@ -842,9 +842,14 @@ void SynthModular::LoadPlugins (string pluginPath) {
             // we can't set user data, because the callback uses it
             // NewButton->user_data ((void*)(this));
             NewButton->labelsize (1);
-            Fl_Pixmap *tPix = new Fl_Pixmap (info->Icon);
-            NewButton->image(tPix->copy(tPix->w(),tPix->h()));
-            delete tPix;
+            Fl_Image *icon = Fl_DeviceGUI::IconFile(*info, 36);
+            if (!icon)
+            {
+                Fl_Pixmap builtin(info->Icon);
+                icon = builtin.copy(builtin.w(), builtin.h());
+            }
+
+            NewButton->image(icon);
             string GroupName = info->Category;
             Fl_Pack* the_group=NULL;
             // find or create this group, and add an icon
@@ -1097,7 +1102,7 @@ DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y)
 	const Spiral::Core::EditorClass *Editor = missing ? NULL : Spiral::Core::EditorClassRegistry::Get()->Find(n);
 	SpiralGUIType *temp = Editor ? Editor->CreateEditor(nlw->m_Device) : NULL;
 	if (temp) temp->end();
-	Fl_Image *Pix       = (!missing && Plugin) ? Fl_DeviceGUI::CollapsedIcon(Plugin->ID, Plugin->Icon) : NULL;
+	Fl_Image *Pix       = (!missing && Plugin) ? Fl_DeviceGUI::CollapsedIcon(*Plugin) : NULL;
 	nlw->m_PluginID     = n;
 
 	if (temp) temp->position(x+10,y);

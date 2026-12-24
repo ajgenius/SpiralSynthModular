@@ -566,6 +566,34 @@ AC_SUBST(WIDGET_FLTK_CXXFLAGS)
 AC_SUBST(FLTK_CFLAGS)
 AC_SUBST(FLTK_LIBS)
 
+dnl FLTK keeps its picture readers in a library of their own, and reads SVG only
+dnl from 1.4. Without them the icons built into the plugins are used.
+FLTK_IMAGE_LIBS=
+if test "$FLTK_CONFIG" != "no"; then
+  ssm_image_libs=`$FLTK_CONFIG $fltk_config_args --use-images --ldflags 2>/dev/null`
+  ssm_saved_CPPFLAGS=$CPPFLAGS
+  ssm_saved_LIBS=$LIBS
+  CPPFLAGS="$CPPFLAGS $WIDGET_FLTK_CXXFLAGS"
+  LIBS="$ssm_image_libs $LIBS"
+  AC_LANG_PUSH([C++])
+  AC_MSG_CHECKING([whether FLTK reads PNG])
+  AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <FL/Fl_PNG_Image.H>]], [[Fl_PNG_Image image("");]])],
+    [AC_MSG_RESULT([yes])
+     FLTK_IMAGE_LIBS=$ssm_image_libs
+     AC_DEFINE([HAVE_FLTK_PNG], [1], [FLTK reads PNG pictures])],
+    [AC_MSG_RESULT([no])])
+  AC_MSG_CHECKING([whether FLTK reads SVG])
+  AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <FL/Fl_SVG_Image.H>]], [[Fl_SVG_Image image("");]])],
+    [AC_MSG_RESULT([yes])
+     FLTK_IMAGE_LIBS=$ssm_image_libs
+     AC_DEFINE([HAVE_FLTK_SVG], [1], [FLTK reads SVG pictures])],
+    [AC_MSG_RESULT([no])])
+  AC_LANG_POP([C++])
+  CPPFLAGS=$ssm_saved_CPPFLAGS
+  LIBS=$ssm_saved_LIBS
+fi
+AC_SUBST(FLTK_IMAGE_LIBS)
+
 AC_CHECK_HEADERS(dlfcn.h)
 AC_SEARCH_LIBS([dlopen], [dl])
 
