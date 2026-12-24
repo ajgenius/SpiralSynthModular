@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Midi</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="#fff200">
+<path d="M10.13 20.23Q10.02 18.68 11.45 17.25L11.48 13H13.03L13.79 15.98 14.49 13H16V19.78L16.79 20.54 16.59 21.27Q14.79 21.36 14.75 18.76V16.56L14.06 18.33H13.24L12.77 16.54Q12.72 17.49 12.37 18.18L11.63 20.66Z"/>
+<path d="M17 13H18V19H17Z M23 13H24V21H23Z"/>
+<path fill-rule="evenodd" d="M19 13H20.78Q22.19 13.48 22.19 15.45V18.67Q22.19 20.39 20.74 21H19Z M20 14.35V19.77Q21 19.73 21 18.45V15.86Q21 14.66 20 14.35Z"/>
+</g>
+</svg>

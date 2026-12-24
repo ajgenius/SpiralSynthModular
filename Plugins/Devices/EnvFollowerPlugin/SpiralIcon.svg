@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>EnvFollower</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="#fff200">
+<path d="M11.5 14.85Q14.2 12.5 16.8 14.15C19 15.6 21.4 16.4 23.5 16.3" fill="none" stroke="#fff200" stroke-width="1.16" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M11.5 19.5C12.4 19.5 13.2 15.9 14.5 15.9C16.3 15.9 16.8 20.6 18.7 20.6S21.1 18.7 23.5 18.7" fill="none" stroke="#fff200" stroke-width="1.05" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>

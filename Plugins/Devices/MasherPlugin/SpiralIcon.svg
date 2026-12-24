@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Masher</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="#fff200">
+<g transform="scale(0.8181818182)"><path d="M21.5 13.55 V19.05" fill="none" stroke="#fff200" stroke-width="2.26" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M15.51 25.5 Q15.56 21.15 21.5 19.65 Q26.44 19.85 27.49 25.5" fill="none" stroke="#fff200" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><ellipse rx="6.54" ry="3.55" transform="matrix(1 0 0 1 21.5 25.5)"/><g fill="#101013"><rect x="16" y="25" width="1" height="1"/><rect x="18" y="24" width="1" height="3"/><rect x="20" y="23" width="1" height="5"/><rect x="22" y="23" width="1" height="2"/><rect x="22" y="26" width="1" height="2"/><rect x="24" y="24" width="1" height="2"/><rect x="24" y="27" width="1" height="1"/><rect x="26" y="24" width="1" height="1"/><rect x="26" y="26" width="1" height="1"/></g></g>
+</g>
+</svg>

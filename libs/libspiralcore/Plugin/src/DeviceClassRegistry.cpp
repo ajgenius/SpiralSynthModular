@@ -20,6 +20,7 @@
 #include <cstring>
 #include <dlfcn.h>
 #include <stdio.h>
+#include <sys/stat.h>
 #include <iostream>
 #include "DeviceClassRegistry.h"
 
@@ -115,6 +116,9 @@ bool DeviceClassRegistry::Accept(void *entry, const string &path)
 	device.Create = (SpiralPlugin *(*)()) entry;
 	device.Module = path;
 
+	const string file = path.substr(path.rfind('/') + 1);
+	device.IconName = file.substr(0, file.rfind(Suffix()));
+
 	if (device.ID < 0)
 		return false;
 
@@ -158,4 +162,27 @@ const DeviceClass *DeviceClassRegistry::Find(int ID) const
 			return *i;
 	}
 	return NULL;
+}
+
+void DeviceClassRegistry::AddIconDirectory(const string &directory)
+{
+	if (!directory.empty())
+		m_IconDirectories.push_back(directory);
+}
+
+string DeviceClassRegistry::FindIcon(const DeviceClass &device, const string &size, const string &ending) const
+{
+	if (device.IconName.empty())
+		return string();
+
+	for (vector<string>::const_iterator i=m_IconDirectories.begin();
+	     i!=m_IconDirectories.end(); i++)
+	{
+		const string path = *i + "/hicolor/" + size + "/devices/" + device.IconName + ending;
+		struct stat info;
+		if (stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode))
+			return path;
+	}
+
+	return string();
 }

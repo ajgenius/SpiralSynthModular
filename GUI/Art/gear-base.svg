@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Gear device icon base</title>
+<desc>The orange gear and its shadow that every gear device icon draws first, in the original 36 px icon coordinates.</desc>
+<g id="base">
+  <g transform="translate(18.6 18.5)" fill="black">
+    <circle r="12.2"/>
+    <path transform="rotate(10)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(34)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(58)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(82)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(106)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(130)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(154)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(178)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(202)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(226)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(250)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(274)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(298)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(322)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(346)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+  </g>
+  <g transform="translate(17.4 17.5)" fill="#e88700">
+    <circle r="12.2"/>
+    <path transform="rotate(10)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(34)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(58)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(82)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(106)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(130)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(154)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(178)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(202)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(226)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(250)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(274)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(298)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(322)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+    <path transform="rotate(346)" d="M11.6-1.7l3.2.3v2.8l-3.2.3Z"/>
+  </g>
+</g>
+</svg>

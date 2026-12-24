@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Smooth</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="#fff200">
+<path d="M11.5 13.5H17.5V21.5H23.5" fill="none" stroke="#fff200" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="0.78"/><path d="M11.5 13.5C14.75 13.5 15.65 17.5 17.5 17.5S20.55 21.5 23.5 21.5" fill="none" stroke="#fff200" stroke-width="1.05" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>
