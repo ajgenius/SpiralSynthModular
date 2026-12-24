@@ -223,8 +223,12 @@ int main(int argc, char **argv)
 	else 
 	{
 		audioError = pthread_create(&loopthread,NULL,audioloop,NULL);
-		// reduce the priority of the gui
-		if (setpriority(PRIO_PROCESS,0,20)) cerr<<"Could not set priority for GUI thread"<<endl;
+#ifdef __linux__
+		// Reduce the priority of the gui. Only Linux keeps this to the calling
+		// thread: anywhere else it would hold back the audio thread as well.
+		if (setpriority(PRIO_PROCESS, 0, 20))
+			cerr << "Could not set priority for GUI thread" << endl;
+#endif
 	}
 	
 	if (audioError != 0) {
