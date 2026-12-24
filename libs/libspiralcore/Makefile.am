@@ -24,7 +24,7 @@ libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 3:0:0
 # crt epilogue, which puts the archive's .eh_frame past crtend's __FRAME_END__
 # and leaves the unwinder registering a frame table it cannot parse. musl's
 # loader segfaults in frame_dummy before main; glibc tolerates it silently.
-libspiralcore_la_LIBADD = $(SFLIBS) $(JACK_LIBS) -lm \
+libspiralcore_la_LIBADD = $(SFLIBS) -lm \
 	$(top_builddir)/libs/libSpumoni/libSpumoni.la \
 	$(ZLIB_LIBS)
 
@@ -92,9 +92,6 @@ if ATOMIC_CLOCK_POSIX
 libspiralcore_la_SOURCES += Audio/src/PosixAtomicClock.cpp
 endif
 
-if HAVE_JACK_CLIENT
-libspiralcore_la_SOURCES += Audio/src/JackClient.cpp Audio/include/JackClient.h
-endif
 
 libspiralcore_la_SOURCES += Audio/include/AudioTiming.h Audio/src/AudioTiming.cpp Audio/include/TimedAudioBuffer.h Audio/src/TimedAudioBuffer.cpp
 
