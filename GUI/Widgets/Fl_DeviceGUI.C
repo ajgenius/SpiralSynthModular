@@ -16,13 +16,22 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include <config.h>
 #include "Fl_DeviceGUI.h"
+#include "DeviceClassRegistry.h"
 #include "Fl_Canvas.h"
 #include "Fl_Canvas.h"
 #include "PawfalInput.h"
 #include "SpiralInfo.h"
 #include <algorithm>
 #include <FL/Fl_RGB_Image.H>
+#ifdef HAVE_FLTK_PNG
+#include <FL/Fl_PNG_Image.H>
+#endif
+#ifdef HAVE_FLTK_SVG
+#include <FL/Fl_SVG_Image.H>
+#endif
+#include <sstream>
 #include <map>
 #include <zlib.h>
 
@@ -65,21 +74,57 @@ private:
 };
 }
 
-Fl_Image *Fl_DeviceGUI::CollapsedIcon(int type, const char **toolbar)
+Fl_Image *Fl_DeviceGUI::IconFile(const Spiral::Core::DeviceClass &device, int size)
+{
+	const Spiral::Core::DeviceClassRegistry *devices = Spiral::Core::DeviceClassRegistry::Get();
+
+#ifdef HAVE_FLTK_SVG
+	const string svg = devices->FindIcon(device, "scalable", ".svg");
+	if (!svg.empty())
+	{
+		Fl_SVG_Image *image = new Fl_SVG_Image(svg.c_str());
+		if (!image->fail())
+		{
+			image->resize(size, size);
+			return image;
+		}
+
+		delete image;
+	}
+#endif
+
+#ifdef HAVE_FLTK_PNG
+	ostringstream folder;
+	folder << size << "x" << size;
+	const string png = devices->FindIcon(device, folder.str(), ".png");
+	if (!png.empty())
+	{
+		Fl_PNG_Image *image = new Fl_PNG_Image(png.c_str());
+		if (image->w() > 0)
+			return image;
+
+		delete image;
+	}
+#endif
+
+	return NULL;
+}
+
+Fl_Image *Fl_DeviceGUI::CollapsedIcon(const Spiral::Core::DeviceClass &device)
 {
 	static DeviceImages sheet;
-	if (!toolbar)
-		return NULL;
-
-	Fl_Image *&image = sheet.images[type];
+	Fl_Image *&image = sheet.images[device.ID];
 	if (!image)
+		image = IconFile(device, iconSize);
+
+	if (!image && device.Icon)
 	{
-		const int *id = std::find(iconIDs, iconIDs + iconCount, type);
+		const int *id = std::find(iconIDs, iconIDs + iconCount, device.ID);
 		if (sheet.ready && id != iconIDs + iconCount)
 			image = new Fl_RGB_Image(sheet.pixels + (id - iconIDs) * iconBytes,
 				iconSize, iconSize, 4);
 		else
-			image = new Fl_Pixmap(toolbar);
+			image = new Fl_Pixmap(device.Icon);
 	}
 
 	return image;
