@@ -142,6 +142,13 @@ namespace Spiral
 				return ChooseFrom(options);
 			}
 
+			// A question is answered yes, no or cancel; a warning alone, accepted or cancelled.
+			// Unless a host can ask, take the answer that changes least.
+			virtual Spiral::Data::Handlers::Answer Ask(const std::string &question, const std::string &)
+			{
+				return question.empty() ? Spiral::Data::Handlers::Yes : Spiral::Data::Handlers::No;
+			}
+
 			static Dialogs *Get();
 			static void Set(Dialogs *dialogs);
 		};

@@ -21,6 +21,13 @@ namespace Spiral
 		public:
 			typedef std::map<std::string, ControlValue> Arguments;
 
+			enum Answer
+			{
+				Cancel,
+				No,
+				Yes
+			};
+
 			class Scope
 			{
 			public:
@@ -43,6 +50,9 @@ namespace Spiral
 					const ControlValue &value) = 0;
 				virtual void Clear(const std::string &control) = 0;
 				virtual void Wait() = 0;
+
+				// Both name properties that hold a text; when both texts are empty there is nothing to ask.
+				virtual Answer Ask(const std::string &, const std::string &) { return Yes; }
 				virtual double Attribute(const std::string &control, const std::string &attribute) const = 0;
 				virtual double Read(const std::string &property) const = 0;
 			};
@@ -78,6 +88,8 @@ namespace Spiral
 				bool hasValue;
 				ControlValue value;
 				std::vector<Argument> with;
+				std::string question, warning;
+				ControlValue refused;
 				double amount, factor;
 				bool byFactor;
 				std::string control, attribute;

@@ -17,6 +17,7 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 #include "PanelControl.h"
+#include "Controls.h"
 #include "PanelContracts.h"
 #include <cstdio>
 #include "Panel.h"
@@ -765,6 +766,20 @@ namespace Spiral
 					source->Wait();
 			}
 
+			Spiral::Data::Handlers::Answer Ask(const std::string &question, const std::string &warning)
+			{
+				// The device words these after each command, so let the last one through first.
+				Wait();
+				if (m_Control.m_Panel.Source())
+					m_Control.m_Panel.Source()->Refresh();
+
+				const std::string asked = Text(question), warned = Text(warning);
+				if (asked.empty() && warned.empty())
+					return Spiral::Data::Handlers::Yes;
+
+				return Dialogs::Get() ? Dialogs::Get()->Ask(asked, warned) : Spiral::Data::Handlers::No;
+			}
+
 			double Attribute(const std::string &control, const std::string &attribute) const
 			{
 				const PanelControl *source = m_Control.m_Panel.FindControl(control);
@@ -781,6 +796,12 @@ namespace Spiral
 			}
 
 		private:
+			std::string Text(const std::string &property) const
+			{
+				const PanelProperty *source = m_Control.m_Panel.FindOnRow(m_Control.m_RowSource, property);
+				return source ? m_Control.m_Panel.ReadText(*source) : std::string();
+			}
+
 			static double Number(const Spiral::Data::ControlValue &value)
 			{
 				if (value.type == Spiral::Data::ControlValue::String)

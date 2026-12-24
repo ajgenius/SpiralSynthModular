@@ -114,6 +114,34 @@ namespace Spiral
 				return true;
 			}
 
+			// "question" is answered yes, no or cancel, and "no" is written in place of the value.
+			// A "warning" alone is accepted or cancelled.
+			bool AskFirst(const Spumoni::JSON *ask, const Handlers::Scope &scope, Handlers::Action &out,
+				      std::string &problem)
+			{
+				if (ask->GetType() != Spumoni::JSON::Object || !IsString(ask->Get("question")) ||
+				    !IsString(ask->Get("no")))
+					return Refuse(problem, "ask names a question and the value to write for no");
+
+				const std::vector<std::string> keys = ask->Keys();
+				for (size_t i = 0; i < keys.size(); ++i)
+				{
+					if (keys[i] == "no")
+						continue;
+
+					if (keys[i] != "question" && keys[i] != "warning")
+						return Refuse(problem, "unknown key " + keys[i] + " in ask");
+
+					if (!IsString(ask->Get(keys[i])) || !scope.HasField(ask->Get(keys[i])->Text()))
+						return Refuse(problem, "ask's " + keys[i] + " is not a known property");
+				}
+
+				out.question = ask->Get("question")->Text();
+				out.warning = ask->Get("warning") ? ask->Get("warning")->Text() : std::string();
+				out.refused = ControlValue(ask->Get("no")->Text());
+				return true;
+			}
+
 			bool AllowedKeys(const Spumoni::JSON *node, const char *const *allowed, std::string &problem)
 			{
 				const std::vector<std::string> keys = node->Keys();
@@ -145,11 +173,14 @@ namespace Spiral
 
 			if (node->Get("write"))
 			{
-				static const char *const allowed[] = {"write", "value", "with", NULL};
+				static const char *const allowed[] = {"write", "value", "with", "ask", NULL};
 				if (!AllowedKeys(node, allowed, problem))
 					return false;
 
 				if (!Properties(node->Get("write"), scope, false, out.properties, problem))
+					return false;
+
+				if (node->Get("ask") && !AskFirst(node->Get("ask"), scope, out, problem))
 					return false;
 				return WriteAction(node->Get("value"), node->Get("with"), scope, event, carried, out, problem);
 			}
@@ -386,6 +417,10 @@ namespace Spiral
 				{
 				case Action::Write:
 				{
+					const Answer answer = action.question.empty() ? Yes : sink.Ask(action.question, action.warning);
+					if (answer == Cancel)
+						return;
+
 					std::vector<ControlValue> args;
 					for (size_t n = 0; n < action.with.size(); ++n)
 					{
@@ -402,7 +437,8 @@ namespace Spiral
 						}
 					}
 
-					sink.Write(action.properties[0], action.hasValue ? action.value : value, args);
+					sink.Write(action.properties[0],
+						answer == No ? action.refused : action.hasValue ? action.value : value, args);
 					break;
 				}
 				case Action::Delta:

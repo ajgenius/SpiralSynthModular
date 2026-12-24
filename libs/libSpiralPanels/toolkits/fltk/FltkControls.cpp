@@ -34,6 +34,7 @@
 #include <FL/Fl_Slider.H>
 #include <FL/Fl_Tabs.H>
 #include <FL/Fl_Valuator.H>
+#include <FL/fl_ask.H>
 #include <FL/fl_draw.H>
 #include <algorithm>
 #include <cmath>
@@ -427,6 +428,22 @@ namespace Spiral
 					void *request)
 				{
 					done(request, fl_file_chooser(title.c_str(), filter.empty() ? NULL : filter.c_str(), NULL));
+				}
+
+				Spiral::Data::Handlers::Answer Ask(const std::string &question, const std::string &warning)
+				{
+					if (question.empty())
+						return fl_choice("%s", "Cancel", "OK", NULL, warning.c_str())
+							? Spiral::Data::Handlers::Yes : Spiral::Data::Handlers::Cancel;
+
+					switch (fl_choice("%s%s%s", "Cancel", "No", "Yes", question.c_str(),
+						warning.empty() ? "" : "\n\n", warning.c_str()))
+					{
+						case 1: return Spiral::Data::Handlers::No;
+						case 2: return Spiral::Data::Handlers::Yes;
+					}
+
+					return Spiral::Data::Handlers::Cancel;
 				}
 			};
 
