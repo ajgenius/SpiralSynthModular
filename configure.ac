@@ -478,6 +478,22 @@ fi
 bundle_cmt="$bundle_ladspa"
 bundled_cmt_message="$bundled_ladspa_message"
 AM_CONDITIONAL([BUNDLE_CMT], [test "$bundle_cmt" = "yes"])
+bundle_blop="$bundle_ladspa"
+bundled_blop_message="$bundled_ladspa_message"
+if test "$bundle_blop" = "yes"; then
+   if test "$cross_compiling" = "yes"; then
+      bundle_blop="no"
+      bundled_blop_message="cannot run wavegen when cross-compiling"
+   else
+      AC_CHECK_HEADER([getopt.h], [
+         AC_CHECK_FUNC([getopt_long], [], [bundle_blop=no])
+      ], [bundle_blop=no])
+      if test "$bundle_blop" = "no"; then
+         bundled_blop_message="wavegen needs getopt_long and getopt.h"
+      fi
+   fi
+fi
+AM_CONDITIONAL([BUNDLE_BLOP], [test "$bundle_blop" = "yes"])
 
 if test "$bundle_ladspa" = "yes"; then
    AC_MSG_CHECKING([whether the bundled swh-plugins sources are already generated])
@@ -774,6 +790,7 @@ Plugins/Devices/Makefile
 Plugins/Panels/Makefile
 third-party/swh-plugins/Makefile
 third-party/cmt/Makefile
+third-party/blop/Makefile
 Plugins/Panels/AmpPlugin/Makefile
 Plugins/Panels/AnotherFilterPlugin/Makefile
 Plugins/Panels/BeatMatchPlugin/Makefile
@@ -906,6 +923,12 @@ if test "$bundle_cmt" = "yes"; then
    printf 'Enabled - Freeverb and the rest of CMT 1.18\n'
 else
    printf 'Disabled - %s\n' "${bundled_cmt_message:-manually disabled}"
+fi
+printf '%35s - ' "Bundled BLOP (LADSPA set)"
+if test "$bundle_blop" = "yes"; then
+   printf 'Enabled - 23 modules from BLOP 0.2.8, excluding the quantisers\n'
+else
+   printf 'Disabled - %s\n' "${bundled_blop_message:-manually disabled}"
 fi
 printf '%35s - ' "liblrdf support for the LADSPA device"
 if test "$use_liblrdf" = "y"; then
