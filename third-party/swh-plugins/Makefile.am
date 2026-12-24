@@ -344,6 +344,9 @@ CLEANFILES = $(BUILT_SOURCES)
 install-data-hook:
 	-rm -f $(DESTDIR)$(ladspadir)/*.la
 
+uninstall-local:
+	@for name in $(ladspa_LTLIBRARIES:.la=.so); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
+
 endif
 
 EXTRA_DIST = \

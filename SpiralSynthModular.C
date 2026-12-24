@@ -16,12 +16,12 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include "SpumoniOwner.h"
 #include <unistd.h>
 #include <string>
 #include <iostream>
 #include <fstream>
 #include <sstream>
-#include <memory>
 #include <set>
 #include <algorithm>
 #include <sys/types.h>
@@ -47,7 +47,6 @@
 #include "LADSPAPlugin.h"
 #endif
 #include "PatchProject.h"
-#include <memory>
 #include <FL/fl_ask.H>
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Return_Button.H>
@@ -102,9 +101,9 @@ static string ContractDirectory()
 static Spiral::Core::PositionalReader *ContractReader()
 {
 	static bool tried = false;
-	static std::auto_ptr<Spumoni::JSON> contract;
-	static std::auto_ptr<Spumoni::JSON> history;
-	static std::auto_ptr<Spiral::Core::PositionalReader> reader;
+	static Spumoni::Owner<Spumoni::JSON>::Ptr contract;
+	static Spumoni::Owner<Spumoni::JSON>::Ptr history;
+	static Spumoni::Owner<Spiral::Core::PositionalReader>::Ptr reader;
 	if (!tried)
 	{
 		tried = true;
@@ -1849,7 +1848,7 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
           ifstream in;
           fstream inf;
           std::stringstream packaged;
-          std::auto_ptr<Spiral::File::Project> project;
+          Spumoni::Owner<Spiral::File::Project>::Ptr project;
           std::string sidecars;
           if (Spiral::File::Project::PathLooksLikePackage(fn)) {
              project.reset(new Spiral::File::Project(fn));
@@ -2294,7 +2293,7 @@ void SynthModular::LoadPatch(const char *fn, const char *branchId)
 	fstream inf;
 	std::stringstream packaged;
 	std::string branch;
-	std::auto_ptr<Spiral::File::Project> project;
+	Spumoni::Owner<Spiral::File::Project>::Ptr project;
 	std::string sidecars;
 	Spiral::File::DocumentSection document;
 

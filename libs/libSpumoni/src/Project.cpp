@@ -3,11 +3,11 @@
 // Grown out of Spiral::File::Project (ChatGPT GPT-5.6 / GROK originals):
 // identity resolution, save points, workspace ownership, path judgements.
 
+#include "SpumoniOwner.h"
 #include "Project.h"
 #include "Folder.h"
 #include "MemoryFolder.h"
 
-#include <memory>
 #include <cstdlib>
 #include <cstring>
 #include <limits.h>
@@ -97,7 +97,7 @@ namespace Spumoni
 	{
 		m_Identity.Begin();
 		std::string error;
-		std::auto_ptr<Folder> folder(new MemoryFolder);
+		Spumoni::Owner<Folder>::Ptr folder(new MemoryFolder);
 		if (!folder->Create(m_Format.WorkPrefix, error)
 		    || !folder->MakeDirectory(Package::BranchRoot(m_Identity.ActiveBranchID), error))
 			return;
@@ -117,7 +117,7 @@ namespace Spumoni
 			m_Workspace = NULL;
 		}
 		Package package(Container::ForPath(m_SourcePath), Layout(), *m_Format.Application);
-		std::auto_ptr<Folder> workspace(NewWorkspaceFor(m_SourcePath));
+		Spumoni::Owner<Folder>::Ptr workspace(NewWorkspaceFor(m_SourcePath));
 		Identity ignored;
 		std::string branchRoot, error;
 		if (package.Open(m_SourcePath, m_Identity.ActiveBranchID, *workspace, ignored, branchRoot, error))
@@ -165,7 +165,7 @@ namespace Spumoni
 			return false;
 		}
 		Package package(Container::ForPath(m_SourcePath), Layout(), *m_Format.Application);
-		std::auto_ptr<Folder> workspace(NewWorkspaceFor(m_SourcePath));
+		Spumoni::Owner<Folder>::Ptr workspace(NewWorkspaceFor(m_SourcePath));
 		Identity identity;
 		std::string branchRoot;
 		if (!package.Open(m_SourcePath, branchId, *workspace, identity, branchRoot, error))

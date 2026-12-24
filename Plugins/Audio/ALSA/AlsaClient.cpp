@@ -85,7 +85,7 @@ bool AlsaClient::OpenStream(snd_pcm_t **slot, snd_pcm_stream_t stream)
 
 		if (err >= 0) err = snd_pcm_sw_params_set_start_threshold(*slot, software, period);
 
-		if (err >= 0) err = snd_pcm_sw_params_set_tstamp_mode(*slot, software, SND_PCM_TSTAMP_ENABLE);
+		if (err >= 0) err = snd_pcm_sw_params_set_tstamp_mode(*slot, software, SND_PCM_TSTAMP_MMAP);
 
 #ifdef HAVE_ALSA_MONOTONIC_TIMESTAMP
 		if (err >= 0) err = snd_pcm_sw_params_set_tstamp_type(*slot, software, SND_PCM_TSTAMP_TYPE_MONOTONIC);
