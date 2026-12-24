@@ -86,10 +86,13 @@ xpm() {
 }
 
 : > "$tmp/collapsed.rgba"
+mkdir -p "$art/icons/36x36/devices" "$art/icons/44x44/devices"
 while read -r id name icon; do
 	pixels "$icon" 44
 	cat "$tmp/icon.rgba" >> "$tmp/collapsed.rgba"
+	cp "$tmp/icon.png" "$art/icons/44x44/devices/${name}Plugin.png"
 	pixels "$icon" 36
+	cp "$tmp/icon.png" "$art/icons/36x36/devices/${name}Plugin.png"
 	xpm < "$tmp/icon.rgba" > "${icon%.svg}.xpm"
 done < "$tmp/icons"
 
