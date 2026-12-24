@@ -67,7 +67,7 @@ if MACOS_BUNDLE
 bundle: all
 	+$(SHELL) "$(srcdir)/build-aux/macos-bundle.sh" "$(MAKE)" \
 		"$(bindir)" "$(libdir)" "$(ssm_plugindir)" \
-		"$(srcdir)" "$(PACKAGE_VERSION)" "$(BUNDLE_DIR)" "$(pkgdatadir)/schemas"
+		"$(srcdir)" "$(PACKAGE_VERSION)" "$(BUNDLE_DIR)" "$(pkgdatadir)/schemas" "$(pkgdatadir)/icons"
 else
 bundle:
 	@echo "Bundle packaging requires macOS"; exit 1

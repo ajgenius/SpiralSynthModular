@@ -4,7 +4,7 @@ set -eu
 
 fail() { echo "bundle: $*" >&2; exit 1; }
 [ "$(uname -s)" = Darwin ] || fail "packaging requires macOS"
-[ "$#" = 8 ] || fail "expected make, bindir, libdir, plugindir, srcdir, version, output, schemadir"
+[ "$#" = 9 ] || fail "expected make, bindir, libdir, plugindir, srcdir, version, output, schemadir, icondir"
 make_command=$1
 bindir=$2
 libdir=$3
@@ -13,7 +13,8 @@ srcdir=$5
 version=$6
 destination=$7
 schemadir=$8
-for path in "$bindir" "$libdir" "$plugindir" "$schemadir"; do
+icondir=$9
+for path in "$bindir" "$libdir" "$plugindir" "$schemadir" "$icondir"; do
     case $path in /*) ;; *) fail "installation paths must be absolute: $path" ;; esac
 done
 case $destination in /*) ;; *) destination=$PWD/$destination ;; esac
@@ -41,6 +42,7 @@ cp -p "$original_executable" "$contents/MacOS/SpiralSynthModular"
 cp -R "$stage$plugindir" "$resources/SpiralPlugins"
 cp -R "$srcdir/Examples" "$resources/Examples"
 cp -R "$stage$schemadir" "$resources/schemas"
+cp -R "$stage$icondir" "$resources/icons"
 cp "$srcdir/COPYING" "$srcdir/GUI/SpiralSynthModular.icns" "$resources/"
 
 canonical() (
