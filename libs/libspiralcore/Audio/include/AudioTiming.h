@@ -64,6 +64,28 @@ private:
 	AudioTimingMailbox &operator=(const AudioTimingMailbox &);
 };
 
+// Steadies the times of a card which reports its position in coarse steps.
+// Each block starts exactly where the one before it ended.
+class AudioTimeSmoother
+{
+public:
+	AudioTimeSmoother();
+	void Reset() { m_Ready = false; }
+
+	// Replaces the estimated time of the next block and gives its sample step.
+	double Observe(double &time, unsigned frames, double rate);
+
+private:
+	void Correct(double period);
+
+	bool m_Ready;
+	double m_Next;
+	double m_Pace, m_Slew; // seconds gained per second on the nominal rate
+	double m_Error;
+	unsigned m_Count;
+	double m_Elapsed;
+};
+
 // Estimates seconds per native frame. Timestamps drive rate recovery; callback
 // arrival jitter must not be mistaken for hardware clock drift. Discontinuous
 // observations reset the estimate rather than manufacturing a large rate jump.

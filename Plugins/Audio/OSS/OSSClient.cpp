@@ -189,6 +189,8 @@ bool OSSClient::Attach(const string &device, const AudioClientOptions &opt)
 	m_Input = opt.InChannels != 0;
 	m_Output = opt.OutChannels != 0;
 	m_Frame = 0;
+	m_InputClock.Reset();
+	m_OutputClock.Reset();
 	m_Timing.Valid = false;
 	m_NumBuffers = opt.NumBuffers;
 	m_FragSize = opt.FragSize;
@@ -261,6 +263,11 @@ int OSSClient::WaitForCycle(unsigned milliseconds)
 	// query-time estimate; its accuracy is limited by the device's reporting.
 	m_Timing.OutputTime = now + std::max(0, delay) / bytesPerSecond;
 	m_Timing.InputTime = now - input.bytes / bytesPerSecond;
+	// The driver counts whole fragments, not samples.
+	if (m_Input) m_Timing.Step = m_InputClock.Observe(m_Timing.InputTime, m_Frames, m_Samplerate);
+
+	if (m_Output) m_Timing.Step = m_OutputClock.Observe(m_Timing.OutputTime, m_Frames, m_Samplerate);
+
 	m_Timing.Valid = true;
 	m_Timing.Estimated = true;
 	return 1;
