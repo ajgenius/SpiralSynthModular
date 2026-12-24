@@ -132,6 +132,7 @@ public:
 	void SavePatch(const char *fn);
 
 	void StopAudioForExit();
+	void UpdateStatus();
 
 	void FreezeAll()
 	{
@@ -238,6 +239,7 @@ private:
 	// Chrome beside the canvas scroll, not inside it: the scroll gets
 	// what the drawer leaves.
 	Fl_BoundaryDrawer *m_Drawer;
+	Fl_Box          *m_Status;
 	map<string,Fl_Pack*> m_PluginGroupMap;
 	SettingsWindow  *m_SettingsWindow;
 	SpiralWindowType* m_TopWindow;
