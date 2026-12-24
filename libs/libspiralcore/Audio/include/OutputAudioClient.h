@@ -66,8 +66,9 @@ public:
 private:
 	OutputAudioClient();
 	bool Select(const std::string &client);
-	bool SelectFirstAvailable();
+	bool SelectFallback();
 	void DestroyBackend();
+	bool OpenMode(unsigned int inChans, unsigned int outChans);
 	bool AttachMode(unsigned int inChans, unsigned int outChans);
 	Spiral::Core::AudioClientOptions MakeOptions(unsigned int inChans, unsigned int outChans) const;
 
@@ -78,6 +79,8 @@ private:
 	float m_Volume;
 	int m_Channels;
 	int m_Frames;
+	std::vector<std::string> m_Fallbacks;
+	size_t m_Untried;
 	bool m_IsDead;
 	std::vector<float> m_Out, m_In;
 	Spiral::Core::AudioStream m_Stream;
