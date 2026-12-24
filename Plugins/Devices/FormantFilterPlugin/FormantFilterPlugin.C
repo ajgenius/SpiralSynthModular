@@ -205,17 +205,17 @@ void FormantFilterPlugin::Execute()
 				out=Linear(0,1,vowel,o[1],o[0]);
 			}
 			else 
-				if (vowel>1 && vowel<2)
+				if (vowel>=1 && vowel<2)
 				{
 					out=Linear(0,1,vowel-1.0f,o[2],o[1]);
 				}
 			else 
-				if (vowel>2 && vowel<3)
+				if (vowel>=2 && vowel<3)
 				{
 					out=Linear(0,1,vowel-2.0f,o[3],o[2]);
 				}
 			else 
-				if (vowel>3 && vowel<4)
+				if (vowel>=3 && vowel<4)
 				{
 					out=Linear(0,1,vowel-3.0f,o[4],o[3]);
 				}
