@@ -29,7 +29,9 @@ public:
 	const AtomicClock &Clock() const { return m_Session; }
 
 	bool Prepare(unsigned frames, double rate, double now, AudioStream *preferred = NULL);
-	unsigned SleepMicroseconds() const;
+
+	// When to try again after Prepare has returned false, in Clock's time.
+	double WakeTime() const { return m_Wake; }
 	void Begin();
 	void Commit(unsigned frames);
 	const AudioStamp &PlaybackStamp() const { return m_PlaybackStamp; }
@@ -56,7 +58,7 @@ private:
 	AudioStamp m_PlaybackStamp, m_CaptureStamp;
 	unsigned long m_Frame;
 	bool m_Rolling;
-	double m_Rate;
+	double m_Rate, m_Wake;
 	AudioTimeline(const AudioTimeline &);
 	AudioTimeline &operator=(const AudioTimeline &);
 };

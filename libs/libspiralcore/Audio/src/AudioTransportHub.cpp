@@ -226,21 +226,15 @@ bool AudioTransportHub::PreparePeriod(double now)
 		Streaming() ? OUTPUTCLIENT::Get()->Stream() : NULL);
 }
 
-unsigned AudioTransportHub::SleepMicroseconds() const
-{
-	return m_Timeline.SleepMicroseconds();
-}
-
 bool AudioTransportHub::WaitPeriod()
 {
 	AtomicClock::Waiter wake;
 	for (;;)
 	{
-		const double now = AtomicClock::Platform().Now();
-		if (PreparePeriod(now))
+		if (PreparePeriod())
 	return true;
 
-		if (!m_Host || !wake.Until(now + SleepMicroseconds() / 1e6))
+		if (!m_Host || !wake.Until(Clock(), WakeTime()))
 			return false;
 	}
 }

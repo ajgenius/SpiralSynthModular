@@ -408,8 +408,7 @@ void SynthModular::Update()
 		m_ResetingAudioThread = true;
 	}
 
-	const double now = AtomicClock::Platform().Now();
-	const bool render = hub->PreparePeriod(now);
+	const bool render = hub->PreparePeriod();
 #ifdef __APPLE__
 	SetRenderPeriod(hub->HasStreamClock() ? frames : 0, rate);
 #endif
@@ -423,12 +422,10 @@ void SynthModular::Update()
 		hub->CommitPeriod();
 	}
 
-	// Only the scalar delay crosses the gate. Control may now detach, destroy
-	// or replace any native client while the engine sleeps.
-	const unsigned delay = render ? 0 : hub->SleepMicroseconds();
+	const double wake = hub->WakeTime();
 	pthread_mutex_unlock(&m_CycleLock);
-	if (delay && !m_RenderWait.Until(now + delay / 1e6))
-		usleep(delay);
+	if (!render && !m_RenderWait.Until(hub->Clock(), wake))
+		usleep(1000);
 
 }
 
