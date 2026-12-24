@@ -51,6 +51,7 @@ struct DeviceClass
 	const char **Icon;
 	SpiralPlugin *(*Create)(void);
 	std::string Module;
+	std::string IconName; // the plugin's own name, which its icon files go by
 
 	SpiralPlugin *CreateInstance() const
 	{
@@ -83,12 +84,18 @@ public:
 	const DeviceClass*  Find(int ID) const;
 	const std::vector<DeviceClass*> &Classes() const { return m_PluginVec; }
 
+	// Icon folders are laid out like an icon theme and searched in the order
+	// added. size is a folder of the theme: "scalable", "36x36" and so on.
+	void                AddIconDirectory(const std::string &directory);
+	std::string         FindIcon(const DeviceClass &device, const std::string &size, const std::string &ending) const;
+
 private:
 
 	DeviceClassRegistry();
 	~DeviceClassRegistry();
 
 	std::vector<DeviceClass*> m_PluginVec;
+	std::vector<std::string>  m_IconDirectories;
 	static DeviceClassRegistry *m_Singleton;
 };
 
