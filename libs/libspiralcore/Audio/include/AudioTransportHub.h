@@ -80,9 +80,7 @@ public:
 	const AtomicClock &Clock() const { return m_Timeline.Clock(); }
 	bool PreparePeriod();
 	bool PreparePeriod(double monotonicNow);
-	unsigned SleepMicroseconds() const;
-	// Convenience for single-threaded clients; the host uses PreparePeriod
-	// under its gate and sleeps afterwards using a copied scalar duration.
+	double WakeTime() const { return m_Host ? m_Timeline.WakeTime() : Clock().Now() + 0.005; }
 	bool WaitPeriod();
 	void BeginPeriod();
 	void CommitPeriod();

@@ -91,7 +91,8 @@ unconverted, whatever drives that clock.
 Render deadlines follow the nominal frame rate from a whole sample of that
 clock, less the lead the attached streams need. A device callback publishes
 timing and never waits for a timer tick. The engine releases the graph lock
-before sleeping. A stopped or relocated musical transport leaves the
+before it waits on the session clock, until the next block is due or for 5 ms at
+most, so that commands from the editors are not held up. A stopped or relocated musical transport leaves the
 monotonic timebase running.
 
 ## Backend extraction boundary

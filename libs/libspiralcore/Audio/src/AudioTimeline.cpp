@@ -6,7 +6,10 @@
 using namespace std;
 using namespace Spiral::Core;
 
-AudioTimeline::AudioTimeline() : m_ExternalTransport(false), m_Master(NULL), m_Frame(0), m_Rolling(true), m_Rate(0) {}
+// Between blocks the engine also serves commands from the editors.
+static const double LongestSleep = 0.005;
+
+AudioTimeline::AudioTimeline() : m_ExternalTransport(false), m_Master(NULL), m_Frame(0), m_Rolling(true), m_Rate(0), m_Wake(0) {}
 
 void AudioTimeline::Reset()
 {
@@ -78,6 +81,7 @@ bool AudioTimeline::Playing(double &delay) const
 
 bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStream *preferred)
 {
+	m_Wake = m_Session.Time(now) + LongestSleep;
 	if (!frames || !(rate >= 8000 && rate <= 384000)) return false;
 
 	double playingDelay = 0;
@@ -147,7 +151,11 @@ bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStrea
 	}
 
 	const double ahead = max(0.005, outputLatency + 2 * nativePeriod + 2 * period + lookahead);
-	if (!m_Presentation.Prepare(m_Session.Time(now), frames, rate, ahead, m_PlaybackStamp)) return false;
+	if (!m_Presentation.Prepare(m_Session.Time(now), frames, rate, ahead, m_PlaybackStamp))
+	{
+		m_Wake = m_Session.Time(now) + min(m_Presentation.Wait(), LongestSleep);
+		return false;
+	}
 
 	if (m_PlaybackStamp.Generation != generation)
 	{
@@ -162,11 +170,6 @@ bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStrea
 			!joining && m_Streams[n] == m_Master, masterLatency);
 
 	return true;
-}
-
-unsigned AudioTimeline::SleepMicroseconds() const
-{
-	return unsigned(min(0.001, max(0.00005, m_Presentation.Wait())) * 1000000);
 }
 
 void AudioTimeline::Begin()
