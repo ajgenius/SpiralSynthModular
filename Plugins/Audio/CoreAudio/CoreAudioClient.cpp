@@ -9,6 +9,12 @@ using namespace Spiral::Core;
 
 namespace
 {
+#if defined(MAC_OS_VERSION_12_0)
+	const AudioObjectPropertyElement MainElement = kAudioObjectPropertyElementMain;
+#else
+	const AudioObjectPropertyElement MainElement = kAudioObjectPropertyElementMaster;
+#endif
+
 	const AudioObjectPropertySelector Properties[] = {
 		kAudioDevicePropertyNominalSampleRate,
 		kAudioDevicePropertyBufferFrameSize,
@@ -17,14 +23,14 @@ namespace
 
 	AudioObjectPropertyAddress Address(AudioObjectPropertySelector selector)
 	{
-		AudioObjectPropertyAddress address = {selector, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMaster};
+		AudioObjectPropertyAddress address = {selector, kAudioObjectPropertyScopeGlobal, MainElement};
 
 		return address;
 	}
 
 	unsigned PropertyFrames(AudioObjectID object, AudioObjectPropertySelector selector, AudioObjectPropertyScope scope)
 	{
-		AudioObjectPropertyAddress address = {selector, scope, kAudioObjectPropertyElementMaster};
+		AudioObjectPropertyAddress address = {selector, scope, MainElement};
 		UInt32 value = 0, size = sizeof(value);
 		AudioObjectGetPropertyData(object, &address, 0, NULL, &size, &value);
 		return value;
@@ -35,7 +41,7 @@ namespace
 		const AudioObjectPropertyScope scope = input ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput;
 		const unsigned deviceLatency = PropertyFrames(device, kAudioDevicePropertyLatency, scope);
 		result[0] = result[1] = deviceLatency;
-		AudioObjectPropertyAddress address = {kAudioDevicePropertyStreams, scope, kAudioObjectPropertyElementMaster};
+		AudioObjectPropertyAddress address = {kAudioDevicePropertyStreams, scope, MainElement};
 		UInt32 size = 0;
 		if (AudioObjectGetPropertyDataSize(device, &address, 0, NULL, &size) != noErr || !size) return;
 

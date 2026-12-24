@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "SpumoniOwner.h"
 #include "PatchProject.h"
 #include "License.h"
 
 #include "JSON.h"
 #include "Directory.h"
-#include <memory>
 
 namespace Spiral
 {
@@ -106,7 +106,7 @@ namespace Spiral
 
 			bool Begin(std::string &error)
 			{
-				std::auto_ptr<Spumoni::DiskFolder> fresh(new Spumoni::DiskFolder);
+				Spumoni::Owner<Spumoni::DiskFolder>::Ptr fresh(new Spumoni::DiskFolder);
 				if (!fresh->Create("ssm-sidecars-", error))
 					return false;
 

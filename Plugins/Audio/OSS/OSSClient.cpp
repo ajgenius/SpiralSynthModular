@@ -13,15 +13,13 @@
 #include <string.h>
 #include <sys/types.h>
 #include <sys/ioctl.h>
-#if defined (__FreeBSD__)
+#if defined(HAVE_SYS_SOUNDCARD_H)
+#include <sys/soundcard.h>
+#elif defined(HAVE_MACHINE_SOUNDCARD_H)
 #include <machine/soundcard.h>
 #else
-#if defined (__NetBSD__) || defined (__OpenBSD__)
 #include <soundcard.h>
 #undef ioctl
-#else
-#include <sys/soundcard.h>
-#endif
 #endif
 #ifdef __linux__
 #include <endian.h>

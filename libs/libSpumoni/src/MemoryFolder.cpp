@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Spumoni::MemoryFolder — a working tree held entirely in memory.
 
+#include "SpumoniOwner.h"
 #include "MemoryFolder.h"
 
-#include <memory>
 
 #include <cstdio>
 #include <cstdlib>
@@ -227,7 +227,7 @@ namespace Spumoni
 	{
 		map<FILE *,Pending *>::iterator found=m_Pending.find(file);
 		if(found==m_Pending.end()){error="Not a stream of this folder";return false;}
-		std::auto_ptr<Pending> pending(found->second);
+		Spumoni::Owner<Pending>::Ptr pending(found->second);
 		m_Pending.erase(found);
 		// The buffer and size are final only after fclose.
 		bool closed=fclose(file)==0;

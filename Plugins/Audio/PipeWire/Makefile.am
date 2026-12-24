@@ -1,7 +1,5 @@
 AUTOMAKE_OPTIONS = subdir-objects
 AM_CPPFLAGS = $(SPIRALCORE_CFLAGS) -I$(top_builddir)
-# PipeWire's headers require C++11; this override is local to the module.
-CXXFLAGS = @CXXFLAGS@ -std=c++11
 AM_CPPFLAGS += $(PIPEWIRE_CFLAGS)
 plugindir = @PLUGINDIR@/audio/PipeWire
 plugin_LTLIBRARIES =
@@ -13,3 +11,6 @@ PipeWire_Audio_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $
 
 install-data-hook:
 	-rm -f "$(DESTDIR)$(plugindir)/PipeWire_Audio.la"
+
+uninstall-local:
+	rm -f "$(DESTDIR)$(plugindir)/PipeWire_Audio.so"

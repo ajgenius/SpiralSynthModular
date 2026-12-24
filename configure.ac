@@ -88,11 +88,23 @@ if test "x$enable_output_alsa" = "xyes"; then
 fi
 if test "x$have_output_alsa" = "xyes"; then
     AC_DEFINE([HAVE_OUTPUT_ALSA], [1], [Build ALSA PCM audio backend module])
+
+    save_CPPFLAGS="$CPPFLAGS"
+    save_LIBS="$LIBS"
+    CPPFLAGS="$CPPFLAGS $ALSA_CFLAGS"
+    LIBS="$ALSA_LIBS $LIBS"
+    AC_MSG_CHECKING([for monotonic ALSA PCM timestamps])
+    AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <alsa/asoundlib.h>]], [[
+        return snd_pcm_sw_params_set_tstamp_type(0, 0, SND_PCM_TSTAMP_TYPE_MONOTONIC);
+    ]])], [
+        AC_DEFINE([HAVE_ALSA_MONOTONIC_TIMESTAMP], [1], [ALSA supports monotonic PCM timestamps])
+        AC_MSG_RESULT([yes])
+    ], [AC_MSG_RESULT([no])])
+    CPPFLAGS="$save_CPPFLAGS"
+    LIBS="$save_LIBS"
 fi
 AC_SUBST([ALSA_CFLAGS])
 AC_SUBST([ALSA_LIBS])
-AC_CHECK_LIB(asound, snd_pcm_sw_params_set_tstamp_type,
-   [AC_DEFINE([HAVE_ALSA_MONOTONIC_TIMESTAMP], [1], [ALSA supports monotonic PCM timestamps])])
 AM_CONDITIONAL([HAVE_OUTPUT_ALSA], [test "x$have_output_alsa" = "xyes"])
 
 AC_ARG_ENABLE([oss-output],
@@ -169,23 +181,23 @@ pipewire_message="manually disabled"
 if test "x$enable_output_pipewire" = "xyes"; then
     PKG_CHECK_MODULES([PIPEWIRE], [libpipewire-0.3 >= 0.3.50], [
         ssm_saved_CPPFLAGS="$CPPFLAGS"
-        ssm_saved_CXXFLAGS="$CXXFLAGS"
         ssm_saved_LIBS="$LIBS"
         CPPFLAGS="$CPPFLAGS $PIPEWIRE_CFLAGS"
-        CXXFLAGS="$CXXFLAGS -std=c++11"
         LIBS="$PIPEWIRE_LIBS $LIBS"
         AC_LANG_PUSH([C++])
         AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+            #include <atomic>
             #include <pipewire/pipewire.h>
         ]], [[
+            std::atomic<unsigned> frames(0);
             struct pw_time timing;
             pw_init(0, 0);
+            (void)frames.load();
             pw_stream_get_time_n(0, &timing, sizeof(timing));
         ]])], [have_output_pipewire="yes"; pipewire_message="found"],
             [pipewire_message="C++11 headers or native symbols unavailable"])
         AC_LANG_POP([C++])
         CPPFLAGS="$ssm_saved_CPPFLAGS"
-        CXXFLAGS="$ssm_saved_CXXFLAGS"
         LIBS="$ssm_saved_LIBS"
     ], [pipewire_message="libpipewire-0.3 >= 0.3.50 not found"])
 fi
@@ -216,10 +228,34 @@ have_rtmidi=no
 RTMIDI_CFLAGS=""
 RTMIDI_LIBS=""
 if test "x$enable_rtmidi" != xno; then
+  AC_LANG_PUSH([C++])
   PKG_CHECK_MODULES([RTMIDI], [rtmidi >= 4.0], [have_rtmidi=yes],
     [AC_CHECK_HEADER([rtmidi/RtMidi.h],
       [AC_CHECK_LIB([rtmidi], [main], [have_rtmidi=yes; RTMIDI_LIBS="-lrtmidi"
          AC_DEFINE([HAVE_RTMIDI_SUBDIR_HEADER], [1], [RtMidi.h lives under rtmidi/])])])])
+  if test "x$have_rtmidi" = xyes; then
+    ssm_saved_CPPFLAGS="$CPPFLAGS"
+    ssm_saved_LIBS="$LIBS"
+    CPPFLAGS="$CPPFLAGS $RTMIDI_CFLAGS"
+    LIBS="$RTMIDI_LIBS -lpthread $LIBS"
+    AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+      #include <atomic>
+      #include <thread>
+      #ifdef HAVE_RTMIDI_SUBDIR_HEADER
+      #include <rtmidi/RtMidi.h>
+      #else
+      #include <RtMidi.h>
+      #endif
+    ]], [[
+      std::atomic<bool> stop(false);
+      std::thread worker;
+      RtMidiIn input;
+      return stop.load() || worker.joinable() || input.getPortCount();
+    ]])], [], [have_rtmidi=no])
+    CPPFLAGS="$ssm_saved_CPPFLAGS"
+    LIBS="$ssm_saved_LIBS"
+  fi
+  AC_LANG_POP([C++])
 fi
 AC_SUBST([RTMIDI_CFLAGS])
 AC_SUBST([RTMIDI_LIBS])
@@ -303,6 +339,27 @@ AC_ARG_WITH(plugindir,
   plugindir="$withval",
   plugindir='${libdir}/SpiralPlugins/${PACKAGE_VERSION}')
 AC_SUBST(PLUGINDIR, $plugindir)
+
+ssm_prefix=$prefix
+test "x$ssm_prefix" = xNONE && ssm_prefix=$ac_default_prefix
+ssm_exec_prefix=$exec_prefix
+test "x$ssm_exec_prefix" = xNONE && ssm_exec_prefix=$ssm_prefix
+SSM_PLUGIN_PATH=$plugindir
+for ssm_dir in libdir exec_prefix prefix; do
+  case $SSM_PLUGIN_PATH in
+    '${libdir}'*) SSM_PLUGIN_PATH=$libdir${SSM_PLUGIN_PATH#'${libdir}'} ;;
+    '${exec_prefix}'*) SSM_PLUGIN_PATH=$ssm_exec_prefix${SSM_PLUGIN_PATH#'${exec_prefix}'} ;;
+    '${prefix}'*) SSM_PLUGIN_PATH=$ssm_prefix${SSM_PLUGIN_PATH#'${prefix}'} ;;
+    *) break ;;
+  esac
+done
+case $SSM_PLUGIN_PATH in
+  *'${PACKAGE_VERSION}') SSM_PLUGIN_PATH=${SSM_PLUGIN_PATH%'${PACKAGE_VERSION}'}$PACKAGE_VERSION ;;
+esac
+case $SSM_PLUGIN_PATH in
+  *'$'*) AC_MSG_ERROR([unresolved variable in plugin directory]) ;;
+esac
+AC_SUBST(SSM_PLUGIN_PATH)
 
 dnl Check whether to enable debugging
 AC_ARG_ENABLE(debug,  [  --enable-debug          enable debugging ],
@@ -420,10 +477,26 @@ if test "$bundle_ladspa" = "yes" -a "$build_ladspa" = "n"; then
    bundled_ladspa_message="LADSPA device not built"
 fi
 if test "$bundle_ladspa" = "yes"; then
-   AC_PATH_PROG([PERL], [perl], [no])
-   if test "$PERL" = "no"; then
-      bundle_ladspa="no"
-      bundled_ladspa_message="perl not found, needed to generate the sources"
+   AC_MSG_CHECKING([whether the bundled swh-plugins sources are already generated])
+   if test -f "$srcdir/third-party/swh-plugins/alias_1407.c"; then
+      AC_MSG_RESULT([yes])
+      AC_PATH_PROG([PERL], [perl], [perl])
+   else
+      AC_MSG_RESULT([no])
+      AC_PATH_PROG([PERL], [perl], [no])
+      if test "$PERL" = "no"; then
+         bundle_ladspa="no"
+         bundled_ladspa_message="perl not found, needed to generate the sources"
+      else
+         AC_MSG_CHECKING([for the perl modules makestub.pl uses, XML::Parser and List::MoreUtils])
+         if "$PERL" -MXML::Parser -MList::MoreUtils -e 1 >/dev/null 2>&1; then
+            AC_MSG_RESULT([yes])
+         else
+            AC_MSG_RESULT([no])
+            bundle_ladspa="no"
+            bundled_ladspa_message="perl modules XML::Parser and List::MoreUtils not found, needed to generate the sources"
+         fi
+      fi
    fi
 fi
 AM_CONDITIONAL([BUNDLE_LADSPA_PLUGINS], [test "$bundle_ladspa" = "yes"])

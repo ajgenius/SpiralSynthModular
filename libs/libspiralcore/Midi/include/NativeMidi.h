@@ -117,7 +117,11 @@ public:
 
 class NativeMidiBackend: public MidiBackend
 {
+#if __cplusplus >= 201103L
+	std::unique_ptr<MidiTransport> transport;
+#else
 	std::auto_ptr<MidiTransport> transport;
+#endif
 	MidiQueue incoming, outgoing;
 	SSMCompat::Atomic<bool> stop, reset, overflow, ready;
 	SSMCompat::Atomic<unsigned> epoch;

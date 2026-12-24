@@ -26,8 +26,8 @@ EXTRA_DIST += tools/native-audio/README.md tools/native-audio/build-macos.sh \
 SpiralPlugins = $(libdir)/SpiralPlugins
 
 bin_PROGRAMS = SpiralSynthModular
+nodist_SpiralSynthModular_SOURCES = SpiralSynthPluginLocation.h
 SpiralSynthModular_SOURCES = MacBundle.h \
-		SpiralSynthPluginLocation.h \
 		SpiralInfo.h		\
 		SpiralInfo.C		\
 		SpiralSynthModular.h \
@@ -38,7 +38,6 @@ SpiralSynthModular_SOURCES = MacBundle.h \
 		UnavailablePlugin.C \
 		main.cpp
 
-AM_CPPFLAGS += -DPLUGIN_PATH_LOCATION=\"$(ssm_plugindir)/\"
 AM_CPPFLAGS += -DSSM_EXAMPLES_DIR=\"$(pkgdatadir)/Examples\"
 # The host registers the built-in LADSPA device, whose header names ladspa.h.
 AM_CPPFLAGS += $(LADSPA_CFLAGS)
@@ -61,11 +60,23 @@ endif
 
 # Example patches, including the sampler's sibling folder of waves.
 install-data-local:
-	$(MKDIR_P) "$(DESTDIR)$(pkgdatadir)/Examples"
-	cp -R "$(srcdir)/Examples/." "$(DESTDIR)$(pkgdatadir)/Examples"
+	(cd "$(srcdir)" && find Examples -type f -print) | \
+	while IFS= read -r file; do \
+		dest="$(DESTDIR)$(pkgdatadir)/$$file"; \
+		$(MKDIR_P) "$${dest%/*}" && \
+		$(INSTALL_DATA) "$(srcdir)/$$file" "$$dest" || exit 1; \
+	done
 
 uninstall-local:
-	rm -rf "$(DESTDIR)$(pkgdatadir)/Examples"
+	(cd "$(srcdir)" && find Examples -depth -print) | \
+	while IFS= read -r file; do \
+		dest="$(DESTDIR)$(pkgdatadir)/$$file"; \
+		if test -d "$(srcdir)/$$file"; then \
+			rmdir "$$dest" 2>/dev/null || :; \
+		else \
+			rm -f "$$dest" || exit 1; \
+		fi; \
+	done
 
 if BUILD_LADSPA
 
