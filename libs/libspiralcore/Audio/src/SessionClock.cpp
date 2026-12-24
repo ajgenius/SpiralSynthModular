@@ -53,6 +53,19 @@ bool SessionClock::Read(Moment &moment) const
 	return moment.Platform >= 0;
 }
 
+AudioTimebase SessionClock::Timebase(const AtomicClock &clock) const
+{
+	if (&clock == &Platform())
+		return m_Host;
+
+	if (&clock != this)
+		return m_Counted;
+
+	AudioTimebase same;
+	same.Anchor = 1;
+	return same;
+}
+
 void SessionClock::Follow(const AtomicClock *source, double now, double next)
 {
 	Moment moment;

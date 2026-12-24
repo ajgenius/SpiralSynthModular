@@ -110,7 +110,7 @@ bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStrea
 		AudioCycleTiming timing;
 		if (!stream->Timing(timing) || now - timing.CallbackTime >= 0.25) continue;
 
-		if (stream->Clock() != &AtomicClock::Platform())
+		if (stream->Clock() != &AtomicClock::Platform() && stream->Clock() != &m_Session)
 			counted = stream->Clock();
 
 		if (!master || (masterTiming.Estimated && !timing.Estimated) ||
@@ -125,7 +125,7 @@ bool AudioTimeline::Prepare(unsigned frames, double rate, double now, AudioStrea
 	m_Master = master;
 	m_Session.Follow(counted, now, m_Presentation.Next(m_Session.Time(now)));
 	for (unsigned n = 0; n < m_Streams.size(); ++n)
-		m_Streams[n]->SetTimebase(m_Streams[n]->Clock() == &AtomicClock::Platform() ? m_Session.Host() : m_Session.Counted());
+		m_Streams[n]->SetTimebase(m_Session.Timebase(*m_Streams[n]->Clock()));
 
 	// A stream that joins lines up with those already playing. Only a new
 	// generation takes its reference from the master's current route.

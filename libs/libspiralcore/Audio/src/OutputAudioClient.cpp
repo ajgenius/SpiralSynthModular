@@ -119,6 +119,7 @@ AudioClientOptions OutputAudioClient::MakeOptions(unsigned int inChans, unsigned
 	}
 	opt.InChannels = inChans;
 	opt.OutChannels = outChans;
+	opt.Clock = &AudioTransportHub::Get()->Clock();
 	return opt;
 }
 

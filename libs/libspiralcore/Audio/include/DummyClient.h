@@ -7,7 +7,6 @@
 #ifndef SSM_DUMMY_AUDIO_H
 #define SSM_DUMMY_AUDIO_H
 #include "AudioClient.h"
-#include "AtomicClock.h"
 namespace Spiral
 {
 namespace Core
@@ -19,8 +18,8 @@ class DummyClient: public AudioClient
 	unsigned rate;
 	unsigned inChannels;
 	unsigned outChannels;
-	double period;
-	double next;
+	const AtomicClock *clock;
+	uint64_t next; // frames on that clock
 	AudioCycleTiming timing;
 	AtomicClock::Waiter wake;
 
@@ -32,6 +31,7 @@ public:
 	virtual int WaitForCycle(unsigned milliseconds);
 	virtual unsigned long GetBufferSize() const { return frames; }
 	virtual unsigned long GetSampleRate() const { return rate; }
+	virtual const AtomicClock &Clock() const { return *clock; }
 	virtual bool GetCycleTiming(AudioCycleTiming &) const;
 	virtual bool Write(const float *interleaved, unsigned int nframes);
 	virtual bool Read(float *interleaved, unsigned int nframes);

@@ -24,6 +24,7 @@ struct AudioClientOptions
 	unsigned int Samplerate;
 	unsigned int InChannels;
 	unsigned int OutChannels;
+	const AtomicClock *Clock; // to run on, for a client with no device to time it
 
 	AudioClientOptions() :
 		BufferSize(512),
@@ -31,7 +32,8 @@ struct AudioClientOptions
 		FragSize(256),
 		Samplerate(44100),
 		InChannels(0),
-		OutChannels(2)
+		OutChannels(2),
+		Clock(&AtomicClock::Platform())
 	{}
 };
 
