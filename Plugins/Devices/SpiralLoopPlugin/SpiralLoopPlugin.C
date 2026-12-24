@@ -88,6 +88,7 @@ m_Recording(false),
 m_DelMe(false),
 m_LoopPoint(0),
 m_RecordingSource(NULL),
+m_RecPos(0),
 m_FirstRecord(true),
 m_FixedRecord(false),
 m_RecLength(0),
@@ -562,6 +563,16 @@ void SpiralLoopPlugin::RecordBuf(float Pos, int Length)
 void SpiralLoopPlugin::EndRecordBuf()
 {
 	m_FirstRecord=true;	
+
+	if (!m_FixedRecord && m_RecPos>0)
+	{
+		// the last buffer is usually only part full
+		if (m_RecPos<m_RecBuffer.GetLength())
+			m_RecBuffer.CropTo(m_RecPos);
+		m_StoreBuffer.Add(m_RecBuffer);
+		m_RecPos=0;
+	}
+
 	m_LoopPoint=m_StoreBuffer.GetLength();
 	
 	if (!m_FixedRecord)
