@@ -11,9 +11,7 @@
 #include <sys/time.h>
 
 #include "AudioBackend.h"
-#ifdef HAVE_JACK_CLIENT
-#include "JackClient.h"
-#endif
+#include "RoutedAudioClient.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -95,7 +93,7 @@ bool OutputAudioClient::Configure(const string &client, const string &destinatio
 	{
 		if (!requested.empty())
 			cerr << "OutputPlugin: audio client '" << requested
-			     << "' is not available in this build; selecting a fallback" << endl;
+			     << "' is not available; selecting a fallback" << endl;
 		if (!SelectFirstAvailable())
 		{
 			cerr << "OutputPlugin: no audio output backend was configured at build time" << endl;
@@ -188,12 +186,8 @@ void OutputAudioClient::CommitPeriod(const AudioStamp &playback)
 
 bool OutputAudioClient::JackReady() const
 {
-#ifdef HAVE_JACK_CLIENT
-	JackClient *jack = dynamic_cast<JackClient *>(m_Client);
+	RoutedAudioClient *jack = dynamic_cast<RoutedAudioClient *>(m_Client);
 	return jack && jack->SessionReady();
-#else
-	return false;
-#endif
 }
 
 bool OutputAudioClient::AttachMode(unsigned int inChans, unsigned int outChans)
@@ -201,10 +195,9 @@ bool OutputAudioClient::AttachMode(unsigned int inChans, unsigned int outChans)
 	if (!m_Client) return false;
 	bool resized = false;
 	bool reserved = false;
-#ifdef HAVE_JACK_CLIENT
 	if (m_ClientName == "jack")
 	{
-		JackClient *jack = dynamic_cast<JackClient *>(m_Client);
+		RoutedAudioClient *jack = dynamic_cast<RoutedAudioClient *>(m_Client);
 		if (jack)
 		{
 			jack->SetPortGroup(AudioTransportHub::Get(), "", true);
@@ -225,7 +218,6 @@ bool OutputAudioClient::AttachMode(unsigned int inChans, unsigned int outChans)
 			}
 		}
 	}
-#endif
 	if (!resized && !reserved)
 		Close();
 	AllocateBuffer();

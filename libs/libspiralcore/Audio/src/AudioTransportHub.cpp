@@ -21,13 +21,7 @@
 #include <algorithm>
 #include "AtomicClock.h"
 
-#ifdef HAVE_CONFIG_H
-#include <config.h>
-#endif
-
-#ifdef HAVE_JACK_CLIENT
-#include "JackClient.h"
-#endif
+#include "AudioBackend.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -104,9 +98,7 @@ void AudioTransportHub::ReleaseTransport()
 
 void AudioTransportHub::BeginPatchReplacement()
 {
-#ifdef HAVE_JACK_CLIENT
-	JackClient::BeginReplacement(this);
-#endif
+	AudioBackendRegistry::Get()->BeginReplacement(this);
 	if (!m_Configured || !m_Host || !Streaming() || Transport()->Stream()->Failed())
 		return;
 
@@ -125,9 +117,7 @@ void AudioTransportHub::BeginPatchReplacement()
 
 void AudioTransportHub::EndPatchReplacement()
 {
-#ifdef HAVE_JACK_CLIENT
-	JackClient::EndReplacement(this);
-#endif
+	AudioBackendRegistry::Get()->EndReplacement(this);
 	if (!m_Replacing)
 		return;
 
@@ -292,9 +282,7 @@ void AudioTransportHub::EngineFormat(bool follow, int &frames, int &rate) const
 
 void AudioTransportHub::ServiceConnections()
 {
-#ifdef HAVE_JACK_CLIENT
-	JackClient::ServiceSessions();
-#endif
+	AudioBackendRegistry::Get()->ServiceSessions();
 }
 
 void AudioTransportHub::Service()

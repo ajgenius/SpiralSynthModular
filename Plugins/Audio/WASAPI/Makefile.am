@@ -1,5 +1,6 @@
 AM_CPPFLAGS = -iquote$(top_srcdir)/libs/libspiralcore/Audio/include \
-	-iquote$(top_srcdir)/libs/libspiralcore/Plugin/include -I$(top_builddir)
+	-iquote$(top_srcdir)/libs/libspiralcore/Plugin/include \
+	-iquote$(top_srcdir)/libs/libspiralcore/include -I$(top_builddir)
 
 plugindir = @PLUGINDIR@/audio/WASAPI
 plugin_LTLIBRARIES = WASAPI_Audio.la
