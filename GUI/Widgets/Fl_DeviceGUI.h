@@ -63,6 +63,8 @@ class Fl_PortButton : public Fl_Button {
 	int  m_LastButton;
 };
 
+namespace Spiral { namespace Core { struct DeviceClass; } }
+
 struct DeviceGUIInfo
 {
 	int XPos;
@@ -78,7 +80,11 @@ struct DeviceGUIInfo
 
 class Fl_DeviceGUI : public Fl_Group {
    public:
-      Fl_DeviceGUI (const DeviceGUIInfo& Info, SpiralGUIType *PW, Fl_Pixmap *Icon, bool Terminal=false);
+      // The device's icon file, SVG if this FLTK can draw it, else the PNG of
+      // that size; NULL when there is neither, for the one built in.
+      static Fl_Image *IconFile(const Spiral::Core::DeviceClass &device, int size);
+      static Fl_Image *CollapsedIcon(const Spiral::Core::DeviceClass &device);
+      Fl_DeviceGUI (const DeviceGUIInfo& Info, SpiralGUIType *PW, Fl_Image *Icon, bool Terminal=false);
       virtual int handle (int event);
       enum PortType {INPUT,OUTPUT};
       int GetID() { return m_ID; }
@@ -116,10 +122,10 @@ class Fl_DeviceGUI : public Fl_Group {
       DeviceGUIInfo m_Info;
       Fl_DragBar* m_DragBar;
       SpiralGUIType* m_PluginWindow;
-      Fl_Pixmap*  m_Icon;
       Fl_Button*  m_IconButton;
       Fl_Menu_Button* m_Menu;
    private:
+      void PositionIcon();
       void ResizeToPluginWindow (void);
       void Resize (int width, int height);
       inline void cb_Resize_i (void);

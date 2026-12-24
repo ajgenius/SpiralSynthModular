@@ -1,5 +1,5 @@
 AM_CPPFLAGS = -I$(top_srcdir)                                              \
-                $(FLTK_CXXFLAGS)                        \
+                $(WIDGET_FLTK_CXXFLAGS)                        \
                 -I$(top_srcdir)/GUI/Widgets           \
                 -I$(top_srcdir)/GUI/Controls          \
                 $(SPIRALCORE_CFLAGS) \
@@ -25,7 +25,7 @@ libSpiralWidgets_la_SOURCES =					\
 
 libSpiralWidgets_la_LDFLAGS = -shared -version-info $(LT_VERSION_INFO)
 libSpiralWidgets_la_LIBADD = 				\
-				$(FLTK_LIBS)		\
+				$(FLTK_IMAGE_LIBS) $(FLTK_LIBS) $(ZLIB_LIBS)	\
 				 -lm	\
                 $(top_builddir)/GUI/Controls/libSpiralControls.la \
                 $(top_builddir)/libs/libspiralcore/libspiralcore.la

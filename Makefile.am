@@ -25,6 +25,20 @@ EXTRA_DIST += tools/native-audio/README.md tools/native-audio/build-macos.sh \
 	tools/native-audio/patches/portaudio-coreaudio-latency.patch
 SpiralPlugins = $(libdir)/SpiralPlugins
 
+.PHONY: icons
+icons:
+	cd GUI && $(MAKE) $(AM_MAKEFLAGS) icons
+
+EXTRA_DIST += GUI/Art/device-controller.svg GUI/Art/spiral3d.html
+
+dist-hook:
+	for icon in "$(srcdir)"/Plugins/Devices/*/SpiralIcon.svg "$(srcdir)"/libs/libspiralcore/*/*/*Icon.svg; do \
+		test -f "$$icon" || continue; \
+		rel=$${icon#"$(srcdir)"/}; \
+		$(MKDIR_P) "$(distdir)/$${rel%/*}" && \
+		$(INSTALL_DATA) "$$icon" "$(distdir)/$$rel" || exit 1; \
+	done
+
 bin_PROGRAMS = SpiralSynthModular
 nodist_SpiralSynthModular_SOURCES = SpiralSynthPluginLocation.h
 SpiralSynthModular_SOURCES = MacBundle.h \
@@ -39,6 +53,7 @@ SpiralSynthModular_SOURCES = MacBundle.h \
 		main.cpp
 
 AM_CPPFLAGS += -DSSM_EXAMPLES_DIR=\"$(pkgdatadir)/Examples\"
+AM_CPPFLAGS += -DSSM_ICON_DIR='"$(pkgdatadir)/icons"'
 # The host registers the built-in LADSPA device, whose header names ladspa.h.
 AM_CPPFLAGS += $(LADSPA_CFLAGS)
 ssm_plugindir = @PLUGINDIR@
@@ -52,7 +67,7 @@ if MACOS_BUNDLE
 bundle: all
 	+$(SHELL) "$(srcdir)/build-aux/macos-bundle.sh" "$(MAKE)" \
 		"$(bindir)" "$(libdir)" "$(ssm_plugindir)" \
-		"$(srcdir)" "$(PACKAGE_VERSION)" "$(BUNDLE_DIR)" "$(pkgdatadir)/schemas"
+		"$(srcdir)" "$(PACKAGE_VERSION)" "$(BUNDLE_DIR)" "$(pkgdatadir)/schemas" "$(pkgdatadir)/icons"
 else
 bundle:
 	@echo "Bundle packaging requires macOS"; exit 1

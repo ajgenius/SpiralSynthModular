@@ -30,6 +30,7 @@ const Spiral::Core::DeviceClass &OutputPlugin::Class()
 	device.Name = "Output";
 	device.Category = "InputOutput";
 	device.Icon = SpiralIcon_xpm;
+	device.IconName = "OutputPlugin";
 	device.Create = CreateInstance;
 	return device;
 }

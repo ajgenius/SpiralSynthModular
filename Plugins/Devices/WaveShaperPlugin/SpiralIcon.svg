@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>WaveShaper</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="#fff200">
+<path d="M17.5 11.5V23.5M11.5 17.5H24.5" fill="none" stroke="#fff200" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/><path d="M11.5 21.5C15 21.5 14.75 13.5 17.5 13.5S20 23.6 24 18" fill="none" stroke="#fff200" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>

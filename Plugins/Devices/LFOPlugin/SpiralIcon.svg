@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>LFO</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="none" stroke="#fef100" stroke-width="1.09" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 14.5L12.6 20.5L15 20.5" stroke-width="1"/><path d="M16.6 20.5L16.6 14.5L19.2 14.5M16.6 17.3L18.7 17.3" stroke-width="1"/><ellipse cx="21.65" cy="17.5" rx="1.8" ry="3" stroke-width="1"/></g>
+</svg>
