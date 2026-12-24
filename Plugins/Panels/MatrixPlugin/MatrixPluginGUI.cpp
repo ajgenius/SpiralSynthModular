@@ -20,6 +20,8 @@
 #include "MatrixPluginGUI.h"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
+#include <FL/fl_ask.H>
+#include <cstdio>
 //#include <FL/Fl_File_Chooser.H>
 
 using namespace std;
@@ -471,8 +473,57 @@ void MatrixPluginGUI::cb_CopyBtn (Fl_Button* o, void* v) {
      ((MatrixPluginGUI*)(o->parent())) -> cb_CopyBtn_i (o, v);
 }
 
+static void AddChange (string &changes, const char *name, double from, double to) {
+       if (from == to) return;
+
+       char change[80];
+       snprintf (change, sizeof change, "%s%s from %g to %g", changes.empty() ? "" : "\n", name, from, to);
+       changes += change;
+}
+
+// Which command pastes what the user wants, or NONE if they think better of it.
+int MatrixPluginGUI::ConfirmPaste() {
+       Pattern copied;
+       m_GUICH->Wait();
+       m_GUICH->RequestChannelAndWait ("Clipboard");
+       m_GUICH->GetData ("Clipboard", (void*)&copied);
+       m_GUICH->RequestChannelAndWait ("Matrix");
+       m_GUICH->GetData ("Matrix", (void*)m_GUIMatrix);
+       const Pattern &shown = m_GUIMatrix[(int)m_Pattern->value()];
+
+       string changes;
+       AddChange (changes, "Length", shown.Length, copied.Length);
+       AddChange (changes, "Speed", shown.Speed*8, copied.Speed*8);
+       AddChange (changes, "Octave", shown.Octave, copied.Octave);
+
+       int replaced = 0;
+       for (int x=0; x<MATX; x++)
+           for (int y=0; y<MATY; y++)
+               if (shown.Matrix[x][y] && copied.Matrix[x][y] && shown.Volume[x][y] != copied.Volume[x][y])
+                  replaced++;
+
+       char warning[80] = "";
+       if (replaced)
+          snprintf (warning, sizeof warning, "Pasting will replace %d note%s.", replaced, replaced == 1 ? "" : "s");
+
+       if (changes.empty())
+          return !replaced || fl_choice ("%s", "Cancel", "Paste", NULL, warning) ? MatrixPlugin::PASTE_NOTES
+                                                                                 : MatrixPlugin::NONE;
+
+       switch (fl_choice ("Overwrite this pattern's settings as well?\n\n%s%s%s", "Cancel", "No", "Yes",
+                          changes.c_str(), replaced ? "\n\n" : "", warning)) {
+              case 1: return MatrixPlugin::PASTE_NOTES;
+              case 2: return MatrixPlugin::PASTE;
+       }
+
+       return MatrixPlugin::NONE;
+}
+
 inline void MatrixPluginGUI::cb_PasteBtn_i (Fl_Button* o, void* v) {
-       m_GUICH->SetCommand (MatrixPlugin::PASTE);
+       const int paste = ConfirmPaste();
+       if (paste == MatrixPlugin::NONE) return;
+
+       m_GUICH->SetCommand (paste);
        UpdateMatrix();
 }
 

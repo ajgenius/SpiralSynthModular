@@ -81,7 +81,7 @@ public:
 		
 	enum GUICommands{NONE,MAT_LENGTH,MAT_SPEED,MAT_ACTIVATE,MAT_DEACTIVATE,
 					 MAT_OCTAVE,COPY,PASTE,CLEAR,TUP,TDOWN,MAT_VOLUME,
-					 SET_CURRENT,SET_PATSEQ};
+					 SET_CURRENT,SET_PATSEQ,PASTE_NOTES};
 	
 	struct GUIArgs
 	{
@@ -97,7 +97,7 @@ private:
 
 	GUIArgs m_GUIArgs;
 
-    void PastePattern();
+    void PastePattern(bool settings);
     void ClearPattern();
     void TransposeUp();
     bool CanTransposeUp();

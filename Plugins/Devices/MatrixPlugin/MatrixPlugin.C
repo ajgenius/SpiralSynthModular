@@ -186,6 +186,7 @@ m_PatReset(false)
 
 	RegisterSharedProperty(m_PatSeq, "PatSeq", "Pattern sequence");
 	m_AudioCH->RegisterData("Matrix",ChannelHandler::OUTPUT_REQUEST,&m_Matrix,sizeof(m_Matrix));
+	m_AudioCH->RegisterData("Clipboard",ChannelHandler::OUTPUT_REQUEST,&m_Clipboard,sizeof(m_Clipboard));
 }
 
 MatrixPlugin::~MatrixPlugin()
@@ -385,7 +386,10 @@ void MatrixPlugin::ExecuteCommands()
 				m_Copied = true;
 			break;
 			case PASTE :
-				PastePattern();
+				PastePattern(true);
+			break;
+			case PASTE_NOTES :
+				PastePattern(false);
 			break;
 			case CLEAR :
 				ClearPattern();
@@ -461,14 +465,17 @@ void MatrixPlugin::ClearNotes(int pattern)
 		Notes(pattern).RemoveLast();
 }
 
-void MatrixPlugin::PastePattern() {
+void MatrixPlugin::PastePattern(bool settings) {
 	if (!m_Copied)
 		return;
 
 	Pattern &to = m_Matrix[m_GUICurrent];
+	if (settings)
+	{
 	to.Length = m_Clipboard.Length;
 	to.Speed = m_Clipboard.Speed;
 	to.Octave = m_Clipboard.Octave;
+	}
 
 	for (int x=0; x<MATX; x++)
 		for (int y=0; y<MATY; y++)
