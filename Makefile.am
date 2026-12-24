@@ -1,5 +1,5 @@
 AUTOMAKE_OPTIONS = foreign
-SUBDIRS = libs/libSpumoni libs/libspiralcore GUI Plugins third-party/swh-plugins
+SUBDIRS = libs/libSpumoni libs/libspiralcore GUI Plugins third-party/swh-plugins third-party/cmt
 
 AM_CPPFLAGS =                                              \
                 $(FLTK_CXXFLAGS)                        \
