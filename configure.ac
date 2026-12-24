@@ -398,8 +398,6 @@ if test "$build_jack" = "y" ; then
       [AC_DEFINE([HAVE_JACK_CLIENT_OPEN], [1], [Define if JACK provides jack_client_open])])
    AC_CHECK_LIB(jack, jack_free,
       [AC_DEFINE([HAVE_JACK_FREE], [1], [Define if JACK provides jack_free])])
-   AC_CHECK_LIB(jack, jack_get_cycle_times,
-      [AC_DEFINE([HAVE_JACK_GET_CYCLE_TIMES], [1], [Define if JACK provides native cycle timing])])
    AC_CHECK_LIB(jack, jack_port_get_latency_range,
       [AC_DEFINE([HAVE_JACK_PORT_GET_LATENCY_RANGE], [1], [Define if JACK provides latency ranges])])
    PLUGINLIST="JackPlugin $PLUGINLIST"

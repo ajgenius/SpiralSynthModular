@@ -29,6 +29,7 @@ public:
 	bool Transfer(unsigned frames);
 	bool Playback(const float *samples, unsigned frames, const AudioStamp &stamp);
 	void Capture(float *samples, unsigned frames, const AudioStamp &stamp);
+	void SetTimebase(const AudioTimebase &timebase);
 	void SetGeneration(unsigned value, double firstOutputTime = 0, bool master = false, double masterLatency = 0);
 	double OutputLead(unsigned generation, double masterLatency) const;
 
@@ -36,6 +37,7 @@ public:
 	bool OutputDelay(unsigned generation, double &delay) const;
 	bool Timing(AudioCycleTiming &timing);
 	AudioClient *Client() const { return m_Client; }
+	const AtomicClock *Clock() const { return m_Clock; }
 	unsigned Capacity() const { return m_Capacity; }
 	unsigned Errors() const { return __sync_fetch_and_add(&m_Errors, 0); }
 	bool Failed() const { return __sync_fetch_and_add(&m_Failed, 0) != 0; }
@@ -43,6 +45,8 @@ public:
 
 private:
 	void Clear();
+	bool Placed() const { return m_Clock == &AtomicClock::Platform() || m_Timebase.Anchor; }
+	AudioStamp Native(const AudioStamp &stamp, double offset = 0) const;
 	bool PublishPreparedTiming();
 	bool FirstOutputTime(unsigned generation, double &time);
 	enum OutputState { Playing, Held, WaitingForGraph, GraphReady };
@@ -59,7 +63,9 @@ private:
 	double m_EngineRate, m_NativeRate, m_QueueOffset, m_RouteLead, m_PendingRouteUntil;
 	mutable unsigned m_Errors;
 	mutable int m_Failed;
-	unsigned m_Generation;
+	unsigned m_Generation, m_Restarts;
+	const AtomicClock *m_Clock;
+	AudioTimebase m_Timebase;
 	AudioTimingMailbox m_Mailbox;
 	bool m_CallbackOutput;
 	AudioTimingMailbox m_GraphStarts;

@@ -17,6 +17,7 @@
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
+#include "JackAtomicClock.h"
 #include "JackClient.h"
 #include <cstdio>
 #include <cstdlib>
@@ -36,31 +37,6 @@ namespace
 {
 	pthread_mutex_t ClientLifecycleMutex = PTHREAD_MUTEX_INITIALIZER;
 	vector<JackClient *> Clients;
-	double ClockOffset = 0;
-	bool ClockMapped = false;
-
-	void MapClock()
-	{
-		// One calibration for all clients: independent query jitter must not
-		// introduce phase offsets between ports on the same JACK server.
-		if (ClockMapped) return;
-
-		double best = 1;
-		for (unsigned n = 0; n < 8; ++n)
-		{
-			const double before = AudioMonotonicTime();
-			const double native = jack_get_time() * 1e-6;
-			const double after = AudioMonotonicTime();
-			if (after - before < best)
-			{
-				best = after - before;
-				ClockOffset = (before + after) * 0.5 - native;
-			}
-
-		}
-
-		ClockMapped = true;
-	}
 
 	class ClientLifecycleLock
 	{
@@ -566,7 +542,7 @@ JackClient::JackClient() :
 	m_Owner(NULL), m_Session(NULL), m_Slot(0), m_DeferOpen(false), m_PortsReady(false), m_ExactName(true),
 	  m_HaveRouteReply(0), m_Client(NULL), m_BufferSize(0), m_SampleRate(0), m_Attached(false),
 	m_AutoActivate(true), m_Active(false), m_ProcessFrames(0),
-	m_NativeFrame(0), m_LastFrame(0), m_HaveFrame(false), m_CycleTime(0),
+	m_CycleTime(0),
 	m_NextInputID(0), m_NextOutputID(0), m_Run(NULL), m_Context(NULL)
 {
 	ClientLifecycleLock lock;
@@ -624,8 +600,6 @@ bool JackClient::Attach(const string &clientName)
 #endif
 	if (!m_Client) return false;
 
-	MapClock();
-	m_HaveFrame = false;
 	m_BufferSize = jack_get_buffer_size(m_Client);
 	m_SampleRate = jack_get_sample_rate(m_Client);
 	if (jack_set_process_callback(m_Client, Process, this) ||
@@ -717,41 +691,28 @@ void JackClient::ClearBuffers(unsigned frames)
 	}
 }
 
+const AtomicClock &JackClient::Clock() const
+{
+	return JackAtomicClock::Get();
+}
+
 int JackClient::Process(jack_nframes_t frames, void *context)
 {
 	JackClient *client = static_cast<JackClient *>(context);
 	client->ClearBuffers(frames);
 
 	__sync_lock_test_and_set(&client->m_BufferSize, frames);
-	const jack_nframes_t frame = jack_last_frame_time(client->m_Client);
-	client->m_NativeFrame = client->m_HaveFrame
-		? client->m_NativeFrame + jack_nframes_t(frame - client->m_LastFrame) : frame;
-	client->m_LastFrame = frame;
-	client->m_HaveFrame = true;
-	jack_time_t current = jack_frames_to_time(client->m_Client, frame);
-	jack_time_t next = jack_frames_to_time(client->m_Client, frame + frames);
-#ifdef HAVE_JACK_GET_CYCLE_TIMES
-	jack_nframes_t cycleFrame;
-	float periodUsecs;
-	jack_time_t cycleStart, cycleEnd;
-	if (jack_get_cycle_times(client->m_Client, &cycleFrame, &cycleStart, &cycleEnd, &periodUsecs) == 0)
-	{
-		current = cycleStart;
-		next = cycleEnd;
-	}
-
-#endif
-	client->m_CycleTime = current * 1e-6 + ClockOffset;
-	// JACK's DLL maps this entire cycle to system time. Its corrected next
-	// cycle time gives the sample spacing, rather than callback arrival jitter.
-	client->m_Timing.Step = next > current && frames ? double(next - current) * 1e-6 / frames : 0;
-	client->m_Timing.Frame = client->m_NativeFrame;
+	const double rate = client->GetSampleRate();
 	client->m_Timing.Frames = frames;
-	client->m_Timing.SampleRate = client->GetSampleRate();
+	client->m_Timing.SampleRate = rate;
+	client->m_Timing.Valid = rate > 0;
+	client->m_Timing.Step = rate > 0 ? 1 / rate : 0;
 	client->m_Timing.CallbackTime = AudioMonotonicTime();
+	client->m_Timing.Frame = JackAtomicClock::Get().Cycle(jack_last_frame_time(client->m_Client), rate,
+		client->m_Timing.CallbackTime);
+	client->m_CycleTime = rate > 0 ? client->m_Timing.Frame / rate : 0;
 	client->m_Timing.InputTime = client->m_CycleTime - client->GetInputLatency();
 	client->m_Timing.OutputTime = client->m_CycleTime + client->SnapshotOutputLatency();
-	client->m_Timing.Valid = client->m_Timing.SampleRate > 0;
 	client->m_ProcessFrames = frames;
 	if (client->m_Run) client->m_Run(client->m_Context, frames);
 

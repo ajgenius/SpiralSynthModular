@@ -8,6 +8,7 @@
 #define SPIRALCORE_AUDIO_CLIENT
 
 #include <string>
+#include "AtomicClock.h"
 #include "AudioTiming.h"
 
 namespace Spiral
@@ -78,6 +79,10 @@ public:
 	// Times are mapped to AudioMonotonicTime and refer to ADC/DAC presentation,
 	// not callback arrival or musical transport. False means unavailable.
 	virtual bool GetCycleTiming(AudioCycleTiming &timing) const { return false; }
+
+	// The clock that input and output times are read from.
+	virtual const AtomicClock &Clock() const { return AtomicClock::Platform(); }
+
 	virtual double GetChannelTime(bool input, unsigned channel) const
 	{
 		AudioCycleTiming timing;

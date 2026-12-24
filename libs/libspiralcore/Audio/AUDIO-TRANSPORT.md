@@ -51,7 +51,7 @@ than played late forever. Queues retain bounded filter history and reject
 repeated/reordered frames. Storage is fixed while running; configuration rejects
 formats exceeding a 128 MiB queue/scratch budget per stream.
 
-JACK supplies cycle time and connected-port latency. CoreAudio supplies HAL host
+JACK supplies its sample count and connected-port latency. CoreAudio supplies HAL host
 time plus hardware/stream latency. PortAudio supplies ADC/DAC callback times
 mapped from its stream clock. ALSA uses monotonic status timestamps and reported
 PCM delay when available; older ALSA and OSS use query-time delay estimates. OSS
@@ -60,6 +60,22 @@ PipeWire supplies monotonic playback timestamps; capture timing remains estimate
 
 Driver-reported latency cannot account for unreported external converters or
 acoustic paths; mixed hardware still needs loopback measurement.
+
+## The session clock
+
+`SessionClock` is the `AtomicClock` that the graph runs on, and it relates every
+device to the graph's time. It follows another one: normally `AtomicClock::Platform()`,
+or the clock of a server whose samples all its clients count, while one of those is
+delivering cycles (`AudioClient::Clock`). JACK's is `JackAtomicClock`, in its module. The server's samples then pass unconverted at the engine's
+rate, and each host-timed device is converted to follow it. The count is placed by
+when its callbacks arrive, taking the least late of each fifth of a second.
+
+Only the graph thread converts between the two. A callback works in its own
+device's time, and queued stamps are translated as they are written or read. A
+change of clock moves the pace, never the time reached, and applies from the next
+block, so other outputs hear nothing. If the count jumps, only its own clients
+restart. When cycles stop, the pace is held for a second before the host's clock
+takes over.
 
 ## Time and deadlines
 

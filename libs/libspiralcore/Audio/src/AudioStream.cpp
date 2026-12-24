@@ -12,7 +12,7 @@ AudioStream::AudioStream()
 	: m_OutputState(Playing), m_Running(false), m_Stop(0), m_Client(NULL), m_Capacity(0), m_EngineFrames(0),
 	  m_InvalidTiming(0), m_NativeEpoch(1),
 	m_EngineRate(0), m_NativeRate(0), m_QueueOffset(0), m_RouteLead(0), m_PendingRouteUntil(0),
-	m_Errors(0), m_Failed(0), m_Generation(0), m_CallbackOutput(false)
+	m_Errors(0), m_Failed(0), m_Generation(0), m_Restarts(0), m_Clock(&AtomicClock::Platform()), m_CallbackOutput(false)
 {
 }
 
@@ -45,6 +45,8 @@ void AudioStream::Clear()
 	m_GraphStarts.Read(unused);
 	m_GraphStart = AudioCycleTiming();
 	m_Generation = 0;
+	m_Clock = &AtomicClock::Platform();
+	m_Timebase = AudioTimebase();
 	m_CallbackOutput = false;
 	m_InputRate.Reset();
 	m_OutputRate.Reset();
@@ -63,6 +65,7 @@ bool AudioStream::Configure(AudioClient *client, unsigned inputs, unsigned outpu
 	if (!nativeFrames || nativeFrames > 65536 || nativeRate < 8000 || nativeRate > 384000) return false;
 
 	m_Client = client;
+	m_Clock = &client->Clock();
 	m_CallbackOutput = outputs && client->IsCallbackDriven();
 	m_EngineFrames = engineFrames;
 	m_EngineRate = engineRate;
@@ -130,23 +133,42 @@ bool AudioStream::AdoptNativeOutput(unsigned frames, double rate)
 
 double AudioStream::OutputLead(unsigned generation, double masterLatency) const
 {
-	if (generation && generation == m_Generation)
+	if (generation && generation + m_Restarts == m_Generation)
 		return m_LastTiming.RouteLatency >= 0 ? m_RouteLead : m_Client->GetOutputLatency() - m_QueueOffset;
 	return m_Client->GetOutputLatency() - masterLatency;
 }
 
 bool AudioStream::OutputDelay(unsigned generation, double &delay) const
 {
-	if (!generation || generation != m_Generation || !m_LastTiming.Valid || Failed())
+	if (!generation || generation + m_Restarts != m_Generation || !m_LastTiming.Valid || Failed())
 		return false;
 
 	delay = m_LastTiming.RouteLatency >= 0 ? m_LastTiming.RouteLatency - m_RouteLead : m_QueueOffset;
 	return true;
 }
 
+// When a counted clock is placed afresh, only its own streams start again.
+void AudioStream::SetTimebase(const AudioTimebase &timebase)
+{
+	if (timebase.Anchor != m_Timebase.Anchor)
+		++m_Restarts;
+
+	m_Timebase = timebase;
+}
+
+AudioStamp AudioStream::Native(const AudioStamp &stamp, double offset) const
+{
+	AudioStamp native = stamp;
+	native.Generation += m_Restarts;
+	native.Time = m_Timebase.ToNative(stamp.Time + offset);
+	native.Step /= m_Timebase.Pace;
+	return native;
+}
+
 void AudioStream::SetGeneration(unsigned value, double firstOutputTime, bool master, double masterLatency)
 {
-	if (__sync_fetch_and_add(&m_Generation, 0) == value)
+	value += m_Restarts;
+	if (!Placed() || __sync_fetch_and_add(&m_Generation, 0) == value)
 		return;
 
 	m_QueueOffset = masterLatency - std::max(0.0, m_LastTiming.RouteLatency);
@@ -156,8 +178,8 @@ void AudioStream::SetGeneration(unsigned value, double firstOutputTime, bool mas
 	{
 		AudioCycleTiming start;
 		start.Epoch = value;
-		start.OutputTime = firstOutputTime + m_QueueOffset;
-		start.Step = 1.0 / m_EngineRate;
+		start.OutputTime = m_Timebase.ToNative(firstOutputTime + m_QueueOffset);
+		start.Step = 1.0 / (m_EngineRate * m_Timebase.Pace);
 		const bool pending = !m_LastTiming.Valid || (!master && m_LastTiming.RouteLatency == 0);
 		start.RouteLatency = pending ? -1 : 0;
 		m_PendingRouteUntil = pending ? start.OutputTime : 0;
@@ -385,11 +407,10 @@ bool AudioStream::Playback(const float *samples, unsigned frames, const AudioSta
 	if (!samples || frames > m_EngineFrames) return false;
 
 	const int state = __sync_fetch_and_add(&m_OutputState, 0);
-	if (state == Held)
+	if (state == Held || !Placed())
 		return true;
 
-	AudioStamp output = stamp;
-	output.Time += m_QueueOffset;
+	const AudioStamp output = Native(stamp, m_QueueOffset);
 	bool result = true;
 	for (unsigned c = 0; c < m_Output.size(); ++c)
 	{
@@ -411,9 +432,10 @@ void AudioStream::Capture(float *samples, unsigned frames, const AudioStamp &sta
 {
 	if (!samples || frames > m_EngineFrames) return;
 
+	const AudioStamp input = Native(stamp);
 	for (unsigned c = 0; c < m_Input.size(); ++c)
 	{
-		m_Input[c]->Read(&m_EngineMono[0], frames, stamp.Time, stamp.Step, stamp.Generation);
+		m_Input[c]->Read(&m_EngineMono[0], frames, input.Time, input.Step, input.Generation);
 		for (unsigned n = 0; n < frames; ++n) samples[n * m_Input.size() + c] = m_EngineMono[n];
 
 	}

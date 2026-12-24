@@ -77,6 +77,7 @@ public:
 	unsigned long GetSampleRate() const;
 
 	bool GetCycleTiming(AudioCycleTiming &timing) const;
+	virtual const AtomicClock &Clock() const;
 	double GetChannelTime(bool input, unsigned channel) const;
 	double GetInputLatency() const;
 	double GetOutputLatency() const;
@@ -175,9 +176,6 @@ private:
 	unsigned int m_ProcessFrames;
 
 	AudioCycleTiming m_Timing;
-	uint64_t m_NativeFrame;
-	jack_nframes_t m_LastFrame;
-	bool m_HaveFrame;
 	double m_CycleTime;
 	double PortLatency(const JackPort &port, bool input) const;
 	double SnapshotOutputLatency();

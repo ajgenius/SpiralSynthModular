@@ -77,6 +77,7 @@ public:
 	void RegisterStream(Spiral::Core::AudioStream *stream);
 	void UnregisterStream(Spiral::Core::AudioStream *stream);
 	bool HasStreamClock() const { return m_Timeline.HasStreamClock(); }
+	const AtomicClock &Clock() const { return m_Timeline.Clock(); }
 	bool PreparePeriod();
 	bool PreparePeriod(double monotonicNow);
 	unsigned SleepMicroseconds() const;

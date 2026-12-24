@@ -3,6 +3,7 @@
 #define SPIRALCORE_AUDIO_TIMELINE_H
 #include "AudioStream.h"
 #include "PresentationClock.h"
+#include "SessionClock.h"
 #include <vector>
 
 namespace Spiral
@@ -24,6 +25,8 @@ public:
 	{
 		return m_Master != NULL;
 	}
+
+	const AtomicClock &Clock() const { return m_Session; }
 
 	bool Prepare(unsigned frames, double rate, double now, AudioStream *preferred = NULL);
 	unsigned SleepMicroseconds() const;
@@ -48,6 +51,7 @@ private:
 	bool m_ExternalTransport;
 	std::vector<AudioStream *> m_Streams;
 	AudioStream *m_Master;
+	SessionClock m_Session;
 	PresentationClock m_Presentation;
 	AudioStamp m_PlaybackStamp, m_CaptureStamp;
 	unsigned long m_Frame;
