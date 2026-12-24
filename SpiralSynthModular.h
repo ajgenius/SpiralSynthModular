@@ -109,7 +109,7 @@ public:
 class SynthModular
 {
 public:
-	SynthModular();
+	explicit SynthModular(bool offline = false);
 	~SynthModular();
 
 	SpiralWindowType * CreateWindow();
@@ -127,18 +127,22 @@ public:
 	// up into its row, so nothing is left behind. The drawer beside the canvas
 	// is chrome too, and the canvas scroll takes what the two leave.
 	void LayoutChrome();
-	void LoadPatch(const char *fn, const char *branchId = NULL);
-	void SavePatch(const char *fn);
+	bool LoadPatch(const char *fn, const char *branchId = NULL, bool batch = false);
+	bool SavePatch(const char *fn, bool batch = false);
 
 	void FreezeAll()
 	{
+		if (m_Offline)
+			return;
+
 		m_CH.Set("Frozen",true);
 		m_CH.Wait();
 	}
 
 	void ThawAll()
 	{
-		m_CH.Set("Frozen",false);
+		if (!m_Offline)
+			m_CH.Set("Frozen",false);
 	}
 
 	void PauseAudio()
@@ -170,7 +174,7 @@ public:
 	// only for audio thread
 	bool IsFrozen() { return m_Frozen; }
 
-	iostream &StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars = string());
+	iostream &StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars = string(), bool batch = false);
 	// Menu items that are only worth offering when there is something for
 	// them to act on. Called from the GUI loop on the main thread, and it
 	// compares against what it last set rather than rewriting the menus
@@ -185,7 +189,9 @@ private:
 	void RenderAudio();
 	pthread_mutex_t m_CycleLock;
 	HostInfo m_Info;
-	bool m_ResetingAudioThread, m_HostNeedsUpdate, m_Frozen;
+	bool m_ResetingAudioThread, m_HostNeedsUpdate;
+	const bool m_Offline;
+	bool m_Frozen;
 
 
 	static DeviceGUIInfo BuildDeviceGUIInfo(PluginInfo &PInfo);
