@@ -16,3 +16,8 @@ building needs no extra tools. After editing an SVG, render them again:
 This needs xsltproc, rsvg-convert and ImageMagick, which configure looks for
 (macOS: `brew install librsvg imagemagick`; Debian: `apt install xsltproc
 librsvg2-bin imagemagick`).
+
+`make install` puts every icon in `share/spiralsynthmodular/icons/hicolor`,
+laid out like an icon theme: `scalable/devices/<Name>Plugin.svg`, with the base
+shape drawn in by `icon.awk` so the file stands alone. Keep `<use>`, nested
+`<svg>` and anything else FLTK's SVG reader skips out of the drawings.

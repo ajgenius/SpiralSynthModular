@@ -11,7 +11,7 @@ EXTRA_DIST = \
 	comment.xpm
 
 EXTRA_DIST += Art/CollapsedIcons.inc Art/spiral-base.svg Art/gear-base.svg Art/spiral.svg \
-	Art/render-icons.sh Art/icon.xsl Art/README.md
+	Art/render-icons.sh Art/icon.awk Art/icon.xsl Art/README.md
 
 .PHONY: icons
 if HAVE_ICON_TOOLS
@@ -22,3 +22,23 @@ else
 icons:
 	@echo "make icons needs xsltproc, rsvg-convert and ImageMagick, which configure did not find" >&2; exit 1
 endif
+
+icondir = $(pkgdatadir)/icons/hicolor
+
+# Each device's drawing and its icon's name: the plugin folder's, or
+# <Name>Plugin for a device built into libspiralcore.
+device_icons = (cd "$(top_srcdir)" && find Plugins/Devices libs/libspiralcore -name '*Icon.svg' -print) | \
+	sed -e 's|.*/\([^/]*\)/SpiralIcon\.svg$$|& \1|' -e 's|.*/\([^/]*\)Icon\.svg$$|& \1Plugin|'
+
+install-data-local:
+	$(MKDIR_P) "$(DESTDIR)$(icondir)/scalable/devices"
+	$(device_icons) | while read -r icon name; do \
+		dest="$(DESTDIR)$(icondir)/scalable/devices/$$name.svg"; \
+		$(AWK) -f "$(srcdir)/Art/icon.awk" "$(top_srcdir)/$$icon" > "$$dest" && \
+		chmod 644 "$$dest" || exit 1; \
+	done
+
+uninstall-local:
+	$(device_icons) | while read -r icon name; do \
+		rm -f "$(DESTDIR)$(icondir)/scalable/devices/$$name.svg" || exit 1; \
+	done
