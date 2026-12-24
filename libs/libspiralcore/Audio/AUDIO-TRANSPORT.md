@@ -78,7 +78,7 @@ monotonic timebase running.
 
 ## Backend extraction boundary
 
-`PluginManager` owns library handles and discovery. `AudioBackendRegistry` validates descriptors, selects clients and tracks their lifetime; it refuses unload while clients remain live and removes module descriptors before `dlclose`. PortAudio, CoreAudio, ALSA, OSS, PipeWire and ESD are loadable modules. JACK and Dummy currently register through the same interface as built-ins. The legacy ALSA timer and its focused test live with the ALSA module; the presentation scheduler does not use that timer. Each factory creates an independent native client.
+`PluginManager` owns library handles and discovery. `AudioBackendRegistry` validates descriptors, selects clients and tracks their lifetime; it refuses unload while clients remain live and removes module descriptors before `dlclose`. JACK, PortAudio, CoreAudio, ALSA, OSS, PipeWire and ESD are loadable modules; Dummy registers through the same interface as a built-in. The JACK device and Output reach JACK through `RoutedAudioClient`, so neither links its library. Each factory creates an independent native client.
 
 `AudioTimeline` coordinates one engine's presentation clock, stream membership, capture lookback and pacing. The hub supplies host/session policy. `AudioClient`, `AudioTiming`, `AudioStream`, `TimedAudioBuffer`, `PresentationClock`, `AudioTimeline`, loader and registry sources can therefore remain identical between hosts. Named JACK devices and Output use this same transport contract.
 

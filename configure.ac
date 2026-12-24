@@ -409,7 +409,6 @@ AM_CONDITIONAL([HAVE_JACK_CLIENT], [test "$build_jack" = "y"])
 JACK_LIBS=""
 if test "$build_jack" = "y"; then
    JACK_LIBS="-ljack"
-   AC_DEFINE([HAVE_JACK_CLIENT], [1], [Define if shared JACK audio is available])
 fi
 AC_SUBST([JACK_LIBS])
 
@@ -694,6 +693,7 @@ Plugins/Audio/ALSA/Makefile
 Plugins/Audio/OSS/Makefile
 Plugins/Audio/PipeWire/Makefile
 Plugins/Audio/ESD/Makefile
+Plugins/Audio/JACK/Makefile
 Plugins/Midi/Makefile
 Plugins/Midi/RtMidi/Makefile
 Plugins/Midi/ALSA/Makefile
