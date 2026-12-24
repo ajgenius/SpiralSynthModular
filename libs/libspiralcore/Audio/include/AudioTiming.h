@@ -46,6 +46,19 @@ struct AudioStamp
 	AudioStamp() : Frame(0), Generation(0), Time(0), Step(0) {}
 };
 
+// Relates one device's time to the graph's. Another anchor means that queued
+// times no longer apply; zero, that a counting device has not been placed yet.
+struct AudioTimebase
+{
+	double Native, Graph;
+	double Pace; // graph seconds per native second
+	unsigned Anchor;
+
+	AudioTimebase() : Native(0), Graph(0), Pace(1), Anchor(0) {}
+	double ToGraph(double native) const { return Graph + (native - Native) * Pace; }
+	double ToNative(double graph) const { return Native + (graph - Graph) / Pace; }
+};
+
 // A bounded single-writer/single-reader latest-value handoff. Each side owns a
 // different slot; exchanging the middle slot transfers ownership, never a live
 // structure. No reader retries and no callback takes a lock.

@@ -21,7 +21,7 @@ namespace Core
 {
 	// Bumped when AudioClient or the descriptor changes shape; the registry
 	// refuses backends built against another version.
-#define SPIRAL_AUDIO_PLUGIN_ABI 1
+#define SPIRAL_AUDIO_PLUGIN_ABI 2
 	// The audio kind: modules are <plugins>/audio/<Backend>/<Backend>_Audio<ext>.
 	// Compiled-in backends register their descriptor directly; modules arrive
 	// through Accept. The first registration of a name wins. Handles stay with

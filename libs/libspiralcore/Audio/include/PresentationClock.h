@@ -15,6 +15,7 @@ public:
 	void Reset();
 	bool Prepare(double now, unsigned frames, double rate, double ahead, AudioStamp &stamp);
 	void Commit(unsigned frames);
+	double Next(double now) const { return m_Ready ? NextTime() : now; }
 	double Wait() const { return m_Wait; }
 
 	// Zero until a period has been prepared since the last reset.
