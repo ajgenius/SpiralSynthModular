@@ -99,6 +99,44 @@ static string ContractDirectory()
 	return SPIRALCORE_SCHEMA_DIR;
 }
 
+// The user's own icons come first, then those of the bundle or the install the
+// plugins were found in, then the places this build and the system keep them.
+static void AddIconDirectories(string pluginRoot)
+{
+	Spiral::Core::DeviceClassRegistry *devices = Spiral::Core::DeviceClassRegistry::Get();
+	const string icons = "/" PACKAGE "/icons";
+
+	const char *user = getenv("XDG_DATA_HOME");
+	const char *home = getenv("HOME");
+	if (user && *user)
+		devices->AddIconDirectory(user + icons);
+	else if (home && *home)
+		devices->AddIconDirectory(home + ("/.local/share" + icons));
+
+	devices->AddIconDirectory(SSMBundleResourceDirectory("icons"));
+
+	// An install that was moved, or named with a plugin path, still has its
+	// share folder beside one of the folders above its plugins.
+	for (string::size_type slash; (slash = pluginRoot.rfind('/')) != string::npos;)
+	{
+		pluginRoot.erase(slash);
+		const string beside = pluginRoot + "/share" + icons;
+		if (access(beside.c_str(), R_OK) == 0)
+		{
+			devices->AddIconDirectory(beside);
+			break;
+		}
+	}
+
+	devices->AddIconDirectory(SSM_ICON_DIR);
+
+	const char *system = getenv("XDG_DATA_DIRS");
+	istringstream shares(system && *system ? system : "/usr/local/share:/usr/share");
+	for (string share; getline(shares, share, ':');)
+		if (!share.empty())
+			devices->AddIconDirectory(share + icons);
+}
+
 static Spiral::Core::PositionalReader *ContractReader()
 {
 	static bool tried = false;
@@ -785,6 +823,8 @@ void SynthModular::LoadPlugins (string pluginPath) {
 #ifdef HAVE_LADSPA
      Spiral::Core::DeviceClassRegistry::Get()->Register(LADSPAPlugin::Class());
 #endif
+	AddIconDirectories(PluginRoot);
+
      // Devices under dsp/, panels under panels/; a panel needs no device
      // module to load, it pairs by ID when a device is made.
      Spiral::Core::DeviceClassRegistry::Get()->LoadModules(PluginRoot);

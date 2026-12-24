@@ -60,6 +60,7 @@ const Spiral::Core::DeviceClass &LADSPAPlugin::Class()
 	device.Name = "LADSPA";
 	device.Category = "Filters/FX";
 	device.Icon = SpiralIcon_xpm;
+	device.IconName = "LADSPAPlugin";
 	device.Create = CreateInstance;
 	return device;
 }
