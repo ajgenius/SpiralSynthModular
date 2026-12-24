@@ -17,6 +17,7 @@
 */
 #include <math.h>
 #include "FormantFilterPlugin.h"
+#include "Finite.h"
 #include "SpiralIcon.xpm"
 
 using namespace std;
@@ -158,6 +159,8 @@ void FormantFilterPlugin::Execute()
 		else
 		{
 			in = GetInput(0,n);
+			if (!IsFinite(in))
+				in = 0;
 			
 			// work around denormal calculation CPU spikes where in --> 0
 			if ((in >= 0) && (in < 0.000000001))
@@ -179,6 +182,14 @@ void FormantFilterPlugin::Execute()
 						  coeff[v][8]*memory[v][7] +
 						  coeff[v][9]*memory[v][8] +
 						  coeff[v][10]*memory[v][9] );
+
+				// a bad value would stay in the feedback until a reset
+				if (!IsFinite(res))
+				{
+					for (int i = 0; i < 10; i++)
+						memory[v][i] = 0;
+					res = 0;
+				}
 
 				memory[v][9]=memory[v][8];
 				memory[v][8]=memory[v][7];
