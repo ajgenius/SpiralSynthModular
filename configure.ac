@@ -100,6 +100,12 @@ AC_ARG_ENABLE([oss-output],
     [enable_output_oss="$enableval"], [enable_output_oss="yes"])
 have_output_oss="no"
 oss_output_message="manually disabled"
+case "$host_os" in
+    openbsd*) dnl its soundcard.h only covers the mixer
+        enable_output_oss="no"
+        oss_output_message="OpenBSD plays through sndio"
+        ;;
+esac
 if test "x$enable_output_oss" = "xyes"; then
     AC_CHECK_HEADERS([sys/soundcard.h soundcard.h machine/soundcard.h])
     if test "x$ac_cv_header_sys_soundcard_h" = "xyes" -o \
@@ -115,6 +121,22 @@ if test "x$have_output_oss" = "xyes"; then
     AC_DEFINE([HAVE_OUTPUT_OSS], [1], [Build OSS audio backend module])
 fi
 AM_CONDITIONAL([HAVE_OUTPUT_OSS], [test "x$have_output_oss" = "xyes"])
+
+AC_ARG_ENABLE([sndio],
+    [AS_HELP_STRING([--disable-sndio], [Do not build sndio output support])],
+    [enable_output_sndio="$enableval"], [enable_output_sndio="yes"])
+have_output_sndio="no"
+sndio_message="manually disabled"
+SNDIO_LIBS=""
+if test "x$enable_output_sndio" = "xyes"; then
+    AC_CHECK_HEADER([sndio.h],
+        [AC_CHECK_LIB([sndio], [sio_open],
+            [have_output_sndio="yes"; SNDIO_LIBS="-lsndio"; sndio_message="found"],
+            [sndio_message="libsndio not found"])],
+        [sndio_message="sndio.h not found"])
+fi
+AC_SUBST([SNDIO_LIBS])
+AM_CONDITIONAL([HAVE_OUTPUT_SNDIO], [test "x$have_output_sndio" = "xyes"])
 
 AC_ARG_ENABLE([wasapi],
     [AS_HELP_STRING([--disable-wasapi], [Do not build the native Windows WASAPI output module])],
@@ -303,8 +325,12 @@ case "$host_os" in
 esac
 AM_CONDITIONAL([HAVE_COREMIDI], [test "x$have_coremidi" = xyes])
 AC_MSG_NOTICE([CoreMIDI module: $have_coremidi])
-AM_CONDITIONAL([HAVE_OSS_MIDI], [test "x$have_output_oss" = xyes])
-AC_MSG_NOTICE([OSS MIDI module: $have_output_oss])
+have_oss_midi="$have_output_oss"
+case "$host_os" in
+    openbsd*) have_oss_midi=yes ;; dnl raw MIDI devices need no OSS
+esac
+AM_CONDITIONAL([HAVE_OSS_MIDI], [test "x$have_oss_midi" = xyes])
+AC_MSG_NOTICE([OSS MIDI module: $have_oss_midi])
 
 
 default_output_audio_client="none"
@@ -318,6 +344,8 @@ elif test "x$have_output_alsa" = "xyes"; then
     default_output_audio_client="alsa"
 elif test "x$have_output_oss" = "xyes"; then
     default_output_audio_client="oss"
+elif test "x$have_output_sndio" = "xyes"; then
+    default_output_audio_client="sndio"
 elif test "x$have_output_pipewire" = "xyes"; then
     default_output_audio_client="pipewire"
 elif test "x$have_output_esd" = "xyes"; then
@@ -326,7 +354,7 @@ fi
 AC_DEFINE_UNQUOTED([DEFAULT_OUTPUT_AUDIO_CLIENT], ["$default_output_audio_client"],
     [Default OutputPlugin audio client])
 if test "x$default_output_audio_client" = "xnone"; then
-    AC_MSG_WARN([No OutputPlugin audio backend found (WASAPI, PortAudio, CoreAudio, ALSA, OSS, PipeWire, or ESD)])
+    AC_MSG_WARN([No OutputPlugin audio backend found (WASAPI, PortAudio, CoreAudio, ALSA, OSS, sndio, PipeWire, or ESD)])
 fi
 
 
@@ -689,6 +717,7 @@ Plugins/Audio/CoreAudio/Makefile
 Plugins/Audio/WASAPI/Makefile
 Plugins/Audio/ALSA/Makefile
 Plugins/Audio/OSS/Makefile
+Plugins/Audio/Sndio/Makefile
 Plugins/Audio/PipeWire/Makefile
 Plugins/Audio/ESD/Makefile
 Plugins/Audio/JACK/Makefile
@@ -840,6 +869,7 @@ dnl scroll past. A release build is judged on which backends it actually got.
 printf '\nAudio output modules:\n'
 printf '%35s - %s\n' "ALSA"      "$alsa_output_message"
 printf '%35s - %s\n' "OSS"       "$oss_output_message"
+printf '%35s - %s\n' "sndio"     "$sndio_message"
 printf '%35s - %s\n' "PortAudio" "$portaudio_message"
 printf '%35s - %s\n' "PipeWire"  "$pipewire_message"
 printf '%35s - %s\n' "ESD"       "$have_output_esd"
@@ -848,7 +878,7 @@ printf '%35s - %s\n' "CoreAudio" "$have_coreaudio"
 printf '\nMIDI modules:\n'
 printf '%35s - %s\n' "ALSA sequencer" "$have_alsa_midi"
 printf '%35s - %s\n' "JACK"           "$have_jack_midi"
-printf '%35s - %s\n' "OSS"            "$have_output_oss"
+printf '%35s - %s\n' "OSS"            "$have_oss_midi"
 printf '%35s - %s\n' "RtMidi"         "$have_rtmidi"
 printf '%35s - %s\n' "CoreMIDI"       "$have_coremidi"
 
