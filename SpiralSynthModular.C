@@ -189,6 +189,7 @@ m_Topbar(NULL),
 m_Canvas(NULL),
 m_CanvasScroll(NULL),
 m_Drawer(NULL),
+m_Status(NULL),
 m_TopWindow(NULL),
 m_SavePointCount(0),
 m_MenuStateKnown(false),
@@ -555,6 +556,22 @@ void SynthModular::UpdatePluginGUIs()
 	}
 
 	m_Canvas->Poll();
+	UpdateStatus();
+}
+
+void SynthModular::UpdateStatus()
+{
+	if (!m_Status) return;
+
+	char text[64];
+	const AtomicClock &clock = AudioTransportHub::Get()->Clock();
+	if (clock.Rate() > 0)
+		snprintf(text, sizeof(text), "Clock: %s, %.0f Hz", clock.Name(), clock.Rate());
+	else
+		snprintf(text, sizeof(text), "Clock: %s", clock.Name());
+
+	if (!m_Status->label() || strcmp(text, m_Status->label()))
+		m_Status->copy_label(text);
 }
 
 //////////////////////////////////////////////////////////
@@ -745,7 +762,8 @@ SpiralWindowType *SynthModular::CreateWindow()
         /////////////////
 
         ToolbarHeight += 20; // Stretch this a bit to allow room for the menu-bar too.
-	m_CanvasScroll = new Fl_Scroll (0, ToolbarHeight, MAIN_WIDTH, MAIN_HEIGHT-ToolbarHeight, "");
+	const int StatusHeight = 20;
+	m_CanvasScroll = new Fl_Scroll (0, ToolbarHeight, MAIN_WIDTH, MAIN_HEIGHT-ToolbarHeight-StatusHeight, "");
         m_TopWindow->add(m_CanvasScroll);
 	m_TopWindow->resizable(m_CanvasScroll);
 
@@ -778,6 +796,13 @@ SpiralWindowType *SynthModular::CreateWindow()
 	m_Drawer->CollapseChangedData = this;
 	m_Drawer->Bind(&m_Document);
 	m_TopWindow->add(m_Drawer);
+
+	m_Status = new Fl_Box (0, MAIN_HEIGHT-StatusHeight, MAIN_WIDTH, StatusHeight);
+	m_Status->box(FL_FLAT_BOX);
+	m_Status->color(SpiralInfo::GUICOL_Tool);
+	m_Status->labelsize(10);
+	m_Status->align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE);
+	m_TopWindow->add(m_Status);
 
 	m_SettingsWindow = new SettingsWindow;
 	m_SettingsWindow->RegisterApp(this);
@@ -1438,10 +1463,13 @@ void SynthModular::LayoutChrome()
 	// The drawer is chrome at the right edge, as wide as its rail or its
 	// open panel; the canvas scroll takes the rest.
 	const int DrawerWidth = m_Drawer ? m_Drawer->CurrentWidth() : 0;
+	const int StatusHeight = m_Status ? m_Status->h() : 0;
 	if (m_Drawer)
 		m_Drawer->resize(m_TopWindow->w() - DrawerWidth, ChromeHeight,
 		                 DrawerWidth, m_TopWindow->h() - ChromeHeight);
-	m_CanvasScroll->resize(0, ChromeHeight, m_TopWindow->w() - DrawerWidth, m_TopWindow->h() - ChromeHeight);
+	if (m_Status)
+		m_Status->resize(0, m_TopWindow->h() - StatusHeight, m_TopWindow->w() - DrawerWidth, StatusHeight);
+	m_CanvasScroll->resize(0, ChromeHeight, m_TopWindow->w() - DrawerWidth, m_TopWindow->h() - ChromeHeight - StatusHeight);
 	m_TopWindow->redraw();
 }
 
