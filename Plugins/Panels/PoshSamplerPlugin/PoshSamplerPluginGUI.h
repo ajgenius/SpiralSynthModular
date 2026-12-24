@@ -47,6 +47,8 @@ class Fl_WaveDisplay : public Fl_Widget {
       long GetLoopStart()       { return m_LoopStart; }
       void SetLoopEnd(long s)   { m_LoopEnd=s; }
       long GetLoopEnd()         { return m_LoopEnd; }
+      bool LoopsToEnd() const   { return m_Sample && m_LoopEnd>=m_Sample->GetLength()-1; }
+      void LoopToEnd()          { if (m_Sample) m_LoopEnd=m_Sample->GetLength()-1; }
       void SetPosMarker(bool s) { m_PosMarker=s; }
       void ZoomIn();
       void ZoomOut();

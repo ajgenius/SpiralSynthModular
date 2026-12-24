@@ -156,6 +156,8 @@ private:
 	struct PlaybackRange;
 	void UpdateTrigger(int slot, int frame, float notePitch, const PlaybackRange &range);
 	void InitializeSampleDescription (SampleDesc* NewDesc, int num, int Note);
+	bool ClampRange (int n, long &s, long &e) const;
+	void LengthChanged (int n, long previous);
 	void Cut (int n, long s, long e);
 	void Copy (int n, long s, long e);
 	void Paste (int n, long s, long e);
