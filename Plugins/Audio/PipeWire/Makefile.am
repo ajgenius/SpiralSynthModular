@@ -11,3 +11,6 @@ PipeWire_Audio_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $
 
 install-data-hook:
 	-rm -f "$(DESTDIR)$(plugindir)/PipeWire_Audio.la"
+
+uninstall-local:
+	rm -f "$(DESTDIR)$(plugindir)/PipeWire_Audio.so"
