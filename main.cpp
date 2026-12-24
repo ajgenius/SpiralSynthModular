@@ -112,6 +112,7 @@ int main(int argc, char **argv)
 	// get args
     string cmd_filename="";
     bool cmd_specd = false;
+    string cmd_saveAs="";
 	string cmd_pluginPath=SSMBundlePluginPath();
 	// parse the args
     if (argc>1)
@@ -130,9 +131,10 @@ int main(int argc, char **argv)
 				<<"options list"<<endl
 				<<"-h : help"<<endl
 				<<"-v : print version"<<endl
-				<<"--NoGUI : run without GUI (only useful when loading patch from command line"<<endl
+				<<"--NoGUI : run without the GUI and play unless --SaveAs is given"<<endl
 				<<"--Realtime : spawn audio thread with FIFO scheduling (run as root)"<<endl
-				<<"--PluginPath <PATH> : look for plugins in the specified directory"<<endl;
+				<<"--PluginPath <PATH> : look for plugins in the specified directory"<<endl
+				<<"--SaveAs <FILE> : save the loaded patch to FILE without playback and exit"<<endl;
 				exit(0);
 			}
 			else if (!strcmp(argv[a],"-v")) 
@@ -143,6 +145,16 @@ int main(int argc, char **argv)
 			{
 				a++;
 				cmd_pluginPath=argv[a];
+			}
+			else if (!strcmp(argv[a],"--SaveAs"))
+			{
+				if (++a == argc || !*argv[a] || !strncmp(argv[a], "--", 2) || !cmd_saveAs.empty())
+				{
+					cerr << "--SaveAs needs one destination" << endl;
+					return 1;
+				}
+
+				cmd_saveAs=argv[a];
 			}
 			else 
 			{
@@ -167,7 +179,8 @@ int main(int argc, char **argv)
 		sel_registerName("setAllowsAutomaticWindowTabbing:"), NO);
 #endif
 	
-	synth=new SynthModular;
+	const bool batch = !cmd_saveAs.empty();
+	synth = new SynthModular(batch);
 
 	// setup the synth
 	Fl_Window* win = synth->CreateWindow();
@@ -211,6 +224,17 @@ int main(int argc, char **argv)
 	win->xclass("");
 	if (GUI) win->show(1, argv); // prevents stuff happening before the plugins have loaded
 	
+	if (batch)
+	{
+		const bool loaded = cmd_specd && synth->LoadPatch(cmd_filename.c_str(), NULL, true);
+		if (!loaded)
+			cerr << "Not saving " << cmd_saveAs << ": no complete patch was loaded" << endl;
+
+		const bool saved = loaded && synth->SavePatch(cmd_saveAs.c_str(), true);
+		delete synth;
+		return saved ? 0 : 1;
+	}
+
 	// spawn the audio thread
 	bool watchdogStarted = false;
 	int audioError;

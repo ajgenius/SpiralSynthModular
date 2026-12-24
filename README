@@ -207,6 +207,11 @@ options list:
 --NoGUI : run without GUI (only useful when loading patch from command line)
 --Realtime : spawn audio thread with FIFO scheduling (run as root)
 --PluginPath <PATH> : look for plugins in the specified directory
+--SaveAs <FILE> : save the loaded patch without playback and exit
+
+For an offline conversion, use --NoGUI and --SaveAs together. With
+--NoGUI alone, the patch still plays. A failed or incomplete load
+prevents --SaveAs from writing the destination.
 
 
 *** Setting up your .spiralmodular file ***
