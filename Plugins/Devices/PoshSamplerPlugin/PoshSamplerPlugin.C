@@ -35,32 +35,23 @@ static const int S3_INPUT = 20;
 
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-   SpiralPlugin* SpiralPlugin_CreateInstance() { return new PoshSamplerPlugin; }
-
-int SpiralPlugin_GetType()
+static SpiralPlugin *CreateInstance()
 {
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
+	return new PoshSamplerPlugin;
 }
 
-   const char** SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-   int SpiralPlugin_GetID() { return 32; }
-   string SpiralPlugin_GetName()
-   {
-       return "PoshSampler";
-   }
+static const DeviceDescriptor Descriptor = {
+	32, "PoshSampler", "Delay/Sampling", SpiralIcon_xpm, CreateInstance
+};
 
-   string SpiralPlugin_GetGroupName() { return "Delay/Sampling"; }
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
+{
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

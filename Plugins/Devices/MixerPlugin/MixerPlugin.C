@@ -26,32 +26,23 @@ using namespace Spiral::Core;
 
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-    SpiralPlugin* SpiralPlugin_CreateInstance() { return new MixerPlugin; }
-
-int SpiralPlugin_GetType()
+static SpiralPlugin *CreateInstance()
 {
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
+	return new MixerPlugin;
 }
 
-    const char** SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-    int SpiralPlugin_GetID() { return 0x0007; }
-    string SpiralPlugin_GetName()
-    {
-        return "Mixer";
-    }
+static const DeviceDescriptor Descriptor = {
+	0x0007, "Mixer", "Amps/Mixers", SpiralIcon_xpm, CreateInstance
+};
 
-    string SpiralPlugin_GetGroupName() { return "Amps/Mixers"; }
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
+{
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

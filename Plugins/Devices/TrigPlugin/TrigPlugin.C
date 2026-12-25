@@ -27,47 +27,23 @@ static const float RAD=(PI/180)*360;
 
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-SpiralPlugin* SpiralPlugin_CreateInstance()
+static SpiralPlugin *CreateInstance()
 {
 	return new TrigPlugin;
 }
 
-int SpiralPlugin_GetType()
-{
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
-}
+static const DeviceDescriptor Descriptor = {
+	53, "Trig", "Maths/Logic", SpiralIcon_xpm, CreateInstance
+};
 
-
-const char** SpiralPlugin_GetIcon()
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
-	return SpiralIcon_xpm;
-}
-
-int SpiralPlugin_GetID()
-{
-	return 53;
-}
-
-string SpiralPlugin_GetName()
-{
-	return "Trig";
-}
-
-string SpiralPlugin_GetGroupName()
-{
-	return "Maths/Logic";
-}
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

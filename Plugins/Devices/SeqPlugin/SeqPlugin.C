@@ -29,35 +29,23 @@ using namespace Spiral::Core;
 // for note on's
 static const float TRIGGER_LEV=0.1;
 
-extern "C" {
-SpiralPlugin* SpiralPlugin_CreateInstance()
+extern "C" const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
+
+static SpiralPlugin *CreateInstance()
 {
 	return new SeqPlugin;
 }
 
-const char** SpiralPlugin_GetIcon()
-{
-	return SpiralIcon_xpm;
-}
+static const DeviceDescriptor Descriptor = {
+	0x0011, "Sequencer", "Sequencing", SpiralIcon_xpm, CreateInstance
+};
 
-const char *SpiralPlugin_GetHostVersion() { return PACKAGE_VERSION; }
-const char *SpiralPlugin_GetHostABI() { return SSM_HOST_ABI; }
-int SpiralPlugin_GetType() { return SPIRAL_PLUGIN_TYPE_DEVICE; }
-
-int SpiralPlugin_GetID()
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
-	return 0x0011;
-}
-
-string SpiralPlugin_GetName()
-{
-	return "Sequencer";
-}
-
-string SpiralPlugin_GetGroupName()
-{
-	return "Sequencing";
-}
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

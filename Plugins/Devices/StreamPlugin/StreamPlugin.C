@@ -27,37 +27,23 @@ using namespace Spiral::Core;
 
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-
-SpiralPlugin* SpiralPlugin_CreateInstance() { return new StreamPlugin; }
-
-int SpiralPlugin_GetType()
+static SpiralPlugin *CreateInstance()
 {
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
+	return new StreamPlugin;
 }
 
+static const DeviceDescriptor Descriptor = {
+	0x0119, "Stream", "Delay/Sampling", SpiralIcon_xpm, CreateInstance
+};
 
-const char** SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-
-int SpiralPlugin_GetID() { return 0x0119; }
-
-string SpiralPlugin_GetName()
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
-	return "Stream";
-}
-
-string SpiralPlugin_GetGroupName() { return "Delay/Sampling"; }
-
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////
