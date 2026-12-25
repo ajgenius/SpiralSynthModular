@@ -877,6 +877,7 @@ int WavFile::LoadChunk(int NumSamples, Sample &ldata, Sample &rdata)
 			if (m_FileInfo.channels>1)
 				rdata.Set(n,TempBuf[n*m_FileInfo.channels+1]);
 		}
+		m_CurSeekPos+=NumSamples;
 	}
 
 	delete[] TempBuf;
@@ -890,6 +891,7 @@ int WavFile::LoadChunk(int NumSamples, Sample &ldata, Sample &rdata)
 	if (SizeBytes!=(int)m_File->Read(TempBuf,SizeBytes))
 	{
 		cerr<<"WavFile: Read chunk error"<<endl;
+		delete[] TempBuf;
 		return 0;
 	} else {
 		m_CurSeekPos+=SizeBytes;
