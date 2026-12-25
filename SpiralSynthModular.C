@@ -17,6 +17,8 @@
 */
 
 #include "SpumoniOwner.h"
+#include "File.h"
+#include "Folder.h"
 #include <unistd.h>
 #ifdef __APPLE__
 #include <mach/mach.h>
@@ -25,7 +27,6 @@
 #endif
 #include <string>
 #include <iostream>
-#include <fstream>
 #include <sstream>
 #include <set>
 #include <algorithm>
@@ -2169,8 +2170,7 @@ inline void SynthModular::cb_SaveAs_i (Fl_Widget *o, void *v) {
        char *fn=fl_file_chooser("Save a patch",
           "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
        if (fn && *fn!='\0') {
-          ifstream ifl (fn);
-          if (ifl) {
+          if (Spumoni::Path::IsFile(fn)) {
              if (!Pawfal_YesNo ("File [%s] exists, overwrite?", fn))
                 return;
           }
@@ -2194,10 +2194,8 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
        char *fn = fl_file_chooser ("Merge a patch",
           "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
        if (fn && *fn!='\0') {
-          iostream *stream = NULL;
-          ifstream in;
-          fstream inf;
           std::stringstream packaged;
+          std::string source;
           Spumoni::Owner<Spiral::File::Project>::Ptr project;
           std::string sidecars;
           if (Spiral::File::Project::PathLooksLikePackage(fn)) {
@@ -2211,19 +2209,15 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
                 fl_message("This SSM Project has no patch in it.");
                 return;
              }
-             packaged.str(project->Source().Bytes());
-             stream = &packaged;
+             source = project->Source().Bytes();
              sidecars = project->SidecarDirectory();
           }
           else {
-             in.open(fn);
-             if (!in)
+             std::string error;
+             if (!Spumoni::Path::ReadFile(fn, source, error))
                 return;
-             inf.open(fn, ios::in);
-             stream = &inf;
           }
 
-          std::string source((std::istreambuf_iterator<char>(*stream)), std::istreambuf_iterator<char>());
           Spiral::Core::PositionalReader *reader = ContractReader();
           std::string error;
 
@@ -2233,13 +2227,9 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
              return;
           }
 
-          packaged.clear();
           packaged.str(source);
-          stream = &packaged;
           m_MergeFilePath = fn;
           StreamPatchIn(packaged, false, true, sidecars, false, reader);
-          if (stream == &inf)
-             inf.close();
        }
 }
 
@@ -2683,7 +2673,6 @@ static bool PatchError(const string &message, bool batch)
 
 bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 {
-	fstream inf;
 	std::stringstream packaged;
 	std::string source, readError;
 	std::string branch;
@@ -2714,11 +2703,9 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 	}
 	else
 	{
-		inf.open(fn, std::ios::in);
-		if (!inf)
+		if (!Spumoni::Path::ReadFile(fn, source, readError))
 			return false;
 
-		source.assign(std::istreambuf_iterator<char>(inf), std::istreambuf_iterator<char>());
 		m_SavePointCount = 0;
 	}
 
@@ -2785,15 +2772,16 @@ bool SynthModular::SavePatch(const char *fn, bool batch)
 	}
 	else
 	{
-		ofstream of(fn);
-		if (!of)
+		Spumoni::Owner<Spumoni::File>::Ptr of(Spumoni::File::OpenWrite(fn));
+		if (!of.get())
 		{
 			return PatchError(string("Error saving " + string(fn)), batch);
 		}
+		std::ostringstream bytes;
 		Spiral::Core::Description description;
-		Describe(description, *this, string(fn) + "_files/").Write(of);
-		of.close();
-		if (!of)
+		Describe(description, *this, string(fn) + "_files/").Write(bytes);
+		const std::string text = bytes.str();
+		if (of->Write(text.data(), text.size()) != text.size() || !of->Close())
 			return PatchError(string("Error saving ") + fn, batch);
 	}
 
@@ -2923,16 +2911,11 @@ inline void SynthModular::cb_ImportBranch_i (Fl_Widget *o, void *v)
 	}
 	else
 	{
-		ifstream in(fn);
-		if (!in)
+		if (!Spumoni::Path::ReadFile(fn, imported, error))
 		{
 			fl_message("Cannot read %s", fn);
 			return;
 		}
-
-		std::ostringstream bytes;
-		bytes << in.rdbuf();
-		imported = bytes.str();
 	}
 
 	Spiral::File::Project project(m_FilePath);
