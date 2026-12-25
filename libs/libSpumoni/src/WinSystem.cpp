@@ -128,6 +128,19 @@ namespace Spumoni
 			return text;
 		}
 
+		// Windows' own words for a failure.
+		string Words(DWORD reason)
+		{
+			wchar_t *found=NULL;
+			const DWORD count=FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER|FORMAT_MESSAGE_FROM_SYSTEM|
+				FORMAT_MESSAGE_IGNORE_INSERTS,NULL,reason,0,reinterpret_cast<wchar_t *>(&found),0,NULL);
+			string words=Narrow(wstring(found ? found : L"",count));
+			LocalFree(found);
+
+			while(!words.empty() && strchr("\r\n .",words[words.size()-1])) words.erase(words.size()-1);
+			return words.empty() ? "it can't be opened" : words;
+		}
+
 		// The path as the calls below take it, in full. False when it is not
 		// one Windows would use as written.
 		bool Wide(const string &given, wstring &wide)
@@ -477,6 +490,48 @@ namespace Spumoni
 		return true;
 	}
 
+	// A drive has a ':' of its own.
+	char System::ListSeparator()
+	{
+		return ';';
+	}
+
+	// ---- Libraries --------------------------------------------------------
+
+	void *System::OpenLibrary(const string &path, string &error)
+	{
+		wstring wide;
+		if(!Wide(path,wide))
+		{
+			error=strerror(errno);
+			return NULL;
+		}
+
+		// Windows stops the program and puts up a message of its own about a
+		// library that needs one it can't find, unless told not to. The last
+		// flag lets a library bring others with it, in its own folder, but then
+		// the program's isn't looked in, so that is asked for second.
+		const UINT mode=SetErrorMode(SEM_FAILCRITICALERRORS);
+		SetErrorMode(mode|SEM_FAILCRITICALERRORS);
+		HMODULE library=LoadLibraryExW(wide.c_str(),NULL,LOAD_WITH_ALTERED_SEARCH_PATH);
+		if(!library && GetLastError()==ERROR_MOD_NOT_FOUND) library=LoadLibraryW(wide.c_str());
+		const DWORD reason=GetLastError();
+		SetErrorMode(mode);
+
+		if(!library) error=Words(reason);
+		return library;
+	}
+
+	void *System::FindSymbol(void *library, const char *name)
+	{
+		return reinterpret_cast<void *>(GetProcAddress(static_cast<HMODULE>(library),name));
+	}
+
+	void System::CloseLibrary(void *library)
+	{
+		FreeLibrary(static_cast<HMODULE>(library));
+	}
+
 	// ---- Streams ----------------------------------------------------------
 
 	FILE *System::Open(const string &path, const char *mode)
@@ -561,6 +616,27 @@ namespace Spumoni
 		wchar_t name[256];
 		DWORD size=256;
 		return GetUserNameW(name,&size) && size ? Narrow(wstring(name,size-1)) : string();
+	}
+
+	bool System::Environment(const char *name, string &value)
+	{
+		wstring wide;
+		for(const char *c=name;*c;++c) wide+=wchar_t(*c);
+
+		// The size it answers with counts the ending only while it doesn't fit.
+		vector<wchar_t> found(1);
+		SetLastError(ERROR_SUCCESS);
+		DWORD size=GetEnvironmentVariableW(wide.c_str(),&found[0],1);
+		while(size>=found.size())
+		{
+			found.resize(size+1);
+			SetLastError(ERROR_SUCCESS);
+			size=GetEnvironmentVariableW(wide.c_str(),&found[0],DWORD(found.size()));
+		}
+		if(!size && GetLastError()==ERROR_ENVVAR_NOT_FOUND) return false;
+
+		value=Narrow(wstring(&found[0],size));
+		return true;
 	}
 
 	bool System::UTC(time_t when, struct tm &result)
