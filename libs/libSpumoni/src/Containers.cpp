@@ -8,6 +8,7 @@
 #include "Tar.h"
 #include "Zip.h"
 #include "Folder.h"
+#include "System.h"
 
 #include <cstring>
 
@@ -51,7 +52,7 @@ namespace Spumoni
 	const Container &Container::ForPath(const string &path)
 	{
 		if(const Container *found=Sniff(path)) return *found;
-		if(HasSuffix(path,"/")) return TheDirectory();
+		if(HasSuffix(System::Slashes(path),"/")) return TheDirectory();
 		if(HasSuffix(path,".tar")||HasSuffix(path,".tgz")||HasSuffix(path,".tar.gz")) return TheTar();
 		return TheZip();
 	}

@@ -13,17 +13,6 @@ using namespace std;
 
 namespace Spumoni
 {
-	namespace
-	{
-		// "pkg/" names the same folder as "pkg"; the sibling names need the bare form.
-		string Trimmed(const string &path)
-		{
-			string result=path;
-			while(result.size()>1 && result[result.size()-1]=='/') result.erase(result.size()-1);
-			return result;
-		}
-	}
-
 	const char *Directory::Kind() const
 	{
 		return "directory";
@@ -92,10 +81,11 @@ namespace Spumoni
 		if(!m_Path.empty()) Path::RemoveTree(m_Path);
 	}
 
-	// Build beside the target, swap in on Finish.
+	// Build beside the target, swap in on Finish. "pkg/" names the same folder
+	// as "pkg"; the sibling names need the bare form.
 	bool Directory::Writer::Open(const string &given, string &error)
 	{
-		const string path=Trimmed(given);
+		const string path=Path::Trimmed(given);
 		string pattern=path+".tmp-XXXXXX";
 		if(!System::MakeTemporaryDirectory(pattern)){error=ErrnoText("Cannot create package folder");return false;}
 		m_Path=pattern;
@@ -135,7 +125,7 @@ namespace Spumoni
 
 	bool Directory::Writer::Finish(const string &given, string &error)
 	{
-		const string path=Trimmed(given);
+		const string path=Path::Trimmed(given);
 		string previous;
 		if(Path::IsDirectory(path))
 		{

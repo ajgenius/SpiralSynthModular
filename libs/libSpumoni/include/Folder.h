@@ -102,6 +102,8 @@ namespace Spumoni
 		static bool ReadFile(const std::string &path, std::string &data, std::string &error);
 		static bool WriteFile(const std::string &path, const std::string &data, std::string &error);
 		static std::string Join(const std::string &root, const std::string &relative);
+		// * As Spumoni keeps a path: '/' between the names and none at the end.
+		static std::string Trimmed(const std::string &path);
 		static unsigned long long FileBytes(const std::string &path);
 		static unsigned long long TreeBytes(const std::string &path);
 	};
