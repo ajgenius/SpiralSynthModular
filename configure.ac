@@ -706,6 +706,12 @@ AC_CHECK_HEADER([zlib.h], [], [AC_MSG_ERROR([zlib.h is required to build libSpum
 AC_CHECK_LIB([z], [deflate], [ZLIB_LIBS="-lz"], [AC_MSG_ERROR([libz is required to build libSpumoni])])
 AC_SUBST([ZLIB_LIBS])
 
+dnl FLTK includes windows.h, whose RPC and COM parts have a byte that clashes
+dnl with C++17's own. Nothing here wants them that doesn't ask for them.
+case "$host_os" in
+    mingw*) CPPFLAGS="$CPPFLAGS -DWIN32_LEAN_AND_MEAN" ;;
+esac
+
 dnl Its system calls are in one source per platform.
 case "$host_os" in
     mingw*) spumoni_system=windows ;;
