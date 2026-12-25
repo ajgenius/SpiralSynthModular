@@ -706,6 +706,13 @@ AC_CHECK_HEADER([zlib.h], [], [AC_MSG_ERROR([zlib.h is required to build libSpum
 AC_CHECK_LIB([z], [deflate], [ZLIB_LIBS="-lz"], [AC_MSG_ERROR([libz is required to build libSpumoni])])
 AC_SUBST([ZLIB_LIBS])
 
+dnl Its system calls are in one source per platform.
+case "$host_os" in
+    mingw*) spumoni_system=windows ;;
+    *) spumoni_system=posix ;;
+esac
+AM_CONDITIONAL([SPUMONI_WINDOWS], [test "$spumoni_system" = windows])
+
 dnl The existing Apple MIDI implementation uses these system frameworks.
 MIDI_LIBS=""
 case "$host_os" in

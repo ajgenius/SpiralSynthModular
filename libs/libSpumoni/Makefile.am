@@ -17,6 +17,13 @@ libSpumoni_la_SOURCES = \
 	include/Project.h src/Project.cpp \
 	include/SourcePart.h src/SourcePart.cpp \
 	include/Store.h include/StoreSHA256.h src/Store.cpp src/StoreSHA256.cpp \
-	include/System.h src/PosixSystem.cpp \
+	include/System.h \
 	include/Tar.h src/Tar.cpp \
 	include/Zip.h src/Zip.cpp
+
+if SPUMONI_WINDOWS
+libSpumoni_la_SOURCES += src/WinSystem.cpp
+libSpumoni_la_LIBADD = -ladvapi32
+else
+libSpumoni_la_SOURCES += src/PosixSystem.cpp
+endif
