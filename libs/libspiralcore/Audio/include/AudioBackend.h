@@ -29,7 +29,7 @@ namespace Core
 		static AudioBackendRegistry *Get();
 		static void PackUpAndGoHome();
 		void Register(const BackendDescriptor *);
-		unsigned LoadModules(const std::string &root);
+		unsigned LoadModules(const SearchPaths &roots);
 		const BackendDescriptor *Find(const std::string &) const;
 		// Registration order, which is the preference when no backend is
 		// named, except that the dummy always comes last: it is the backend

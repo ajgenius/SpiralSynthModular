@@ -81,7 +81,7 @@ public:
 	virtual bool        Accept(void *entry, const std::string &path);
 	virtual void        Release(void *entry, const std::string &path);
 
-	unsigned            LoadModules(const std::string &root);
+	unsigned            LoadModules(const SearchPaths &roots);
 	// The first registration of an ID keeps its place.
 	bool                Register(const DeviceClass &device);
 	const DeviceClass*  Find(int ID) const;

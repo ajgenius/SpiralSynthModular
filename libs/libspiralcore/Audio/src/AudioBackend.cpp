@@ -49,9 +49,9 @@ namespace Core
 			return;
 		entries.push_back(d);
 	}
-	unsigned AudioBackendRegistry::LoadModules(const std::string &root)
+	unsigned AudioBackendRegistry::LoadModules(const SearchPaths &roots)
 	{
-		return PluginManager::Get()->Load(*this, root);
+		return PluginManager::Get()->Load(*this, roots);
 	}
 	bool AudioBackendRegistry::Accept(void *entry, const std::string &)
 	{

@@ -59,9 +59,9 @@ void EditorClassRegistry::PackUpAndGoHome()
 	m_Singleton = NULL;
 }
 
-unsigned EditorClassRegistry::LoadModules(const string &root)
+unsigned EditorClassRegistry::LoadModules(const SearchPaths &roots)
 {
-	return PluginManager::Get()->Load(*this, root);
+	return PluginManager::Get()->Load(*this, roots);
 }
 
 const char *EditorClassRegistry::HostABI() const
