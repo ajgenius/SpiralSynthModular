@@ -24,6 +24,7 @@
 #include <fcntl.h>
 #include <io.h>
 #include <windows.h>
+#include <shellapi.h>
 
 using namespace std;
 
@@ -637,6 +638,33 @@ namespace Spumoni
 
 		value=Narrow(wstring(&found[0],size));
 		return true;
+	}
+
+	// main is given them in the local code page, which has no way to say most
+	// names, so they are taken from the command line again.
+	void System::Arguments(int &count, char **&arguments)
+	{
+		static vector<string> kept;
+		static vector<char *> pointers;
+
+		int found=0;
+		wchar_t **wide=CommandLineToArgvW(GetCommandLineW(),&found);
+		if(!wide) return;
+
+		kept.clear();
+		for(int i=0;i<found;++i) kept.push_back(Narrow(wide[i]));
+		LocalFree(wide);
+
+		pointers.clear();
+		for(int i=0;i<found;++i)
+		{
+			kept[i].push_back('\0');
+			pointers.push_back(&kept[i][0]);
+		}
+		pointers.push_back(NULL);
+
+		count=found;
+		arguments=&pointers[0];
 	}
 
 	// ---- Places -----------------------------------------------------------
