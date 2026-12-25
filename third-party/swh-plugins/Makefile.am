@@ -116,7 +116,7 @@ ladspa_LTLIBRARIES = \
 # destination that is not a library search path. Automake will not take
 # -module from AM_LDFLAGS for a target whose name does not begin with lib, so
 # every module repeats it; the rest of the flags stay in one place.
-MODULE_LDFLAGS = -avoid-version -shared -rpath $(ladspadir)
+MODULE_LDFLAGS = -avoid-version -shared -no-undefined -rpath $(ladspadir)
 
 alias_1407_la_LDFLAGS = -module $(MODULE_LDFLAGS)
 alias_1407_la_LIBADD = libswhsupport.la -lm
