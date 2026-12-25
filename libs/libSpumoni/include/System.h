@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Spumoni::System — every call Spumoni makes to the operating system.
 //
-// Each platform fills this in with one source file (PosixSystem.cpp), and the
-// build picks it. Nothing else in Spumoni includes a system header, so a new
-// platform is one more file here and nothing anywhere else.
+// Each platform fills this in with one source file, PosixSystem.cpp or
+// WinSystem.cpp, and the build picks it. Nothing else in Spumoni includes a
+// system header, so a new platform is one more file here and nothing anywhere
+// else.
 //
 // Paths are UTF-8 with '/' between the names, on every platform. A call that
 // fails leaves the reason in errno, on every platform.
@@ -119,6 +120,7 @@ namespace Spumoni
 		PinnedDirectory &operator=(const PinnedDirectory &);
 
 		intptr_t m_Handle;	// -1 when there is none
+		std::string m_Path;	// where the system has no calls that work from the handle
 	};
 
 } // namespace Spumoni

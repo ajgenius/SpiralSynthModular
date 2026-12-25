@@ -20,6 +20,13 @@ depends on it and never the reverse.
 application metadata file is still written when `Layout::MetadataName`
 is set; that file is not a journal.
 
+## Files and platforms
+
+`File` is an open file, on disk or in memory. `System` is every call made to
+the operating system: `PosixSystem.cpp` for Unix, `WinSystem.cpp` for Windows.
+A new platform is one more of those, picked in `configure.ac` and `Makefile.am`,
+and nothing else changes. Paths are UTF-8 with `/` between the names everywhere.
+
 ## JSON
 
 `Spumoni::JSON` is a C++03 DOM:
