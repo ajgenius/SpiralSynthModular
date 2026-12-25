@@ -98,6 +98,21 @@ namespace Spumoni
 		// * A setting from the environment, in UTF-8. False when it isn't set,
 		//   which is not the same as being set to nothing.
 		static bool Environment(const char *name, std::string &value);
+
+		// * The program that is running, as one true path; empty where the
+		//   system can't say, as OpenBSD can't.
+		static std::string ProgramPath();
+
+		// * Where files that go with programs are kept, each program's in a
+		//   folder of its own: this user's, and those everyone here shares.
+		//   The first is the one the system's own programs use.
+		static std::string HomeFolder();
+		static std::vector<std::string> UserDataFolders();
+		static std::vector<std::string> SharedDataFolders();
+
+		// * Where a program keeps this user's settings: "~/.name", or on
+		//   Windows a file in the program's folder of the first one above.
+		static std::string SettingsFile(const std::string &program, const std::string &name);
 		static bool UTC(time_t when, struct tm &result);
 	};
 
