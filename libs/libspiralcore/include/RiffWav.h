@@ -64,13 +64,18 @@ struct DataHeader
 #endif
 #endif
 
+namespace Spumoni
+{
+	class File;
+}
+
 class WavFile
 {
 public:
 #ifdef USE_LIBSNDFILE
-	WavFile() : m_FileHandle(NULL), m_BitsPerSample(16), m_CurSeekPos(0) {m_FileInfo.samplerate = 44100; m_FileInfo.format = 0;}
+	WavFile() : m_File(NULL), m_FileHandle(NULL), m_BitsPerSample(16), m_CurSeekPos(0) {m_FileInfo.samplerate = 44100; m_FileInfo.format = 0;}
 #else
-	WavFile() : m_Stream(NULL), m_Samplerate(44100), m_BitsPerSample(16), m_DataStart(0) {}
+	WavFile() : m_File(NULL), m_Samplerate(44100), m_BitsPerSample(16), m_DataStart(0) {}
 #endif
 	~WavFile() {Close();}	
 	
@@ -112,10 +117,11 @@ public:
 	int  GetBitsPerSample() { return m_Header.FmtBitsPerSample; }
 
 	bool IsStereo() { return (m_Header.FmtChannels==2); }
-	bool IsOpen() { return m_Stream!=NULL; }
-	bool Recording() {return (m_Stream!=NULL);}
+	bool IsOpen() { return m_File!=NULL; }
+	bool Recording() {return (m_File!=NULL);}
 #endif		
 private:
+	Spumoni::File *m_File;
 #ifdef USE_LIBSNDFILE
 	SNDFILE *m_FileHandle;
 	SF_INFO m_FileInfo;
@@ -124,7 +130,6 @@ private:
 
 	sf_count_t m_CurSeekPos;
 #else
-	FILE *m_Stream;
 	int m_Samplerate;
 	int m_BitsPerSample;
 
