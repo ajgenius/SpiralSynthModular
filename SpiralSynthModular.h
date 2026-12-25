@@ -43,6 +43,7 @@
 #include "Fl_BoundaryDrawer.h"
 #include "SpiralPlugin.h"
 #include "ChannelHandler.h"
+#include "AsyncSampleLoader.h"
 using Spiral::Core::ChannelHandler;
 namespace Spiral
 {
@@ -158,6 +159,17 @@ public:
 	{
 		if (!m_Offline)
 			m_CH.Set("Frozen",false);
+	}
+
+	// Files still loading are in, and the devices have them.
+	void FinishLoading()
+	{
+		if (m_Offline)
+			return;
+
+		m_CH.Wait();
+		Spiral::Core::AsyncSampleLoader::Get()->Wait();
+		m_CH.Wait();
 	}
 
 	void PauseAudio()

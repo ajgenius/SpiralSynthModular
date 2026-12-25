@@ -2043,6 +2043,7 @@ Spiral::Core::Description &Describe(Spiral::Core::Description &d, SynthModular &
 
 Spiral::Core::Description &Describe(Spiral::Core::Description &d, SynthModular &o, const string &sidecars)
 {
+	o.FinishLoading();
 	o.FreezeAll();
 
 	d.Value("SpiralSynthModular File Ver").Separator(" ").Value(FILE_VERSION).Line();
