@@ -96,6 +96,11 @@ void *watchdog (void *arg)
 
 void *audioloop(void* o)
 {
+#ifdef _WIN32
+	// Every thread there has random numbers of its own, and the same ones
+	// at each start until it asks for others.
+	srand(time(NULL));
+#endif
 	while(!AudioStopRequested())
 	{
 		// Update paces itself on the transport, or the platform clock when
