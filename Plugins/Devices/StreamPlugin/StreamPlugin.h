@@ -20,7 +20,7 @@
 #define StreamPLUGIN
 
 #include "Device.h"
-#include "RiffWav.h"
+#include "SampleStream.h"
 
 class StreamPlugin : public Spiral::Core::Device {
    public:
@@ -46,9 +46,10 @@ class StreamPlugin : public Spiral::Core::Device {
 	  }
 
    private:
-      WavFile m_File;
+      Spiral::Core::SampleStream m_File;
       Sample m_SampleL, m_SampleR;
       int m_SampleRate, m_SampleSize;
+      bool m_ChunkHere;
       float m_SamplePos;
       Spiral::Core::SignedProperty m_StreamPos;
       Spiral::Core::FloatProperty m_GlobalPos, m_Pitch, m_Pos;
@@ -64,7 +65,7 @@ class StreamPlugin : public Spiral::Core::Device {
       // Commands
       void ReadChunk (int start);
       void SetTime (float seconds);
-      void OpenStream (void);
+      void StreamArrived (void);
 };
 
 #endif

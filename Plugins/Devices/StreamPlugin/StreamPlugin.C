@@ -21,7 +21,6 @@
 #include "NoteTable.h"
 #include <algorithm>
 #include <stdio.h>
-#include "RiffWav.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -67,8 +66,11 @@ static const float TRIG_THRESH = 0.1;
 static const float BUFSECONDS = 1.0f;
 
 StreamPlugin::StreamPlugin() :
+m_SampleL (256),
+m_SampleR (256),
 m_SampleRate (44100),
 m_SampleSize (256),
+m_ChunkHere (false),
 m_SamplePos (-1),
 m_Mode(STOPM)
 {
@@ -145,6 +147,8 @@ void StreamPlugin::Reset()
 void StreamPlugin::Execute() {
      if (m_File.IsOpen() && m_SampleSize > 0)
 	 {
+        if (!m_ChunkHere) ReadChunk (AsSigned(m_StreamPos));
+
         for (int n=0; n<m_HostInfo->BUFSIZE; n++) {
             bool FinTrig = false;
             float CVPitch = GetInput(0, n)*10.0f;
@@ -188,7 +192,14 @@ void StreamPlugin::Execute() {
             // finished trigger
             if (FinTrig) SetOutput (2, n, 1);
             else SetOutput (2, n, 0);
-            if (m_Mode==PLAYM) {
+            if (m_Mode==PLAYM && !m_ChunkHere) {
+              // still on its way from the disk: stay here till it comes
+              SetOutput (0, n, 0);
+              SetOutput (1, n, 0);
+              SetOutput (3, n, 1);
+              SetOutput (4, n, AsFloat(m_GlobalPos) / (float)m_File.GetSize());
+            }
+            else if (m_Mode==PLAYM) {
               // left and right outputs
               const float sampleIndex = std::min (AsFloat(m_Pos), float (m_SampleSize - 1));
               SetOutput (0, n, m_SampleL[sampleIndex] * AsFloat(m_Volume));
@@ -220,7 +231,7 @@ void StreamPlugin::ExecuteCommands() {
             SetTime (m_GUIArgs.Time);
             break;
           case LOAD:
-            OpenStream();
+            m_File.Ask (m_GUIArgs.FileName);
             break;
 	  case RESTART:
             SetTime (0);
@@ -233,14 +244,15 @@ void StreamPlugin::ExecuteCommands() {
             break;
 	}
      }
+
+     if (m_File.Arrived()) StreamArrived();
 }
 
 void StreamPlugin::ReadChunk (int start)
 {
 	AsSigned(m_StreamPos) = start;
 	m_SampleSize = std::min (256, int (m_File.GetSize() - start));
-	m_File.SeekToChunk (start);
-	m_File.LoadChunk (m_SampleSize, m_SampleL, m_SampleR);
+	m_ChunkHere = m_File.Read (start, m_SampleSize, m_SampleL, m_SampleR);
 }
 
 void StreamPlugin::SetTime (float seconds)
@@ -260,13 +272,12 @@ void StreamPlugin::SetTime (float seconds)
 	AsFloat(m_Pos) = 0;
 }
 
-void StreamPlugin::OpenStream (void) {
+void StreamPlugin::StreamArrived (void) {
      AsSigned(m_StreamPos) = 0;
      AsFloat(m_GlobalPos) = 0;
      AsFloat(m_Pos) = 0;
 
-     if (m_File.IsOpen ()) m_File.Close ();
-     if (!m_GUIArgs.FileName[0] || !m_File.Open(m_GUIArgs.FileName, WavFile::READ) || m_File.GetSize() <= 0)
+     if (!m_File.IsOpen ())
 	 {
         m_SampleSize = 0;
         m_GUIArgs.MaxTime = 0;
@@ -280,8 +291,6 @@ void StreamPlugin::OpenStream (void) {
      else
        m_SampleSize = 256;
 
-     m_SampleL.Allocate (m_SampleSize);
-     m_SampleR.Allocate (m_SampleSize);
      ReadChunk (0);
      AsFloat(m_Pitch) = m_SampleRate / (float)m_HostInfo->SAMPLERATE;
      if (m_File.IsStereo ()) {
@@ -321,7 +330,11 @@ void StreamPlugin::Apply(Spiral::Core::Description::Reader &r) {
      if (size > 255) size = 255;
      strncpy (m_GUIArgs.FileName, FileName.c_str(), size);
      m_GUIArgs.FileName[size] = 0;
-     if (std::string(m_GUIArgs.FileName) != "None") OpenStream ();
+     if (std::string(m_GUIArgs.FileName) != "None") {
+        m_File.Ask (m_GUIArgs.FileName);
+        m_File.Wait ();
+        if (m_File.Arrived()) StreamArrived();
+     }
        // is it really necessary to load this lot??
      r.Value(AsFloat(m_Pos));
      r.Value(AsSigned(m_StreamPos));
@@ -339,5 +352,8 @@ void StreamPlugin::Apply(Spiral::Core::Description::Reader &r) {
         }
         else if (start > 0)
            ReadChunk (start);
+
+        m_File.Wait ();
+        if (!m_ChunkHere) ReadChunk (AsSigned(m_StreamPos));
      }
 }
