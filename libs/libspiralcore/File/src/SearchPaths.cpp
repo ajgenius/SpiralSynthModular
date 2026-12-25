@@ -1,35 +1,53 @@
-#include <stdio.h>
 #include "SearchPaths.h"
+#include "Folder.h"
+#include "System.h"
 
-SearchPaths *SearchPaths::m_Singleton = NULL;
+using namespace std;
+using namespace Spiral::Core;
+using Spumoni::System;
 
-SearchPaths* SearchPaths::Get()
+string SearchPaths::GetFullPath(const string &Filename) const
 {
-	if (!m_Singleton)
+	for (vector<string>::const_iterator i=m_Paths.begin(); i!=m_Paths.end(); i++)
 	{
-		m_Singleton = new SearchPaths;
-	}
-	return m_Singleton;
-}
-
-	
-string SearchPaths::GetFullPath(const string &Filename)
-{
-	for (vector<string>::iterator i=m_Paths.begin(); i!=m_Paths.end(); i++)
-	{
-		string file = *i+Filename;
-		// should I stat?
-		FILE *fd=fopen(file.c_str(),"r");
-		if (fd)
+		string file = Spumoni::Path::Join(*i, Filename);
+		System::Info found;
+		if (System::Inspect(file, true, found))
 		{
-			fclose(fd);
 			return file;
 		}
 	}
-	return Filename;
+	return string();
 }
 
 void SearchPaths::AddPath(const string &Path)
 {
-	m_Paths.push_back(Path);
+	const string path = Spumoni::Path::Trimmed(Path);
+	if (path.empty()) return;
+
+	// /usr/lib64 can be /usr/lib by another name.
+	const string place = System::Resolve(path);
+	for (vector<string>::const_iterator i=m_Paths.begin(); i!=m_Paths.end(); i++)
+	{
+		if (*i==path || (!place.empty() && System::Resolve(*i)==place)) return;
+	}
+
+	m_Paths.push_back(path);
+}
+
+void SearchPaths::AddPaths(const SearchPaths &Paths)
+{
+	for (vector<string>::const_iterator i=Paths.m_Paths.begin(); i!=Paths.m_Paths.end(); i++)
+	{
+		AddPath(*i);
+	}
+}
+
+void SearchPaths::AddList(const string &List)
+{
+	const vector<string> folders = Spumoni::Path::SplitFolders(List);
+	for (vector<string>::const_iterator i=folders.begin(); i!=folders.end(); i++)
+	{
+		AddPath(*i);
+	}
 }
