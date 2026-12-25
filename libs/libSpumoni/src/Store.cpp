@@ -201,10 +201,7 @@ bool Spumoni::Store::Open(const std::string &directory, std::string &error)
 	if (!ValidPath(directory))
 		return Fail("Invalid object store directory path", error);
 
-	std::string path = directory;
-
-	while (path.size() > 1 && path[path.size() - 1] == '/')
-		path.erase(path.size() - 1);
+	const std::string path = Path::Trimmed(directory);
 
 	if (!m_Root.Open(path))
 		return SystemError("Cannot open object store", error);

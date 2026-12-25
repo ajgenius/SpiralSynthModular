@@ -20,9 +20,7 @@ namespace Spumoni
 
 	string Path::TemporaryRoot()
 	{
-		string root=System::TemporaryRoot();
-		while(root.size()>1 && root[root.size()-1]=='/') root.erase(root.size()-1);
-		return root;
+		return Trimmed(System::TemporaryRoot());
 	}
 
 	string Path::ErrnoText(const string &what)
@@ -50,9 +48,10 @@ namespace Spumoni
 		return true;
 	}
 
-	bool Path::MakeDirectories(const string &path, string &error)
+	bool Path::MakeDirectories(const string &given, string &error)
 	{
-		for(size_t slash=1;(slash=path.find('/',slash))!=string::npos;++slash)
+		const string path=System::Slashes(given);
+		for(size_t slash=max<size_t>(1,System::RootLength(path));(slash=path.find('/',slash))!=string::npos;++slash)
 		{
 			string dir=path.substr(0,slash);
 			System::Info st;
@@ -111,6 +110,14 @@ namespace Spumoni
 		if(relative.empty()) return root;
 		if(root.empty()) return relative;
 		return root+"/"+relative;
+	}
+
+	string Path::Trimmed(const string &path)
+	{
+		string result=System::Slashes(path);
+		const size_t root=System::RootLength(result);
+		while(result.size()>root && result[result.size()-1]=='/') result.erase(result.size()-1);
+		return result;
 	}
 
 	unsigned long long Path::FileBytes(const string &path)
@@ -203,9 +210,7 @@ namespace Spumoni
 	DiskFolder *DiskFolder::Adopt(const string &path)
 	{
 		DiskFolder *folder=new DiskFolder;
-		folder->m_Path=path;
-		while(folder->m_Path.size()>1 && folder->m_Path[folder->m_Path.size()-1]=='/')
-			folder->m_Path.erase(folder->m_Path.size()-1);
+		folder->m_Path=Path::Trimmed(path);
 		folder->m_Owned=false;
 		return folder;
 	}

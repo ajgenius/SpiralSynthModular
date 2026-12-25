@@ -31,6 +31,12 @@ namespace Spumoni
 			uint64_t Size;
 		};
 
+		// * A path from outside, with '/' between the names whatever it came
+		//   with; and how much of it is the root, "/", which nothing can cut,
+		//   create or go above.
+		static std::string Slashes(const std::string &path);
+		static size_t RootLength(const std::string &path);
+
 		// * What is at a path. A link is Special, unless it is to be followed:
 		//   then this is what it leads to.
 		static bool Inspect(const std::string &path, bool follow, Info &status);

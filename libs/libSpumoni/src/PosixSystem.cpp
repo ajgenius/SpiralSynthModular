@@ -49,6 +49,16 @@ namespace Spumoni
 
 	// ---- By path ----------------------------------------------------------
 
+	string System::Slashes(const string &path)
+	{
+		return path;
+	}
+
+	size_t System::RootLength(const string &path)
+	{
+		return !path.empty() && path[0]=='/' ? 1 : 0;
+	}
+
 	bool System::Inspect(const string &path, bool follow, Info &status)
 	{
 		struct stat st;

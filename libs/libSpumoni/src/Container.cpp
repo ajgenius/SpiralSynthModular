@@ -21,13 +21,12 @@ namespace Spumoni
 		return what+": "+strerror(errno);
 	}
 
-	string Container::BaseName(const string &path)
+	string Container::BaseName(const string &given)
 	{
-		size_t end=path.size();
-		while(end && path[end-1]=='/') --end;
-		size_t slash=path.rfind('/',end ? end-1 : 0);
-		return path.substr(slash==string::npos ? 0 : slash+1,
-			end-(slash==string::npos ? 0 : slash+1));
+		const string path=Path::Trimmed(given);
+		const size_t root=System::RootLength(path);
+		const size_t slash=path.rfind('/');
+		return path.substr(slash==string::npos || slash<root ? root : slash+1);
 	}
 
 	string Container::SafeName(const string &value, const string &fallback)

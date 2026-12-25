@@ -455,9 +455,7 @@ namespace Spumoni
 	// Basename without the format's extension (or "Untitled").
 	std::string Project::BranchNameFromPath(const std::string &path) const
 	{
-		std::string trimmed = path;
-		while (trimmed.size() > 1 && trimmed[trimmed.size() - 1] == '/')
-			trimmed.erase(trimmed.size() - 1);
+		const std::string trimmed = Path::Trimmed(path);
 		std::string name = trimmed.substr(trimmed.find_last_of('/') + 1);
 		std::string lower = name;
 		AsciiPathToLower(lower);
@@ -474,14 +472,14 @@ namespace Spumoni
 		return name.empty() ? "Untitled" : name;
 	}
 
-	std::string Project::DirNameOf(const std::string &path)
+	std::string Project::DirNameOf(const std::string &given)
 	{
-		size_t end = path.size();
-		while (end && path[end - 1] == '/') --end;
-		if (!end) return "/";
-		size_t slash = path.rfind('/', end - 1);
-		if (slash == std::string::npos) return ".";
-		if (slash == 0) return "/";
+		const std::string path = Path::Trimmed(given);
+		if (path.empty()) return "/";
+		const size_t root = System::RootLength(path);
+		const size_t slash = path.rfind('/');
+		if (slash == std::string::npos || slash < root)
+			return root ? path.substr(0, root) : ".";
 		return path.substr(0, slash);
 	}
 
@@ -498,7 +496,8 @@ namespace Spumoni
 		const std::string parent = System::Resolve(DirNameOf(path));
 		if (!parent.empty())
 		{
-			if (parent == "/") return std::string("/") + base;
+			// A root already ends in its slash.
+			if (parent[parent.size() - 1] == '/') return parent + base;
 			return parent + "/" + base;
 		}
 		return path;
