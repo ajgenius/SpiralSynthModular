@@ -17,7 +17,6 @@
 */
 #include "JoystickPlugin.h"
 #include "SpiralPluginGUI.h"
-#include "SpiralIcon.xpm"
 #include "config.h"
 #include <FL/fl_draw.H>
 #include <FL/Fl_Box.H>
@@ -285,14 +284,21 @@ public:
 };
 }
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion() { return PACKAGE_VERSION; }
-const char *SpiralPlugin_GetHostABI() { return SSM_HOST_ABI; }
-int SpiralPlugin_GetType() { return SPIRAL_PLUGIN_TYPE_EDITOR; }
-int SpiralPlugin_GetID() { return 112; }
-const char **SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
+extern "C" const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
+
+static SpiralGUIType *CreateGUI(SpiralPlugin *plugin)
 {
 	return new JoystickGUI(static_cast<JoystickPlugin *>(plugin));
 }
+
+static const EditorDescriptor Descriptor = {
+	112, CreateGUI
+};
+
+extern "C" const EditorDescriptor *SpiralPlugin_GetEditor()
+{
+	return &Descriptor;
 }

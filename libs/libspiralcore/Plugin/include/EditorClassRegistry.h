@@ -30,6 +30,13 @@ namespace Spiral
 namespace Core
 {
 
+/* What an editor module hands over, as a device module does its own. */
+struct EditorDescriptor
+{
+	int ForDevice;
+	SpiralGUIType *(*Create)(SpiralPlugin *);
+};
+
 /* The GUI half of the paired slot (0.3.1 split): an editor of the device
    class it names by ID. It sees the device only as a SpiralPlugin and its
    ChannelHandler, so the device need not be the native DSP module of the
@@ -39,7 +46,6 @@ struct EditorClass
 {
 	int   ForDevice;
 	std::string Toolkit;
-	const char **Icon;
 	SpiralGUIType *(*Create)(SpiralPlugin *);
 	std::string Module;
 
@@ -51,9 +57,8 @@ struct EditorClass
 
 //////////////////////////////////////////////////////////
 
-/* The editor kind: modules are <plugins>/panels/<X>/<X>_GUI<ext>, the entry
-   is the editor factory, and the device ID beside it is the old export
-   set, read back through the module until modules carry a descriptor. */
+/* The editor kind: modules are <plugins>/panels/<X>/<X>_GUI<ext>, and the
+   entry returns the module's descriptor. */
 class EditorClassRegistry : public PluginKind
 {
 public:
@@ -63,10 +68,12 @@ public:
 	virtual const char *Name() const { return "editor"; }
 	virtual const char *Subdirectory() const { return "panels"; }
 	virtual const char *Suffix() const { return "_GUI"; }
-	virtual const char *EntrySymbol() const { return "SpiralPlugin_CreateGUI"; }
+	virtual const char *EntrySymbol() const { return "SpiralPlugin_GetEditor"; }
 	virtual const char *HostABI() const;
 	virtual bool        Accept(void *entry, const std::string &path);
 	virtual void        Release(void *entry, const std::string &path);
+
+	typedef const EditorDescriptor *(*GetEditorFn)();
 
 	unsigned            LoadModules(const std::string &root);
 	// The first editor registered for a device and toolkit is the one found.

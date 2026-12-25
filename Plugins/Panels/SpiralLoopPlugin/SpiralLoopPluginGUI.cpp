@@ -574,38 +574,14 @@ const string SpiralLoopPluginGUI::GetHelpText(const string &loc){
 	+ "can effect the same CV, use the right mouse button to cycle through the outputs";
 }
 
-#include "SpiralIcon.xpm"
-
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-
-int SpiralPlugin_GetType()
-{
-	return SPIRAL_PLUGIN_TYPE_EDITOR;
-}
-
-int SpiralPlugin_GetID()
-{
-	return 0x001a;
-}
-
-const char **SpiralPlugin_GetIcon()
-{
-	return SpiralIcon_xpm;
-}
-
-SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
+static SpiralGUIType *CreateGUI(SpiralPlugin *plugin)
 {
 	SpiralLoopPlugin *p = (SpiralLoopPlugin *)plugin;
 	if (!p) return 0;
@@ -614,4 +590,11 @@ SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
 	p,p->GetChannelHandler(),p->GetHostInfo());
 }
 
+static const EditorDescriptor Descriptor = {
+	0x001a, CreateGUI
+};
+
+extern "C" const EditorDescriptor *SpiralPlugin_GetEditor()
+{
+	return &Descriptor;
 }
