@@ -4,12 +4,11 @@
 #include "Store.h"
 #include "StoreSHA256.h"
 #include "Folder.h"
+#include "Identity.h"
 
 #include <cerrno>
-#include <cstdio>
 #include <cstring>
 #include <fcntl.h>
-#include <limits.h>
 #include <limits>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -220,12 +219,11 @@ namespace
 		{
 			// O_EXCL arbitrates threads and processes. Never open or remove a
 			// colliding name, including abandoned files and planted symlinks.
-			for (unsigned int serial = 0; serial < UINT_MAX; ++serial)
+			// Random, so that no two of them reach for the same one.
+			for (int tries = 0; tries < 100; ++tries)
 			{
-				char name[80];
-				snprintf(name, sizeof name, ".object-%ld-%u", static_cast<long>(getpid()), serial);
-				Name = name;
-				File = openat(Root, name, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+				Name = ".object-" + Spumoni::GenerateUUID();
+				File = openat(Root, Name.c_str(), O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
 
 				if (File >= 0)
 					return true;
