@@ -621,7 +621,7 @@ int WavFile::GetSize()
 }
 #endif
 
-int WavFile::Load(Sample &data)
+int WavFile::Load(Sample &data, int Start, int NumSamples)
 {
 #ifdef USE_LIBSNDFILE
 	if (m_FileInfo.channels>1) // mix the channels into a mono buffer
@@ -631,14 +631,15 @@ int WavFile::Load(Sample &data)
 		" Mixing down to mono..."<<endl;
 		#endif
 
-		float *TempBuf = new float[GetSize()*m_FileInfo.channels];
-		if (GetSize()*m_FileInfo.channels!= sf_read_float(m_FileHandle, TempBuf, GetSize()*m_FileInfo.channels))
+		float *TempBuf = new float[NumSamples*m_FileInfo.channels];
+		if (NumSamples*m_FileInfo.channels!= sf_read_float(m_FileHandle, TempBuf, NumSamples*m_FileInfo.channels))
 		{
 			cerr<<"WavFile: Read error"<<endl;
+			delete[] TempBuf;
 			return 0;
 		}
 
-		for (int n=0; n<GetSize(); n++)
+		for (int n=0; n<NumSamples; n++)
 		{
 			float value=0;
 			for (int i=0; i<m_FileInfo.channels; i++)
@@ -646,86 +647,66 @@ int WavFile::Load(Sample &data)
 
 			value/=m_FileInfo.channels;
 
-			data.Set(n,value);
+			data.Set(Start+n,value);
 		}
 
 		delete[] TempBuf;
 	}
 	else // it's mono.
 	{
-	    	float *TempBuf = new float[GetSize()];
-		if (GetSize()!= sf_read_float(m_FileHandle, TempBuf, GetSize()))
+	    	float *TempBuf = new float[NumSamples];
+		if (NumSamples!= sf_read_float(m_FileHandle, TempBuf, NumSamples))
 		{
 			cerr<<"WavFile: Read error"<<endl;
+			delete[] TempBuf;
 			return 0;
 		}
 		
-		for (int n=0; n<GetSize(); n++)
-			data.Set(n,TempBuf[n]);
+		for (int n=0; n<NumSamples; n++)
+			data.Set(Start+n,TempBuf[n]);
 		
 		delete[] TempBuf;
 	}
 	
+	m_CurSeekPos+=NumSamples;
 	return 1;
 #else
-	if (m_Header.FmtChannels>1) // mix the channels into a mono buffer
+	if (NumSamples <= 0)
+		return 0;
+
+	// mix the channels into a mono buffer
+	const int channels = std::max<int>(1, m_Header.FmtChannels);
+	const int wanted = NumSamples * channels;
+	const int64_t left = std::max<int64_t>(0, (int64_t)m_DataStart + m_DataHeader.DataLengthBytes - m_CurSeekPos);
+	const size_t bytes = std::min<int64_t>(left, (int64_t)sizeof(short) * wanted);
+
+	short *TempBuf = new short[wanted];
+	const size_t read = m_File->Read(TempBuf, bytes);
+	m_CurSeekPos += read;
+
+	if (read != bytes)
+		cerr << "WavFile: read " << read << " bytes, expected " << bytes << endl;
+
+	// what the file is short of is silent
+	std::fill(TempBuf + read / sizeof(short), TempBuf + wanted, 0);
+
+	for (int n=0; n<NumSamples; n++)
 	{
-		#ifdef TRACE_OUT
-		cerr<<"WavFile::Load - Channels = "<<m_Header.FmtChannels<<
-		" Mixing down to mono..."<<endl;
-		#endif
-
-		short *TempBuf = new short[m_DataHeader.DataLengthBytes];
-		if (m_DataHeader.DataLengthBytes!=(int)m_File->Read(TempBuf,m_DataHeader.DataLengthBytes))
-    	{
-    	    cerr<<"WavFile: Read error"<<endl;
-    		return 0;
-    	}
-
-		for (int n=0; n<GetSize(); n++)
+		long value=0;
+		for (int i=0; i<channels; i++)
 		{
-			long value=0;
-			for (int i=0; i<m_Header.FmtChannels; i++)
-			{
-				short s = TempBuf[(n*m_Header.FmtChannels)+i];
-				SWAPSHORT(s);
-				value+=s;
-			}
-			value/=m_Header.FmtChannels;
-
-			data.Set(n,value/32768.f);
-		}
-
-		m_DataHeader.DataLengthBytes /= m_Header.FmtChannels;
-		m_Header.FmtChannels=1;
-
-		delete[] TempBuf;
-	}
-	else // it's mono.
-	{
-		const int frames = GetSize();
-		if (frames <= 0)
-			return 0;
-
-		short *TempBuf = new short[frames];
-		const size_t bytes = m_DataHeader.DataLengthBytes;
-		const size_t capacity = sizeof(short) * frames;
-		const size_t read = m_File->Read(TempBuf,bytes < capacity ? bytes : capacity);
-
-		if (read != bytes)
-			cerr << "WavFile: read " << read << " bytes, expected " << bytes << endl;
-
-		for (int n=0; n<frames; n++)
-		{
-			short s = (size_t)n < read / sizeof(short) ? TempBuf[n] : 0;
+			short s = TempBuf[(n*channels)+i];
 			SWAPSHORT(s);
-			data.Set(n,s/32768.f);
+			value+=s;
 		}
+		value/=channels;
 
-		delete[] TempBuf;
+		data.Set(Start+n,value/32768.f);
 	}
-	
-	return 1;
+
+	delete[] TempBuf;
+
+	return read == bytes;
 #endif
 }
 
