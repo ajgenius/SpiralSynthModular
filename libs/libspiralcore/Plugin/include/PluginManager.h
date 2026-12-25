@@ -54,7 +54,7 @@ public:
 	virtual bool Accept(void *entry, const std::string &path) = 0;
 
 	// Control-thread lifetime boundary. Forget borrowed module data before
-	// dlclose; refuse unloading while instances still execute module code.
+	// it is closed; refuse unloading while instances still execute module code.
 	virtual bool CanUnload() const { return true; }
 	virtual void Release(void *entry, const std::string &path) {}
 };

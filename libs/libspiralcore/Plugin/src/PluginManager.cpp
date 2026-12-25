@@ -18,15 +18,16 @@
 
 #include <config.h>
 #include <cstring>
-#include <dlfcn.h>
-#include <dirent.h>
-#include <sys/stat.h>
 #include <iostream>
 #include <algorithm>
 #include "PluginManager.h"
+#include "Folder.h"
+#include "System.h"
 
 using namespace std;
 using namespace Spiral::Core;
+using Spumoni::Path;
+using Spumoni::System;
 
 PluginManager *PluginManager::m_Singleton = NULL;
 
@@ -88,38 +89,32 @@ bool PluginKind::Claims(const string &file) const
 
 unsigned PluginManager::Load(PluginKind &kind, const string &root)
 {
-	string directory = root;
+	string directory = System::Slashes(root);
 	if (!directory.empty() && directory[directory.size()-1] != '/') directory += '/';
 	directory += kind.Subdirectory();
 
+	// By name, so the same modules load in the same order everywhere.
 	unsigned loaded = 0;
-	DIR *dir = opendir(directory.c_str());
-	if (!dir) return 0;
+	vector<string> names;
+	Path::List(directory, names);
 
-	while (struct dirent *entry = readdir(dir))
+	for (size_t n = 0; n < names.size(); ++n)
 	{
-		const string name = entry->d_name;
-		if (name == "." || name == "..") continue;
+		const string path = directory + "/" + names[n];
 
-		const string path = directory + "/" + name;
-		struct stat st;
-		if (stat(path.c_str(), &st)) continue;
-
-		if (S_ISDIR(st.st_mode))
+		if (Path::IsDirectory(path))
 		{
-			DIR *sub = opendir(path.c_str());
-			if (!sub) continue;
+			vector<string> modules;
+			Path::List(path, modules);
 
-			while (struct dirent *module = readdir(sub))
-				if (kind.Claims(module->d_name) && LoadModule(kind, path + "/" + module->d_name))
+			for (size_t m = 0; m < modules.size(); ++m)
+				if (kind.Claims(modules[m]) && LoadModule(kind, path + "/" + modules[m]))
 					++loaded;
-
-			closedir(sub);
 		}
-		else if (kind.Claims(name) && LoadModule(kind, path))
+		else if (kind.Claims(names[n]) && LoadModule(kind, path))
 			++loaded;
 	}
-	closedir(dir);
+
 	return loaded;
 }
 
@@ -134,25 +129,26 @@ unsigned PluginManager::LoadAll(const string &root)
 
 bool PluginManager::LoadModule(PluginKind &kind, const string &path)
 {
-	void *handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+	string error;
+	void *handle = System::OpenLibrary(path, error);
 	if (handle == NULL)
 	{
-		cerr << kind.Name() << " plugin " << path << ": " << dlerror() << endl;
+		cerr << kind.Name() << " plugin " << path << ": " << error << endl;
 		return false;
 	}
 
-	void *entry = dlsym(handle, kind.EntrySymbol());
+	void *entry = System::FindSymbol(handle, kind.EntrySymbol());
 	if (!entry)
 	{
 		cerr << kind.Name() << " plugin " << path << ": no " << kind.EntrySymbol() << endl;
-		dlclose(handle);
+		System::CloseLibrary(handle);
 		return false;
 	}
 
 	// The kind decides; it says why on its own.
 	if (!kind.Accept(entry, path))
 	{
-		dlclose(handle);
+		System::CloseLibrary(handle);
 		return false;
 	}
 
@@ -164,7 +160,7 @@ bool PluginManager::LoadModule(PluginKind &kind, const string &path)
 void PluginManager::ReleaseModule(const Module &module)
 {
 	module.Kind->Release(module.Entry, module.Path);
-	dlclose(module.Handle);
+	System::CloseLibrary(module.Handle);
 }
 
 bool PluginManager::UnloadAll()
