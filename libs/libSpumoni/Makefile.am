@@ -9,6 +9,7 @@ libSpumoni_la_SOURCES = \
 	include/SpumoniOwner.h include/JSON.h include/detail/JSONReader.h src/JSON.cpp \
 	include/Container.h src/Container.cpp src/Containers.cpp \
 	include/Directory.h src/Directory.cpp \
+	include/File.h src/File.cpp \
 	include/Folder.h src/Folder.cpp \
 	include/Identity.h src/Identity.cpp \
 	include/MemoryFolder.h src/MemoryFolder.cpp \

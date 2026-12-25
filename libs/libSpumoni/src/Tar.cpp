@@ -3,6 +3,7 @@
 
 #include "Tar.h"
 #include "Folder.h"
+#include "SpumoniOwner.h"
 
 #include <zlib.h>
 
@@ -146,13 +147,13 @@ namespace Spumoni
 				if(!folder.MakeDirectory(name.substr(0,name.size()-1),error)){ok=false;break;}
 				continue;
 			}
-			FILE *output=folder.OpenWrite(name,error);
+			File *output=folder.OpenWrite(name,error);
 			if(!output){ok=false;break;}
 			unsigned char buffer[65536];unsigned long long remaining=size;
 			while(remaining)
 			{
 				unsigned int n=(unsigned int)(remaining<sizeof(buffer)?remaining:sizeof(buffer));
-				if(gzread(file,buffer,n)!=(int)n||fwrite(buffer,1,n,output)!=n){ok=false;break;}
+				if(gzread(file,buffer,n)!=(int)n||output->Write(buffer,n)!=n){ok=false;break;}
 				remaining-=n;
 			}
 			string closeError;
@@ -228,7 +229,7 @@ namespace Spumoni
 		return Put(&header,kBlock,error);
 	}
 
-	bool Tar::Writer::Body(const unsigned char *memory, size_t memorySize, FILE *input,
+	bool Tar::Writer::Body(const unsigned char *memory, size_t memorySize, File *input,
 		unsigned long long size, string &error)
 	{
 		unsigned char buffer[65536];unsigned long long total=0;
@@ -236,10 +237,10 @@ namespace Spumoni
 		{
 			for(;;)
 			{
-				size_t n=fread(buffer,1,sizeof(buffer),input);
+				size_t n=input->Read(buffer,sizeof(buffer));
 				if(n && !Put(buffer,n,error)) return false;
 				total+=n;
-				if(n<sizeof(buffer)){if(ferror(input)){error="Error reading asset";return false;}break;}
+				if(n<sizeof(buffer)){if(input->Failed()){error="Error reading asset";return false;}break;}
 			}
 			if(total!=size){error="Asset changed size while being archived";return false;}
 		}
@@ -263,11 +264,10 @@ namespace Spumoni
 	{
 		struct stat st;
 		if(stat(path.c_str(),&st)!=0||!S_ISREG(st.st_mode)){error=ErrnoText("Cannot read asset "+path);return false;}
-		FILE *input=fopen(path.c_str(),"rb");
-		if(!input){error=ErrnoText("Cannot read asset "+path);return false;}
+		Owner<File>::Ptr input(File::OpenRead(path));
+		if(!input.get()){error=ErrnoText("Cannot read asset "+path);return false;}
 		bool ok=Header(name,(unsigned long long)st.st_size,'0',error)&&
-			Body(NULL,0,input,(unsigned long long)st.st_size,error);
-		fclose(input);
+			Body(NULL,0,input.get(),(unsigned long long)st.st_size,error);
 		return ok;
 	}
 
