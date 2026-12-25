@@ -30,10 +30,6 @@
 #include <stdio.h>
 #include <cstring>
 #include <cstdlib>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <dirent.h>
-#include <dlfcn.h>
 
 #include <ladspa.h>
 
@@ -42,8 +38,15 @@
 #endif
 
 #include "LADSPAInfo.h"
+#include "ApplicationPaths.h"
+#include "Folder.h"
+#include "System.h"
 
 using namespace std;
+using Spiral::Core::ApplicationPaths;
+using Spiral::Core::SearchPaths;
+using Spumoni::Path;
+using Spumoni::System;
 
 LADSPAInfo *LADSPAInfo::m_Singleton = NULL;
 
@@ -92,20 +95,17 @@ LADSPAInfo::RescanPlugins(void)
 {
 	CleanUp();
 
+	SearchPaths paths;
+
 	if (!m_LADSPAPathOverride) {
-		char *ladspa_path = getenv("LADSPA_PATH");
-		if (ladspa_path) {
-			ScanPathList(ladspa_path, &LADSPAInfo::ExaminePluginLibrary);
-		} else {
-			cerr << "WARNING: LADSPA_PATH environment variable not set" << endl;
-			cerr << "         Assuming /usr/lib/ladspa:/usr/local/lib/ladspa" << endl;
-			ScanPathList("/usr/lib/ladspa:/usr/local/lib/ladspa", &LADSPAInfo::ExaminePluginLibrary);
-		}
+		paths = ApplicationPaths::Get()->For(ApplicationPaths::LADSPA);
 	}
 
 	if (m_ExtraPaths) {
-		ScanPathList(m_ExtraPaths, &LADSPAInfo::ExaminePluginLibrary);
+		paths.AddList(m_ExtraPaths);
 	}
+
+	ScanPaths(paths, &LADSPAInfo::ExaminePluginLibrary);
 
 	if (m_Plugins.size() == 0) {
 		cerr << "WARNING: No plugins found" << endl;
@@ -115,15 +115,7 @@ LADSPAInfo::RescanPlugins(void)
 #ifdef HAVE_LIBLRDF
 		lrdf_init();
 
-		char *rdf_path = getenv("LADSPA_RDF_PATH");
-
-		if (rdf_path) {
-			ScanPathList(rdf_path, &LADSPAInfo::ExamineRDFFile);
-		} else {
-			cerr << "WARNING: LADSPA_RDF_PATH environment variable not set" << endl;
-			cerr << "         Assuming /usr/share/ladspa/rdf:/usr/local/share/ladspa/rdf" << endl;
-			ScanPathList("/usr/share/ladspa/rdf:/usr/local/share/ladspa/rdf", &LADSPAInfo::ExamineRDFFile);
-		}
+		ScanPaths(ApplicationPaths::Get()->For(ApplicationPaths::LADSPANames), &LADSPAInfo::ExamineRDFFile);
 		MetadataRDFDescend(LADSPA_BASE "Plugin", 0);
 
 		if (m_RDFURIs.empty()) {
@@ -193,7 +185,7 @@ LADSPAInfo::UnloadAllLibraries(void)
 	for (vector<LibraryInfo>::iterator i = m_Libraries.begin();
 		i != m_Libraries.end(); i++) {
 		if (i->Handle) {
-			dlclose(i->Handle);
+			System::CloseLibrary(i->Handle);
 			i->Handle = NULL;
 		}
 		i->RefCount = 0;
@@ -242,7 +234,7 @@ LADSPAInfo::DiscardDescriptorByID(unsigned long unique_id)
 	if (li->RefCount > 0) {
 		li->RefCount--;
 		if (li->RefCount == 0 && li->Handle) {
-			dlclose(li->Handle);
+			System::CloseLibrary(li->Handle);
 			li->Handle = NULL;
 		}
 	}
@@ -303,7 +295,7 @@ LADSPAInfo::GetIDFromFilenameAndLabel(std::string filename,
 		if (l == label) {
 			unsigned long id = desc->UniqueID;
 			if (library_loaded && m_Libraries[library_index].Handle) {
-				dlclose(m_Libraries[library_index].Handle);
+				System::CloseLibrary(m_Libraries[library_index].Handle);
 				m_Libraries[library_index].Handle = NULL;
 			}
 			return id;
@@ -471,7 +463,7 @@ LADSPAInfo::CleanUp(void)
 
 	for (vector<LibraryInfo>::iterator i = m_Libraries.begin();
 		i != m_Libraries.end(); i++) {
-		if (i->Handle) dlclose(i->Handle);
+		if (i->Handle) System::CloseLibrary(i->Handle);
 	}
 
 	m_Libraries.clear();
@@ -486,52 +478,22 @@ LADSPAInfo::CleanUp(void)
 }
 
 void
-LADSPAInfo::ScanPathList(const char *path_list,
-                         void (LADSPAInfo::*ExamineFunc)(const string,
-                                                         const string))
+LADSPAInfo::ScanPaths(const Spiral::Core::SearchPaths &paths,
+                      void (LADSPAInfo::*ExamineFunc)(const string,
+                                                      const string))
 {
-	const char *start;
-	const char *end;
-	int extra;
-	char *path;
-	string basename;
-	DIR *dp;
-	struct dirent *ep;
-	struct stat sb;
+	for (size_t p = 0; p < paths.Paths().size(); p++) {
+		const string path = paths.Paths()[p] + '/';
 
-	if (!path_list)
-		return;
-
-	start = path_list;
-	while (*start != '\0') {
-		while (*start == ':') start++;
-		end = start;
-		while (*end != ':' && *end != '\0') end++;
-
-		if (end - start > 0) {
-			extra = (*(end - 1) == '/') ? 0 : 1;
-			path = (char *)malloc(end - start + 1 + extra);
-			if (path) {
-				strncpy(path, start, end - start);
-				if (extra == 1) path[end - start] = '/';
-				path[end - start + extra] = '\0';
-
-				dp = opendir(path);
-				if (!dp) {
-					cerr << "WARNING: Could not open path " << path << endl;
-				} else {
-					while ((ep = readdir(dp))) {
-						basename = ep->d_name;
-						if (!stat((path + basename).c_str(), &sb)) {
-							if (S_ISREG(sb.st_mode)) (*this.*ExamineFunc)(path, basename);
-						}
-					}
-					closedir(dp);
-				}
-				free(path);
-			}
+		vector<string> names;
+		if (!Path::List(path, names)) {
+			cerr << "WARNING: Could not open path " << path << endl;
+			continue;
 		}
-		start = end;
+
+		for (size_t n = 0; n < names.size(); n++) {
+			if (Path::IsFile(path + names[n])) (*this.*ExamineFunc)(path, names[n]);
+		}
 	}
 }
 
@@ -543,23 +505,21 @@ LADSPAInfo::ExaminePluginLibrary(const string path,
 	LADSPA_Descriptor_Function desc_func;
 	const LADSPA_Descriptor *desc;
 	string fullpath = path + basename;
+	string error;
 
-	handle = dlopen(fullpath.c_str(), RTLD_LAZY);
+	handle = System::OpenLibrary(fullpath, error);
 
 	if (!handle) {
 		cerr << "WARNING: File " << fullpath
 			<< " could not be examined" << endl;
-		cerr << "dlerror() output:" << endl;
-		cerr << dlerror() << endl;
+		cerr << error << endl;
 	} else {
 
-		desc_func = (LADSPA_Descriptor_Function)dlsym(handle,
-													"ladspa_descriptor");
+		desc_func = (LADSPA_Descriptor_Function)System::FindSymbol(handle,
+																"ladspa_descriptor");
 		if (!desc_func) {
 			cerr << "WARNING: DLL " << fullpath
 				<< " has no ladspa_descriptor function" << endl;
-			cerr << "dlerror() output:" << endl;
-			cerr << dlerror() << endl;
 		} else {
 
 			bool library_added = false;
@@ -635,7 +595,7 @@ LADSPAInfo::ExaminePluginLibrary(const string path,
 				desc = desc_func(++i);
 			}
 		}
-		dlclose(handle);
+		System::CloseLibrary(handle);
 	}
 }
 
@@ -762,28 +722,26 @@ LADSPAInfo::GetDescriptorFunctionForLibrary(unsigned long library_index)
 		string fullpath = m_Paths[li->PathIndex];
 		fullpath.append(li->Basename);
 
-		li->Handle = dlopen(fullpath.c_str(), RTLD_NOW);
+		string error;
+		li->Handle = System::OpenLibrary(fullpath, error);
 		if (!(li->Handle)) {
 
 			cerr << "WARNING: Plugin library " << fullpath << " cannot be loaded" << endl;
 			cerr << "Rescan of plugins recommended" << endl;
-			cerr << "dlerror() output:" << endl;
-			cerr << dlerror() << endl;
+			cerr << error << endl;
 			return NULL;
 		}
 	}
 
-	const LADSPA_Descriptor_Function desc_func = (LADSPA_Descriptor_Function)dlsym(li->Handle,
+	const LADSPA_Descriptor_Function desc_func = (LADSPA_Descriptor_Function)System::FindSymbol(li->Handle,
 																				"ladspa_descriptor");
 	if (!desc_func) {
 
 		cerr << "WARNING: DLL " << m_Paths[li->PathIndex] << li->Basename
 			<< " has no ladspa_descriptor function" << endl;
 		cerr << "Rescan of plugins recommended" << endl;
-		cerr << "dlerror() output:" << endl;
-		cerr << dlerror() << endl;
 
-		dlclose(li->Handle);
+		System::CloseLibrary(li->Handle);
 		li->Handle = NULL;
 		return NULL;
 	}
