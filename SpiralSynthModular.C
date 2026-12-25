@@ -240,7 +240,6 @@ SynthModular::~SynthModular()
 	// The MidiPlugin instances are gone with the devices, so the
 	// backend they shared is too; its module can leave now.
 	Spiral::Core::MidiBackendRegistry::PackUpAndGoHome();
-	system("rm -f ___temp.ssmcopytmp");
 	pthread_mutex_destroy(&m_CycleLock);
 }
 
@@ -1396,7 +1395,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 	int ver;
 
 	// The file as text, for the contract to find each device's state in.
-	// Pasting reads the same text from the clipboard file.
+	// Pasting reads the same text from what was copied.
 	string text;
 	{
 		streampos here = s.tellg();
@@ -1929,7 +1928,8 @@ void SynthModular::cb_Cut (Fl_Widget *o, void *v) {
 
 inline void SynthModular::cb_Copy_i (Fl_Widget *o, void *v) {
        if (! m_Canvas->HaveSelection()) return;
-       m_Copied.devices.open ("___temp.ssmcopytmp", ios::out);
+       m_Copied.devices.str ("");
+       m_Copied.devices.clear ();
        m_Copied.devicecount = 0;
        m_Copied.m_DeviceIds.clear();
        if (m_FilePath != "") {
@@ -1970,7 +1970,6 @@ inline void SynthModular::cb_Copy_i (Fl_Widget *o, void *v) {
            m_Copied.devices<<endl;
        }
        m_Canvas->StreamSelectionWiresOut(m_Copied.devices);
-       m_Copied.devices.close();
        Fl_Canvas::EnablePaste (m_Canvas);
 }
 
@@ -1983,10 +1982,10 @@ void SynthModular::cb_Copy (Fl_Widget *o, void *v) {
 
 inline void SynthModular::cb_Paste_i (Fl_Widget *o, void *v) {
        if (m_Copied.devicecount <= 0) return;
-       m_Copied.devices.open ("___temp.ssmcopytmp", ios::in);
+       m_Copied.devices.clear ();
+       m_Copied.devices.seekg (0);
        StreamPatchIn(m_Copied.devices, true, false);
        m_Canvas->StreamSelectionWiresIn (m_Copied.devices, m_Copied.m_DeviceIds, false, true);
-       m_Copied.devices.close();
 }
 
 void SynthModular::cb_Paste (Fl_Widget *o, void *v) {
