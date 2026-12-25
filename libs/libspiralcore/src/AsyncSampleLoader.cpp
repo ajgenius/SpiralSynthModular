@@ -14,17 +14,24 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
-#include <unistd.h>
-#include <sndfile.h>
+#include <algorithm>
+#include <iostream>
+#include <new>
 #include "AsyncSampleLoader.h"
-#include "SearchPaths.h"
+#include "RiffWav.h"
 
+using namespace std;
 using namespace Spiral::Core;
+using namespace SSMCompat;
 
+static const int NAME_LENGTH = 255;
+static const int PIECE = 0x10000;
+
+///////////////////////////////////////////////////////
+// the loading thread
+
+// Never deleted: the thread runs until the program ends.
 AsyncSampleLoader *AsyncSampleLoader::m_Singleton=NULL;
-deque<AsyncSampleLoader::LoadItem> AsyncSampleLoader::m_LoadQueue;
-pthread_mutex_t* AsyncSampleLoader::m_Mutex;
-map<string,Sample*> AsyncSampleLoader::m_Cache;
 
 AsyncSampleLoader* AsyncSampleLoader::Get()
 {
@@ -32,112 +39,303 @@ AsyncSampleLoader* AsyncSampleLoader::Get()
 	return m_Singleton;
 }
 
-void AsyncSampleLoader::Shutdown()
+AsyncSampleLoader::AsyncSampleLoader() :
+m_Started(false)
 {
-	if (m_Singleton) delete m_Singleton;
 }
 
-AsyncSampleLoader::AsyncSampleLoader()
+AsyncSampleLoader::LoadItem::LoadItem() :
+m_Loading(0),
+m_Asked(0),
+m_Wanted(false),
+m_Busy(false),
+m_Spent(false),
+m_Orphan(false),
+m_Done(0)
 {
-	m_Mutex = new pthread_mutex_t;
-	pthread_mutex_init(m_Mutex,NULL);
+	m_Filename.reserve(NAME_LENGTH);
 }
 
-AsyncSampleLoader::~AsyncSampleLoader()
+void AsyncSampleLoader::AddToQueue(LoadItem *Item)
 {
-	for (map<string,Sample*>::iterator i=m_Cache.begin(); i!=m_Cache.end(); i++)
+	Lock lock(m_Mutex);
+	m_LoadQueue.push_back(Item);
+
+	if (!m_Started)
 	{
-		cerr<<"deleting cache "<<i->first<<endl;
-		delete i->second;
+		pthread_t thread;
+		m_Started = pthread_create(&thread,NULL,StartLoop,this) == 0;
+		if (m_Started) pthread_detach(thread);
+		else cerr<<"AsyncSampleLoader: can't start the loading thread"<<endl;
 	}
-	
-	Shutdown();
 }
 
-Sample *AsyncSampleLoader::AddToQueue(const string &Filename)
+void AsyncSampleLoader::Wait()
 {
-	map<string,Sample*>::iterator i=m_Cache.find(Filename);
-	if (i!=m_Cache.end())
+	Lock lock(m_Mutex);
+	for (size_t n=0; m_Started && n<m_LoadQueue.size(); )
 	{
-		return i->second; // already loaded this one
-	}
-	
-	LoadItem NewItem;
-	NewItem.Name=Filename;
-	NewItem.SamplePtr=new Sample;
-	
-	// add to the cache
-	m_Cache[Filename]=NewItem.SamplePtr;
-
-	// spinlock
-	for (int n=0; n<5; n++) // why?
-	{
-		if (pthread_mutex_trylock(m_Mutex))
+		if (m_LoadQueue[n]->m_Wanted || m_LoadQueue[n]->m_Busy)
 		{
-			m_LoadQueue.push_back(NewItem);
-			pthread_mutex_unlock(m_Mutex);
-			return NewItem.SamplePtr;
+			m_Changed.Wait(m_Mutex);
+			n=0;
 		}
+		else n++;
 	}
-	cerr<<"Could not get a lock on the loaderqueue, not loading ["<<Filename<<"]"<<endl;
-	return NewItem.SamplePtr;
 }
 
-void AsyncSampleLoader::LoadQueue()
+void *AsyncSampleLoader::StartLoop(void *Loader)
 {
-	if (m_LoadQueue.size()>0)
-	{
-		pthread_create(&m_LoaderThread,NULL,(void*(*)(void*))LoadLoop,NULL);
-	}
+	static_cast<AsyncSampleLoader*>(Loader)->LoadLoop();
+	return NULL;
 }
 
 void AsyncSampleLoader::LoadLoop()
-{		
-	pthread_mutex_lock(m_Mutex);
-	while (m_LoadQueue.size())
+{
+	m_Mutex.Lock();
+	for (;;)
 	{
-		LoadItem Item = *m_LoadQueue.begin();
-		m_LoadQueue.pop_front();
-		pthread_mutex_unlock(m_Mutex);
-			
-		SF_INFO info;
-		info.format=0;
-		string filename=SearchPaths::Get()->GetFullPath(Item.Name);
-cerr<<"async loading: "<<filename<<endl;
-		SNDFILE* file = sf_open (filename.c_str(), SFM_READ, &info) ;
-		if (!file)
-		{
-			cerr<<"Error opening ["<<Item.Name<<"] : "<<sf_strerror (file)<<endl;
-		}
-		
-		Item.SamplePtr->Allocate(info.frames);
-			
-		// mix down to mono if need be
-		if (info.channels>1)
-		{
-			float *Buffer = new float[info.frames*info.channels];
-			sf_readf_float(file,Buffer,info.frames*info.channels);
-			int from=0;
-			for (int n=0; n<info.frames; n++)
-			{
-				for (int c=0; c<info.channels; c++)
-				{
-					Item.SamplePtr->Set(n,((*Item.SamplePtr)[n]+Buffer[from++])/2.0f);
-				}
-			}
-		}
-		else
-		{
-			sf_readf_float(file, Item.SamplePtr->GetNonConstBuffer(), info.frames);	
-		}
-		sf_close(file);
-		
-		sleep(1);
-	}
-	pthread_mutex_unlock(m_Mutex);	
+		bool idle=true;
 
+		// Only this thread takes items off the queue, so while the lock is
+		// let go they stay where they are.
+		for (size_t n=0; n<m_LoadQueue.size(); )
+		{
+			LoadItem *item=m_LoadQueue[n];
+
+			if (item->m_Orphan)
+			{
+				m_LoadQueue.erase(m_LoadQueue.begin()+n);
+				m_Mutex.Unlock();
+				delete item;
+				m_Mutex.Lock();
+				m_Changed.Wake();
+				idle=false;
+				continue;
+			}
+
+			n++;
+			if (!item->m_Wanted) continue;
+
+			const bool spent=item->m_Spent, open=item->m_Asked!=item->m_Loading;
+			const string filename(open ? item->m_Filename.c_str() : "");
+			item->m_Loading=item->m_Asked;
+			item->m_Wanted=item->m_Spent=false;
+			item->m_Busy=true;
+			item->Look();
+			m_Mutex.Unlock();
+
+			if (spent) item->Free();
+			if (open) item->Open(filename);
+			const bool more=item->Load();
+
+			m_Mutex.Lock();
+			item->m_Busy=false;
+			if (more) item->m_Wanted=true;
+			if (!item->m_Wanted) m_Changed.Wake();
+
+			// one that was passed already may have been asked for meanwhile
+			idle=false;
+		}
+
+		if (idle) m_Changed.Wait(m_Mutex);
+	}
 }
 
+///////////////////////////////////////////////////////
+// the device's end
 
+SampleRequest::Item::Item() :
+m_IsOpen(false),
+m_IsStereo(false),
+m_Size(0),
+m_Samplerate(0),
+m_File(NULL)
+{
+}
 
+SampleRequest::Item::~Item()
+{
+	delete m_File;
+}
 
+void SampleRequest::Item::Open(const string &Filename)
+{
+	delete m_File;
+	m_File=new WavFile;
+	m_IsOpen = !Filename.empty() && m_File->Open(Filename);
+	m_IsStereo = m_IsOpen && m_File->IsStereo();
+	m_Size = m_IsOpen ? m_File->GetSize() : 0;
+	m_Samplerate = m_IsOpen ? m_File->GetSamplerate() : 0;
+}
+
+SampleRequest::SampleRequest(Item *NewItem) :
+m_Item(NewItem),
+m_Asked(0),
+m_Current(0),
+m_Expected(false),
+m_Unsent(false),
+m_Spent(false),
+m_IsOpen(false),
+m_IsStereo(false),
+m_Size(0),
+m_Samplerate(0)
+{
+	m_Filename.reserve(NAME_LENGTH);
+	AsyncSampleLoader::Get()->AddToQueue(m_Item);
+}
+
+SampleRequest::~SampleRequest()
+{
+	// It may be in the middle of a piece, so the loader deletes it.
+	AsyncSampleLoader *loader=AsyncSampleLoader::Get();
+	Lock lock(loader->m_Mutex);
+	m_Item->m_Orphan=true;
+	loader->m_Changed.Wake();
+}
+
+void SampleRequest::Ask(const char *Filename)
+{
+	m_Filename.assign(Filename);
+	m_Asked++;
+	m_Expected=m_Unsent=true;
+	Send();
+}
+
+bool SampleRequest::Send()
+{
+	if (!m_Unsent) return true;
+
+	TryLock lock(AsyncSampleLoader::Get()->m_Mutex);
+	if (lock.Acquired()) Post();
+	return lock.Acquired();
+}
+
+void SampleRequest::Post()
+{
+	if (m_Item->m_Asked!=m_Asked)
+	{
+		m_Item->m_Filename.assign(m_Filename.data(),m_Filename.size());
+		m_Item->m_Asked=m_Asked;
+	}
+
+	if (m_Spent) m_Item->m_Spent=true;
+	m_Item->m_Wanted=true;
+	m_Unsent=m_Spent=false;
+	AsyncSampleLoader::Get()->m_Changed.Wake();
+}
+
+bool SampleRequest::Arrived()
+{
+	if (!m_Expected || !Send() || m_Item->m_Done.load(Acquire)!=m_Asked) return false;
+
+	m_Expected=false;
+	m_Current=m_Asked;
+	m_IsOpen=m_Item->m_IsOpen;
+	m_IsStereo=m_Item->m_IsStereo;
+	m_Size=m_Item->m_Size;
+	m_Samplerate=m_Item->m_Samplerate;
+	return true;
+}
+
+void SampleRequest::Wait()
+{
+	AsyncSampleLoader *loader=AsyncSampleLoader::Get();
+	Lock lock(loader->m_Mutex);
+	if (m_Unsent) Post();
+	while (loader->m_Started && (m_Item->m_Wanted || m_Item->m_Busy))
+		loader->m_Changed.Wait(loader->m_Mutex);
+}
+
+///////////////////////////////////////////////////////
+// whole files
+
+class SampleLoad::Item : public SampleRequest::Item
+{
+public:
+	explicit Item(bool WithSilence) : m_WithSilence(WithSilence), m_Loaded(0) {}
+
+	Sample m_Data, m_Silence;
+
+protected:
+	virtual void Open(const string &Filename)
+	{
+		SampleRequest::Item::Open(Filename);
+		Free();
+		m_Loaded=0;
+		if (!m_IsOpen) return;
+
+		try
+		{
+			m_Data.Allocate(m_Size);
+			if (m_WithSilence) m_Silence.Allocate(m_Size);
+		}
+		catch (const bad_alloc &)
+		{
+			cerr<<"SampleLoad: not enough memory for ["<<Filename<<"]"<<endl;
+			Free();
+			m_IsOpen=false;
+		}
+	}
+
+	virtual bool Load()
+	{
+		if (!m_File) return false;
+
+		// What can't be read stays silent.
+		const int count=m_IsOpen ? min(PIECE,m_Size-m_Loaded) : 0;
+		if (count>0 && m_File->Load(m_Data,m_Loaded,count))
+		{
+			m_Loaded+=count;
+			if (m_Loaded<m_Size) return true;
+		}
+
+		delete m_File;
+		m_File=NULL;
+		Done();
+		return false;
+	}
+
+	virtual void Free()
+	{
+		m_Data.Clear();
+		m_Silence.Clear();
+	}
+
+private:
+	bool m_WithSilence;
+	int  m_Loaded;
+};
+
+SampleLoad::SampleLoad(bool WithSilence) :
+SampleRequest(new Item(WithSilence)),
+m_KeepsOld(false)
+{
+}
+
+SampleLoad::Item *SampleLoad::Whole() const
+{
+	return static_cast<Item*>(m_Item);
+}
+
+void SampleLoad::Swap(Sample &Data)
+{
+	Data.Swap(Whole()->m_Data);
+	m_KeepsOld=true;
+}
+
+void SampleLoad::Swap(Sample &Data, Sample &Silence)
+{
+	Swap(Data);
+	Silence.Swap(Whole()->m_Silence);
+}
+
+void SampleLoad::Free()
+{
+	// If another is loading, it takes their place anyway.
+	if (m_Expected || !m_KeepsOld) return;
+
+	m_KeepsOld=false;
+	m_Spent=m_Unsent=true;
+	Send();
+}

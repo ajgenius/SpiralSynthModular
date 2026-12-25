@@ -16,6 +16,8 @@ libspiralcore_la_SOURCES = \
     src/Sample.cpp \
     include/RiffWav.h \
     src/RiffWav.cpp \
+    include/AsyncSampleLoader.h \
+    src/AsyncSampleLoader.cpp \
     include/GraphSort.h \
     src/GraphSort.cpp
 libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 4:0:0
@@ -30,11 +32,9 @@ libspiralcore_la_LIBADD = $(SFLIBS) -lm \
 
 EXTRA_DIST = \
     COPYING \
-    include/AsyncSampleLoader.h \
     include/Event.h \
     include/EventQueue.h \
     include/SpiralTime.h \
-    src/AsyncSampleLoader.cpp \
     src/Event.cpp \
     src/EventQueue.cpp \
     src/Time.cpp

@@ -105,6 +105,13 @@ void Sample::Zero()
 	memset(m_Data,0,GetLengthInBytes());
 }
 
+void Sample::Swap(Sample &S)
+{
+	std::swap(m_IsEmpty,S.m_IsEmpty);
+	std::swap(m_Data,S.m_Data);
+	std::swap(m_Length,S.m_Length);
+}
+
 void Sample::Set(AudioType Val)
 {
 	m_IsEmpty=false;
