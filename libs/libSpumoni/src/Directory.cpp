@@ -4,14 +4,9 @@
 #include "Directory.h"
 #include "Folder.h"
 #include "SpumoniOwner.h"
+#include "System.h"
 
 #include <cerrno>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 #include <vector>
 
 using namespace std;
@@ -59,7 +54,7 @@ namespace Spumoni
 			if(n<sizeof(buffer)){ok=!in->Failed();break;}
 		}
 		if(!out->Close()) ok=false;
-		if(!ok){unlink(to.c_str());error="Error copying "+from;return false;}
+		if(!ok){System::RemoveFile(to);error="Error copying "+from;return false;}
 		return true;
 	}
 
@@ -72,15 +67,15 @@ namespace Spumoni
 		for(size_t i=0;i<names.size();++i)
 		{
 			string source=from+"/"+names[i],target=to+"/"+names[i];
-			struct stat st;
-			if(lstat(source.c_str(),&st)!=0){error=ErrnoText("Cannot inspect "+source);return false;}
-			if(S_ISDIR(st.st_mode))
+			System::Info st;
+			if(!System::Inspect(source,false,st)){error=ErrnoText("Cannot inspect "+source);return false;}
+			if(st.Type==System::Directory)
 			{
-				if(mkdir(target.c_str(),0700)!=0 && errno!=EEXIST)
+				if(!System::MakeDirectory(target) && errno!=EEXIST)
 				{error=ErrnoText("Cannot create "+target);return false;}
 				if(!CopyTree(source,target,error)) return false;
 			}
-			else if(S_ISREG(st.st_mode))
+			else if(st.Type==System::RegularFile)
 			{
 				if(!CopyFile(source,target,error)) return false;
 			}
@@ -102,9 +97,8 @@ namespace Spumoni
 	{
 		const string path=Trimmed(given);
 		string pattern=path+".tmp-XXXXXX";
-		vector<char> name(pattern.begin(),pattern.end()); name.push_back(0);
-		if(!mkdtemp(&name[0])){error=ErrnoText("Cannot create package folder");return false;}
-		m_Path=&name[0];
+		if(!System::MakeTemporaryDirectory(pattern)){error=ErrnoText("Cannot create package folder");return false;}
+		m_Path=pattern;
 		return true;
 	}
 
@@ -134,7 +128,7 @@ namespace Spumoni
 		string directory=name[name.size()-1]=='/' ? name : name+"/";
 		string target;
 		if(!Place(directory,target,error)) return false;
-		if(mkdir(target.c_str(),0700)!=0 && errno!=EEXIST)
+		if(!System::MakeDirectory(target) && errno!=EEXIST)
 		{error=ErrnoText("Cannot create "+target);return false;}
 		return true;
 	}
@@ -146,17 +140,16 @@ namespace Spumoni
 		if(Path::IsDirectory(path))
 		{
 			string pattern=path+".old-XXXXXX";
-			vector<char> name(pattern.begin(),pattern.end()); name.push_back(0);
-			if(!mkdtemp(&name[0])){error=ErrnoText("Cannot set aside the previous package");return false;}
-			previous=&name[0];
-			rmdir(previous.c_str());
-			if(rename(path.c_str(),previous.c_str())!=0)
+			if(!System::MakeTemporaryDirectory(pattern)){error=ErrnoText("Cannot set aside the previous package");return false;}
+			previous=pattern;
+			System::RemoveEmptyDirectory(previous);
+			if(!System::Replace(path,previous))
 			{error=ErrnoText("Cannot set aside the previous package");return false;}
 		}
-		if(rename(m_Path.c_str(),path.c_str())!=0)
+		if(!System::Replace(m_Path,path))
 		{
 			error=ErrnoText("Cannot replace package folder");
-			if(!previous.empty()) rename(previous.c_str(),path.c_str());
+			if(!previous.empty()) System::Replace(previous,path);
 			return false;
 		}
 		m_Path.clear();

@@ -9,19 +9,13 @@
 #include "Zip.h"
 #include "Folder.h"
 #include "SpumoniOwner.h"
+#include "System.h"
 
 #include <zlib.h>
 
 #include <algorithm>
-#include <cerrno>
-#include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <dirent.h>
 #include <limits>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 
 using namespace std;
 
@@ -80,20 +74,16 @@ namespace Spumoni
 	Zip::Writer::~Writer()
 	{
 	delete m_File;
-	if(!m_Path.empty()) unlink(m_Path.c_str());
+	if(!m_Path.empty()) System::RemoveFile(m_Path);
 	}
 
 	bool Zip::Writer::Open(const string &path, string &error)
 	{
 		// Modified by ChatGPT: atomic save with an exclusively created sibling.
 		string pattern=path+".tmp-XXXXXX";
-		vector<char> name(pattern.begin(),pattern.end()); name.push_back(0);
-		int fd=mkstemp(&name[0]);
-		if(fd<0){error=ErrnoText("Cannot create patch archive");return false;}
-		m_Path=&name[0];
-		m_File=File::FromStream(fdopen(fd,"wb+"));
-		if(!m_File) close(fd);
+		m_File=File::FromStream(System::MakeTemporaryFile(pattern));
 		if(!m_File){error=ErrnoText("Cannot create patch archive");return false;}
+		m_Path=pattern;
 		return true;
 	}
 
@@ -154,7 +144,7 @@ namespace Spumoni
 		const bool closed=m_File->Close();
 		delete m_File;m_File=NULL;
 		if(!closed){error="Error closing patch archive";return false;}
-		if(rename(m_Path.c_str(),path.c_str())!=0)
+		if(!System::Replace(m_Path,path))
 		{error=ErrnoText("Cannot replace patch archive");return false;}
 		m_Path.clear();
 		return true;

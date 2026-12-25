@@ -2,10 +2,10 @@
 // Spumoni::File — files on disk, over stdio, and files in memory.
 
 #include "File.h"
+#include "System.h"
 
 #include <algorithm>
 #include <cstring>
-#include <sys/types.h>
 
 using namespace std;
 
@@ -43,26 +43,27 @@ namespace Spumoni
 
 			virtual bool Seek(uint64_t offset)
 			{
-				return m_Stream && fseeko(m_Stream,(off_t)offset,SEEK_SET)==0;
+				return m_Stream && System::Seek(m_Stream,offset,SEEK_SET);
 			}
 
 			virtual bool Tell(uint64_t &offset)
 			{
-				off_t where=m_Stream ? ftello(m_Stream) : -1;
-				if(where<0) return false;
-
-				offset=(uint64_t)where;
-				return true;
+				return m_Stream && System::Tell(m_Stream,offset);
 			}
 
 			// By going to the end and back, so bytes still buffered count.
 			virtual bool Size(uint64_t &size)
 			{
 				uint64_t here;
-				if(!Tell(here) || fseeko(m_Stream,0,SEEK_END)!=0) return false;
+				if(!Tell(here) || !System::Seek(m_Stream,0,SEEK_END)) return false;
 
 				const bool ok=Tell(size);
 				return Seek(here) && ok;
+			}
+
+			virtual bool Sync()
+			{
+				return m_Stream && System::Sync(m_Stream);
 			}
 
 			virtual bool Close()
@@ -88,12 +89,12 @@ namespace Spumoni
 
 	File *File::OpenRead(const string &path)
 	{
-		return FromStream(fopen(path.c_str(),"rb"));
+		return FromStream(System::Open(path,"rb"));
 	}
 
 	File *File::OpenWrite(const string &path)
 	{
-		return FromStream(fopen(path.c_str(),"wb"));
+		return FromStream(System::Open(path,"wb"));
 	}
 
 	// ---- In memory --------------------------------------------------------

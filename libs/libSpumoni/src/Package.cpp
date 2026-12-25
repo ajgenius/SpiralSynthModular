@@ -11,6 +11,7 @@
 #include "Store.h"
 #include "Folder.h"
 #include "JSON.h"
+#include "System.h"
 
 
 #include <cerrno>
@@ -176,7 +177,7 @@ namespace Spumoni
 	string Package::SaveTimeUTC()
 	{
 		time_t value=time(NULL);struct tm result;
-		if(!gmtime_r(&value,&result)) return "unknown";
+		if(!System::UTC(value,result)) return "unknown";
 		char text[32];
 		if(!strftime(text,sizeof(text),"%Y-%m-%dT%H:%M:%SZ",&result))
 			return "unknown";

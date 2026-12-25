@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Spumoni::System — every call Spumoni makes to the operating system.
+//
+// Each platform fills this in with one source file (PosixSystem.cpp), and the
+// build picks it. Nothing else in Spumoni includes a system header, so a new
+// platform is one more file here and nothing anywhere else.
+//
+// Paths are UTF-8 with '/' between the names, on every platform. A call that
+// fails leaves the reason in errno, on every platform.
+#ifndef SPUMONI_SYSTEM_H
+#define SPUMONI_SYSTEM_H
+
+#include <cstddef>
+#include <cstdio>
+#include <ctime>
+#include <stdint.h>
+#include <string>
+#include <vector>
+
+namespace Spumoni
+{
+
+	class System
+	{
+	public:
+		enum Kind { RegularFile, Directory, Special };
+
+		struct Info
+		{
+			Kind Type;
+			uint64_t Size;
+		};
+
+		// * What is at a path. A link is Special, unless it is to be followed:
+		//   then this is what it leads to.
+		static bool Inspect(const std::string &path, bool follow, Info &status);
+		static bool Inspect(FILE *file, Info &status);
+
+		// * The names in a directory, in no order, without "." and "..".
+		static bool List(const std::string &path, std::vector<std::string> &names);
+
+		// * What is made is private to the user. RemoveFile removes a link,
+		//   never what it leads to. Replace is one step: `to` is the old file
+		//   or the new one, and never missing.
+		static bool MakeDirectory(const std::string &path);
+		static bool RemoveEmptyDirectory(const std::string &path);
+		static bool RemoveFile(const std::string &path);
+		static bool Replace(const std::string &from, const std::string &to);
+
+		// * New, under a name nobody else has: the last six characters of the
+		//   pattern are filled in.
+		static FILE *MakeTemporaryFile(std::string &pattern);
+		static bool MakeTemporaryDirectory(std::string &pattern);
+		static std::string TemporaryRoot();
+
+		// * Streams. OpenUnlinked refuses a link and does not wait on a pipe;
+		//   CreateNew refuses a name that is taken.
+		static FILE *Open(const std::string &path, const char *mode);
+		static FILE *OpenUnlinked(const std::string &path);
+		static FILE *CreateNew(const std::string &path);
+		static bool Seek(FILE *file, uint64_t offset, int from);
+		static bool Tell(FILE *file, uint64_t &offset);
+
+		// * Everything written so far is on the disk itself.
+		static bool Sync(FILE *file);
+
+		// * Close the stream but keep its descriptor, for zlib; -1 for NULL.
+		//   Close is for when zlib will not take it.
+		static int Descriptor(FILE *file);
+		static void Close(int descriptor);
+
+		// * The one true path of something that exists; empty when it doesn't.
+		static std::string Resolve(const std::string &path);
+
+		// * Whether "Name" and "name" are the same file here.
+		static bool IgnoresCase();
+
+		static void Random(void *bytes, size_t size);
+		static std::string UserName();
+		static bool UTC(time_t when, struct tm &result);
+	};
+
+	// An open directory, for work that must stay inside it: whatever is put at
+	// its path afterwards, this is still the directory that was opened. Neither
+	// it nor anything in it is ever reached through a link.
+	class PinnedDirectory
+	{
+	public:
+		PinnedDirectory();
+		~PinnedDirectory();
+
+		// * False leaves whatever was open before.
+		bool Open(const std::string &path);
+		bool OpenChild(const PinnedDirectory &parent, const std::string &name);
+		bool IsOpen() const;
+
+		bool MakeDirectory(const std::string &name) const;
+		bool RemoveFile(const std::string &name) const;
+
+		// * Names made and moved so far are on the disk itself.
+		bool Sync() const;
+
+		// * CreateReadOnly gives the only stream that will ever write the file.
+		FILE *OpenFile(const std::string &name) const;
+		FILE *CreateReadOnly(const std::string &name) const;
+
+		// * Move a file to a name in another directory. EEXIST when the name
+		//   is taken: it is never replaced.
+		bool MoveNew(const std::string &name, const PinnedDirectory &to, const std::string &newName) const;
+
+	private:
+		PinnedDirectory(const PinnedDirectory &);
+		PinnedDirectory &operator=(const PinnedDirectory &);
+
+		intptr_t m_Handle;	// -1 when there is none
+	};
+
+} // namespace Spumoni
+
+#endif

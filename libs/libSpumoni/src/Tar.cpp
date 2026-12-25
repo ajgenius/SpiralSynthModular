@@ -4,18 +4,12 @@
 #include "Tar.h"
 #include "Folder.h"
 #include "SpumoniOwner.h"
+#include "System.h"
 
 #include <zlib.h>
 
-#include <cerrno>
-#include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <ctime>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
-#include <vector>
 
 using namespace std;
 
@@ -111,7 +105,8 @@ namespace Spumoni
 	// gzread reads plain files transparently, so one reader serves both.
 	bool Tar::Extract(const string &path, Folder &folder, string &error) const
 	{
-		gzFile file=gzopen(path.c_str(),"rb");
+		const int fd=System::Descriptor(System::Open(path,"rb"));
+		gzFile file=fd<0 ? NULL : gzdopen(fd,"rb");
 		if(!file){error=ErrnoText("Cannot open tarball");return false;}
 		set<string> names;
 		bool ok=true;
@@ -173,20 +168,19 @@ namespace Spumoni
 	Tar::Writer::~Writer()
 	{
 		if(m_File) gzclose((gzFile)m_File);
-		if(!m_Path.empty()) unlink(m_Path.c_str());
+		if(!m_Path.empty()) System::RemoveFile(m_Path);
 	}
 
 	// An exclusively created sibling, replaced atomically on Finish.
 	bool Tar::Writer::Open(const string &path, string &error)
 	{
 		string pattern=path+".tmp-XXXXXX";
-		vector<char> name(pattern.begin(),pattern.end()); name.push_back(0);
-		int fd=mkstemp(&name[0]);
+		const int fd=System::Descriptor(System::MakeTemporaryFile(pattern));
 		if(fd<0){error=ErrnoText("Cannot create tarball");return false;}
-		m_Path=&name[0];
+		m_Path=pattern;
 		// "T" writes transparently (no gzip framing) for a plain .tar.
 		m_File=gzdopen(fd,Compressed(path)?"wb6":"wbT");
-		if(!m_File){close(fd);error=ErrnoText("Cannot create tarball");return false;}
+		if(!m_File){System::Close(fd);error=ErrnoText("Cannot create tarball");return false;}
 		return true;
 	}
 
@@ -262,12 +256,12 @@ namespace Spumoni
 
 	bool Tar::Writer::AddFile(const string &name, const string &path, string &error)
 	{
-		struct stat st;
-		if(stat(path.c_str(),&st)!=0||!S_ISREG(st.st_mode)){error=ErrnoText("Cannot read asset "+path);return false;}
+		System::Info st;
+		if(!System::Inspect(path,true,st)||st.Type!=System::RegularFile){error=ErrnoText("Cannot read asset "+path);return false;}
 		Owner<File>::Ptr input(File::OpenRead(path));
 		if(!input.get()){error=ErrnoText("Cannot read asset "+path);return false;}
-		bool ok=Header(name,(unsigned long long)st.st_size,'0',error)&&
-			Body(NULL,0,input.get(),(unsigned long long)st.st_size,error);
+		bool ok=Header(name,st.Size,'0',error)&&
+			Body(NULL,0,input.get(),st.Size,error);
 		return ok;
 	}
 
@@ -284,7 +278,7 @@ namespace Spumoni
 		int closed=gzclose((gzFile)m_File);
 		m_File=NULL;
 		if(closed!=Z_OK){error="Error closing tarball";return false;}
-		if(rename(m_Path.c_str(),path.c_str())!=0)
+		if(!System::Replace(m_Path,path))
 		{error=ErrnoText("Cannot replace tarball");return false;}
 		m_Path.clear();
 		return true;

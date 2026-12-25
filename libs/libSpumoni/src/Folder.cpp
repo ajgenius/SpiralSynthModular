@@ -5,15 +5,11 @@
 
 #include "Folder.h"
 #include "SpumoniOwner.h"
+#include "System.h"
 
 #include <algorithm>
 #include <cerrno>
-#include <cstdlib>
 #include <cstring>
-#include <dirent.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 
 using namespace std;
 
@@ -24,8 +20,7 @@ namespace Spumoni
 
 	string Path::TemporaryRoot()
 	{
-		const char *env=getenv("TMPDIR");
-		string root=env&&*env ? env : "/tmp";
+		string root=System::TemporaryRoot();
 		while(root.size()>1 && root[root.size()-1]=='/') root.erase(root.size()-1);
 		return root;
 	}
@@ -37,26 +32,21 @@ namespace Spumoni
 
 	bool Path::IsDirectory(const string &path)
 	{
-		struct stat st;
-		return stat(path.c_str(),&st)==0 && S_ISDIR(st.st_mode);
+		System::Info st;
+		return System::Inspect(path,true,st) && st.Type==System::Directory;
 	}
 
 	bool Path::IsFile(const string &path)
 	{
-		struct stat st;
-		return stat(path.c_str(),&st)==0 && S_ISREG(st.st_mode);
+		System::Info st;
+		return System::Inspect(path,true,st) && st.Type==System::RegularFile;
 	}
 
 	// Sorted child names, "." and ".." left out. False when unreadable.
 	bool Path::List(const string &path, vector<string> &names)
 	{
-		names.clear();
-		DIR *dir=opendir(path.c_str());
-		if(!dir) return false;
-		struct dirent *item;
-		while((item=readdir(dir))!=NULL)
-			if(strcmp(item->d_name,".")&&strcmp(item->d_name,"..")) names.push_back(item->d_name);
-		closedir(dir); sort(names.begin(),names.end());
+		if(!System::List(path,names)) return false;
+		sort(names.begin(),names.end());
 		return true;
 	}
 
@@ -65,12 +55,12 @@ namespace Spumoni
 		for(size_t slash=1;(slash=path.find('/',slash))!=string::npos;++slash)
 		{
 			string dir=path.substr(0,slash);
-			struct stat st;
-			if(stat(dir.c_str(),&st)==0)
+			System::Info st;
+			if(System::Inspect(dir,true,st))
 			{
-				if(!S_ISDIR(st.st_mode)){error="Archive path is not a directory: "+dir;return false;}
+				if(st.Type!=System::Directory){error="Archive path is not a directory: "+dir;return false;}
 			}
-			else if(errno!=ENOENT || mkdir(dir.c_str(),0700)!=0)
+			else if(errno!=ENOENT || !System::MakeDirectory(dir))
 			{
 				error=ErrnoText("Cannot create "+dir); return false;
 			}
@@ -80,15 +70,15 @@ namespace Spumoni
 
 	bool Path::RemoveTree(const string &path)
 	{
-		struct stat st;if(lstat(path.c_str(),&st)!=0) return errno==ENOENT;
-		if(S_ISDIR(st.st_mode))
+		System::Info st;if(!System::Inspect(path,false,st)) return errno==ENOENT;
+		if(st.Type==System::Directory)
 		{
-			DIR *dir=opendir(path.c_str());if(!dir)return false;struct dirent *item;bool ok=true;
-			while((item=readdir(dir))!=NULL) if(strcmp(item->d_name,".")&&strcmp(item->d_name,".."))
-				ok=RemoveTree(path+"/"+item->d_name)&&ok;
-			closedir(dir);return rmdir(path.c_str())==0&&ok;
+			vector<string> names;if(!System::List(path,names))return false;bool ok=true;
+			for(size_t i=0;i<names.size();++i)
+				ok=RemoveTree(path+"/"+names[i])&&ok;
+			return System::RemoveEmptyDirectory(path)&&ok;
 		}
-		return unlink(path.c_str())==0;
+		return System::RemoveFile(path);
 	}
 
 	bool Path::ReadFile(const string &path, string &data, string &error)
@@ -125,16 +115,16 @@ namespace Spumoni
 
 	unsigned long long Path::FileBytes(const string &path)
 	{
-		struct stat st;
-		return stat(path.c_str(),&st)==0 && S_ISREG(st.st_mode) ? (unsigned long long)st.st_size : 0;
+		System::Info st;
+		return System::Inspect(path,true,st) && st.Type==System::RegularFile ? st.Size : 0;
 	}
 
 	unsigned long long Path::TreeBytes(const string &path)
 	{
-		struct stat st;
-		if(lstat(path.c_str(),&st)!=0) return 0;
-		if(S_ISREG(st.st_mode)) return (unsigned long long)st.st_size;
-		if(!S_ISDIR(st.st_mode)) return 0;
+		System::Info st;
+		if(!System::Inspect(path,false,st)) return 0;
+		if(st.Type==System::RegularFile) return st.Size;
+		if(st.Type!=System::Directory) return 0;
 		vector<string> names;
 		if(!List(path,names)) return 0;
 		unsigned long long total=0;
@@ -156,13 +146,13 @@ namespace Spumoni
 		{
 			string source=diskPath+"/"+names[i];
 			string target=Path::Join(relative,names[i]);
-			struct stat st;
-			if(lstat(source.c_str(),&st)!=0){error=Path::ErrnoText("Cannot inspect "+source);return false;}
-			if(S_ISDIR(st.st_mode))
+			System::Info st;
+			if(!System::Inspect(source,false,st)){error=Path::ErrnoText("Cannot inspect "+source);return false;}
+			if(st.Type==System::Directory)
 			{
 				if(!ImportTree(source,target,error)) return false;
 			}
-			else if(S_ISREG(st.st_mode))
+			else if(st.Type==System::RegularFile)
 			{
 				Owner<File>::Ptr in(File::OpenRead(source));
 				if(!in.get()){error=Path::ErrnoText("Cannot read "+source);return false;}
@@ -224,10 +214,8 @@ namespace Spumoni
 	{
 		if(!m_Path.empty()){error="Folder already created";return false;}
 		string pattern=Path::TemporaryRoot()+"/"+(prefix.empty() ? string("spumoni-") : prefix)+"XXXXXX";
-		vector<char> name(pattern.begin(),pattern.end()); name.push_back(0);
-		char *made=mkdtemp(&name[0]);
-		if(!made){error=Path::ErrnoText("Cannot create working folder");return false;}
-		m_Path=made; m_Owned=true;
+		if(!System::MakeTemporaryDirectory(pattern)){error=Path::ErrnoText("Cannot create working folder");return false;}
+		m_Path=pattern; m_Owned=true;
 		return true;
 	}
 
@@ -317,8 +305,8 @@ namespace Spumoni
 	bool DiskFolder::PathFor(const string &relative, string &path, string &error)
 	{
 		string full=Path::Join(m_Path,relative);
-		struct stat st;
-		if(stat(full.c_str(),&st)!=0){error=Path::ErrnoText("Missing "+relative);return false;}
+		System::Info st;
+		if(!System::Inspect(full,true,st)){error=Path::ErrnoText("Missing "+relative);return false;}
 		path=full;
 		return true;
 	}

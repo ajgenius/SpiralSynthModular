@@ -3,38 +3,22 @@
 // GROK's research/cas/NOTES.md. This implementation includes no Git/Darcs code.
 #include "Store.h"
 #include "StoreSHA256.h"
+#include "File.h"
 #include "Folder.h"
 #include "Identity.h"
+#include "SpumoniOwner.h"
 
 #include <cerrno>
 #include <cstring>
-#include <fcntl.h>
 #include <limits>
-#include <sys/stat.h>
-#include <unistd.h>
 
 namespace
 {
-	class Descriptor
-	{
-	public:
-		explicit Descriptor(int value = -1):
-		    Value(value)
-		{
-		}
+	using Spumoni::File;
+	using Spumoni::PinnedDirectory;
+	using Spumoni::System;
 
-		~Descriptor()
-		{
-			if (Value >= 0)
-				close(Value);
-		}
-
-		int Value;
-
-	private:
-		Descriptor(const Descriptor &);
-		Descriptor &operator=(const Descriptor &);
-	};
+	typedef Spumoni::Owner<File>::Ptr OpenFile;
 
 	bool Fail(const std::string &message, std::string &error)
 	{
@@ -52,116 +36,77 @@ namespace
 		return !path.empty() && path.find('\0') == std::string::npos;
 	}
 
-	bool RegularFile(int file, std::string &error)
+	// The stream just opened, or NULL when it did not open or is no regular file.
+	File *RegularFile(FILE *stream, const char *failure, std::string &error)
 	{
-		struct stat info;
+		if (!stream)
+		{
+			SystemError(failure, error);
+			return NULL;
+		}
 
-		if (fstat(file, &info) != 0)
-			return SystemError("Cannot inspect object input", error);
+		OpenFile file(File::FromStream(stream));
+		System::Info info;
 
-		if (!S_ISREG(info.st_mode))
-			return Fail("Object input is not a regular file", error);
+		if (!System::Inspect(stream, info))
+			SystemError("Cannot inspect object input", error);
+		else if (info.Type != System::RegularFile)
+			Fail("Object input is not a regular file", error);
+		else
+			return file.release();
+
+		return NULL;
+	}
+
+	bool ChildDirectory(const PinnedDirectory &parent, const std::string &name, bool create,
+			    PinnedDirectory &child, std::string &error)
+	{
+		if (create && !parent.MakeDirectory(name) && errno != EEXIST)
+			return SystemError("Cannot create object directory", error);
+
+		if (!child.OpenChild(parent, name))
+			return SystemError("Cannot open object directory", error);
+
+		// Sync even an existing entry: another writer may just have created it.
+		if (create && !parent.Sync())
+			return SystemError("Cannot sync object directory", error);
 
 		return true;
 	}
 
-	int ChildDirectory(int parent, const std::string &name, bool create, std::string &error)
+	bool ObjectDirectory(const PinnedDirectory &root, const std::string &address, bool create,
+			     PinnedDirectory &directory, std::string &error)
 	{
-		if (create && mkdirat(parent, name.c_str(), 0700) != 0 && errno != EEXIST)
-		{
-			SystemError("Cannot create object directory", error);
-			return -1;
-		}
+		if (!root.IsOpen() || !Spumoni::Store::ValidAddress(address))
+			return Fail("Store is not open or object address is invalid", error);
 
-		int child = openat(parent, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+		PinnedDirectory scheme, first;
 
-		if (child < 0)
-		{
-			SystemError("Cannot open object directory", error);
-			return -1;
-		}
-
-		// Sync even an existing entry: another writer may just have created it.
-		if (create && fsync(parent) != 0)
-		{
-			SystemError("Cannot sync object directory", error);
-			close(child);
-			return -1;
-		}
-
-		return child;
+		return ChildDirectory(root, "sha256", create, scheme, error)
+			&& ChildDirectory(scheme, address.substr(7, 2), create, first, error)
+			&& ChildDirectory(first, address.substr(9, 2), create, directory, error);
 	}
 
-	int ObjectDirectory(int root, const std::string &address, bool create, std::string &error)
+	File *OpenObject(const PinnedDirectory &root, const std::string &address, std::string &error)
 	{
-		if (root < 0 || !Spumoni::Store::ValidAddress(address))
-		{
-			Fail("Store is not open or object address is invalid", error);
-			return -1;
-		}
+		PinnedDirectory directory;
 
-		Descriptor scheme(ChildDirectory(root, "sha256", create, error));
+		if (!ObjectDirectory(root, address, false, directory, error))
+			return NULL;
 
-		if (scheme.Value < 0)
-			return -1;
-
-		Descriptor first(ChildDirectory(scheme.Value, address.substr(7, 2), create, error));
-
-		if (first.Value < 0)
-			return -1;
-
-		return ChildDirectory(first.Value, address.substr(9, 2), create, error);
+		return RegularFile(directory.OpenFile(address.substr(11)), "Cannot open object", error);
 	}
 
-	int OpenObject(int root, const std::string &address, std::string &error)
+	bool WriteAll(File &file, const char *bytes, size_t size, std::string &error)
 	{
-		Descriptor directory(ObjectDirectory(root, address, false, error));
-
-		if (directory.Value < 0)
-			return -1;
-
-		int file = openat(directory.Value, address.substr(11).c_str(),
-				  O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
-
-		if (file < 0)
-		{
-			SystemError("Cannot open object", error);
-			return -1;
-		}
-
-		if (!RegularFile(file, error))
-		{
-			close(file);
-			return -1;
-		}
-
-		return file;
-	}
-
-	bool WriteAll(int file, const char *bytes, size_t size, std::string &error)
-	{
-		while (size)
-		{
-			ssize_t count = write(file, bytes, size);
-
-			if (count < 0 && errno == EINTR)
-				continue;
-
-			if (count < 0)
-				return SystemError("Cannot write object bytes", error);
-
-			if (!count)
-				return Fail("Object write made no progress", error);
-
-			bytes += count;
-			size -= count;
-		}
+		if (file.Write(bytes, size) != size)
+			return SystemError("Cannot write object bytes", error);
 
 		return true;
 	}
 
 	// Hash the exact bytes written. No second read of a mutable source path.
-	bool Transfer(int input, int output, std::string &address, std::string &error)
+	bool Transfer(File &input, File *output, std::string &address, std::string &error)
 	{
 		Spumoni::StoreSHA256 hash;
 		uint64_t total = 0;
@@ -169,12 +114,9 @@ namespace
 
 		for (;;)
 		{
-			ssize_t count = read(input, bytes, sizeof bytes);
+			size_t count = input.Read(bytes, sizeof bytes);
 
-			if (count < 0 && errno == EINTR)
-				continue;
-
-			if (count < 0)
+			if (input.Failed())
 				return SystemError("Cannot read object bytes", error);
 
 			if (!count)
@@ -187,7 +129,7 @@ namespace
 			total += count;
 			hash.update(bytes, count);
 
-			if (output >= 0 && !WriteAll(output, bytes, count, error))
+			if (output && !WriteAll(*output, bytes, count, error))
 				return false;
 		}
 
@@ -200,33 +142,34 @@ namespace
 	class StagingFile
 	{
 	public:
-		explicit StagingFile(int root):
-		    Root(root),
-		    File(-1)
+		explicit StagingFile(const PinnedDirectory &root):
+		    Root(root)
 		{
 		}
 
 		~StagingFile()
 		{
-			if (File >= 0)
-			{
-				close(File);
-				unlinkat(Root, Name.c_str(), 0);
-			}
+			Bytes.reset();
+
+			if (!Name.empty())
+				Root.RemoveFile(Name);
 		}
 
 		bool Create(std::string &error)
 		{
-			// O_EXCL arbitrates threads and processes. Never open or remove a
-			// colliding name, including abandoned files and planted symlinks.
+			// CreateReadOnly arbitrates threads and processes. Never open or remove
+			// a colliding name, including abandoned files and planted symlinks.
 			// Random, so that no two of them reach for the same one.
 			for (int tries = 0; tries < 100; ++tries)
 			{
-				Name = ".object-" + Spumoni::GenerateUUID();
-				File = openat(Root, Name.c_str(), O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+				const std::string name = ".object-" + Spumoni::GenerateUUID();
+				Bytes.reset(File::FromStream(Root.CreateReadOnly(name)));
 
-				if (File >= 0)
+				if (Bytes.get())
+				{
+					Name = name;
 					return true;
+				}
 
 				if (errno != EEXIST)
 					return SystemError("Cannot stage object", error);
@@ -235,9 +178,9 @@ namespace
 			return Fail("No free object staging name", error);
 		}
 
-		int Root;
-		int File;
-		std::string Name;
+		const PinnedDirectory &Root;
+		OpenFile Bytes;
+		std::string Name;	// empty until there is one, and once it is published
 
 	private:
 		StagingFile(const StagingFile &);
@@ -245,15 +188,12 @@ namespace
 	};
 }
 
-Spumoni::Store::Store() :
-	m_Root(-1)
+Spumoni::Store::Store()
 {
 }
 
 Spumoni::Store::~Store()
 {
-	if (m_Root >= 0)
-		close(m_Root);
 }
 
 bool Spumoni::Store::Open(const std::string &directory, std::string &error)
@@ -266,15 +206,9 @@ bool Spumoni::Store::Open(const std::string &directory, std::string &error)
 	while (path.size() > 1 && path[path.size() - 1] == '/')
 		path.erase(path.size() - 1);
 
-	int next = open(path.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-
-	if (next < 0)
+	if (!m_Root.Open(path))
 		return SystemError("Cannot open object store", error);
 
-	if (m_Root >= 0)
-		close(m_Root);
-
-	m_Root = next;
 	m_RootPath = path;
 	error.clear();
 	return true;
@@ -298,12 +232,12 @@ bool Spumoni::Store::ValidAddress(const std::string &address)
 
 namespace
 {
-	bool VerifyAt(int root, const std::string &address, std::string &error)
+	bool VerifyAt(const PinnedDirectory &root, const std::string &address, std::string &error)
 	{
-		Descriptor input(OpenObject(root, address, error));
+		OpenFile input(OpenObject(root, address, error));
 		std::string actual;
 
-		if (input.Value < 0 || !Transfer(input.Value, -1, actual, error))
+		if (!input.get() || !Transfer(*input, NULL, actual, error))
 			return false;
 
 		if (actual != address)
@@ -314,21 +248,22 @@ namespace
 	}
 
 	// The staged bytes, hashed to `next`, become the object at that address.
-	bool Publish(int root, StagingFile &staged, const std::string &next,
+	bool Publish(const PinnedDirectory &root, StagingFile &staged, const std::string &next,
 		     std::string &address, std::string &error)
 	{
-		if (fchmod(staged.File, 0400) != 0 || fsync(staged.File) != 0)
+		if (!staged.Bytes->Sync())
 			return SystemError("Cannot sync staged object", error);
 
-		Descriptor directory(ObjectDirectory(root, next, true, error));
+		PinnedDirectory directory;
 
-		if (directory.Value < 0)
+		if (!ObjectDirectory(root, next, true, directory, error))
 			return false;
 
-		// POSIX linkat publishes without replacing an existing object. Concurrent
-		// writers can share a verified winner; no lock or stale-lock recovery is
-		// needed. The temporary hard link stays private and is removed on return.
-		if (linkat(root, staged.Name.c_str(), directory.Value, next.substr(11).c_str(), 0) != 0)
+		// Publishing never replaces an existing object. Concurrent writers can
+		// share a verified winner; no lock or stale-lock recovery is needed.
+		if (root.MoveNew(staged.Name, directory, next.substr(11)))
+			staged.Name.clear();
+		else
 		{
 			if (errno != EEXIST)
 				return SystemError("Cannot publish object", error);
@@ -337,7 +272,7 @@ namespace
 				return false;
 		}
 
-		if (fsync(directory.Value) != 0)
+		if (!directory.Sync())
 			return SystemError("Cannot sync published object", error);
 
 		address = next;
@@ -348,21 +283,18 @@ namespace
 
 bool Spumoni::Store::PutFile(const std::string &source, std::string &address, std::string &error) const
 {
-	if (m_Root < 0 || !ValidPath(source))
+	if (!m_Root.IsOpen() || !ValidPath(source))
 		return Fail("Store is not open or input path is invalid", error);
 
-	Descriptor input(open(source.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+	OpenFile input(RegularFile(System::OpenUnlinked(source), "Cannot open captured asset", error));
 
-	if (input.Value < 0)
-		return SystemError("Cannot open captured asset", error);
-
-	if (!RegularFile(input.Value, error))
+	if (!input.get())
 		return false;
 
 	StagingFile staged(m_Root);
 	std::string next;
 
-	if (!staged.Create(error) || !Transfer(input.Value, staged.File, next, error))
+	if (!staged.Create(error) || !Transfer(*input, staged.Bytes.get(), next, error))
 		return false;
 
 	return Publish(m_Root, staged, next, address, error);
@@ -375,12 +307,12 @@ std::string Spumoni::Store::AddressOf(const std::string &bytes)
 
 bool Spumoni::Store::PutBytes(const std::string &bytes, std::string &address, std::string &error) const
 {
-	if (m_Root < 0)
+	if (!m_Root.IsOpen())
 		return Fail("Store is not open", error);
 
 	StagingFile staged(m_Root);
 
-	if (!staged.Create(error) || !WriteAll(staged.File, bytes.data(), bytes.size(), error))
+	if (!staged.Create(error) || !WriteAll(*staged.Bytes, bytes.data(), bytes.size(), error))
 		return false;
 
 	return Publish(m_Root, staged, AddressOf(bytes), address, error);
@@ -388,9 +320,9 @@ bool Spumoni::Store::PutBytes(const std::string &bytes, std::string &address, st
 
 bool Spumoni::Store::ReadBytes(const std::string &address, std::string &bytes, std::string &error) const
 {
-	Descriptor input(OpenObject(m_Root, address, error));
+	OpenFile input(OpenObject(m_Root, address, error));
 
-	if (input.Value < 0)
+	if (!input.get())
 		return false;
 
 	std::string collected;
@@ -398,12 +330,9 @@ bool Spumoni::Store::ReadBytes(const std::string &address, std::string &bytes, s
 
 	for (;;)
 	{
-		ssize_t count = read(input.Value, chunk, sizeof chunk);
+		size_t count = input->Read(chunk, sizeof chunk);
 
-		if (count < 0 && errno == EINTR)
-			continue;
-
-		if (count < 0)
+		if (input->Failed())
 			return SystemError("Cannot read object bytes", error);
 
 		if (!count)
@@ -428,8 +357,8 @@ bool Spumoni::Store::Verify(const std::string &address, std::string &error) cons
 bool Spumoni::Store::Has(const std::string &address) const
 {
 	std::string ignored;
-	Descriptor input(OpenObject(m_Root, address, ignored));
-	return input.Value >= 0;
+	OpenFile input(OpenObject(m_Root, address, ignored));
+	return input.get() != NULL;
 }
 
 std::string Spumoni::Store::ObjectPath(const std::string &address) const
@@ -446,31 +375,31 @@ bool Spumoni::Store::CopyFile(const std::string &address,
 	if (!ValidPath(destination))
 		return Fail("Invalid asset destination path", error);
 
-	Descriptor input(OpenObject(m_Root, address, error));
+	OpenFile input(OpenObject(m_Root, address, error));
 
-	if (input.Value < 0)
+	if (!input.get())
 		return false;
 
-	int output = open(destination.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+	OpenFile output(File::FromStream(System::CreateNew(destination)));
 
-	if (output < 0)
+	if (!output.get())
 		return SystemError("Cannot create independent asset copy", error);
 
 	std::string actual;
-	bool ok = Transfer(input.Value, output, actual, error);
+	bool ok = Transfer(*input, output.get(), actual, error);
 
 	if (ok && actual != address)
 		ok = Fail("Object bytes do not match their SHA-256 address", error);
 
-	if (ok && fsync(output) != 0)
+	if (ok && !output->Sync())
 		ok = SystemError("Cannot sync asset copy", error);
 
-	if (close(output) != 0 && ok)
+	if (!output->Close() && ok)
 		ok = SystemError("Cannot close asset copy", error);
 
 	if (!ok)
 	{
-		unlink(destination.c_str());
+		System::RemoveFile(destination);
 		return false;
 	}
 
@@ -485,7 +414,7 @@ bool Spumoni::Store::ExportObjects(Container::Writer &writer,
 				   const std::string &archivePrefix,
 				   std::string &error) const
 {
-	if (m_Root < 0)
+	if (!m_Root.IsOpen())
 		return Fail("Store is not open", error);
 
 	std::string shaDir = Path::Join(m_RootPath, "sha256");
