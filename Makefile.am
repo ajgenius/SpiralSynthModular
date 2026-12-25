@@ -42,8 +42,6 @@ dist-hook:
 bin_PROGRAMS = SpiralSynthModular
 nodist_SpiralSynthModular_SOURCES = SpiralSynthPluginLocation.h
 SpiralSynthModular_SOURCES = MacBundle.h \
-		SpiralInfo.h		\
-		SpiralInfo.C		\
 		SpiralSynthModular.h \
 		SpiralSynthModular.C \
 		SettingsWindow.h \
@@ -57,9 +55,6 @@ AM_CPPFLAGS += -DSSM_ICON_DIR='"$(pkgdatadir)/icons"'
 # The host registers the built-in LADSPA device, whose header names ladspa.h.
 AM_CPPFLAGS += $(LADSPA_CFLAGS)
 ssm_plugindir = @PLUGINDIR@
-
-# Widgets and loadable plugins resolve host symbols from the executable.
-SpiralSynthModular_LDFLAGS = -export-dynamic
 
 BUNDLE_DIR = $(abs_builddir)/SpiralSynthModular.app
 .PHONY: bundle
