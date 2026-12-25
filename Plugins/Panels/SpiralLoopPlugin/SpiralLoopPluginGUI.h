@@ -77,6 +77,7 @@ private:
 	
 	char m_TextBuf[256];
 	long m_SampleSize;
+	int m_Loaded;
 	
 	inline void cb_Play_i(Fl_LED_Button* o, void* v);
 	static void cb_Play(Fl_LED_Button* o, void* v);
