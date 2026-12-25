@@ -192,7 +192,12 @@ m_MenuPaste(false),
 m_MenuSavePoints(false),
 m_MenuPackage(false)
 {
-	pthread_mutex_init(&m_CycleLock, NULL);
+	pthread_mutexattr_t recursive;
+
+	pthread_mutexattr_init(&recursive);
+	pthread_mutexattr_settype(&recursive, PTHREAD_MUTEX_RECURSIVE);
+	pthread_mutex_init(&m_CycleLock, &recursive);
+	pthread_mutexattr_destroy(&recursive);
 	/* Shared Audio State Information  */
 	m_Info.BUFSIZE = SpiralInfo::BUFSIZE;
 	m_Info.SAMPLERATE = SpiralInfo::SAMPLERATE;
@@ -689,6 +694,7 @@ SpiralWindowType *SynthModular::CreateWindow()
         m_Canvas->align(FL_ALIGN_TOP_LEFT|FL_ALIGN_INSIDE);
 	m_Canvas->color(SpiralInfo::GUICOL_Canvas);
 	m_Canvas->user_data((void*)(this));
+	m_Canvas->SetGraphLock(&m_CycleLock);
 	m_Canvas->SetConnectionCallback((Fl_Callback*)cb_Connection);
 	m_Canvas->SetUnconnectCallback((Fl_Callback*)cb_Unconnect);
 	m_Canvas->SetAddDeviceCallback((Fl_Callback*)cb_NewDeviceFromCanvasMenu);

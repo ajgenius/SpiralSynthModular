@@ -53,6 +53,7 @@ cb_CopyDeviceGroup(NULL),
 cb_PasteDeviceGroup(NULL),
 cb_MergePatch(NULL),
 cb_AboutPatch(NULL),
+m_GraphLock(NULL),
 m_CanPaste(false),
 m_Selecting(false),
 m_UpdateTimer(0)
@@ -715,6 +716,22 @@ inline void Fl_Canvas::cb_OnDragClick_i(Fl_Widget* widget, int event, int button
 
 ////////////////////////////////////////////////////////////////////////
 
+// The audio thread runs the devices in the order the graph gives, and reads
+// their inputs, so a wire goes on or off between its cycles.
+void Fl_Canvas::LockGraph()
+{
+	if (m_GraphLock)
+		pthread_mutex_lock(m_GraphLock);
+}
+
+void Fl_Canvas::UnlockGraph()
+{
+	if (m_GraphLock)
+		pthread_mutex_unlock(m_GraphLock);
+}
+
+////////////////////////////////////////////////////////////////////////
+
 void Fl_Canvas::PortClicked(Fl_DeviceGUI* Device, int Type, int Port, bool Value)
 {
 	if(Value) // Turned on the port
@@ -756,9 +773,11 @@ void Fl_Canvas::PortClicked(Fl_DeviceGUI* Device, int Type, int Port, bool Value
 				m_WireVec.push_back(m_IncompleteWire);
 
 				// send the connect callback
+				LockGraph();
 				cb_Connection(this,(void*)&m_IncompleteWire);
 				m_Graph.AddConnection(m_IncompleteWire.OutputID,m_IncompleteWire.OutputTerminal,
 									  m_IncompleteWire.InputID,m_IncompleteWire.InputTerminal);
+				UnlockGraph();
 
 				// Turn on both ports
 				Fl_DeviceGUI* ODGUI = FindDevice(m_IncompleteWire.OutputID);
@@ -796,8 +815,10 @@ void Fl_Canvas::PortClicked(Fl_DeviceGUI* Device, int Type, int Port, bool Value
 					IDGUI->RemoveConnection(i->InputPort);
 
 					// send the unconnect callback
+					LockGraph();
 					cb_Unconnect(this,(void*)&(*i));
 					m_Graph.RemoveConnection(i->OutputID,i->InputID);
+					UnlockGraph();
 
 					// Remove the wire
 					m_WireVec.erase(i);
@@ -852,8 +873,10 @@ void Fl_Canvas::PruneConnections(Fl_DeviceGUI* Device, int inputs, int outputs)
 					dest->RemoveConnection(i->InputPort);
 
 				// send the unconnect callback
+				LockGraph();
 				cb_Unconnect(this,(void*)&(*i));
 				m_Graph.RemoveConnection(i->OutputID,i->InputID);
+				UnlockGraph();
 
 				m_WireVec.erase(i);
 				removedall=false;
