@@ -375,6 +375,7 @@ static const struct {
 	Spiral::Core::ApplicationPaths::Kind Kind;
 } PathPrefs[] = {
 	{ "Plugins", Spiral::Core::ApplicationPaths::Plugins },
+	{ "Panels", Spiral::Core::ApplicationPaths::Panels },
 	{ "Icons", Spiral::Core::ApplicationPaths::Icons },
 	{ "LADSPA", Spiral::Core::ApplicationPaths::LADSPA }
 };
