@@ -74,10 +74,6 @@
 #include "GUI/options.xpm"
 #include "GUI/comment.xpm"
 #include "PawfalYesNo.h"
-#include "MacBundle.h"
-#ifndef SSM_EXAMPLES_DIR
-#define SSM_EXAMPLES_DIR ""
-#endif
 
 //#define DEBUG_PLUGINS
 //#define DEBUG_STREAM
@@ -86,26 +82,6 @@ const static string LABEL = "SpiralSynthModular "+VER_STRING;
 static string TITLEBAR;
 
 static const int FILE_VERSION = 4;
-
-// Explicit overrides never silently fall back. Packaged resources precede
-// the Unix installation, and a source checkout is only the development fallback.
-static string ContractDirectory()
-{
-	const char *override = getenv("SSM_SCHEMA_DIR");
-	if (override)
-		return override;
-
-	string bundle = SSMBundleResourceDirectory("schemas");
-	if (!bundle.empty())
-		return bundle;
-
-	const string installed = SSM_INSTALLED_SCHEMA_DIR;
-	if (access((installed + "/SpiralPositionalText-0.2.x.json").c_str(), R_OK) == 0
-	    && access((installed + "/SpiralPositionalText.history.json").c_str(), R_OK) == 0)
-		return installed;
-
-	return SPIRALCORE_SCHEMA_DIR;
-}
 
 static Spiral::Core::PositionalReader *ContractReader()
 {
@@ -116,18 +92,31 @@ static Spiral::Core::PositionalReader *ContractReader()
 	if (!tried)
 	{
 		tried = true;
-		string dir = ContractDirectory();
-		string error;
-		contract.reset(Spumoni::ParseJSON((dir + "/SpiralPositionalText-0.2.x.json").c_str(), &error));
-		if (contract.get())
-			history.reset(Spumoni::ParseJSON((dir + "/SpiralPositionalText.history.json").c_str(), &error));
+		const Spiral::Core::SearchPaths schemas =
+			Spiral::Core::ApplicationPaths::Get()->For(Spiral::Core::ApplicationPaths::Schemas);
+		const string path = schemas.GetFullPath("SpiralPositionalText-0.2.x.json");
+		const string past = schemas.GetFullPath("SpiralPositionalText.history.json");
+		string error = "not found";
+
+		if (!path.empty())
+			contract.reset(Spumoni::ParseJSON(path.c_str(), &error));
+
+		if (contract.get() && past.empty())
+			error = "no SpiralPositionalText.history.json";
+		else if (contract.get())
+			history.reset(Spumoni::ParseJSON(past.c_str(), &error));
 
 		// Historical layouts are required too: accepting only the main schema
 		// would silently lose the Controller and other versioned layouts.
 		if (contract.get() && history.get())
 			reader.reset(new Spiral::Core::PositionalReader(*contract, history.get()));
 		else
-			cerr << "SpiralSynthModular: no file contract in " << dir << ": " << error << endl;
+		{
+			cerr << "SpiralSynthModular: no file contract: " << error << " in";
+			for (size_t n = 0; n < schemas.Paths().size(); ++n)
+				cerr << " " << schemas.Paths()[n];
+			cerr << endl;
+		}
 	}
 
 	return reader.get();
@@ -2144,16 +2133,9 @@ inline void SynthModular::cb_Load_i (Fl_Widget *o, void *v) {
      ChooseAndLoadPatch(NULL);
 }
 
-static std::string ExamplesDirectory()
-{
-	struct stat info;
-	if (SSM_EXAMPLES_DIR[0] && stat(SSM_EXAMPLES_DIR, &info) == 0 && S_ISDIR(info.st_mode))
-		return SSM_EXAMPLES_DIR;
-	return SSMBundleResourceDirectory("Examples");
-}
-
 void SynthModular::cb_Examples(Fl_Widget *o, void *v) {
-     std::string directory = ExamplesDirectory();
+     Spiral::Core::ApplicationPaths *paths = Spiral::Core::ApplicationPaths::Get();
+     std::string directory = paths->For(Spiral::Core::ApplicationPaths::Examples).GetFullPath("");
      if (directory.empty()) {
           fl_message("Examples were not found under the install prefix or the application bundle.");
           return;
