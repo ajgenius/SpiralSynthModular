@@ -209,7 +209,7 @@ int main(int argc, char **argv)
 
 	synth->WantChrome(GUI);
 	// setup the synth
-	Fl_Window* win = synth->CreateWindow();
+	Fl_Window* win = synth->CreateMainWindow();
 	
 	synth->LoadPlugins(cmd_pluginPath);
 	win->xclass("");

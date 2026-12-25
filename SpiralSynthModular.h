@@ -121,7 +121,7 @@ public:
 	explicit SynthModular(bool offline = false);
 	~SynthModular();
 
-	SpiralWindowType * CreateWindow();
+	SpiralWindowType * CreateMainWindow();
 	void LoadPlugins(string pluginPath);
 	void Update();
 	void WantChrome(bool want)

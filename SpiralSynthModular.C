@@ -635,7 +635,7 @@ void SynthModular::UpdateStatus()
 
 //////////////////////////////////////////////////////////
 
-SpiralWindowType *SynthModular::CreateWindow()
+SpiralWindowType *SynthModular::CreateMainWindow()
 {
 	m_TopWindow = new SpiralWindowType(MAIN_WIDTH, MAIN_HEIGHT, LABEL.c_str());
         m_TopWindow->user_data((void*)(this));
@@ -1395,7 +1395,7 @@ void SynthModular::UpdateHostInfo()
 //////////////////////////////////////////////////////////
 
 // The view options live in SpiralInfo, so this reads them rather than taking
-// arguments: the options panel sets them and calls here, and CreateWindow
+// arguments: the options panel sets them and calls here, and CreateMainWindow
 // calls here once with the defaults in place.
 void SynthModular::ApplyViewOptions()
 {
