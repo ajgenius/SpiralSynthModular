@@ -20,6 +20,7 @@
 #include <iostream>
 #include <sstream>
 #include <stdlib.h>
+#include <string.h>
 #include "FL/fl_draw.H"
 #include "FL/fl_message.H"
 #include "SpiralInfo.h"
@@ -327,6 +328,56 @@ bool SpiralInfo::StreamInAudioSettingsPrefs (istream &s, string &section, string
 	return result;
 }
 
+/* Folders of the user's own, to look in before the ones that come with the
+   program. A line is only written when it has something on it: the versions
+   before this one read whatever is on the next line in place of nothing. */
+static const struct {
+	const char *Ident;
+	Spiral::Core::ApplicationPaths::Kind Kind;
+} PathPrefs[] = {
+	{ "Plugins", Spiral::Core::ApplicationPaths::Plugins },
+	{ "Icons", Spiral::Core::ApplicationPaths::Icons },
+	{ "LADSPA", Spiral::Core::ApplicationPaths::LADSPA }
+};
+
+static const size_t PathPrefCount = sizeof(PathPrefs) / sizeof(PathPrefs[0]);
+
+void SpiralInfo::StreamOutPathPrefs (ostream &s)
+{
+	bool any = false;
+
+	for (size_t n = 0; n < PathPrefCount; ++n)
+	{
+		const string &folders = Spiral::Core::ApplicationPaths::Get()->Configured(PathPrefs[n].Kind);
+		if (folders.empty()) continue;
+
+		if (!any) s << "[PATHS]" << endl;
+		any = true;
+		s << PathPrefs[n].Ident << string(18 - strlen(PathPrefs[n].Ident), ' ') << "= " << folders << endl;
+	}
+
+	if (any) s << endl; //section spacer
+}
+
+bool SpiralInfo::StreamInPathPrefs (istream &s, string &section, string &ident)
+{
+	if (section != "PATHS") return false;
+
+	string folders;
+	std::getline(s, folders);
+	if (s && !s.eof()) s.unget(); // as Output: a folder may have spaces
+	const string::size_type first=folders.find_first_not_of(" \t");
+	folders.erase(0,first==string::npos ? folders.size() : first);
+	const string::size_type last=folders.find_last_not_of(" \t\r");
+	folders.erase(last==string::npos ? 0 : last+1);
+
+	for (size_t n = 0; n < PathPrefCount; ++n)
+		if (ident == PathPrefs[n].Ident)
+			Spiral::Core::ApplicationPaths::Get()->Configure(PathPrefs[n].Kind, folders);
+
+	return true;
+}
+
 void SpiralInfo::StreamInPrefs (istream &s) 
 {
      // These lines are from SpiralInfo
@@ -481,6 +532,11 @@ void SpiralInfo::StreamInPrefs (istream &s)
 #ifdef DEBUG_CONFIG
 								cout << "successfully read " + section + ", " + ident << endl;  
 #endif
+						/* Check next to see if this is the Paths section */
+						} else if (StreamInPathPrefs(s, section, ident)) {
+#ifdef DEBUG_CONFIG
+								cout << "successfully read " + section + ", " + ident << endl;
+#endif
 						/* Ignore idents for sections that are invalid or we don't know about */
 						} else {
 							s >> temp;
@@ -562,6 +618,9 @@ void SpiralInfo::StreamOutPrefs (ostream &s)
 						
 	/* Write Device Colour section */
 	StreamOutDeviceColourPrefs(s);
+
+	/* Write Paths section, when there are any */
+	StreamOutPathPrefs(s);
 
 	/* Write PLUGINS section
 	
