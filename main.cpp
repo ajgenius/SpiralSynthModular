@@ -214,7 +214,10 @@ int main(int argc, char **argv)
 	Fl_Window* win = synth->CreateMainWindow();
 	
 	synth->LoadPlugins(cmd_pluginPath);
+#ifndef _WIN32
+	// Windows makes no window whose class has no name.
 	win->xclass("");
+#endif
 	if (GUI) win->show(1, argv); // prevents stuff happening before the plugins have loaded
 	
 	if (batch)
