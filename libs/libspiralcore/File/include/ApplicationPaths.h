@@ -41,6 +41,7 @@ public:
 	//   is in the home folder, and one that starts nowhere is beside the
 	//   program, so that a copy on a stick takes them along.
 	void Configure(Kind kind, const std::string &list);
+	const std::string &Configured(Kind kind) const { return m_Configured[kind]; }
 
 	// * How the program was started, for a system that can't say which it is.
 	void SetProgram(const std::string &command);
