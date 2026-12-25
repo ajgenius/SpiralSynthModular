@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "AudioBackend.h"
 #include "JackClient.h"
+#include <config.h>
 
 using namespace Spiral::Core;
 
@@ -10,7 +11,12 @@ static const BackendSessions JackSessions = {
 	JackClient::ServiceSessions, JackClient::BeginReplacement, JackClient::EndReplacement
 };
 static const BackendDescriptor JackBackend = {
-	SPIRAL_AUDIO_PLUGIN_ABI, "audio", "jack", CreateJack, DestroyJack, &JackSessions
+	"audio", "jack", CreateJack, DestroyJack, &JackSessions
 };
+
+extern "C" const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
 
 extern "C" const BackendDescriptor *SpiralPlugin_GetAudioBackend() { return &JackBackend; }

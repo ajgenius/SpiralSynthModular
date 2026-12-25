@@ -306,8 +306,13 @@ static void Destroy(void *p)
 	delete(MidiBackend *)p;
 }
 
+extern "C" const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
+
 extern "C" const Spiral::Core::BackendDescriptor *SpiralPlugin_GetMidiBackend()
 {
-	static const Spiral::Core::BackendDescriptor d= {SPIRAL_MIDI_PLUGIN_ABI, "midi", "rtmidi", Create, Destroy};
+	static const Spiral::Core::BackendDescriptor d= {"midi", "rtmidi", Create, Destroy};
 	return &d;
 }
