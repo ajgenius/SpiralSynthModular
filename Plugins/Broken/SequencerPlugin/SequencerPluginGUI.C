@@ -39,7 +39,7 @@ Fl_Double_Window(w,h,n)
 	m_Melody->SetType(Fl_EventMap::MELODY_MAP);
 	m_Scroll->add(m_Melody);
 	m_Scroll->position(0,350);
-	m_Melody->CreateWindow();
+	m_Melody->show();
 	m_Melody->show();
 	
 	// callbacks for note events
@@ -66,7 +66,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_ArrangementMap->SetType(Fl_EventMap::ARRANGE_MAP);
 	m_Scroll->add(m_ArrangementMap);
 	m_Scroll->position(-50,350);
-	m_ArrangementMap->CreateWindow();
+	m_ArrangementMap->show();
 	m_ArrangementMap->SetZoomLevel(3.0f);
 	m_ArrangementMap->show();
 	
