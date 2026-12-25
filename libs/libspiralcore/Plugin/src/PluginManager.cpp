@@ -137,6 +137,20 @@ bool PluginManager::LoadModule(PluginKind &kind, const string &path)
 		return false;
 	}
 
+	if (kind.HostABI())
+	{
+		typedef const char *(*TextFn)();
+		TextFn GetHostABI = (TextFn)System::FindSymbol(handle, "SpiralPlugin_GetHostABI");
+		const char *abi = GetHostABI ? GetHostABI() : NULL;
+
+		if (!abi || strcmp(abi, kind.HostABI()) != 0)
+		{
+			cerr << "Missing or incompatible plugin ABI: " << path << endl;
+			System::CloseLibrary(handle);
+			return false;
+		}
+	}
+
 	void *entry = System::FindSymbol(handle, kind.EntrySymbol());
 	if (!entry)
 	{
