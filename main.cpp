@@ -29,7 +29,9 @@
 #include <FL/Fl_Tooltip.H>
 #include <unistd.h>
 #include <sys/time.h>
+#ifdef __linux__
 #include <sys/resource.h>
+#endif
 
 #include "SpiralSynthModular.h"
 #include "AudioTransportHub.h"
@@ -301,6 +303,17 @@ int pthread_create_realtime (pthread_t *new_thread,
 			 int priority)
 
 {	
+#ifdef _WIN32
+	// There is no root to be here: a program may raise its own threads.
+	struct sched_param raised;
+	raised.sched_priority = priority;
+
+	const int created = pthread_create (new_thread, NULL, start, arg);
+	if (!created && pthread_setschedparam (*new_thread, SCHED_OTHER, &raised))
+		cerr << "Cannot set scheduling priority for RT thread" << endl;
+
+	return created;
+#else
 	pthread_attr_t *rt_attributes;
 	struct sched_param *rt_param;
 	int retval;
@@ -338,4 +351,5 @@ int pthread_create_realtime (pthread_t *new_thread,
 	seteuid (getuid());
 
 	return retval;
+#endif
 }
