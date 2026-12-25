@@ -73,7 +73,7 @@ const long WAV_HEADER_BYTES = sizeof(CanonicalWavHeader) + sizeof(DataHeader);
 const long RIFF_HEADER_BYTES = 8;
 const long WRITING = -1;
 
-#if __BYTE_ORDER == BIG_ENDIAN
+#ifdef WORDS_BIGENDIAN
 #define SWAPSHORT(a) (a)=(((a)<<8)|(((a)>>8)&0xff))
 #define SWAPINT(a) (a)=(((a)&0x000000ff)<<24)|(((a)&0x0000ff00)<<8)|(((a)&0x00ff0000)>>8)|(((a)&0xff000000)>>24)
 #define SWAPFLOAT(a) swap_be_to_le_float(&a)
@@ -146,7 +146,7 @@ static void write_float_as_24bit_int(float v, File *file)
 {
 	char data[3];
 
-	#if __BYTE_ORDER == BIG_ENDIAN
+	#ifdef WORDS_BIGENDIAN
 		data[0] = (int)(v*0x7FFFFF) >> 16;
 		data[1] = ((int)(v*0x7FFFFF) >> 8);
 		data[2] = ((int)(v*0x7FFFFF));
@@ -789,7 +789,7 @@ int WavFile::Load(short *data)
     	if (m_DataHeader.DataLengthBytes==
 		(int)m_File->Read(data,m_DataHeader.DataLengthBytes))
     	{
-#if __BYTE_ORDER == BIG_ENDIAN
+#ifdef WORDS_BIGENDIAN
 			short *TempBuf = (short*)data;
 			for (int n=0; n < m_DataHeader.DataLengthBytes / 2; n++)
 				SWAPSHORT(TempBuf[n]);
@@ -876,6 +876,11 @@ int WavFile::LoadChunk(int NumSamples, Sample &ldata, Sample &rdata)
 		return 0;
 	} else {
 		m_CurSeekPos+=SizeBytes;
+
+		for (int n=0; n<NumSamples*c; n++)
+		{
+			SWAPSHORT(TempBuf[n]);
+		}
 
 	// Extract and scale samples to float range +/-1.0
 		if (m_Header.FmtChannels==1) {
