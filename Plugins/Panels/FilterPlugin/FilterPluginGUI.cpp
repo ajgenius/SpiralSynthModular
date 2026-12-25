@@ -113,38 +113,14 @@ const string FilterPluginGUI::GetHelpText(const string &loc){
 	+ "It's also pretty fast, and well tested in SpiralSynth.";
 }
 
-#include "SpiralIcon.xpm"
-
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-
-int SpiralPlugin_GetType()
-{
-	return SPIRAL_PLUGIN_TYPE_EDITOR;
-}
-
-int SpiralPlugin_GetID()
-{
-	return 0x000b;
-}
-
-const char **SpiralPlugin_GetIcon()
-{
-	return SpiralIcon_xpm;
-}
-
-SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
+static SpiralGUIType *CreateGUI(SpiralPlugin *plugin)
 {
 	FilterPlugin *p = (FilterPlugin *)plugin;
 	if (!p) return 0;
@@ -153,4 +129,11 @@ SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
 	p,p->GetChannelHandler(),p->GetHostInfo());
 }
 
+static const EditorDescriptor Descriptor = {
+	0x000b, CreateGUI
+};
+
+extern "C" const EditorDescriptor *SpiralPlugin_GetEditor()
+{
+	return &Descriptor;
 }

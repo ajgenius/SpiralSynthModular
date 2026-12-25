@@ -163,8 +163,6 @@ const string OutputPluginGUI::GetHelpText(const string &loc){
 	+ "simultaneously.";
 }
 
-#include "OutputIcon.xpm"
-
 static SpiralGUIType *CreateGUI(SpiralPlugin *plugin)
 {
 	if (!plugin) return 0;
@@ -176,7 +174,6 @@ const Spiral::Core::EditorClass &OutputPluginGUI::Class()
 	static Spiral::Core::EditorClass editor;
 	editor.ForDevice = 0x0000;
 	editor.Toolkit = "fltk";
-	editor.Icon = SpiralIcon_xpm;
 	editor.Create = CreateGUI;
 	return editor;
 }

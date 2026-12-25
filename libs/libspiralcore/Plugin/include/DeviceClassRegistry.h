@@ -30,14 +30,6 @@ namespace Spiral
 namespace Core
 {
 
-// What a module's SpiralPlugin_GetType export answers.
-enum
-{
-	SPIRAL_PLUGIN_TYPE_DEVICE = 1,
-	SPIRAL_PLUGIN_TYPE_EDITOR = 2,
-	SPIRAL_PLUGIN_TYPE_PAIRED = 3
-};
-
 /* What a device module hands over. It stays the module's own, and is only
    asked for once the loader has found the module's ABI to be ours. */
 struct DeviceDescriptor
