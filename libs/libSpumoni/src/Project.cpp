@@ -7,12 +7,9 @@
 #include "Project.h"
 #include "Folder.h"
 #include "MemoryFolder.h"
+#include "System.h"
 
-#include <cstdlib>
 #include <cstring>
-#include <limits.h>
-#include <pwd.h>
-#include <unistd.h>
 
 using namespace std;
 
@@ -425,11 +422,8 @@ namespace Spumoni
 
 	std::string Project::SystemUsername()
 	{
-		struct passwd *user = getpwuid(getuid());
-		if (user && user->pw_name && *user->pw_name)
-			return user->pw_name;
-		const char *environment = getenv("USER");
-		return environment && *environment ? environment : "unknown";
+		const std::string user = System::UserName();
+		return user.empty() ? "unknown" : user;
 	}
 
 	// One of the format's extensions, case-insensitively.
@@ -491,23 +485,19 @@ namespace Spumoni
 		return path.substr(0, slash);
 	}
 
-	// realpath when possible; otherwise realpath(parent)+basename (unsaved target).
+	// The true path when it exists; otherwise the true parent+basename (unsaved target).
 	std::string Project::ResolvePath(const std::string &path)
 	{
 		if (path.empty()) return std::string();
-	#ifndef PATH_MAX
-		char buf[4096];
-	#else
-		char buf[PATH_MAX];
-	#endif
-		if (realpath(path.c_str(), buf))
-			return std::string(buf);
+		const std::string whole = System::Resolve(path);
+		if (!whole.empty())
+			return whole;
 		std::string base = Container::BaseName(path);
 		if (base.empty() || base == "." || base == "..")
 			return path;
-		if (realpath(DirNameOf(path).c_str(), buf))
+		const std::string parent = System::Resolve(DirNameOf(path));
+		if (!parent.empty())
 		{
-			std::string parent = buf;
 			if (parent == "/") return std::string("/") + base;
 			return parent + "/" + base;
 		}
@@ -521,16 +511,17 @@ namespace Spumoni
 				value[i] = static_cast<char>(value[i] - 'A' + 'a');
 	}
 
-	// Same package file: resolved paths. Case-insensitive on macOS.
+	// Same package file: resolved paths, and case only where it counts.
 	bool Project::SameFile(const std::string &a, const std::string &b)
 	{
 		if (a.empty() || b.empty()) return false;
 		std::string ra = ResolvePath(a);
 		std::string rb = ResolvePath(b);
-	#if defined(__APPLE__)
-		AsciiPathToLower(ra);
-		AsciiPathToLower(rb);
-	#endif
+		if (System::IgnoresCase())
+		{
+			AsciiPathToLower(ra);
+			AsciiPathToLower(rb);
+		}
 		return ra == rb;
 	}
 

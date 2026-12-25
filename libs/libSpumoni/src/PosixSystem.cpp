@@ -1,0 +1,307 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Spumoni::System on Unix: Linux, the BSDs and macOS.
+
+#include "System.h"
+
+#include <cerrno>
+#include <cstdlib>
+#include <cstring>
+#include <dirent.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <pwd.h>
+#include <sys/stat.h>
+#include <sys/time.h>
+#include <sys/types.h>
+#include <unistd.h>
+
+using namespace std;
+
+namespace Spumoni
+{
+	namespace
+	{
+		System::Info Described(const struct stat &st)
+		{
+			System::Info status;
+			status.Type=S_ISREG(st.st_mode) ? System::RegularFile :
+				S_ISDIR(st.st_mode) ? System::Directory : System::Special;
+			status.Size=(uint64_t)st.st_size;
+			return status;
+		}
+
+		// A stream over a descriptor just opened, which it takes over.
+		FILE *Stream(int descriptor, const char *mode)
+		{
+			if(descriptor<0) return NULL;
+
+			FILE *file=fdopen(descriptor,mode);
+			if(!file)
+			{
+				const int reason=errno;
+				close(descriptor);
+				errno=reason;
+			}
+
+			return file;
+		}
+	}
+
+	// ---- By path ----------------------------------------------------------
+
+	bool System::Inspect(const string &path, bool follow, Info &status)
+	{
+		struct stat st;
+		if((follow ? stat(path.c_str(),&st) : lstat(path.c_str(),&st))!=0) return false;
+
+		status=Described(st);
+		return true;
+	}
+
+	bool System::Inspect(FILE *file, Info &status)
+	{
+		struct stat st;
+		if(fstat(fileno(file),&st)!=0) return false;
+
+		status=Described(st);
+		return true;
+	}
+
+	bool System::List(const string &path, vector<string> &names)
+	{
+		names.clear();
+		DIR *dir=opendir(path.c_str());
+		if(!dir) return false;
+
+		struct dirent *item;
+		while((item=readdir(dir))!=NULL)
+			if(strcmp(item->d_name,".")&&strcmp(item->d_name,"..")) names.push_back(item->d_name);
+
+		closedir(dir);
+		return true;
+	}
+
+	bool System::MakeDirectory(const string &path)
+	{
+		return mkdir(path.c_str(),0700)==0;
+	}
+
+	bool System::RemoveEmptyDirectory(const string &path)
+	{
+		return rmdir(path.c_str())==0;
+	}
+
+	bool System::RemoveFile(const string &path)
+	{
+		return unlink(path.c_str())==0;
+	}
+
+	bool System::Replace(const string &from, const string &to)
+	{
+		return rename(from.c_str(),to.c_str())==0;
+	}
+
+	FILE *System::MakeTemporaryFile(string &pattern)
+	{
+		vector<char> name(pattern.begin(),pattern.end()); name.push_back(0);
+		FILE *file=Stream(mkstemp(&name[0]),"wb+");
+		pattern=&name[0];
+		return file;
+	}
+
+	bool System::MakeTemporaryDirectory(string &pattern)
+	{
+		vector<char> name(pattern.begin(),pattern.end()); name.push_back(0);
+		if(!mkdtemp(&name[0])) return false;
+
+		pattern=&name[0];
+		return true;
+	}
+
+	string System::TemporaryRoot()
+	{
+		const char *env=getenv("TMPDIR");
+		return env&&*env ? env : "/tmp";
+	}
+
+	string System::Resolve(const string &path)
+	{
+	#ifndef PATH_MAX
+		char buf[4096];
+	#else
+		char buf[PATH_MAX];
+	#endif
+		return realpath(path.c_str(), buf) ? string(buf) : string();
+	}
+
+	bool System::IgnoresCase()
+	{
+	#if defined(__APPLE__)
+		return true;
+	#else
+		return false;
+	#endif
+	}
+
+	// ---- Streams ----------------------------------------------------------
+
+	FILE *System::Open(const string &path, const char *mode)
+	{
+		return fopen(path.c_str(),mode);
+	}
+
+	FILE *System::OpenUnlinked(const string &path)
+	{
+		return Stream(open(path.c_str(),O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC),"rb");
+	}
+
+	FILE *System::CreateNew(const string &path)
+	{
+		return Stream(open(path.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600),"wb");
+	}
+
+	bool System::Seek(FILE *file, uint64_t offset, int from)
+	{
+		return fseeko(file,(off_t)offset,from)==0;
+	}
+
+	bool System::Tell(FILE *file, uint64_t &offset)
+	{
+		const off_t where=ftello(file);
+		if(where<0) return false;
+
+		offset=(uint64_t)where;
+		return true;
+	}
+
+	bool System::Sync(FILE *file)
+	{
+		return fflush(file)==0 && fsync(fileno(file))==0;
+	}
+
+	int System::Descriptor(FILE *file)
+	{
+		if(!file) return -1;
+
+		const int descriptor=dup(fileno(file));
+		const int reason=errno;
+		fclose(file);
+		errno=reason;
+		return descriptor;
+	}
+
+	void System::Close(int descriptor)
+	{
+		close(descriptor);
+	}
+
+	// ---- The rest ---------------------------------------------------------
+
+	void System::Random(void *bytes, size_t size)
+	{
+		FILE *random=fopen("/dev/urandom","rb");
+		bool haveRandom=random&&fread(bytes,1,size,random)==size;
+		if(random) fclose(random);
+		if(haveRandom) return;
+
+		static uint64_t sequence=0;
+		struct timeval now;gettimeofday(&now,NULL);
+		uint64_t state=((uint64_t)now.tv_sec<<32)^(uint64_t)now.tv_usec^
+			((uint64_t)getpid()<<16)^(++sequence);
+		for(size_t i=0;i<size;++i)
+		{
+			state^=state<<13;state^=state>>7;state^=state<<17;
+			((unsigned char*)bytes)[i]=(unsigned char)(state>>((i&7)*8));
+		}
+	}
+
+	string System::UserName()
+	{
+		struct passwd *user = getpwuid(getuid());
+		if (user && user->pw_name && *user->pw_name)
+			return user->pw_name;
+		const char *environment = getenv("USER");
+		return environment ? environment : "";
+	}
+
+	bool System::UTC(time_t when, struct tm &result)
+	{
+		return gmtime_r(&when,&result)!=NULL;
+	}
+
+	// ---- A pinned directory -----------------------------------------------
+
+	namespace
+	{
+		const int kPinned=O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC;
+
+		// Take over a directory just opened, letting go of the one before.
+		bool Pin(int next, intptr_t &handle)
+		{
+			if(next<0) return false;
+
+			if(handle>=0) close((int)handle);
+			handle=next;
+			return true;
+		}
+	}
+
+	PinnedDirectory::PinnedDirectory():m_Handle(-1)
+	{
+	}
+
+	PinnedDirectory::~PinnedDirectory()
+	{
+		if(m_Handle>=0) close((int)m_Handle);
+	}
+
+	bool PinnedDirectory::Open(const string &path)
+	{
+		return Pin(open(path.c_str(),kPinned),m_Handle);
+	}
+
+	bool PinnedDirectory::OpenChild(const PinnedDirectory &parent, const string &name)
+	{
+		return Pin(openat((int)parent.m_Handle,name.c_str(),kPinned),m_Handle);
+	}
+
+	bool PinnedDirectory::IsOpen() const
+	{
+		return m_Handle>=0;
+	}
+
+	bool PinnedDirectory::MakeDirectory(const string &name) const
+	{
+		return mkdirat((int)m_Handle,name.c_str(),0700)==0;
+	}
+
+	bool PinnedDirectory::RemoveFile(const string &name) const
+	{
+		return unlinkat((int)m_Handle,name.c_str(),0)==0;
+	}
+
+	bool PinnedDirectory::Sync() const
+	{
+		return fsync((int)m_Handle)==0;
+	}
+
+	FILE *PinnedDirectory::OpenFile(const string &name) const
+	{
+		return Stream(openat((int)m_Handle,name.c_str(),O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC),"rb");
+	}
+
+	FILE *PinnedDirectory::CreateReadOnly(const string &name) const
+	{
+		return Stream(openat((int)m_Handle,name.c_str(),O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0400),"wb+");
+	}
+
+	// linkat never replaces what is there, as rename would.
+	bool PinnedDirectory::MoveNew(const string &name, const PinnedDirectory &to, const string &newName) const
+	{
+		if(linkat((int)m_Handle,name.c_str(),(int)to.m_Handle,newName.c_str(),0)!=0) return false;
+
+		RemoveFile(name);
+		return true;
+	}
+
+} // namespace Spumoni

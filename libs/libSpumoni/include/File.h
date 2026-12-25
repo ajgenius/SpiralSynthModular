@@ -39,6 +39,9 @@ namespace Spumoni
 		virtual bool Tell(uint64_t &offset) = 0;
 		virtual bool Size(uint64_t &size) = 0;
 
+		// * Everything written so far is on the disk itself.
+		virtual bool Sync() = 0;
+
 		// * Finish with it. False when bytes already accepted by Write could
 		//   not be kept; the destructor closes too, but cannot say so.
 		virtual bool Close() = 0;
@@ -68,6 +71,7 @@ namespace Spumoni
 		virtual bool Seek(uint64_t offset);
 		virtual bool Tell(uint64_t &offset);
 		virtual bool Size(uint64_t &size);
+		virtual bool Sync() { return !m_Failed; }
 		virtual bool Close() { return !m_Failed; }
 
 	private:

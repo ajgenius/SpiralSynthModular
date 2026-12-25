@@ -4,13 +4,11 @@
 // (ChatGPT GPT-5.6).
 
 #include "Container.h"
+#include "Folder.h"
+#include "System.h"
 
-#include <algorithm>
 #include <cerrno>
 #include <cstring>
-#include <dirent.h>
-#include <sys/stat.h>
-#include <sys/types.h>
 #include <vector>
 
 using namespace std;
@@ -69,18 +67,14 @@ namespace Spumoni
 	bool Container::AddTree(Writer &writer, const string &diskPath,
 		const string &archivePath, bool root, string &error)
 	{
-		struct stat st;
-		if((root ? stat(diskPath.c_str(),&st) : lstat(diskPath.c_str(),&st))!=0)
+		System::Info st;
+		if(!System::Inspect(diskPath,root,st))
 		{error=ErrnoText("Cannot inspect asset "+diskPath);return false;}
-		if(S_ISREG(st.st_mode)) return writer.AddFile(archivePath,diskPath,error);
-		if(!S_ISDIR(st.st_mode))
+		if(st.Type==System::RegularFile) return writer.AddFile(archivePath,diskPath,error);
+		if(st.Type!=System::Directory)
 		{if(root) error="Referenced asset is not a regular file or directory: "+diskPath;return !root;}
-		DIR *dir=opendir(diskPath.c_str());
-		if(!dir){error=ErrnoText("Cannot read asset directory "+diskPath);return false;}
-		vector<string> names; struct dirent *item;
-		while((item=readdir(dir))!=NULL)
-			if(strcmp(item->d_name,".")&&strcmp(item->d_name,"..")) names.push_back(item->d_name);
-		closedir(dir); sort(names.begin(),names.end());
+		vector<string> names;
+		if(!Path::List(diskPath,names)){error=ErrnoText("Cannot read asset directory "+diskPath);return false;}
 		if(!writer.AddDirectory(archivePath,error)) return false;
 		for(size_t i=0;i<names.size();++i)
 			if(!AddTree(writer,diskPath+"/"+names[i],archivePath+"/"+SafeName(names[i],"asset"),false,error)) return false;
@@ -91,20 +85,15 @@ namespace Spumoni
 	bool Container::AddTreeExact(Writer &writer, const string &diskPath,
 		const string &archivePath, string &error)
 	{
-		struct stat st;
-		if(lstat(diskPath.c_str(),&st)!=0)
+		System::Info st;
+		if(!System::Inspect(diskPath,false,st))
 		{error=ErrnoText("Cannot inspect "+diskPath);return false;}
-		if(S_ISREG(st.st_mode)) return writer.AddFile(archivePath,diskPath,error);
-		if(!S_ISDIR(st.st_mode)) return true;
+		if(st.Type==System::RegularFile) return writer.AddFile(archivePath,diskPath,error);
+		if(st.Type!=System::Directory) return true;
 		if(!SafeArchivePath(archivePath[archivePath.size()-1]=='/'?archivePath:archivePath+"/"))
 		{error="Unsafe archive path: "+archivePath;return false;}
-		DIR *dir=opendir(diskPath.c_str());
-		if(!dir){error=ErrnoText("Cannot read "+diskPath);return false;}
-		vector<string> names; struct dirent *item;
-		while((item=readdir(dir))!=NULL)
-			if(strcmp(item->d_name,".")&&strcmp(item->d_name,".."))
-				names.push_back(item->d_name);
-		closedir(dir); sort(names.begin(),names.end());
+		vector<string> names;
+		if(!Path::List(diskPath,names)){error=ErrnoText("Cannot read "+diskPath);return false;}
 		if(!writer.AddDirectory(archivePath,error)) return false;
 		for(size_t i=0;i<names.size();++i)
 		{
