@@ -1624,6 +1624,8 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		// happened to be when it was saved. Bring the patch into sight.
 		m_Canvas->CenterPatch();
 	}
+	else
+		m_Canvas->StreamSelectionWiresIn(s, m_Copied.m_DeviceIds, merge, paste);
 
 	ThawAll();
         return s;
@@ -1878,7 +1880,6 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
           }
           m_MergeFilePath = fn;
           StreamPatchIn(*stream, false, true, sidecars);
-          m_Canvas->StreamSelectionWiresIn(*stream, m_Copied.m_DeviceIds, true, false);
           if (stream == &inf)
              inf.close();
        }
@@ -1985,7 +1986,6 @@ inline void SynthModular::cb_Paste_i (Fl_Widget *o, void *v) {
        m_Copied.devices.clear ();
        m_Copied.devices.seekg (0);
        StreamPatchIn(m_Copied.devices, true, false);
-       m_Canvas->StreamSelectionWiresIn (m_Copied.devices, m_Copied.m_DeviceIds, false, true);
 }
 
 void SynthModular::cb_Paste (Fl_Widget *o, void *v) {
