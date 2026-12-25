@@ -3,6 +3,7 @@
 
 #include "Directory.h"
 #include "Folder.h"
+#include "SpumoniOwner.h"
 
 #include <cerrno>
 #include <cstdio>
@@ -46,19 +47,18 @@ namespace Spumoni
 
 	bool Directory::CopyFile(const string &from, const string &to, string &error)
 	{
-		FILE *in=fopen(from.c_str(),"rb");
-		if(!in){error=ErrnoText("Cannot read "+from);return false;}
-		FILE *out=fopen(to.c_str(),"wb");
-		if(!out){fclose(in);error=ErrnoText("Cannot write "+to);return false;}
+		Owner<File>::Ptr in(File::OpenRead(from));
+		if(!in.get()){error=ErrnoText("Cannot read "+from);return false;}
+		Owner<File>::Ptr out(File::OpenWrite(to));
+		if(!out.get()){error=ErrnoText("Cannot write "+to);return false;}
 		char buffer[65536];bool ok=true;
 		for(;;)
 		{
-			size_t n=fread(buffer,1,sizeof(buffer),in);
-			if(n && fwrite(buffer,1,n,out)!=n){ok=false;break;}
-			if(n<sizeof(buffer)){ok=!ferror(in);break;}
+			size_t n=in->Read(buffer,sizeof(buffer));
+			if(n && out->Write(buffer,n)!=n){ok=false;break;}
+			if(n<sizeof(buffer)){ok=!in->Failed();break;}
 		}
-		fclose(in);
-		if(fclose(out)!=0) ok=false;
+		if(!out->Close()) ok=false;
 		if(!ok){unlink(to.c_str());error="Error copying "+from;return false;}
 		return true;
 	}

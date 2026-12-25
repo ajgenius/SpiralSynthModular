@@ -5,10 +5,6 @@
 #include "MemoryFolder.h"
 
 
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-
 using namespace std;
 
 namespace Spumoni
@@ -34,12 +30,8 @@ namespace Spumoni
 
 	void MemoryFolder::Remove()
 	{
-		for(map<FILE *,Pending *>::iterator i=m_Pending.begin();i!=m_Pending.end();++i)
-		{
-			fclose(i->first);
-			free(i->second->Buffer);
-			delete i->second;
-		}
+		for(map<File *,string>::iterator i=m_Pending.begin();i!=m_Pending.end();++i)
+			delete i->first;
 		m_Pending.clear();
 		m_Entries.clear();
 		m_Bytes=0;
@@ -206,47 +198,35 @@ namespace Spumoni
 		return true;
 	}
 
-	// A memory stream; the entry appears when CloseWrite lands the bytes.
-	FILE *MemoryFolder::OpenWrite(const string &relative, string &error)
+	// A file in memory; the entry appears when CloseWrite lands the bytes.
+	File *MemoryFolder::OpenWrite(const string &relative, string &error)
 	{
 		if(!m_Open){error="Folder not created";return NULL;}
 		string key=Normalise(relative);
 		if(key.empty()||!ValidRelative(key)){error="Unsafe path: "+relative;return NULL;}
 		if(!MakeParents(key,error)) return NULL;
-		// open_memstream keeps the addresses it is given until fclose, so the
-		// record must live on the heap, not in a local or a map node that moves.
-		Pending *pending=new Pending;
-		pending->Relative=key; pending->Buffer=NULL; pending->Size=0;
-		FILE *file=open_memstream(&pending->Buffer,&pending->Size);
-		if(!file){delete pending;error="Cannot open memory stream";return NULL;}
-		m_Pending[file]=pending;
+		File *file=new MemoryFile;
+		m_Pending[file]=key;
 		return file;
 	}
 
-	bool MemoryFolder::CloseWrite(FILE *file, string &error)
+	bool MemoryFolder::CloseWrite(File *file, string &error)
 	{
-		map<FILE *,Pending *>::iterator found=m_Pending.find(file);
+		map<File *,string>::iterator found=m_Pending.find(file);
 		if(found==m_Pending.end()){error="Not a stream of this folder";return false;}
-		Spumoni::Owner<Pending>::Ptr pending(found->second);
+		const string relative=found->second;
 		m_Pending.erase(found);
-		// The buffer and size are final only after fclose.
-		bool closed=fclose(file)==0;
-		string data;
-		if(closed && pending->Buffer) data.assign(pending->Buffer,pending->Size);
-		free(pending->Buffer);
-		if(!closed){error="Error closing memory stream";return false;}
-		return Write(pending->Relative,data,error);
+		// OpenWrite made it, so it is one of ours.
+		Owner<MemoryFile>::Ptr written(static_cast<MemoryFile*>(file));
+		if(!written->Close()){error="Error closing memory stream";return false;}
+		return Write(relative,written->Bytes(),error);
 	}
 
-	FILE *MemoryFolder::OpenRead(const string &relative, string &error) const
+	File *MemoryFolder::OpenRead(const string &relative, string &error) const
 	{
 		map<string,Entry>::const_iterator found=m_Entries.find(Normalise(relative));
 		if(found==m_Entries.end()||found->second.Directory){error="Missing "+relative;return NULL;}
-		const string &data=found->second.Data;
-		FILE *file=data.empty() ? NULL : fmemopen((void*)data.data(),data.size(),"rb");
-		if(!file) file=tmpfile();	// an empty entry: any empty stream will do
-		if(!file) error="Cannot open memory stream";
-		return file;
+		return new MemoryFile(found->second.Data);
 	}
 
 	// The one way out: that entry alone, into a private disk scratch.
