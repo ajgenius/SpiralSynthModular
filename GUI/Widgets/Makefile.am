@@ -20,6 +20,8 @@ libSpiralWidgets_la_SOURCES =					\
 					OutputPluginGUI.cpp	\
 			                SpiralGUI.H		\
 			                SpiralGUI.C		\
+					SpiralInfo.h		\
+					SpiralInfo.C		\
 					SpiralPluginGUI.h	\
 					SpiralPluginGUI.C
 
