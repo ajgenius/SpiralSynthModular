@@ -38,8 +38,7 @@ dist-hook:
 
 bin_PROGRAMS = SpiralSynthModular
 nodist_SpiralSynthModular_SOURCES = SpiralSynthPluginLocation.h
-SpiralSynthModular_SOURCES = MacBundle.h \
-		SpiralSynthModular.h \
+SpiralSynthModular_SOURCES = SpiralSynthModular.h \
 		SpiralSynthModular.C \
 		SettingsWindow.h \
 		SettingsWindow.C \

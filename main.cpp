@@ -22,7 +22,6 @@
 
 #include <iostream>
 #include <cstdlib>
-#include <sys/stat.h>
 #include <cstring>
 #include <cstdio>
 #include <strings.h>
@@ -35,7 +34,7 @@
 #include "SpiralSynthModular.h"
 #include "AudioTransportHub.h"
 #include "SpiralInfo.h"
-#include "MacBundle.h"
+#include "ApplicationPaths.h"
 #ifdef __APPLE__
 #include <objc/message.h>
 #include <objc/runtime.h>
@@ -110,13 +109,14 @@ void *audioloop(void* o)
 int main(int argc, char **argv)
 {
         srand(time(NULL));
+	Spiral::Core::ApplicationPaths::Get()->SetProgram(argv[0]);
 	SpiralInfo::Get()->LoadPrefs();
 
 	// get args
     string cmd_filename="";
     bool cmd_specd = false;
     string cmd_saveAs="";
-	string cmd_pluginPath=SSMBundlePluginPath();
+	string cmd_pluginPath="";
 	// parse the args
     if (argc>1)
 	{
@@ -209,41 +209,6 @@ int main(int argc, char **argv)
 	// setup the synth
 	Fl_Window* win = synth->CreateWindow();
 	
-	// LADSPA plugins shipped with the application sit beside the device
-	// plugins, under whichever root they were found in: a bundle resolves
-	// that at runtime, an installed copy has it compiled in, and
-	// --PluginPath overrides both.
-	//
-	// Ours goes on the front of the search path. LADSPAInfo keeps the first
-	// instance of a duplicated plugin ID, and the copy shipped here is the
-	// one this build was tested against; anything else the user has
-	// installed still shows up behind it.
-	//
-	// An unset LADSPA_PATH does not mean there is nothing to keep: it means
-	// LADSPAInfo would have scanned the two standard directories itself, so
-	// putting only our own directory there would hide every system wide
-	// plugin, including the four FFT ones this build leaves out when FFTW is
-	// missing. The list matches the one LADSPAInfo assumes in that case
-	// (LADSPAInfo.C, ScanPlugins); the host does not link LADSPAInfo, so it
-	// cannot share the constant.
-	{
-		string root = cmd_pluginPath.empty() ? SpiralInfo::PLUGIN_PATH : cmd_pluginPath;
-		if (!root.empty())
-		{
-			if (root[root.size()-1] != '/') root += '/';
-			const string bundled = root + "ladspa";
-			struct stat info;
-			if (stat(bundled.c_str(), &info) == 0 && S_ISDIR(info.st_mode))
-			{
-				const char *existing = getenv("LADSPA_PATH");
-				const string search = existing && *existing
-				                    ? bundled + ":" + existing
-				                    : bundled + ":/usr/lib/ladspa:/usr/local/lib/ladspa";
-				setenv("LADSPA_PATH", search.c_str(), 1);
-			}
-		}
-	}
-
 	synth->LoadPlugins(cmd_pluginPath);
 	win->xclass("");
 	if (GUI) win->show(1, argv); // prevents stuff happening before the plugins have loaded
