@@ -18,9 +18,9 @@
 
 #include <config.h>
 #include <stdio.h>
-#include <sys/stat.h>
 #include <iostream>
 #include "DeviceClassRegistry.h"
+#include "ApplicationPaths.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -127,25 +127,11 @@ const DeviceClass *DeviceClassRegistry::Find(int ID) const
 	return NULL;
 }
 
-void DeviceClassRegistry::AddIconDirectory(const string &directory)
-{
-	if (!directory.empty())
-		m_IconDirectories.push_back(directory);
-}
-
 string DeviceClassRegistry::FindIcon(const DeviceClass &device, const string &size, const string &ending) const
 {
 	if (device.IconName.empty())
 		return string();
 
-	for (vector<string>::const_iterator i=m_IconDirectories.begin();
-	     i!=m_IconDirectories.end(); i++)
-	{
-		const string path = *i + "/hicolor/" + size + "/devices/" + device.IconName + ending;
-		struct stat info;
-		if (stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode))
-			return path;
-	}
-
-	return string();
+	return ApplicationPaths::Get()->For(ApplicationPaths::Icons).GetFullPath(
+		"hicolor/" + size + "/devices/" + device.IconName + ending);
 }

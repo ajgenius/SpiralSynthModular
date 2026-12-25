@@ -51,7 +51,6 @@ SpiralSynthModular_SOURCES = MacBundle.h \
 		main.cpp
 
 AM_CPPFLAGS += -DSSM_EXAMPLES_DIR=\"$(pkgdatadir)/Examples\"
-AM_CPPFLAGS += -DSSM_ICON_DIR='"$(pkgdatadir)/icons"'
 # The host registers the built-in LADSPA device, whose header names ladspa.h.
 AM_CPPFLAGS += $(LADSPA_CFLAGS)
 ssm_plugindir = @PLUGINDIR@

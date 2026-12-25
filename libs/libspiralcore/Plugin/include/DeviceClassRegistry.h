@@ -87,9 +87,8 @@ public:
 	const DeviceClass*  Find(int ID) const;
 	const std::vector<DeviceClass*> &Classes() const { return m_PluginVec; }
 
-	// Icon folders are laid out like an icon theme and searched in the order
-	// added. size is a folder of the theme: "scalable", "36x36" and so on.
-	void                AddIconDirectory(const std::string &directory);
+	// Icon folders are laid out like an icon theme, and ApplicationPaths has
+	// them. size is a folder of the theme: "scalable", "36x36" and so on.
 	std::string         FindIcon(const DeviceClass &device, const std::string &size, const std::string &ending) const;
 
 private:
@@ -98,7 +97,6 @@ private:
 	~DeviceClassRegistry();
 
 	std::vector<DeviceClass*> m_PluginVec;
-	std::vector<std::string>  m_IconDirectories;
 	static DeviceClassRegistry *m_Singleton;
 };
 
