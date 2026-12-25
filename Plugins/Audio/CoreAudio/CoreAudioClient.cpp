@@ -4,6 +4,7 @@
 #include <CoreAudio/HostTime.h>
 #include <cstring>
 #include <iostream>
+#include <config.h>
 
 using namespace Spiral::Core;
 
@@ -442,6 +443,11 @@ double CoreAudioClient::GetOutputLatency() const
 
 static void *CreateCoreAudio(void *) { return static_cast<AudioClient *>(new CoreAudioClient); }
 static void DestroyCoreAudio(void *client) { delete static_cast<AudioClient *>(client); }
-static const BackendDescriptor CoreAudioBackend = { SPIRAL_AUDIO_PLUGIN_ABI, "audio", "coreaudio", CreateCoreAudio, DestroyCoreAudio };
+static const BackendDescriptor CoreAudioBackend = { "audio", "coreaudio", CreateCoreAudio, DestroyCoreAudio };
+
+extern "C" const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
 
 extern "C" const BackendDescriptor *SpiralPlugin_GetAudioBackend() { return &CoreAudioBackend; }

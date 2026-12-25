@@ -119,6 +119,6 @@ static void Destroy(void *p)
 }
 const BackendDescriptor *Spiral::Core::DummyBackend()
 {
-	static const BackendDescriptor d= {SPIRAL_AUDIO_PLUGIN_ABI, "audio", "dummy", Create, Destroy};
+	static const BackendDescriptor d= {"audio", "dummy", Create, Destroy};
 	return &d;
 }

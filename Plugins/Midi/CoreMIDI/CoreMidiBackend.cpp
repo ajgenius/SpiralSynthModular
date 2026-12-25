@@ -25,6 +25,7 @@
 #include <CoreMIDI/MIDIServices.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <sstream>
+#include <config.h>
 
 using namespace Spiral::Core;
 
@@ -256,8 +257,13 @@ void CoreMidiTransport::sMIDIRead(const MIDIPacketList *pktlist, void *readProcR
 static void *Create(void *) { return static_cast<MidiBackend *>(new NativeMidiBackend(new CoreMidiTransport)); }
 static void Destroy(void *backend) { delete static_cast<MidiBackend *>(backend); }
 
+extern "C" const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
+
 extern "C" const BackendDescriptor *SpiralPlugin_GetMidiBackend()
 {
-	static const BackendDescriptor d = {SPIRAL_MIDI_PLUGIN_ABI, "midi", "coremidi", Create, Destroy};
+	static const BackendDescriptor d = {"midi", "coremidi", Create, Destroy};
 	return &d;
 }
