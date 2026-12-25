@@ -18,11 +18,13 @@
 
 #include "config.h"
 #include <iostream>
-#include <fstream>
+#include <sstream>
 #include <stdlib.h>
 #include "FL/fl_draw.H"
 #include "FL/fl_message.H"
 #include "SpiralInfo.h"
+#include "ApplicationPaths.h"
+#include "Folder.h"
 #include "SpiralSynthPluginLocation.h"
 
 
@@ -99,8 +101,7 @@ SpiralInfo* SpiralInfo::Get() {
 SpiralInfo::SpiralInfo():
 m_Version(2)
 {
-   m_ResFileName = getenv("HOME");
-   m_ResFileName += "/.spiralmodular";
+   m_ResFileName = Spiral::Core::ApplicationPaths::Get()->SettingsFile();
    PLUGIN_PATH = PLUGIN_PATH_LOCATION;
 }
 
@@ -109,8 +110,8 @@ void SpiralInfo::LoadPrefs() {
         from the multi-backend preference set. */
      AUDIOCLIENT.clear();
 
-     ifstream i (m_ResFileName.c_str());
-     if (!i) {
+     string prefs, error;
+     if (!Spumoni::Path::ReadFile(m_ResFileName, prefs, error)) {
         cerr << "Creating " << m_ResFileName << endl;
         AUDIOCLIENT = DEFAULT_OUTPUT_AUDIO_CLIENT;
         if (AUDIOCLIENT != "oss" && OUTPUTFILE == "/dev/dsp")
@@ -118,6 +119,7 @@ void SpiralInfo::LoadPrefs() {
         SavePrefs ();
         return;
      }
+     istringstream i (prefs);
      StreamInPrefs (i);
 
      if (AUDIOCLIENT.empty()) {
@@ -131,8 +133,12 @@ void SpiralInfo::LoadPrefs() {
 }
 
 void SpiralInfo::SavePrefs() {
-     ofstream o (m_ResFileName.c_str());
+     ostringstream o;
      StreamOutPrefs (o);
+
+     string error;
+     if (!Spumoni::Path::MakeDirectories(m_ResFileName, error) || !Spumoni::Path::WriteFile(m_ResFileName, o.str(), error))
+        cerr << error << endl;
 }
 
 void SpiralInfo::StreamOutMainColourPrefs (ostream &s)
