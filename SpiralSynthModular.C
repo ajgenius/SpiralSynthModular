@@ -42,7 +42,8 @@
 #include "SpiralSynthModular.h"
 #include "AudioTransportHub.h"
 #include "AudioBackend.h"
-#include "BackendPath.h"
+#include "MidiBackend.h"
+#include "ApplicationPaths.h"
 #include "Midi.h"
 #include "DeviceClassRegistry.h"
 #include "EditorClassRegistry.h"
@@ -988,15 +989,17 @@ void SynthModular::LoadPlugins (string pluginPath) {
      }
      if (Splash)
      Splash->show();
-     string PluginRoot = pluginPath.empty() ? SpiralInfo::PLUGIN_PATH : pluginPath;
-     if (!PluginRoot.empty() && PluginRoot[PluginRoot.size()-1] != '/') PluginRoot += '/';
+     Spiral::Core::ApplicationPaths *paths = Spiral::Core::ApplicationPaths::Get();
+     if (!pluginPath.empty()) paths->UsePlugins(pluginPath);
+     const Spiral::Core::SearchPaths plugins = paths->For(Spiral::Core::ApplicationPaths::Plugins);
+     const Spiral::Core::SearchPaths backends = paths->For(Spiral::Core::ApplicationPaths::Backends);
      // Audio backend modules sit beside the device plugins under audio/;
      // compiled-in backends are already registered and a module of the
-     // same name yields. SSM_BACKEND_PATH, a colon list, overrides the root.
-     Spiral::Core::LoadAudioBackends(PluginRoot);
+     // same name yields.
+     Spiral::Core::AudioBackendRegistry::Get()->LoadModules(backends);
      // MIDI backends under midi/; the preference names one, else the
      // first that is not the dummy. MidiPlugin opens the device itself.
-     Spiral::Core::LoadMidiBackends(PluginRoot);
+     Spiral::Core::MidiBackendRegistry::Get()->LoadModules(backends);
      Spiral::Core::MidiDevice::SetBackendName(SpiralInfo::MIDIBACKEND);
      // Built-in devices first: a module of the same ID is not loaded.
      Spiral::Core::DeviceClassRegistry::Get()->Register(OutputPlugin::Class());
@@ -1004,12 +1007,12 @@ void SynthModular::LoadPlugins (string pluginPath) {
 #ifdef HAVE_LADSPA
      Spiral::Core::DeviceClassRegistry::Get()->Register(LADSPAPlugin::Class());
 #endif
-	AddIconDirectories(PluginRoot);
+	AddIconDirectories(pluginPath.empty() ? SpiralInfo::PLUGIN_PATH : pluginPath);
 
      // Devices under dsp/, panels under panels/; a panel needs no device
      // module to load, it pairs by ID when a device is made.
-     Spiral::Core::DeviceClassRegistry::Get()->LoadModules(PluginRoot);
-     Spiral::Core::EditorClassRegistry::Get()->LoadModules(PluginRoot);
+     Spiral::Core::DeviceClassRegistry::Get()->LoadModules(plugins);
+     Spiral::Core::EditorClassRegistry::Get()->LoadModules(plugins);
      const vector<Spiral::Core::DeviceClass*> &Devices = Spiral::Core::DeviceClassRegistry::Get()->Classes();
      for (vector<Spiral::Core::DeviceClass*>::const_iterator i=Devices.begin(); i!=Devices.end(); i++) {
          const Spiral::Core::DeviceClass *info = *i;

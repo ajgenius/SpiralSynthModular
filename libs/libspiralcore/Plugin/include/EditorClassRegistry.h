@@ -75,7 +75,7 @@ public:
 
 	typedef const EditorDescriptor *(*GetEditorFn)();
 
-	unsigned            LoadModules(const std::string &root);
+	unsigned            LoadModules(const SearchPaths &roots);
 	// The first editor registered for a device and toolkit is the one found.
 	bool                Register(const EditorClass &editor);
 	const EditorClass*  Find(int ForDevice, const std::string &Toolkit = "fltk") const;

@@ -50,9 +50,9 @@ namespace Core
 			return;
 		entries.push_back(d);
 	}
-	unsigned MidiBackendRegistry::LoadModules(const std::string &root)
+	unsigned MidiBackendRegistry::LoadModules(const SearchPaths &roots)
 	{
-		return PluginManager::Get()->Load(*this, root);
+		return PluginManager::Get()->Load(*this, roots);
 	}
 	bool MidiBackendRegistry::Accept(void *entry, const std::string &)
 	{
