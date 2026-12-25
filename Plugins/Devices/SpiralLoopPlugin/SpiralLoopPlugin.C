@@ -97,7 +97,9 @@ m_RecLength(0),
 m_TickTime(0),
 m_TickCurrent(0),
 m_TickOutput(1.0f),
-m_Triggered(false)
+m_Triggered(false),
+m_Load(true),
+m_Loaded(0)
 {
 	m_PluginInfo.Name="SpiralLoop";
 	m_PluginInfo.Width=300;
@@ -130,6 +132,7 @@ m_Triggered(false)
 	m_AudioCH->Register("Start",&m_GUIArgs.Start);
 	m_AudioCH->Register("End",&m_GUIArgs.End);
 	m_AudioCH->Register("Pos",&m_Pos,ChannelHandler::OUTPUT);
+	m_AudioCH->Register("Loaded",&m_Loaded,ChannelHandler::OUTPUT);
 	m_AudioCH->RegisterData("Name",ChannelHandler::INPUT,&m_GUIArgs.Name,sizeof(m_GUIArgs.Name));
 	m_AudioCH->RegisterData("SampleBuffer",ChannelHandler::OUTPUT_REQUEST,&m_SampleBuffer,TRANSBUF_SIZE);
 	m_AudioCH->Register("SampleSize",&m_SampleSize,ChannelHandler::OUTPUT_REQUEST);
@@ -235,7 +238,7 @@ void SpiralLoopPlugin::ExecuteCommands()
 		case RECORD			: Clear(); Record(true); break;
 		case OVERDUB		: Record(true); break;
 		case ENDRECORD		: Record(false); break;		
-		case LOAD			: LoadWav(m_GUIArgs.Name); break;
+		case LOAD			: m_Load.Ask(m_GUIArgs.Name); break;
 		case SAVE			: SaveWav(m_GUIArgs.Name); break;
 		case CUT:
 			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
@@ -291,11 +294,15 @@ void SpiralLoopPlugin::ExecuteCommands()
 			} break;
 		case GETSAMPLE    	: 
 			{
+				// it's finished with whatever it was copying before
+				m_Load.Free();
 				m_AudioCH->SetupBulkTransfer((void*)m_StoreBuffer.GetBuffer());
 				m_SampleSize=m_StoreBuffer.GetLength();
 			} break;
 		}
 	}
+
+	if (m_Load.Arrived() && m_Load.IsOpen()) TakeWav();
 }
 
 void SpiralLoopPlugin::Describe(Spiral::Core::Description &d)
@@ -404,19 +411,30 @@ void SpiralLoopPlugin::LoadExternalFiles(const string &Dir, int withID)
 }
 
 
+// Not while there's audio running: it waits for the file.
 bool SpiralLoopPlugin::LoadWav(const char *Filename, bool sidecar)
 {
-	WavFile wav;
-	if (!wav.Open(Filename, WavFile::READ))
+	m_Load.Ask(Filename);
+	m_Load.Wait();
+
+	if (!m_Load.Arrived() || !m_Load.IsOpen())
 		return false;
 
-	if (!sidecar || wav.GetSize() > 0)
-	{
-		AllocateMem(wav.GetSize());
-		wav.Load(m_StoreBuffer);
-	}
+	if (!sidecar || m_Load.GetSize() > 0)
+		TakeWav();
 
 	return true;
+}
+
+void SpiralLoopPlugin::TakeWav()
+{
+	FitLength(m_Load.GetSize());
+	m_Load.Swap(m_StoreBuffer, m_DubBuffer);
+	m_Loaded++;
+
+	// a recording that's under way goes on over the top
+	m_FirstRecord=true;
+	m_RecPos=0;
 }
 
 void SpiralLoopPlugin::SaveWav(const char *Filename)
@@ -493,14 +511,19 @@ bool SpiralLoopPlugin::GetOutput(Sample &data)
 	return ret;
 }
 
-void SpiralLoopPlugin::AllocateMem(int Length)
-{		
+void SpiralLoopPlugin::FitLength(int Length)
+{
 	// We might need to keep these values (if loading workspace)
 	if (m_LoopPoint>Length) m_LoopPoint=Length;
 	if (m_Pos>Length) m_Pos=0;
 	
 	if (m_LoopPoint==0) m_LoopPoint=Length;
-	
+}
+
+void SpiralLoopPlugin::AllocateMem(int Length)
+{
+	FitLength(Length);
+
 	if (!m_StoreBuffer.Allocate(Length) || 
 	    !m_DubBuffer.Allocate(Length))
 	{
@@ -513,6 +536,7 @@ void SpiralLoopPlugin::Clear()
 {
 	m_StoreBuffer.Clear();
 	m_DubBuffer.Clear();
+	m_Load.Ask(""); // nor whatever is still loading
 	m_FixedRecord=false;
 	m_FirstRecord=true;
 	m_LoopPoint=0;
