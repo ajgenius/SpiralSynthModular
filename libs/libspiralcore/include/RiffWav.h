@@ -89,7 +89,9 @@ public:
 	int  Save(short *data, int Bytes);
 	int  Save(float *left, float *right, int Length);
 
-	int  Load(Sample &data);
+	int  Load(Sample &data) { return Load(data, 0, GetSize()); }
+	// the file's next NumSamples, put in the sample from Start on
+	int  Load(Sample &data, int Start, int NumSamples);
 	int  Load(short *data);
 	
 	int  SeekToChunk(int Pos);
