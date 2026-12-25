@@ -34,47 +34,28 @@ static const float RECORD_GAIN = 1.0f;
 
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-SpiralPlugin* SpiralPlugin_CreateInstance()
+static SpiralPlugin *CreateInstance()
 {
 	return new SpiralLoopPlugin;
 }
 
-int SpiralPlugin_GetType()
-{
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
-}
-
-
-const char** SpiralPlugin_GetIcon()
-{
-	return SpiralIcon_xpm;
-}
-
-int SpiralPlugin_GetID()
+static int SpiralPlugin_GetID()
 {
 	return 0x001a;
 }
 
-string SpiralPlugin_GetName()
-{
-	return "SpiralLoop";
-}
+static const DeviceDescriptor Descriptor = {
+	SpiralPlugin_GetID(), "SpiralLoop", "Delay/Sampling", SpiralIcon_xpm, CreateInstance
+};
 
-string SpiralPlugin_GetGroupName()
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
-	return "Delay/Sampling";
-}
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

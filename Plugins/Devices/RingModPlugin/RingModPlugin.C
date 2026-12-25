@@ -24,47 +24,23 @@ using namespace Spiral::Core;
 
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-SpiralPlugin* SpiralPlugin_CreateInstance()
+static SpiralPlugin *CreateInstance()
 {
 	return new RingModPlugin;
 }
 
-int SpiralPlugin_GetType()
-{
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
-}
+static const DeviceDescriptor Descriptor = {
+	0x000a, "Ring Mod", "Filters/FX", SpiralIcon_xpm, CreateInstance
+};
 
-
-const char** SpiralPlugin_GetIcon()
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
-	return SpiralIcon_xpm;
-}
-
-int SpiralPlugin_GetID()
-{
-	return 0x000a;
-}
-
-string SpiralPlugin_GetName()
-{
-	return "Ring Mod";
-}
-
-string SpiralPlugin_GetGroupName()
-{
-	return "Filters/FX";
-}
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

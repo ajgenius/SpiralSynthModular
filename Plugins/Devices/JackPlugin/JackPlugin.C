@@ -34,47 +34,23 @@ using namespace Spiral::Core;
 int JackPlugin::JackInstanceCount = 0;
 
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-SpiralPlugin* SpiralPlugin_CreateInstance()
+static SpiralPlugin *CreateInstance()
 {
 	return new JackPlugin;
 }
 
-int SpiralPlugin_GetType()
+static const DeviceDescriptor Descriptor = {
+	31, "Jack", "InputOutput", SpiralIcon_xpm, CreateInstance
+};
+
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
-}
-
-
-const char** SpiralPlugin_GetIcon()
-{	
-	return SpiralIcon_xpm;
-}
-
-int SpiralPlugin_GetID()
-{
-	return 31;
-}
-
-string SpiralPlugin_GetName()
-{
-	return "Jack";
-}
-
-string SpiralPlugin_GetGroupName()
-{
-	return "InputOutput";
-}
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

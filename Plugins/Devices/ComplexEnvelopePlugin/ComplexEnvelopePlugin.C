@@ -23,24 +23,23 @@ using namespace std;
 using namespace Spiral::Core;
 
 
-extern "C"
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
-	const char *SpiralPlugin_GetHostVersion() { return PACKAGE_VERSION; }
-	const char *SpiralPlugin_GetHostABI() { return SSM_HOST_ABI; }
-	SpiralPlugin *SpiralPlugin_CreateInstance()
-	{
-		return new ComplexEnvelopePlugin;
-	}
+	return SSM_HOST_ABI;
+}
 
-	int SpiralPlugin_GetType() { return SPIRAL_PLUGIN_TYPE_DEVICE; }
-	const char **SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-	int SpiralPlugin_GetID() { return 33; }
-	string SpiralPlugin_GetName()
-	{
-		return "ComplexEnv";
-	}
+static SpiralPlugin *CreateInstance()
+{
+	return new ComplexEnvelopePlugin;
+}
 
-	string SpiralPlugin_GetGroupName() { return "Control"; }
+static const DeviceDescriptor Descriptor = {
+	33, "ComplexEnv", "Control", SpiralIcon_xpm, CreateInstance
+};
+
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
+{
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////
