@@ -26,7 +26,7 @@ AM_CPPFLAGS = -I$(srcdir)/src/include -I$(top_srcdir)/third-party/ladspa \
 	-DWAVEDATA_SUBDIR=\"blop_files\" -DHAVE_LRINT=1 -DHAVE_LRINTF=1 -DHAVE_SINF=1 \
 	-D_init=blop_init -D_fini=blop_fini
 
-MODULE_LDFLAGS = -avoid-version -shared -rpath $(ladspadir) \
+MODULE_LDFLAGS = -avoid-version -shared -no-undefined -rpath $(ladspadir) \
 	-export-symbols-regex '^ladspa_descriptor$$'
 
 ladspa_LTLIBRARIES = \
