@@ -82,8 +82,22 @@ namespace Spumoni
 		// * Whether "Name" and "name" are the same file here.
 		static bool IgnoresCase();
 
+		// * What comes between the folders in a list such as LADSPA_PATH.
+		static char ListSeparator();
+
+		// * Code loaded into the running program. What is in it stays its own,
+		//   and is only ever found by asking for it here. Why one wouldn't open
+		//   comes in words: errno can't say which other library it needed.
+		static void *OpenLibrary(const std::string &path, std::string &error);
+		static void *FindSymbol(void *library, const char *name);
+		static void CloseLibrary(void *library);
+
 		static void Random(void *bytes, size_t size);
 		static std::string UserName();
+
+		// * A setting from the environment, in UTF-8. False when it isn't set,
+		//   which is not the same as being set to nothing.
+		static bool Environment(const char *name, std::string &value);
 		static bool UTC(time_t when, struct tm &result);
 	};
 

@@ -120,6 +120,18 @@ namespace Spumoni
 		return result;
 	}
 
+	vector<string> Path::SplitFolders(const string &list)
+	{
+		vector<string> folders;
+		for(size_t start=0,end;start<list.size();start=end+1)
+		{
+			end=min(list.find(System::ListSeparator(),start),list.size());
+			if(end>start) folders.push_back(list.substr(start,end-start));
+		}
+
+		return folders;
+	}
+
 	unsigned long long Path::FileBytes(const string &path)
 	{
 		System::Info st;

@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <pwd.h>
@@ -153,6 +154,35 @@ namespace Spumoni
 	#endif
 	}
 
+	char System::ListSeparator()
+	{
+		return ':';
+	}
+
+	// ---- Libraries --------------------------------------------------------
+
+	void *System::OpenLibrary(const string &path, string &error)
+	{
+		void *library=dlopen(path.c_str(),RTLD_NOW|RTLD_LOCAL);
+		if(!library)
+		{
+			const char *reason=dlerror();
+			error=reason ? reason : "it can't be opened";
+		}
+
+		return library;
+	}
+
+	void *System::FindSymbol(void *library, const char *name)
+	{
+		return dlsym(library,name);
+	}
+
+	void System::CloseLibrary(void *library)
+	{
+		dlclose(library);
+	}
+
 	// ---- Streams ----------------------------------------------------------
 
 	FILE *System::Open(const string &path, const char *mode)
@@ -232,6 +262,15 @@ namespace Spumoni
 			return user->pw_name;
 		const char *environment = getenv("USER");
 		return environment ? environment : "";
+	}
+
+	bool System::Environment(const char *name, string &value)
+	{
+		const char *found=getenv(name);
+		if(!found) return false;
+
+		value=found;
+		return true;
 	}
 
 	bool System::UTC(time_t when, struct tm &result)

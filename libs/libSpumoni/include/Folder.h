@@ -104,6 +104,8 @@ namespace Spumoni
 		static std::string Join(const std::string &root, const std::string &relative);
 		// * As Spumoni keeps a path: '/' between the names and none at the end.
 		static std::string Trimmed(const std::string &path);
+		// * The folders in a list such as LADSPA_PATH, as the system writes one.
+		static std::vector<std::string> SplitFolders(const std::string &list);
 		static unsigned long long FileBytes(const std::string &path);
 		static unsigned long long TreeBytes(const std::string &path);
 	};
