@@ -11,10 +11,17 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <pwd.h>
+#include <sstream>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
+
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#elif defined(__FreeBSD__) || defined(__DragonFly__)
+#include <sys/sysctl.h>
+#endif
 
 using namespace std;
 
@@ -271,6 +278,73 @@ namespace Spumoni
 
 		value=found;
 		return true;
+	}
+
+	// ---- Places -----------------------------------------------------------
+
+	string System::ProgramPath()
+	{
+	#if defined(__APPLE__)
+		uint32_t size=0;
+		_NSGetExecutablePath(NULL,&size);
+		vector<char> path(size+1);
+		return _NSGetExecutablePath(&path[0],&size)==0 ? Resolve(&path[0]) : string();
+	#elif defined(__FreeBSD__) || defined(__DragonFly__)
+		int which[]={CTL_KERN,KERN_PROC,KERN_PROC_PATHNAME,-1};
+		char path[PATH_MAX];
+		size_t size=sizeof(path);
+		return sysctl(which,4,path,&size,NULL,0)==0 && size ? Resolve(path) : string();
+	#else
+		return Resolve("/proc/self/exe");
+	#endif
+	}
+
+	string System::HomeFolder()
+	{
+		const char *home=getenv("HOME");
+		if(home && *home) return home;
+
+		const struct passwd *user=getpwuid(getuid());
+		return user && user->pw_dir ? user->pw_dir : "";
+	}
+
+	vector<string> System::UserDataFolders()
+	{
+		vector<string> folders;
+		const string home=HomeFolder();
+
+	#if defined(__APPLE__)
+		if(!home.empty()) folders.push_back(home+"/Library/Application Support");
+	#endif
+
+		string data;
+		if(Environment("XDG_DATA_HOME",data) && !data.empty()) folders.push_back(data);
+		else if(!home.empty()) folders.push_back(home+"/.local/share");
+
+		return folders;
+	}
+
+	vector<string> System::SharedDataFolders()
+	{
+		vector<string> folders;
+
+	#if defined(__APPLE__)
+		folders.push_back("/Library/Application Support");
+	#endif
+
+		string list;
+		if(!Environment("XDG_DATA_DIRS",list) || list.empty()) list="/usr/local/share:/usr/share";
+
+		istringstream shares(list);
+		for(string share;getline(shares,share,ListSeparator());)
+			if(!share.empty()) folders.push_back(share);
+
+		return folders;
+	}
+
+	string System::SettingsFile(const string &, const string &name)
+	{
+		return HomeFolder()+"/."+name;
 	}
 
 	bool System::UTC(time_t when, struct tm &result)

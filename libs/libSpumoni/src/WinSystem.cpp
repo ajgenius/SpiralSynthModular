@@ -639,6 +639,47 @@ namespace Spumoni
 		return true;
 	}
 
+	// ---- Places -----------------------------------------------------------
+
+	string System::ProgramPath()
+	{
+		// It fills whatever room there is, and only then says it wasn't enough.
+		vector<wchar_t> path(MAX_PATH);
+		DWORD size;
+		while((size=GetModuleFileNameW(NULL,&path[0],DWORD(path.size())))>=path.size()) path.resize(path.size()*2);
+
+		return size ? Resolve(Slashes(Narrow(wstring(&path[0],size)))) : string();
+	}
+
+	string System::HomeFolder()
+	{
+		string home;
+		return Environment("USERPROFILE",home) ? Slashes(home) : string();
+	}
+
+	vector<string> System::UserDataFolders()
+	{
+		vector<string> folders;
+		string data;
+
+		if(Environment("APPDATA",data) && !data.empty()) folders.push_back(Slashes(data));
+		else if(!HomeFolder().empty()) folders.push_back(HomeFolder()+"/AppData/Roaming");
+
+		return folders;
+	}
+
+	vector<string> System::SharedDataFolders()
+	{
+		string data;
+		return Environment("ProgramData",data) && !data.empty() ? vector<string>(1,Slashes(data)) : vector<string>();
+	}
+
+	string System::SettingsFile(const string &program, const string &name)
+	{
+		const vector<string> folders=UserDataFolders();
+		return folders.empty() ? string() : folders[0]+"/"+program+"/"+name+".ini";
+	}
+
 	bool System::UTC(time_t when, struct tm &result)
 	{
 		// Each thread has its own here, so this is as safe as gmtime_r.
