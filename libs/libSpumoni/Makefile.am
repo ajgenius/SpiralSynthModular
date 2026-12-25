@@ -23,7 +23,7 @@ libSpumoni_la_SOURCES = \
 
 if SPUMONI_WINDOWS
 libSpumoni_la_SOURCES += src/WinSystem.cpp
-libSpumoni_la_LIBADD = -ladvapi32
+libSpumoni_la_LIBADD = -ladvapi32 -lshell32
 else
 libSpumoni_la_SOURCES += src/PosixSystem.cpp
 endif

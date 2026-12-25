@@ -280,6 +280,11 @@ namespace Spumoni
 		return true;
 	}
 
+	// main has them as they were typed.
+	void System::Arguments(int &, char **&)
+	{
+	}
+
 	// ---- Places -----------------------------------------------------------
 
 	string System::ProgramPath()

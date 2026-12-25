@@ -35,6 +35,7 @@
 #include "AudioTransportHub.h"
 #include "SpiralInfo.h"
 #include "ApplicationPaths.h"
+#include "System.h"
 #ifdef __APPLE__
 #include <objc/message.h>
 #include <objc/runtime.h>
@@ -109,6 +110,7 @@ void *audioloop(void* o)
 int main(int argc, char **argv)
 {
         srand(time(NULL));
+	Spumoni::System::Arguments(argc, argv);
 	Spiral::Core::ApplicationPaths::Get()->SetProgram(argv[0]);
 	SpiralInfo::Get()->LoadPrefs();
 
