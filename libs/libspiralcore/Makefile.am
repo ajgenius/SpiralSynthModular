@@ -18,6 +18,8 @@ libspiralcore_la_SOURCES = \
     src/RiffWav.cpp \
     include/AsyncSampleLoader.h \
     src/AsyncSampleLoader.cpp \
+    include/SampleStream.h \
+    src/SampleStream.cpp \
     include/GraphSort.h \
     src/GraphSort.cpp
 libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 4:0:0
