@@ -16,6 +16,35 @@
 #include <algorithm>
 using namespace Spiral::Core;
 
+// On Windows RtMidi ends each name with the port's number, which differs
+// between a keyboard's input and its output and moves when something else is
+// plugged in.
+static std::string WithoutNumber(const std::string &name)
+{
+	const std::string::size_type space= name.rfind(' ');
+
+	if(space == std::string::npos || space + 1 == name.size() || name.find_first_not_of("0123456789", space + 1) != std::string::npos)
+		return name;
+	return name.substr(0, space);
+}
+
+// Which port a name means: that very name, else the same one but for its number.
+static int FindPort(const std::vector<std::string> &ports, const std::string &name, bool numbered)
+{
+	for(unsigned i= 0; i < ports.size(); ++i)
+		if(ports[i] == name)
+			return i;
+
+	for(unsigned i= 0; numbered && i < ports.size(); ++i)
+		if(WithoutNumber(ports[i]) == name)
+			return i;
+
+	for(unsigned i= 0; numbered && i < ports.size(); ++i)
+		if(WithoutNumber(ports[i]) == WithoutNumber(name))
+			return i;
+	return -1;
+}
+
 class RtMidiBackend: public MidiBackend
 {
 	MidiQueue incoming, outgoing;
@@ -53,6 +82,7 @@ class RtMidiBackend: public MidiBackend
 				RtMidiIn in(RtMidi::UNSPECIFIED, "SSM MIDI input", 1024);
 				RtMidiOut out(RtMidi::UNSPECIFIED, "SSM MIDI output");
 				in.ignoreTypes(true, false, false);
+				const bool numbered= in.getCurrentApi() == RtMidi::WINDOWS_MM;
 				unsigned active= ~0u;
 				std::string oldSource, oldDestination;
 				unsigned ticks= 0;
@@ -102,22 +132,26 @@ class RtMidiBackend: public MidiBackend
 						}
 
 						if(!in.isPortOpen() && !src.empty())
-							for(unsigned i= 0; i < ins.size(); ++i)
-								if(ins[i] == src)
-								{
-									in.openPort(i, "SSM input");
-									oldSource= src;
-									break;
-								}
+						{
+							const int i= FindPort(ins, src, numbered);
+
+							if(i >= 0)
+							{
+								in.openPort(i, "SSM input");
+								oldSource= ins[i];
+							}
+						}
 
 						if(!out.isPortOpen() && !dst.empty())
-							for(unsigned i= 0; i < outs.size(); ++i)
-								if(outs[i] == dst)
-								{
-									out.openPort(i, "SSM output");
-									oldDestination= dst;
-									break;
-								}
+						{
+							const int i= FindPort(outs, dst, numbered);
+
+							if(i >= 0)
+							{
+								out.openPort(i, "SSM output");
+								oldDestination= outs[i];
+							}
+						}
 
 						std::lock_guard<std::mutex> lock(mutex);
 						inputs= ins;
