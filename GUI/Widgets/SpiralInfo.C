@@ -293,8 +293,14 @@ bool SpiralInfo::StreamInAudioSettingsPrefs (istream &s, string &section, string
 				OUTPUTFILE.erase(OUTPUTFILE.size()-1);
 		}
 
-		else if (ident == "Midi")
-			s >> MIDIFILE;
+		else if (ident == "Midi") {
+			std::getline(s, MIDIFILE);
+			if (s && !s.eof()) s.unget(); // as Output: a port name may have spaces
+			const string::size_type first=MIDIFILE.find_first_not_of(" \t");
+			MIDIFILE.erase(0,first==string::npos ? MIDIFILE.size() : first);
+			const string::size_type last=MIDIFILE.find_last_not_of(" \t\r");
+			MIDIFILE.erase(last==string::npos ? 0 : last+1);
+		}
 
 		else if (ident == "MidiBackend") {
 			std::getline(s, MIDIBACKEND);
