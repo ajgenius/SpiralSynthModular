@@ -79,9 +79,8 @@ libspiralcore_la_SOURCES += File/include/License.h File/src/License.cpp File/src
 # JSON reader loads it.
 schemadir = $(pkgdatadir)/schemas
 dist_schema_DATA = \
-    File/schemas/SpiralPositionalText-0.2.x.json \
-    File/schemas/SpiralPositionalText-0.2.x.AUTHORS \
-    File/schemas/SpiralPositionalText.history.json
+    File/schemas/SpiralPositionalText.json \
+    File/schemas/SpiralPositionalText.AUTHORS
 AM_CPPFLAGS += -DSPIRALCORE_SCHEMA_DIR='"$(abs_srcdir)/File/schemas"'
 libspiralcore_la_SOURCES += File/include/PositionalReader.h File/src/PositionalReader.cpp
 libspiralcore_la_SOURCES += File/src/DescriptionJSON.cpp

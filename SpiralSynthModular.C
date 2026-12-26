@@ -87,29 +87,20 @@ static Spiral::Core::PositionalReader *ContractReader()
 {
 	static bool tried = false;
 	static Spumoni::Owner<Spumoni::JSON>::Ptr contract;
-	static Spumoni::Owner<Spumoni::JSON>::Ptr history;
 	static Spumoni::Owner<Spiral::Core::PositionalReader>::Ptr reader;
 	if (!tried)
 	{
 		tried = true;
 		const Spiral::Core::SearchPaths schemas =
 			Spiral::Core::ApplicationPaths::Get()->For(Spiral::Core::ApplicationPaths::Schemas);
-		const string path = schemas.GetFullPath("SpiralPositionalText-0.2.x.json");
-		const string past = schemas.GetFullPath("SpiralPositionalText.history.json");
+		const string path = schemas.GetFullPath("SpiralPositionalText.json");
 		string error = "not found";
 
 		if (!path.empty())
 			contract.reset(Spumoni::ParseJSON(path.c_str(), &error));
 
-		if (contract.get() && past.empty())
-			error = "no SpiralPositionalText.history.json";
-		else if (contract.get())
-			history.reset(Spumoni::ParseJSON(past.c_str(), &error));
-
-		// Historical layouts are required too: accepting only the main schema
-		// would silently lose the Controller and other versioned layouts.
-		if (contract.get() && history.get())
-			reader.reset(new Spiral::Core::PositionalReader(*contract, history.get()));
+		if (contract.get())
+			reader.reset(new Spiral::Core::PositionalReader(*contract));
 		else
 		{
 			cerr << "SpiralSynthModular: no file contract: " << error << " in";
