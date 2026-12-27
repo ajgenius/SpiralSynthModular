@@ -789,8 +789,9 @@ AC_SUBST([ZLIB_LIBS])
 
 dnl FLTK includes windows.h, whose RPC and COM parts have a byte that clashes
 dnl with C++17's own. Nothing here wants them that doesn't ask for them.
+dnl In strict C++ modes the controls also need MinGW to expose M_PI.
 case "$host_os" in
-    mingw*) CPPFLAGS="$CPPFLAGS -DWIN32_LEAN_AND_MEAN" ;;
+    mingw*) CPPFLAGS="$CPPFLAGS -DWIN32_LEAN_AND_MEAN -D_USE_MATH_DEFINES" ;;
 esac
 
 dnl Its system calls are in one source per platform.
