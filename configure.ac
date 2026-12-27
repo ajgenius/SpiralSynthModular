@@ -548,10 +548,23 @@ bundled_cmt_message="$bundled_ladspa_message"
 AM_CONDITIONAL([BUNDLE_CMT], [test "$bundle_cmt" = "yes"])
 bundle_blop="$bundle_ladspa"
 bundled_blop_message="$bundled_ladspa_message"
+AC_ARG_VAR([CC_FOR_BUILD], [C compiler for programs run on the build machine])
+blop_build_wavegen=no
 if test "$bundle_blop" = "yes"; then
    if test "$cross_compiling" = "yes"; then
-      bundle_blop="no"
-      bundled_blop_message="cannot run wavegen when cross-compiling"
+      case "$host_os" in
+         mingw*)
+            AC_CHECK_PROGS([CC_FOR_BUILD], [cc gcc clang], [no])
+            if test "$CC_FOR_BUILD" = no; then
+               AC_MSG_ERROR([Set CC_FOR_BUILD to a native C compiler for BLOP wavegen])
+            fi
+            blop_build_wavegen=yes
+            ;;
+         *)
+            bundle_blop="no"
+            bundled_blop_message="cannot run wavegen when cross-compiling"
+            ;;
+      esac
    else
       AC_CHECK_HEADER([getopt.h], [
          AC_CHECK_FUNC([getopt_long], [], [bundle_blop=no])
@@ -561,6 +574,7 @@ if test "$bundle_blop" = "yes"; then
       fi
    fi
 fi
+AM_CONDITIONAL([BUILD_NATIVE_WAVEGEN], [test "$blop_build_wavegen" = yes])
 AM_CONDITIONAL([BUNDLE_BLOP], [test "$bundle_blop" = "yes"])
 
 if test "$bundle_ladspa" = "yes"; then
