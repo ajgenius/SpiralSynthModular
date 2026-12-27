@@ -9,12 +9,25 @@
 #include <FL/fl_draw.H>
 #include <algorithm>
 #include <cstdio>
-#include <cstdlib>
 
 using namespace Spiral::File;
 
 namespace
 {
+	// FLTK and the host can use different C runtimes on Windows. Copy the
+	// UTF-8 bytes without passing a buffer allocated by FLTK to our free().
+	std::string BufferText(const Fl_Text_Buffer &buffer)
+	{
+		const int length = buffer.length();
+		std::string text;
+		text.reserve(length);
+
+		for (int i = 0; i < length; ++i)
+			text += buffer.byte_at(i);
+
+		return text;
+	}
+
 	const int Pad = 6;
 	const int RowHeight = 22;
 	const int LabelWidth = 64;
@@ -614,12 +627,9 @@ void Fl_BoundaryDrawer::Repopulate()
 	if (m_AboutBuffer)
 	{
 		const std::string text = FieldText(FieldDescription);
-		char *shown = m_AboutBuffer->text();
-		const bool same = shown && text == shown;
-		free(shown);
 
 		// Only when it differs: resetting the buffer moves the caret.
-		if (!same)
+		if (text != BufferText(*m_AboutBuffer))
 			m_AboutBuffer->text(text.c_str());
 	}
 
@@ -928,9 +938,7 @@ void Fl_BoundaryDrawer::AboutEdited(Fl_Widget *, void *data)
 	if (!self->m_AboutBuffer)
 		return;
 
-	char *value = self->m_AboutBuffer->text();
-	const std::string text = value ? value : "";
-	free(value);
+	const std::string text = BufferText(*self->m_AboutBuffer);
 
 	if (text != self->FieldText(FieldDescription))
 		self->Apply(FieldDescription, text);
