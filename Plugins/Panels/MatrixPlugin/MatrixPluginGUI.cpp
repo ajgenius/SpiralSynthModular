@@ -73,7 +73,7 @@ int Fl_MatrixButton::handle(int event)
 			m_Volume->callback((Fl_Callback*)cb_Vol);
 			m_Volume->show();
 			parent()->add(m_Volume);
-			parent()->redraw();
+			m_Volume->redraw();
 			m_SliderHidden=false;
 		}
 		else
@@ -263,6 +263,8 @@ m_LastPatSeqLight(-1)
 	fl_color(170,170,170);
 	int blcolour=fl_color();
 
+	const Fl_Color light=fl_rgb_color(216,216,216);
+
 	for(int x=0; x<MATX; x++)
 	for(int y=0; y<MATY; y++)
 	{
@@ -273,7 +275,8 @@ m_LastPatSeqLight(-1)
                 m_Matrix[x][y]->SetSelColour (Info->GUI_COLOUR);
 		if ((x%8)==0) m_Matrix[x][y]->color(markercol);
 		else if ((y%12)==1 || (y%12)==3 || (y%12)==6 || (y%12)==8 || (y%12)==10) m_Matrix[x][y]->color(blcolour);
-		else m_Matrix[x][y]->color(FL_GRAY);
+		else
+			m_Matrix[x][y]->color(light);
 
 		m_Matrix[x][y]->selection_color(FL_WHITE);
 		m_Matrix[x][y]->callback((Fl_Callback*)cb_Matrix,(void*)&Numbers[n]);
@@ -281,6 +284,11 @@ m_LastPatSeqLight(-1)
 		add(m_Matrix[x][y]);
 		n++;
 	}
+
+	const int triggers=16;
+	Fl_Box *band = new Fl_Box(92,40+(MATY-triggers)*butsize,13,triggers*butsize+1);
+	band->box(FL_FLAT_BOX);
+	band->color(fl_color_average(Info->GUI_COLOUR,fl_rgb_color(216,216,216),.35f));
 
 	yoff=37;
 	for(int y=0; y<MATY; y++)

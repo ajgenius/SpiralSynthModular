@@ -18,6 +18,7 @@
  */
 
 #include "LFOPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 #include "WS_Sine.h"
@@ -81,7 +82,7 @@ m_PixmapSaw (image_Saw) {
 	m_NumGroup->labelsize (10);
         m_TheTabs->add (m_NumGroup);
 
-        m_NumPerd = new Fl_Counter (55, 30, 110, 20, "Period (Secs)");
+        m_NumPerd = new Fl_Plastic_Counter (55, 30, 110, 20, "Period (Secs)");
         m_NumPerd->user_data ((void*)(this));
         m_NumPerd->textsize (10);
         m_NumPerd->labelsize (10);
@@ -95,7 +96,7 @@ m_PixmapSaw (image_Saw) {
         m_NumPerd->callback ((Fl_Callback*)cb_NumPerd);
         m_NumGroup->add (m_NumPerd);
 
-        m_NumFreq = new Fl_Counter (55, 64, 110, 20, "Freq (Hz)");
+        m_NumFreq = new Fl_Plastic_Counter (55, 64, 110, 20, "Freq (Hz)");
         m_NumFreq->user_data ((void*)(this));
         m_NumFreq->textsize (10);
         m_NumFreq->labelsize (10);

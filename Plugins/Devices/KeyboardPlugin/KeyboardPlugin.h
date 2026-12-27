@@ -43,6 +43,7 @@ private:
 		
 	float m_NoteLevel;
 	float m_TriggerLevel;
+	bool m_Retrigger;
 };
 
 #endif

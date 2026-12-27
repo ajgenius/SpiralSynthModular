@@ -24,6 +24,8 @@
 #include <cstdlib>
 #include <sys/stat.h>
 #include <cstring>
+#include <cstdio>
+#include <strings.h>
 #include <FL/Fl.H>
 #include <FL/Fl_Tooltip.H>
 #include <unistd.h>
@@ -169,6 +171,26 @@ int main(int argc, char **argv)
 	Fl_Tooltip::size(10);	
 	Fl::visible_focus(false);
 	Fl::visual(FL_DOUBLE|FL_RGB);
+#if FL_API_VERSION >= 10400
+	fl_contrast_mode(FL_CONTRAST_LEGACY);
+#endif
+#if !defined(__APPLE__) && !defined(_WIN32)
+	{
+		static const char *const Generic[3]={"sans","mono","serif"};
+		static const char *const Face[3]={"Helvetica","Courier","Times"};
+		static char Names[12][16];
+
+		for (int font = 0; font < 12; font++)
+		{
+			const char *name=Fl::get_font(font);
+			if (!name || !name[0] || strcasecmp(name + 1, Generic[font / 4]))
+				continue;
+
+			snprintf(Names[font],sizeof Names[font],"%c%s",name[0],Face[font/4]);
+			Fl::set_font(font,Names[font]);
+		}
+	}
+#endif
 
 #ifdef __APPLE__
 	// With "Prefer tabs" on, macOS folds every new window into a tab of

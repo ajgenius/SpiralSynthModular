@@ -72,7 +72,8 @@ string SpiralPlugin_GetGroupName()
 
 KeyboardPlugin::KeyboardPlugin() :
 m_NoteLevel(0),
-m_TriggerLevel(0)
+m_TriggerLevel(0),
+m_Retrigger(false)
 {
 	m_Note = SignedProperty(DefaultLinearFlags, 0, 0, 127, 1, 1);
 	RegisterSharedProperty(m_Note, "Note", "Note being played");
@@ -99,8 +100,10 @@ void KeyboardPlugin::Execute()
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
 		SetOutputPitch(0,n,m_NoteLevel);
-		SetOutput(1,n,m_TriggerLevel);
+		SetOutput(1,n,m_Retrigger && n==0 ? 0.0f : m_TriggerLevel);
 	}
+
+	m_Retrigger=false;
 }
 
 void  KeyboardPlugin::ExecuteCommands()
@@ -110,11 +113,18 @@ void  KeyboardPlugin::ExecuteCommands()
 	{
 		switch (m_AudioCH->GetCommand())
 		{
-			case NOTE_ON  : 
+			case NOTE_ON:
+				if (AsSigned(m_Note) < 0 || AsSigned(m_Note) > 127)
+					break;
+
+				m_Retrigger=m_TriggerLevel>0.0f;
 				m_NoteLevel=NoteTable[AsSigned(m_Note)];
 				m_TriggerLevel=1.0f;
 				break;
-			case NOTE_OFF : m_TriggerLevel=0.0f; break;
+			case NOTE_OFF:
+				m_Retrigger=false;
+				m_TriggerLevel=0.0f;
+				break;
 		};
 	}
 }

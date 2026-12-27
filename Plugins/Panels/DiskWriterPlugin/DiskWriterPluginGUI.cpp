@@ -53,7 +53,7 @@ SpiralPluginGUI(w,h,o,ch)
             add (m_Display[dis]);
         }
 
-        m_Stereo = new Fl_Check_Button (105, 63, 10, 18, "Stereo");
+        m_Stereo = new Fl_Check_Button (105, 63, 55, 18, "Stereo");
         m_Stereo->type (1);
         m_Stereo->value (1);
         m_Stereo->labelsize(12);
@@ -82,6 +82,7 @@ void DiskWriterPluginGUI::Update()
 {
      float t=m_GUICH->GetFloat ("TimeRecorded");
      bool recording=m_GUICH->GetBool ("Recording");
+     const bool changed = recording == (m_Stereo->active () != 0);
 
      // Record comes back up when there is no file to record to
      if (!recording && !m_GUICH->GetBool ("Open"))
@@ -107,7 +108,8 @@ void DiskWriterPluginGUI::Update()
      m_Display[1]->value ((int)(t/60) % 10);
      m_Display[0]->value ((int)(t/600) % 10);
 
-     redraw();
+     if (changed)
+		 redraw();
 }
 
 void DiskWriterPluginGUI::UpdateValues (SpiralPlugin *o) 

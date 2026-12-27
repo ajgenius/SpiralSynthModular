@@ -16,8 +16,10 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include <vector>
 #include <FL/Fl.H>
 #include <FL/Fl_Button.H>
+#include <FL/Fl_Scroll.H>
 #include "KeyboardPlugin.h"
 #include "SpiralPluginGUI.h"
 
@@ -33,6 +35,8 @@ public:
 
 	virtual void UpdateValues(SpiralPlugin *o);
 	virtual void Update();
+	void DrawKeyMap();
+	void ShowOctave();
 
 protected:
     const std::string GetHelpText(const std::string &loc);
@@ -40,9 +44,16 @@ protected:
 private:
 	int         m_Num[NUM_KEYS];
 	Fl_Button*  m_Key[NUM_KEYS];
-	char        m_Label[NUM_KEYS][2];
+	char        m_Label[NUM_KEYS][3];
+	std::vector<int> m_Held;
+	void Hold(int source, bool down);
+	void SelectNote();
 	int         m_Last;
 	int         m_Oct;
+	Fl_Group*   m_Keys;
+	Fl_Scroll*  m_Scroll;
+	int         m_LitOct;
+	int         m_ShownOct;
 
 	//// Callbacks ////
 	inline void cb_Key_i(Fl_Button* o, void* v);

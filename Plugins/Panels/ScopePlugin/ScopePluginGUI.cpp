@@ -20,6 +20,8 @@
 #include "ScopePluginGUI.h"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
+#include <algorithm>
+#include <vector>
 
 using namespace std;
 
@@ -32,7 +34,7 @@ m_Attenuation (1.0),
 m_TimeBase (1.0),
 m_Bufsize (BUFSIZE)
 {
-	m_Data = new float[BUFSIZE];
+	m_Data = new float[BUFSIZE] ();
 }
 
 ScopeWidget::~ScopeWidget()
@@ -67,10 +69,10 @@ SpiralPluginGUI(w,h,o,ch),
 m_Bypass(false)
 {
         m_BufSize = Info->BUFSIZE;
-        m_Scope = new ScopeWidget(5, 20, 210, 85, "Scope", m_BufSize);
+        m_Scope = new ScopeWidget(7, 19, 242, 98, "Scope", m_BufSize);
         m_Scope->color (Info->SCOPE_BG_COLOUR);
         m_Scope->SetColours (Info->SCOPE_MRK_COLOUR, Info->SCOPE_FG_COLOUR);
-        m_Attenuation = new Fl_Knob (220, 10, 40, 40, "Attenuation");
+        m_Attenuation = new Fl_Knob (258, 17, 40, 40, "Attenuation");
         m_Attenuation->color(Info->GUI_COLOUR);
         m_Attenuation->type(Fl_Knob::LINELIN);
         m_Attenuation->labelsize (9);
@@ -78,7 +80,7 @@ m_Bypass(false)
         m_Attenuation->step (.001);
         m_Attenuation->value (0);
         m_Attenuation->callback ((Fl_Callback*)cb_Attenuation);
-        m_TimeBase = new Fl_Knob (220, 60, 40, 40, "Time Base");
+        m_TimeBase = new Fl_Knob (258, 69, 40, 40, "Time Base");
         m_TimeBase->color(Info->GUI_COLOUR);
         m_TimeBase->type(Fl_Knob::LINELIN);
         m_TimeBase->labelsize (9);
@@ -97,15 +99,11 @@ m_Bypass(false)
 
 void ScopePluginGUI::Update()
 {
-	redraw();
-}
-
-void ScopePluginGUI::draw()
-{
-    SpiralGUIType::draw();
     const float *data;
     //cerr<<"getting and drawing..."<<endl;
-    if (m_GUICH->GetBool ("DataSizeChanged")) 
+    std::vector<float> drawn;
+
+    if (m_GUICH->GetBool ("DataSizeChanged"))
     {
 	m_GUICH->SetCommand(ScopePlugin::UPDATEDATASIZE);
 	m_GUICH->Wait();
@@ -114,10 +112,13 @@ void ScopePluginGUI::draw()
 	delete[] m_Scope->m_Data;
 	m_Scope->m_Data = new float[m_BufSize];
     }	
+    else
+		drawn.assign(m_Scope->m_Data, m_Scope->m_Data + m_BufSize);
     
     if (m_GUICH->GetBool ("DataReady")) m_GUICH->GetData ("AudioData", (void*)m_Scope->m_Data);
     else memset ((void*)m_Scope->m_Data, 0, m_BufSize * sizeof (float));
-    if (!m_Bypass) m_Scope->redraw();
+    if (!m_Bypass && (drawn.empty() || !std::equal(drawn.begin(), drawn.end(), m_Scope->m_Data)))
+		m_Scope->redraw();
 }
 
 void ScopePluginGUI::UpdateValues(SpiralPlugin* o)
@@ -127,6 +128,7 @@ void ScopePluginGUI::UpdateValues(SpiralPlugin* o)
 inline void ScopePluginGUI::cb_Attenuation_i (Fl_Knob* o, void* v)
 {
    m_Scope->SetAttenuation (1.0-(o->value()));
+   m_Scope->redraw ();
 }
 
 void ScopePluginGUI::cb_Attenuation (Fl_Knob* o, void* v) {
@@ -136,6 +138,7 @@ void ScopePluginGUI::cb_Attenuation (Fl_Knob* o, void* v) {
 inline void ScopePluginGUI::cb_TimeBase_i (Fl_Knob* o, void* v)
 {
    m_Scope->SetTimeBase (o->value());
+   m_Scope->redraw ();
 }
 
 void ScopePluginGUI::cb_TimeBase (Fl_Knob* o, void* v) {

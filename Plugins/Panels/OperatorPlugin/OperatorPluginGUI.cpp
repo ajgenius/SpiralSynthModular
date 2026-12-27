@@ -18,6 +18,7 @@
 */
 
 #include "OperatorPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 //#include <stdio.h>
@@ -27,9 +28,9 @@ using namespace std;
 ////////////////////////////////////////////
 
 OperatorPluginGUI::OperatorPluginGUI(int w, int h,OperatorPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
-SpiralPluginGUI(w,h,o,ch)
+SpiralPluginGUI(180,h,o,ch)
 {
-	m_Constant = new Fl_Counter (5, 15, 110, 20, "Constant");
+	m_Constant = new Fl_Plastic_Counter (5, 15, 170, 20, "Constant");
         m_Constant->color (Info->GUI_COLOUR);
         m_Constant->box (FL_PLASTIC_UP_BOX);
         m_Constant->labelsize (10);
@@ -41,7 +42,7 @@ SpiralPluginGUI(w,h,o,ch)
         //m_Constant->when (FL_WHEN_ENTER_KEY);
 	m_Constant->callback ((Fl_Callback*)cb_Constant);
 
-	m_Add = new Fl_Button (5, 50, 20, 20, "+");
+	m_Add = new Fl_Button (35, 50, 20, 20, "+");
         m_Add->type (FL_RADIO_BUTTON);
         m_Add->box (FL_PLASTIC_UP_BOX);
         m_Add->color (Info->GUI_COLOUR);
@@ -49,21 +50,21 @@ SpiralPluginGUI(w,h,o,ch)
 	m_Add->value (true);
  	m_Add->callback ((Fl_Callback*)cb_Add);
 
-	m_Sub = new Fl_Button (35, 50, 20, 20, "-");
+	m_Sub = new Fl_Button (65, 50, 20, 20, "-");
         m_Sub->type (FL_RADIO_BUTTON);
         m_Sub->box (FL_PLASTIC_UP_BOX);
         m_Sub->color (Info->GUI_COLOUR);
         m_Sub->selection_color (Info->GUI_COLOUR);
 	m_Sub->callback ((Fl_Callback*)cb_Sub);
 
-	m_Mul = new Fl_Button (65, 50, 20, 20, "x");
+	m_Mul = new Fl_Button (95, 50, 20, 20, "x");
         m_Mul->type (FL_RADIO_BUTTON);
         m_Mul->box (FL_PLASTIC_UP_BOX);
         m_Mul->color (Info->GUI_COLOUR);
         m_Mul->selection_color (Info->GUI_COLOUR);
  	m_Mul->callback ((Fl_Callback*)cb_Mul);
 
-	m_Div = new Fl_Button (95, 50, 20, 20, "÷");
+	m_Div = new Fl_Button (125, 50, 20, 20, "÷");
         m_Div->type (FL_RADIO_BUTTON);
         m_Div->box (FL_PLASTIC_UP_BOX);
         m_Div->color (Info->GUI_COLOUR);

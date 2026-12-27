@@ -18,6 +18,7 @@
 */
 
 #include "LogicPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 #include <stdio.h>
@@ -88,7 +89,7 @@ SpiralPluginGUI(w,h,o,ch)
         m_XNOR->selection_color (Info->GUI_COLOUR);
 	m_XNOR->callback ((Fl_Callback*)cb_XNOR);
 
-        m_Inputs = new Fl_Counter (10, 104, 60, 20, "Inputs");
+        m_Inputs = new Fl_Plastic_Counter (10, 104, 60, 20, "Inputs");
         m_Inputs->labelsize (10);
         m_Inputs->type (FL_SIMPLE_COUNTER);
         m_Inputs->box (FL_PLASTIC_UP_BOX);

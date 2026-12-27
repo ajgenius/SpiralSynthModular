@@ -116,6 +116,7 @@ SpiralPluginGUI(w,h,o,ch)
         m_Tabs->add (m_NumGroup);
 
 	m_NumThresh = new Fl_Counter (10, 35, 60, 20, "Threshold (%)");
+	m_NumThresh->textsize (10);
 	m_NumThresh->user_data ((void*)(this));
 	m_NumThresh->type (FL_SIMPLE_COUNTER);
 	m_NumThresh->color (Info->GUI_COLOUR);
@@ -129,6 +130,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_NumGroup->add (m_NumThresh);
 
         m_NumAttack = new Fl_Counter (72, 35, 60, 20, "Attack (s)");
+        m_NumAttack->textsize (10);
 	m_NumAttack->user_data ((void*)(this));
 	m_NumAttack->type (FL_SIMPLE_COUNTER);
 	m_NumAttack->color (Info->GUI_COLOUR);
@@ -142,6 +144,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_NumGroup->add (m_NumAttack);
 
 	m_NumDecay = new Fl_Counter (10, 65, 60, 20, "Decay (s)");
+	m_NumDecay->textsize (10);
 	m_NumDecay->user_data ((void*)(this));
 	m_NumDecay->type (FL_SIMPLE_COUNTER);
 	m_NumDecay->color (Info->GUI_COLOUR);
@@ -155,6 +158,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_NumGroup->add (m_NumDecay);
 
         m_NumSustain = new Fl_Counter (72, 65, 60, 20, "Sustain (%)");
+        m_NumSustain->textsize (10);
 	m_NumSustain->user_data ((void*)(this));
 	m_NumSustain->type (FL_SIMPLE_COUNTER);
 	m_NumSustain->color (Info->GUI_COLOUR);
@@ -168,6 +172,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_NumGroup->add (m_NumSustain);
 
 	m_NumRelease = new Fl_Counter (10, 95, 60, 20, "Release (s)");
+	m_NumRelease->textsize (10);
 	m_NumRelease->user_data ((void*)(this));
 	m_NumRelease->type (FL_SIMPLE_COUNTER);
 	m_NumRelease->color (Info->GUI_COLOUR);
@@ -181,6 +186,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_NumGroup->add (m_NumRelease);
 
 	m_NumVolume = new Fl_Counter (72, 95, 60, 20, "Volume (%)");
+	m_NumVolume->textsize (10);
 	m_NumVolume->user_data ((void*)(this));
 	m_NumVolume->type (FL_SIMPLE_COUNTER);
 	m_NumVolume->color (Info->GUI_COLOUR);
