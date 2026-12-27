@@ -18,8 +18,6 @@
 */
 
 #include "MatrixPluginGUI.h"
-#include <FL/fl_draw.H>
-#include <FL/fl_draw.H>
 #include <FL/fl_ask.H>
 #include <cstdio>
 //#include <FL/Fl_File_Chooser.H>
@@ -108,8 +106,7 @@ inline void Fl_MatrixButton::cb_Vol_i(Fl_Slider* o, void* v)
 {
 	m_VolVal=255-m_Volume->value();
 	m_Level=m_VolVal/255.0f;
-	fl_color((char)m_VolVal,(char)m_VolVal,255);
-	selection_color(fl_color());
+	UpdateVolumeColour();
 
 	if (cb_VolChange) cb_VolChange(this,cb_context);
 	redraw();
@@ -257,12 +254,8 @@ m_LastPatSeqLight(-1)
 	int butsize=7;
 	int n=0;
 
-	fl_color(150,150,150);
-	int markercol=fl_color();
-
-	fl_color(170,170,170);
-	int blcolour=fl_color();
-
+	const Fl_Color markercol=fl_rgb_color(150,150,150);
+	const Fl_Color blcolour=fl_rgb_color(170,170,170);
 	const Fl_Color light=fl_rgb_color(216,216,216);
 
 	for(int x=0; x<MATX; x++)
