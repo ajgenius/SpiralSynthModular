@@ -14,7 +14,7 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
-*/ 
+*/
 
 #include <FL/Fl.H>
 #include <FL/Fl_Window.H>
@@ -27,24 +27,25 @@
 #include "SeqPlugin.h"
 #include "SpiralPluginGUI.h"
 #include "Fl_Knob.H"
-#include "Fl_EventMap.h"
+#include "PatternView.h"
 
-#ifndef MixerGUI
-#define MixerGUI
+#ifndef SeqPluginGUI_h
+#define SeqPluginGUI_h
 
 
 class SeqPluginGUI : public SpiralPluginGUI
 {
 public:
 	SeqPluginGUI(int w, int h, SeqPlugin *o,const HostInfo *Info);
-	
-	virtual void UpdateValues();
-	virtual SpiralPlugin* GetPlugin() { return m_Plugin; }
-	
-	SeqPlugin *m_Plugin;	
+
+	void UpdateValues(SpiralPlugin *)
+	{
+		Update();
+	}
+
+	void Update();
 private:
-	
-	Fl_Scroll*  m_Scroll;
+	PatternView *m_Scroll;
 	Fl_Button*  m_Update;
 	Fl_Button*  m_NoteCut;
 	Fl_Knob*    m_Zoom;
@@ -52,22 +53,22 @@ private:
 	Fl_Knob*    m_Length;
 	Fl_Knob*    m_Speed;
 	Fl_Button*  m_Clear;
-	
+
 	//// Callbacks ////
 	inline void cb_Update_i(Fl_Button* o, void* v);
-	static void cb_Update(Fl_Button* o, void* v); 
+	static void cb_Update(Fl_Button* o, void* v);
 	inline void cb_Zoom_i(Fl_Knob* o, void* v);
-	static void cb_Zoom(Fl_Knob* o, void* v); 
+	static void cb_Zoom(Fl_Knob* o, void* v);
 	inline void cb_NoteCut_i(Fl_Button* o, void* v);
 	static void cb_NoteCut(Fl_Button* o, void* v);
 	inline void cb_Pattern_i(Fl_Counter* o, void* v);
-	static void cb_Pattern(Fl_Counter* o, void* v); 
+	static void cb_Pattern(Fl_Counter* o, void* v);
 	inline void cb_Length_i(Fl_Knob* o, void* v);
-	static void cb_Length(Fl_Knob* o, void* v); 
+	static void cb_Length(Fl_Knob* o, void* v);
 	inline void cb_Speed_i(Fl_Knob* o, void* v);
-	static void cb_Speed(Fl_Knob* o, void* v); 
+	static void cb_Speed(Fl_Knob* o, void* v);
 	inline void cb_Clear_i(Fl_Button* o, void* v);
-	static void cb_Clear(Fl_Button* o, void* v); 
+	static void cb_Clear(Fl_Button* o, void* v);
 };
 
 #endif
