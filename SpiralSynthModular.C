@@ -256,6 +256,8 @@ static bool ApplyDeviceState(iostream &s, const string &text, int PluginID, Spir
 			plugin->Migrate(state);
 			Spiral::Core::Description::Reader values(state);
 			plugin->Apply(values);
+			if (values.Failed() && (PluginID == 17 || PluginID == 33))
+				return false;
 			s.seekg(at + consumed);
 			return !s.fail() && (!batch || !values.Failed());
 		}
@@ -1245,14 +1247,29 @@ static void GrowUnavailablePorts(iostream &s, bool paste, bool merge, map<int,De
 	s.seekg(mark);
 }
 
-DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y)
+// A track arranger saved under the Sequencer's number is kept, not opened: it is another device.
+static bool IsTrackArranger(iostream &s, const string &text, int PluginID)
+{
+	Spiral::Core::PositionalReader *reader = ContractReader();
+	Spiral::Core::Description state;
+	size_t consumed = 0;
+	string error;
+
+	if (PluginID != 17 || !reader || !reader->ReadState(PluginID, text, s.tellg(), state, consumed, error))
+		return false;
+
+	const size_t marker = state.Version() == 1 ? 1 : 7;
+	return state.Values().size() <= marker || state.Values()[marker] != "EventMap";
+}
+
+DeviceWin* SynthModular::NewDeviceWin(int n, int x, int y, bool unavailable)
 {
 	DeviceWin *nlw = new DeviceWin;
 	const Spiral::Core::DeviceClass* Plugin=Spiral::Core::DeviceClassRegistry::Get()->Find(n);
 	bool missing = false;
 
 	nlw->m_Device = NULL;
-	if (Plugin)
+	if (Plugin && !unavailable)
 		nlw->m_Device=Plugin->CreateInstance();
 	if (!nlw->m_Device)
 	{
@@ -1879,7 +1896,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		}
 		else
 		{
-			DeviceWin* temp = NewDeviceWin(LoadAs(PluginID), x, y);
+			DeviceWin* temp = NewDeviceWin(LoadAs(PluginID), x, y, IsTrackArranger(s, text, PluginID));
 			if (temp)
 			{
 				int oldID=ID;

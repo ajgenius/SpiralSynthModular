@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>Joystick</title>
+<use href="../../../GUI/Art/spiral-base.svg#base" xlink:href="../../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="none" stroke="#fff200" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12.5 22.5H23.5Q23.9 20.6 22.3 20.2H13.7Q12.1 20.6 12.5 22.5Z" stroke-width="0.9"/>
+<path d="M18 20.2L20.6 15.2" stroke-width="1.1"/>
+<circle cx="21.3" cy="13.9" r="1.7" fill="#fff200" stroke="none"/>
+</g>
+</svg>

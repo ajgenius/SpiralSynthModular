@@ -136,10 +136,8 @@ void Fl_SEvent::draw()
 		fl_color(Col);
 		fl_rectf(x()+1,y()+1,w()-1,h()-1);
 		
-		// draw shadow
 		fl_color(FL_BLACK);
-		fl_line(x()+w(),y()+1,x()+w(),y()+h());
-		fl_line(x()+w(),y()+h(),x()+1,y()+h());
+		fl_rect(x(),y(),w()+1,h()+1);
 	}
 	else
 	{	
@@ -203,18 +201,19 @@ int Fl_SEvent::handle(int  event)
 			{					
 				// if the last EVENT_RESIZE_GRAB pixels 
 				// have been grabbed, resize.
-				if (offsx>w()-EVENT_RESIZE_GRAB) m_CurrentDragMode=RESIZING;
+				if (offsx >= w() - std::min(w() / 2, int(EVENT_RESIZE_GRAB)))
+					m_CurrentDragMode = RESIZING;
 				else m_CurrentDragMode=MOVING;
 			}
 						
-			// fall through
-			case FL_DRAG:
+			break;
+		case FL_DRAG:
     		{				
-				if (LastButtonPushed==1 || LastButtonPushed==3) 
+				if (LastButtonPushed==1)
 				{
 					if(m_CurrentDragMode==RESIZING)
 					{
-						w(mx-x()+(m_ResizeGrab/2));
+						w(std::max(1,mx-x()+(m_ResizeGrab/2)));
 						//m_Menu->size(w(),h());
 						
 						m_LengthTime=w()/(float)m_PixelsPerSec;	
@@ -222,8 +221,8 @@ int Fl_SEvent::handle(int  event)
 					
 					if(m_CurrentDragMode==MOVING)
 					{
-                        x(mx-offsx);
-                        y(my-offsy);
+                        x(std::max(GetParentX(),mx-offsx));
+                        y(std::max(GetParentY(),std::min(my-offsy,GetParentY()+131*m_GridY)));
 						m_Menu->position(x(),y());
 						
 						m_StartTime=(x()-GetParentX())/(float)m_PixelsPerSec;

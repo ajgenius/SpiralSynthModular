@@ -447,13 +447,13 @@ fi
 dnl build plugin list - plugins that do not require an optional component
 dnl (i.e. Jack, and LADSPA)
 
-PLUGINLIST="AmpPlugin AnotherFilterPlugin BeatMatchPlugin ControllerPlugin \
+PLUGINLIST="AmpPlugin AnotherFilterPlugin BeatMatchPlugin ComplexEnvelopePlugin ControllerPlugin \
 CounterPlugin DelayPlugin DiskWriterPlugin DistributorPlugin EchoPlugin \
 EnvFollowerPlugin EnvelopePlugin FilterPlugin FlipflopPlugin FormantFilterPlugin \
-KeyboardPlugin LFOPlugin LogicPlugin MasherPlugin MatrixPlugin \
+JoystickPlugin KeyboardPlugin LFOPlugin LogicPlugin MasherPlugin MatrixPlugin \
 MeterPlugin MidiPlugin MixSwitchPlugin MixerPlugin MoogFilterPlugin NoisePlugin \
 NoteSnapPlugin OperatorPlugin OscillatorPlugin PoshSamplerPlugin \
-RingModPlugin SVFilterPlugin SampleHoldPlugin ScopePlugin SeqSelectorPlugin \
+RingModPlugin SVFilterPlugin SampleHoldPlugin ScopePlugin SeqPlugin SeqSelectorPlugin \
 SmoothPlugin SpiralLoopPlugin SplitSwitchPlugin SplitterPlugin StereoMixerPlugin \
 StreamPlugin SwitchPlugin TranslatePlugin TransposePlugin TrigPlugin WaveShaperPlugin \
 WaveTablePlugin XFadePlugin"
@@ -869,6 +869,7 @@ third-party/blop/Makefile
 Plugins/Panels/AmpPlugin/Makefile
 Plugins/Panels/AnotherFilterPlugin/Makefile
 Plugins/Panels/BeatMatchPlugin/Makefile
+Plugins/Panels/ComplexEnvelopePlugin/Makefile
 Plugins/Panels/ControllerPlugin/Makefile
 Plugins/Panels/CounterPlugin/Makefile
 Plugins/Panels/DelayPlugin/Makefile
@@ -881,6 +882,7 @@ Plugins/Panels/FilterPlugin/Makefile
 Plugins/Panels/FlipflopPlugin/Makefile
 Plugins/Panels/FormantFilterPlugin/Makefile
 Plugins/Panels/JackPlugin/Makefile
+Plugins/Panels/JoystickPlugin/Makefile
 Plugins/Panels/KeyboardPlugin/Makefile
 Plugins/Panels/LADSPAPlugin/Makefile
 Plugins/Panels/LFOPlugin/Makefile
@@ -900,6 +902,7 @@ Plugins/Panels/PoshSamplerPlugin/Makefile
 Plugins/Panels/RingModPlugin/Makefile
 Plugins/Panels/SVFilterPlugin/Makefile
 Plugins/Panels/ScopePlugin/Makefile
+Plugins/Panels/SeqPlugin/Makefile
 Plugins/Panels/SeqSelectorPlugin/Makefile
 Plugins/Panels/SmoothPlugin/Makefile
 Plugins/Panels/SpiralLoopPlugin/Makefile
@@ -917,6 +920,7 @@ Plugins/Panels/XFadePlugin/Makefile
 Plugins/Devices/AmpPlugin/Makefile
 Plugins/Devices/AnotherFilterPlugin/Makefile
 Plugins/Devices/BeatMatchPlugin/Makefile
+Plugins/Devices/ComplexEnvelopePlugin/Makefile
 Plugins/Devices/ControllerPlugin/Makefile
 Plugins/Devices/CounterPlugin/Makefile
 Plugins/Devices/DelayPlugin/Makefile
@@ -929,6 +933,7 @@ Plugins/Devices/FilterPlugin/Makefile
 Plugins/Devices/FlipflopPlugin/Makefile
 Plugins/Devices/FormantFilterPlugin/Makefile
 Plugins/Devices/JackPlugin/Makefile
+Plugins/Devices/JoystickPlugin/Makefile
 Plugins/Devices/KeyboardPlugin/Makefile
 Plugins/Devices/LFOPlugin/Makefile
 Plugins/Devices/LogicPlugin/Makefile
@@ -948,6 +953,7 @@ Plugins/Devices/RingModPlugin/Makefile
 Plugins/Devices/SVFilterPlugin/Makefile
 Plugins/Devices/SampleHoldPlugin/Makefile
 Plugins/Devices/ScopePlugin/Makefile
+Plugins/Devices/SeqPlugin/Makefile
 Plugins/Devices/SeqSelectorPlugin/Makefile
 Plugins/Devices/SmoothPlugin/Makefile
 Plugins/Devices/SpiralLoopPlugin/Makefile
