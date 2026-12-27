@@ -24,7 +24,7 @@ libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 3:0:0
 # crt epilogue, which puts the archive's .eh_frame past crtend's __FRAME_END__
 # and leaves the unwinder registering a frame table it cannot parse. musl's
 # loader segfaults in frame_dummy before main; glibc tolerates it silently.
-libspiralcore_la_LIBADD = $(SFLIBS) $(JACK_LIBS) -lm \
+libspiralcore_la_LIBADD = $(SFLIBS) -lm \
 	$(top_builddir)/libs/libSpumoni/libSpumoni.la \
 	$(ZLIB_LIBS)
 
@@ -58,8 +58,8 @@ EXTRA_DIST += Plugin/include/LADSPAInfo.h Plugin/src/LADSPAInfo.cpp \
 	Plugin/include/LADSPAPlugin.h Plugin/src/LADSPAPlugin.cpp
 endif
 EXTRA_DIST += Plugin/include/LADSPAIcon.xpm
-libspiralcore_la_SOURCES += Plugin/include/BackendModule.h Audio/include/AudioBackend.h Audio/src/AudioBackend.cpp Audio/src/AudioBackends.cpp Audio/include/DummyClient.h Audio/src/DummyClient.cpp
-libspiralcore_la_SOURCES += Midi/include/MidiBackend.h Midi/src/MidiBackend.cpp Midi/include/NativeMidi.h Midi/src/NativeMidi.cpp include/ThreadCompatibility.h include/Compatibility.h
+libspiralcore_la_SOURCES += Plugin/include/BackendModule.h Audio/include/AudioBackend.h Audio/include/RoutedAudioClient.h Audio/src/AudioBackend.cpp Audio/src/AudioBackends.cpp Audio/include/DummyClient.h Audio/src/DummyClient.cpp
+libspiralcore_la_SOURCES += Midi/include/MidiBackend.h Midi/src/MidiBackend.cpp Midi/include/NativeMidi.h Midi/src/NativeMidi.cpp include/ThreadCompatibility.h include/SharedValue.h include/Compatibility.h
 
 libspiralcore_la_SOURCES += src/RingBuffer.cpp include/RingBuffer.h src/CommandRingBuffer.cpp include/CommandRingBuffer.h
 
@@ -83,18 +83,20 @@ noinst_PROGRAMS = positional-tokens
 positional_tokens_SOURCES = File/tools/positional-tokens.cpp
 positional_tokens_LDADD = libspiralcore.la
 
-libspiralcore_la_SOURCES += Audio/include/AtomicClock.h
+libspiralcore_la_SOURCES += Audio/include/AtomicClock.h Audio/src/AtomicClock.cpp
 if ATOMIC_CLOCK_MACH
 libspiralcore_la_SOURCES += Audio/src/MachAtomicClock.cpp
 endif
-EXTRA_DIST += Audio/src/MachAtomicClock.cpp
-
-if HAVE_JACK_CLIENT
-libspiralcore_la_SOURCES += Audio/src/JackClient.cpp Audio/include/JackClient.h
+if ATOMIC_CLOCK_WINDOWS
+libspiralcore_la_SOURCES += Audio/src/WinAtomicClock.cpp
 endif
+if ATOMIC_CLOCK_POSIX
+libspiralcore_la_SOURCES += Audio/src/PosixAtomicClock.cpp
+endif
+
 
 libspiralcore_la_SOURCES += Audio/include/AudioTiming.h Audio/src/AudioTiming.cpp Audio/include/TimedAudioBuffer.h Audio/src/TimedAudioBuffer.cpp
 
-libspiralcore_la_SOURCES += Audio/include/AudioStream.h Audio/src/AudioStream.cpp Audio/include/PresentationClock.h Audio/src/PresentationClock.cpp
+libspiralcore_la_SOURCES += Audio/include/AudioStream.h Audio/src/AudioStream.cpp Audio/include/PresentationClock.h Audio/src/PresentationClock.cpp Audio/include/SessionClock.h Audio/src/SessionClock.cpp
 
 libspiralcore_la_SOURCES += Audio/include/AudioTimeline.h Audio/src/AudioTimeline.cpp

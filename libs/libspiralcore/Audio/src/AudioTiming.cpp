@@ -1,41 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "AudioTiming.h"
+#include "AtomicClock.h"
+#include <algorithm>
 #include <cmath>
-#ifdef __APPLE__
-#include <mach/mach_time.h>
-#include <pthread.h>
-#else
-#include <time.h>
-#endif
 
 namespace Spiral
 {
 namespace Core
 {
-#ifdef __APPLE__
-namespace
-{
-	pthread_once_t TimebaseOnce = PTHREAD_ONCE_INIT;
-	double TimebaseSeconds;
-	void InitializeTimebase()
-	{
-		mach_timebase_info_data_t info;
-		mach_timebase_info(&info);
-		TimebaseSeconds = double(info.numer) / info.denom / 1e9;
-	}
-}
-#endif
-
 double AudioMonotonicTime()
 {
-#ifdef __APPLE__
-	pthread_once(&TimebaseOnce, InitializeTimebase);
-	return mach_absolute_time() * TimebaseSeconds;
-#else
-	struct timespec now;
-	clock_gettime(CLOCK_MONOTONIC, &now);
-	return now.tv_sec + now.tv_nsec / 1e9;
-#endif
+	return AtomicClock::Platform().Now();
 }
 
 AudioTimingMailbox::AudioTimingMailbox() : m_Back(0), m_Front(1), m_Middle(2) {}
@@ -56,6 +31,54 @@ bool AudioTimingMailbox::Read(AudioCycleTiming &value)
 	__sync_synchronize();
 	value = m_Slots[m_Front];
 	return true;
+}
+
+AudioTimeSmoother::AudioTimeSmoother()
+	: m_Ready(false), m_Next(0), m_Pace(0), m_Slew(0), m_Error(0), m_Count(0), m_Elapsed(0)
+{
+}
+
+double AudioTimeSmoother::Observe(double &time, unsigned frames, double rate)
+{
+	if (!m_Ready)
+	{
+		m_Ready = true;
+		m_Next = time;
+		m_Pace = m_Slew = m_Error = m_Elapsed = 0;
+		m_Count = 0;
+	}
+
+	m_Error += time - m_Next;
+	++m_Count;
+	time = m_Next;
+
+	const double step = (1 + m_Pace + m_Slew) / rate;
+	m_Next += frames * step;
+	m_Elapsed += frames / rate;
+
+	// The steps average out over half a second.
+	if (m_Elapsed >= 0.5)
+		Correct(m_Elapsed);
+
+	return step;
+}
+
+void AudioTimeSmoother::Correct(double period)
+{
+	const double error = m_Error / m_Count;
+	m_Error = m_Elapsed = 0;
+	m_Count = 0;
+
+	// After a long stall, start again from the card's next report.
+	if (std::fabs(error) > 0.02)
+	{
+		m_Ready = false;
+		return;
+	}
+
+	// Too gentle to hear: at most 0.05%, a hundredth of a semitone.
+	m_Slew = std::max(-0.0005, std::min(0.0005, error * 0.2 / period));
+	m_Pace = std::max(-0.005, std::min(0.005, m_Pace + m_Slew * 0.05));
 }
 
 AudioRateEstimator::AudioRateEstimator() { Reset(); }

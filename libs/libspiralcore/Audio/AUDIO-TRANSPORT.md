@@ -11,13 +11,14 @@ Spicy dependency and remain C++03 compatible.
 seconds on `AudioMonotonicTime()`. `GetChannelTime` accounts for different port
 latencies. Callback arrival, musical transport position, and physical playback
 time are distinct. Drivers without hardware timestamps identify their queue-depth
-estimate with `Estimated`; a native timestamp source takes precedence as master.
+estimate with `Estimated`.
 
 `AudioStamp` gives a graph block's monotonically increasing frame, generation,
 first presentation time, and seconds per sample. A musical locate never rewinds
-this frame counter. A new stream, clock switch, format change, native clock
-discontinuity, or long engine stall establishes a new generation. Readers reject
-expired generations and preserve future ones until the engine selects them.
+this frame counter. A locate, a format change that rebuilds every stream, or a
+long engine stall establishes a new generation. A device joining, leaving or
+jumping does not: the others keep playing. Readers reject expired generations
+and preserve future ones until the engine selects them.
 
 The host cycle gate protects stream registration, graph execution, control,
 configuration, and destruction. The host copies only a scalar sleep duration
@@ -38,8 +39,8 @@ The host renders ahead of the maximum attached output latency, native/engine
 periods, and resampler lookahead. All outputs receive the same presentation stamp.
 A callback reads the samples for its own DAC time, including per-channel latency,
 using a windowed-sinc converter. Different rates and callback phases therefore do
-not acquire separate FIFO delays. Native timestamps estimate sample-clock drift;
-phase correction is bounded to 500 ppm, while a discontinuity starts a new epoch.
+not acquire separate FIFO delays. No device leads: stamps advance by the nominal
+rate on the shared clock, and native timestamps place each device against them.
 
 Capture uses the same timeline with a common explicit input-to-output delay. Its
 lookback includes render-ahead, maximum input latency, native periods and filter
@@ -50,7 +51,7 @@ than played late forever. Queues retain bounded filter history and reject
 repeated/reordered frames. Storage is fixed while running; configuration rejects
 formats exceeding a 128 MiB queue/scratch budget per stream.
 
-JACK supplies cycle time and connected-port latency. CoreAudio supplies HAL host
+JACK supplies its sample count and connected-port latency. CoreAudio supplies HAL host
 time plus hardware/stream latency. PortAudio supplies ADC/DAC callback times
 mapped from its stream clock. ALSA uses monotonic status timestamps and reported
 PCM delay when available; older ALSA and OSS use query-time delay estimates. OSS
@@ -60,9 +61,43 @@ PipeWire supplies monotonic playback timestamps; capture timing remains estimate
 Driver-reported latency cannot account for unreported external converters or
 acoustic paths; mixed hardware still needs loopback measurement.
 
+## The session clock
+
+`SessionClock` is the `AtomicClock` that the graph runs on, and it relates every
+device to the graph's time. It follows another one: normally `AtomicClock::Platform()`,
+or the clock of a server whose samples all its clients count, while one of those is
+delivering cycles (`AudioClient::Clock`). JACK's is `JackAtomicClock`, in its module. The server's samples then pass unconverted at the engine's
+rate, and each host-timed device is converted to follow it. The count is placed by
+when its callbacks arrive, taking the least late of each fifth of a second.
+
+Only the graph thread converts between the two. A callback works in its own
+device's time, and queued stamps are translated as they are written or read. A
+change of clock moves the pace, never the time reached, and applies from the next
+block, so other outputs hear nothing. If the count jumps, only its own clients
+restart. When cycles stop, the pace is held for a second before the host's clock
+takes over.
+
+## Time and deadlines
+
+`AtomicClock` is the one clock interface. `AtomicClock::Platform()` is the
+implementation for the system SSM was built for: Mach time on macOS, the
+performance counter on Windows and `CLOCK_MONOTONIC` on Linux and BSD. All native
+audio timestamps are its monotonic seconds. Linux needs no ALSA timer for this.
+Each blocking worker has its own waiter, so a timeout cannot wake a second
+client or advance its transport. Dummy can be used without an audio device. It has
+no time of its own: it waits on the session clock and is given the graph's samples
+unconverted, whatever drives that clock.
+
+Render deadlines follow the nominal frame rate from a whole sample of that
+clock, less the lead the attached streams need. A device callback publishes
+timing and never waits for a timer tick. The engine releases the graph lock
+before it waits on the session clock, until the next block is due or for 5 ms at
+most, so that commands from the editors are not held up. A stopped or relocated musical transport leaves the
+monotonic timebase running.
+
 ## Backend extraction boundary
 
-`PluginManager` owns library handles and discovery. `AudioBackendRegistry` validates descriptors, selects clients and tracks their lifetime; it refuses unload while clients remain live and removes module descriptors before `dlclose`. PortAudio, CoreAudio, ALSA, OSS, PipeWire and ESD are loadable modules. JACK and Dummy currently register through the same interface as built-ins. The legacy ALSA timer and its focused test live with the ALSA module; the presentation scheduler does not use that timer. Each factory creates an independent native client.
+`PluginManager` owns library handles and discovery. `AudioBackendRegistry` validates descriptors, selects clients and tracks their lifetime; it refuses unload while clients remain live and removes module descriptors before `dlclose`. JACK, PortAudio, CoreAudio, ALSA, OSS, PipeWire and ESD are loadable modules; Dummy registers through the same interface as a built-in. The JACK device and Output reach JACK through `RoutedAudioClient`, so neither links its library. Each factory creates an independent native client.
 
 `AudioTimeline` coordinates one engine's presentation clock, stream membership, capture lookback and pacing. The hub supplies host/session policy. `AudioClient`, `AudioTiming`, `AudioStream`, `TimedAudioBuffer`, `PresentationClock`, `AudioTimeline`, loader and registry sources can therefore remain identical between hosts. Named JACK devices and Output use this same transport contract.
 

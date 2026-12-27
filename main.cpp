@@ -31,6 +31,7 @@
 #include <sys/resource.h>
 
 #include "SpiralSynthModular.h"
+#include "AudioTransportHub.h"
 #include "SpiralInfo.h"
 #include "MacBundle.h"
 #ifdef __APPLE__
@@ -246,8 +247,12 @@ int main(int argc, char **argv)
 	else 
 	{
 		audioError = pthread_create(&loopthread,NULL,audioloop,NULL);
-		// reduce the priority of the gui
-		if (setpriority(PRIO_PROCESS,0,20)) cerr<<"Could not set priority for GUI thread"<<endl;
+#ifdef __linux__
+		// Reduce the priority of the gui. Only Linux keeps this to the calling
+		// thread: anywhere else it would hold back the audio thread as well.
+		if (setpriority(PRIO_PROCESS, 0, 20))
+			cerr << "Could not set priority for GUI thread" << endl;
+#endif
 	}
 	
 	if (audioError != 0) {
@@ -267,7 +272,11 @@ int main(int argc, char **argv)
 	{	
 		// if there is no gui needed, there is nothing more to do here
 		Fl::check();
-		for (;;) sleep(1);
+		for (;;)
+		{
+			AudioTransportHub::ServiceConnections();
+			usleep(10000);
+		}
 	}
 	
     for (;;)
@@ -286,7 +295,7 @@ int main(int argc, char **argv)
 		pthread_join(watchdogthread, NULL);
 	}
 	// Acknowledge the freeze while the engine can still service channels.
-	synth->FreezeAll();
+	synth->StopAudioForExit();
 	pthread_mutex_lock(&audioStopMutex);
 	audioStopRequested = true;
 	pthread_mutex_unlock(&audioStopMutex);

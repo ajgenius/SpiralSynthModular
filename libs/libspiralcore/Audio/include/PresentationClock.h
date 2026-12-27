@@ -13,17 +13,20 @@ class PresentationClock
 public:
 	PresentationClock();
 	void Reset();
-	bool Prepare(double now, unsigned frames, double rate, const AudioCycleTiming *master,
-		double ahead, AudioStamp &stamp);
+	bool Prepare(double now, unsigned frames, double rate, double ahead, AudioStamp &stamp);
 	void Commit(unsigned frames);
+	double Next(double now) const { return m_Ready ? NextTime() : now; }
 	double Wait() const { return m_Wait; }
-	unsigned Generation() const { return m_Generation; }
+
+	// Zero until a period has been prepared since the last reset.
+	unsigned Generation() const { return m_Ready ? m_Generation : 0; }
 
 private:
-	bool m_Ready, m_Native;
-	unsigned m_Generation, m_MasterEpoch;
-	uint64_t m_Frame;
-	double m_NextTime, m_TargetFrame, m_MasterRate, m_Rate, m_Ahead, m_Wait, m_Step;
+	double NextTime() const { return m_Origin + m_Elapsed / m_Rate; }
+	bool m_Ready;
+	unsigned m_Generation;
+	uint64_t m_Frame, m_Elapsed;
+	double m_Origin, m_Rate, m_Ahead, m_Wait;
 };
 }
 }

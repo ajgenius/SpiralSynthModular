@@ -57,10 +57,20 @@ void MidiDevice::Init(const string &name, Type t)
 	}
 }
 
+static string HostMidiBackend(const string &requested)
+{
+	MidiBackendRegistry *registry = MidiBackendRegistry::Get();
+	if (!requested.empty() && registry->Find(requested))
+		return requested;
+
+	const vector<string> names = registry->Names();
+	return names.empty() ? string() : names.front();
+}
+
 void MidiDevice::SetBackendName(const string &name)
 {
-	m_WantedBackend=name;
-	if (m_Singleton && m_Singleton->m_BackendName!=name)
+	m_WantedBackend = name;
+	if (m_Singleton && (!m_Singleton->m_Backend || m_Singleton->m_BackendName != HostMidiBackend(name)))
 	{
 		pthread_mutex_lock(m_Singleton->m_Mutex);
 		m_Singleton->CloseBackend();
@@ -71,9 +81,29 @@ void MidiDevice::SetBackendName(const string &name)
 
 void MidiDevice::SetDeviceName(string s)
 {
-	m_DeviceName=s;
-	if (m_Singleton && m_Singleton->m_Backend)
-		m_Singleton->m_Backend->Select(s,s);
+	if (!m_Singleton)
+	{
+		m_DeviceName=s;
+		return;
+	}
+
+	pthread_mutex_lock(m_Singleton->m_Mutex);
+	try
+	{
+		if (m_DeviceName!=s)
+		{
+			if (m_Singleton->m_Backend)
+				m_Singleton->m_Backend->Select(s,s);
+			m_DeviceName.swap(s);
+			m_Singleton->ClearEvents();
+		}
+	}
+	catch (...)
+	{
+		pthread_mutex_unlock(m_Singleton->m_Mutex);
+		throw;
+	}
+	pthread_mutex_unlock(m_Singleton->m_Mutex);
 }
 
 MidiDevice::MidiDevice(Type t) :
@@ -100,12 +130,7 @@ MidiDevice::~MidiDevice() {
 void MidiDevice::OpenBackend()
 {
 	MidiBackendRegistry *registry=MidiBackendRegistry::Get();
-	m_BackendName=m_WantedBackend;
-	if (m_BackendName.empty() || !registry->Find(m_BackendName))
-	{
-		vector<string> names=registry->Names();
-		m_BackendName=names.empty() ? "" : names.front();
-	}
+	m_BackendName = HostMidiBackend(m_WantedBackend);
 	m_Backend=registry->Create(m_BackendName);
 	if (!m_Backend)
 	{
@@ -120,6 +145,11 @@ void MidiDevice::CloseBackend()
 {
 	if (m_Backend) MidiBackendRegistry::Get()->Destroy(m_BackendName,m_Backend);
 	m_Backend=NULL;
+	ClearEvents();
+}
+
+void MidiDevice::ClearEvents()
+{
 	for (int n=0; n<16; n++)
 		while (!m_EventVec[n].empty()) m_EventVec[n].pop();
 }
