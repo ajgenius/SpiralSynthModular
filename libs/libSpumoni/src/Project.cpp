@@ -7,12 +7,9 @@
 #include "Project.h"
 #include "Folder.h"
 #include "MemoryFolder.h"
+#include "System.h"
 
-#include <cstdlib>
 #include <cstring>
-#include <limits.h>
-#include <pwd.h>
-#include <unistd.h>
 
 using namespace std;
 
@@ -425,11 +422,8 @@ namespace Spumoni
 
 	std::string Project::SystemUsername()
 	{
-		struct passwd *user = getpwuid(getuid());
-		if (user && user->pw_name && *user->pw_name)
-			return user->pw_name;
-		const char *environment = getenv("USER");
-		return environment && *environment ? environment : "unknown";
+		const std::string user = System::UserName();
+		return user.empty() ? "unknown" : user;
 	}
 
 	// One of the format's extensions, case-insensitively.
@@ -461,9 +455,7 @@ namespace Spumoni
 	// Basename without the format's extension (or "Untitled").
 	std::string Project::BranchNameFromPath(const std::string &path) const
 	{
-		std::string trimmed = path;
-		while (trimmed.size() > 1 && trimmed[trimmed.size() - 1] == '/')
-			trimmed.erase(trimmed.size() - 1);
+		const std::string trimmed = Path::Trimmed(path);
 		std::string name = trimmed.substr(trimmed.find_last_of('/') + 1);
 		std::string lower = name;
 		AsciiPathToLower(lower);
@@ -480,35 +472,32 @@ namespace Spumoni
 		return name.empty() ? "Untitled" : name;
 	}
 
-	std::string Project::DirNameOf(const std::string &path)
+	std::string Project::DirNameOf(const std::string &given)
 	{
-		size_t end = path.size();
-		while (end && path[end - 1] == '/') --end;
-		if (!end) return "/";
-		size_t slash = path.rfind('/', end - 1);
-		if (slash == std::string::npos) return ".";
-		if (slash == 0) return "/";
+		const std::string path = Path::Trimmed(given);
+		if (path.empty()) return "/";
+		const size_t root = System::RootLength(path);
+		const size_t slash = path.rfind('/');
+		if (slash == std::string::npos || slash < root)
+			return root ? path.substr(0, root) : ".";
 		return path.substr(0, slash);
 	}
 
-	// realpath when possible; otherwise realpath(parent)+basename (unsaved target).
+	// The true path when it exists; otherwise the true parent+basename (unsaved target).
 	std::string Project::ResolvePath(const std::string &path)
 	{
 		if (path.empty()) return std::string();
-	#ifndef PATH_MAX
-		char buf[4096];
-	#else
-		char buf[PATH_MAX];
-	#endif
-		if (realpath(path.c_str(), buf))
-			return std::string(buf);
+		const std::string whole = System::Resolve(path);
+		if (!whole.empty())
+			return whole;
 		std::string base = Container::BaseName(path);
 		if (base.empty() || base == "." || base == "..")
 			return path;
-		if (realpath(DirNameOf(path).c_str(), buf))
+		const std::string parent = System::Resolve(DirNameOf(path));
+		if (!parent.empty())
 		{
-			std::string parent = buf;
-			if (parent == "/") return std::string("/") + base;
+			// A root already ends in its slash.
+			if (parent[parent.size() - 1] == '/') return parent + base;
 			return parent + "/" + base;
 		}
 		return path;
@@ -521,16 +510,17 @@ namespace Spumoni
 				value[i] = static_cast<char>(value[i] - 'A' + 'a');
 	}
 
-	// Same package file: resolved paths. Case-insensitive on macOS.
+	// Same package file: resolved paths, and case only where it counts.
 	bool Project::SameFile(const std::string &a, const std::string &b)
 	{
 		if (a.empty() || b.empty()) return false;
 		std::string ra = ResolvePath(a);
 		std::string rb = ResolvePath(b);
-	#if defined(__APPLE__)
-		AsciiPathToLower(ra);
-		AsciiPathToLower(rb);
-	#endif
+		if (System::IgnoresCase())
+		{
+			AsciiPathToLower(ra);
+			AsciiPathToLower(rb);
+		}
 		return ra == rb;
 	}
 

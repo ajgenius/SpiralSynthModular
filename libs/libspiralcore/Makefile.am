@@ -68,6 +68,10 @@ libspiralcore_la_SOURCES += src/RingBuffer.cpp include/RingBuffer.h src/CommandR
 # files have always been written in.
 libspiralcore_la_SOURCES += File/include/Description.h File/src/Description.cpp
 libspiralcore_la_SOURCES += File/include/PatchProject.h File/src/PatchProject.cpp
+libspiralcore_la_SOURCES += File/include/SearchPaths.h File/src/SearchPaths.cpp
+# Where the program's files go when they are installed.
+AM_CPPFLAGS += -DSSM_BIN_DIR='"$(bindir)"' -DSSM_PLUGIN_DIR='"@PLUGINDIR@"' -DSSM_SHARE_DIR='"$(pkgdatadir)"'
+libspiralcore_la_SOURCES += File/include/ApplicationPaths.h File/src/ApplicationPaths.cpp
 libspiralcore_la_SOURCES += File/include/License.h File/src/License.cpp File/src/LicenseTexts.inc
 
 # The positional contract and its reader. The contract is data; Spumoni's

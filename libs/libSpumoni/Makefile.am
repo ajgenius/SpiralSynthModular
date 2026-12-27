@@ -9,6 +9,7 @@ libSpumoni_la_SOURCES = \
 	include/SpumoniOwner.h include/JSON.h include/detail/JSONReader.h src/JSON.cpp \
 	include/Container.h src/Container.cpp src/Containers.cpp \
 	include/Directory.h src/Directory.cpp \
+	include/File.h src/File.cpp \
 	include/Folder.h src/Folder.cpp \
 	include/Identity.h src/Identity.cpp \
 	include/MemoryFolder.h src/MemoryFolder.cpp \
@@ -16,5 +17,13 @@ libSpumoni_la_SOURCES = \
 	include/Project.h src/Project.cpp \
 	include/SourcePart.h src/SourcePart.cpp \
 	include/Store.h include/StoreSHA256.h src/Store.cpp src/StoreSHA256.cpp \
+	include/System.h \
 	include/Tar.h src/Tar.cpp \
 	include/Zip.h src/Zip.cpp
+
+if SPUMONI_WINDOWS
+libSpumoni_la_SOURCES += src/WinSystem.cpp
+libSpumoni_la_LIBADD = -ladvapi32
+else
+libSpumoni_la_SOURCES += src/PosixSystem.cpp
+endif

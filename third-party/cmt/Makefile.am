@@ -26,7 +26,7 @@ ladspa_LTLIBRARIES = cmt.la
 
 cmt_la_SOURCES = $(CMT_SRC) $(CMT_HDR)
 cmt_la_CPPFLAGS = -I$(srcdir)/src -I$(top_srcdir)/third-party/ladspa
-cmt_la_LDFLAGS = -module -avoid-version -shared -rpath $(ladspadir) \
+cmt_la_LDFLAGS = -module -avoid-version -shared -no-undefined -rpath $(ladspadir) \
 	-export-symbols-regex '^ladspa_descriptor$$'
 
 install-data-hook:

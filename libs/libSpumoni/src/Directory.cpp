@@ -3,31 +3,16 @@
 
 #include "Directory.h"
 #include "Folder.h"
+#include "SpumoniOwner.h"
+#include "System.h"
 
 #include <cerrno>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 #include <vector>
 
 using namespace std;
 
 namespace Spumoni
 {
-	namespace
-	{
-		// "pkg/" names the same folder as "pkg"; the sibling names need the bare form.
-		string Trimmed(const string &path)
-		{
-			string result=path;
-			while(result.size()>1 && result[result.size()-1]=='/') result.erase(result.size()-1);
-			return result;
-		}
-	}
-
 	const char *Directory::Kind() const
 	{
 		return "directory";
@@ -46,20 +31,19 @@ namespace Spumoni
 
 	bool Directory::CopyFile(const string &from, const string &to, string &error)
 	{
-		FILE *in=fopen(from.c_str(),"rb");
-		if(!in){error=ErrnoText("Cannot read "+from);return false;}
-		FILE *out=fopen(to.c_str(),"wb");
-		if(!out){fclose(in);error=ErrnoText("Cannot write "+to);return false;}
+		Owner<File>::Ptr in(File::OpenRead(from));
+		if(!in.get()){error=ErrnoText("Cannot read "+from);return false;}
+		Owner<File>::Ptr out(File::OpenWrite(to));
+		if(!out.get()){error=ErrnoText("Cannot write "+to);return false;}
 		char buffer[65536];bool ok=true;
 		for(;;)
 		{
-			size_t n=fread(buffer,1,sizeof(buffer),in);
-			if(n && fwrite(buffer,1,n,out)!=n){ok=false;break;}
-			if(n<sizeof(buffer)){ok=!ferror(in);break;}
+			size_t n=in->Read(buffer,sizeof(buffer));
+			if(n && out->Write(buffer,n)!=n){ok=false;break;}
+			if(n<sizeof(buffer)){ok=!in->Failed();break;}
 		}
-		fclose(in);
-		if(fclose(out)!=0) ok=false;
-		if(!ok){unlink(to.c_str());error="Error copying "+from;return false;}
+		if(!out->Close()) ok=false;
+		if(!ok){System::RemoveFile(to);error="Error copying "+from;return false;}
 		return true;
 	}
 
@@ -72,15 +56,15 @@ namespace Spumoni
 		for(size_t i=0;i<names.size();++i)
 		{
 			string source=from+"/"+names[i],target=to+"/"+names[i];
-			struct stat st;
-			if(lstat(source.c_str(),&st)!=0){error=ErrnoText("Cannot inspect "+source);return false;}
-			if(S_ISDIR(st.st_mode))
+			System::Info st;
+			if(!System::Inspect(source,false,st)){error=ErrnoText("Cannot inspect "+source);return false;}
+			if(st.Type==System::Directory)
 			{
-				if(mkdir(target.c_str(),0700)!=0 && errno!=EEXIST)
+				if(!System::MakeDirectory(target) && errno!=EEXIST)
 				{error=ErrnoText("Cannot create "+target);return false;}
 				if(!CopyTree(source,target,error)) return false;
 			}
-			else if(S_ISREG(st.st_mode))
+			else if(st.Type==System::RegularFile)
 			{
 				if(!CopyFile(source,target,error)) return false;
 			}
@@ -97,14 +81,14 @@ namespace Spumoni
 		if(!m_Path.empty()) Path::RemoveTree(m_Path);
 	}
 
-	// Build beside the target, swap in on Finish.
+	// Build beside the target, swap in on Finish. "pkg/" names the same folder
+	// as "pkg"; the sibling names need the bare form.
 	bool Directory::Writer::Open(const string &given, string &error)
 	{
-		const string path=Trimmed(given);
+		const string path=Path::Trimmed(given);
 		string pattern=path+".tmp-XXXXXX";
-		vector<char> name(pattern.begin(),pattern.end()); name.push_back(0);
-		if(!mkdtemp(&name[0])){error=ErrnoText("Cannot create package folder");return false;}
-		m_Path=&name[0];
+		if(!System::MakeTemporaryDirectory(pattern)){error=ErrnoText("Cannot create package folder");return false;}
+		m_Path=pattern;
 		return true;
 	}
 
@@ -134,29 +118,28 @@ namespace Spumoni
 		string directory=name[name.size()-1]=='/' ? name : name+"/";
 		string target;
 		if(!Place(directory,target,error)) return false;
-		if(mkdir(target.c_str(),0700)!=0 && errno!=EEXIST)
+		if(!System::MakeDirectory(target) && errno!=EEXIST)
 		{error=ErrnoText("Cannot create "+target);return false;}
 		return true;
 	}
 
 	bool Directory::Writer::Finish(const string &given, string &error)
 	{
-		const string path=Trimmed(given);
+		const string path=Path::Trimmed(given);
 		string previous;
 		if(Path::IsDirectory(path))
 		{
 			string pattern=path+".old-XXXXXX";
-			vector<char> name(pattern.begin(),pattern.end()); name.push_back(0);
-			if(!mkdtemp(&name[0])){error=ErrnoText("Cannot set aside the previous package");return false;}
-			previous=&name[0];
-			rmdir(previous.c_str());
-			if(rename(path.c_str(),previous.c_str())!=0)
+			if(!System::MakeTemporaryDirectory(pattern)){error=ErrnoText("Cannot set aside the previous package");return false;}
+			previous=pattern;
+			System::RemoveEmptyDirectory(previous);
+			if(!System::Replace(path,previous))
 			{error=ErrnoText("Cannot set aside the previous package");return false;}
 		}
-		if(rename(m_Path.c_str(),path.c_str())!=0)
+		if(!System::Replace(m_Path,path))
 		{
 			error=ErrnoText("Cannot replace package folder");
-			if(!previous.empty()) rename(previous.c_str(),path.c_str());
+			if(!previous.empty()) System::Replace(previous,path);
 			return false;
 		}
 		m_Path.clear();

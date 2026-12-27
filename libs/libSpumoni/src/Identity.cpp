@@ -3,12 +3,9 @@
 // came out of Spumoni::File::Archive (ChatGPT / GROK originals) by way of
 // libSSMCore's ProjectIdentity.cpp.
 #include "Identity.h"
+#include "System.h"
 
 #include <cstdio>
-#include <cstring>
-#include <stdint.h>
-#include <sys/time.h>
-#include <unistd.h>
 
 using namespace Spumoni;
 
@@ -36,22 +33,8 @@ bool Spumoni::IsUUID(const std::string &value)
 
 std::string Spumoni::GenerateUUID()
 {
-	unsigned char bytes[16];memset(bytes,0,sizeof(bytes));
-	FILE *random=fopen("/dev/urandom","rb");
-	bool haveRandom=random&&fread(bytes,1,sizeof(bytes),random)==sizeof(bytes);
-	if(random) fclose(random);
-	if(!haveRandom)
-	{
-		static uint64_t sequence=0;
-		struct timeval now;gettimeofday(&now,NULL);
-		uint64_t state=((uint64_t)now.tv_sec<<32)^(uint64_t)now.tv_usec^
-			((uint64_t)getpid()<<16)^(++sequence);
-		for(size_t i=0;i<sizeof(bytes);++i)
-		{
-			state^=state<<13;state^=state>>7;state^=state<<17;
-			bytes[i]=(unsigned char)(state>>((i&7)*8));
-		}
-	}
+	unsigned char bytes[16];
+	System::Random(bytes,sizeof(bytes));
 	bytes[6]=(unsigned char)((bytes[6]&0x0f)|0x40);
 	bytes[8]=(unsigned char)((bytes[8]&0x3f)|0x80);
 	char text[37];

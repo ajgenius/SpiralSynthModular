@@ -8,8 +8,10 @@
 
 #include <cstddef>
 #include <cstring>
-#include <fstream>
 #include <string>
+
+#include "File.h"
+#include "SpumoniOwner.h"
 
 namespace SpiralJSONDetail
 {
@@ -372,24 +374,24 @@ namespace SpiralJSONDetail
 			if (error) *error = "No JSON file name";
 			return NULL;
 		}
-		std::ifstream in(fileName, std::ios::in | std::ios::binary);
-		if (!in)
+		Spumoni::Owner<Spumoni::File>::Ptr in(Spumoni::File::OpenRead(fileName));
+		if (!in.get())
 		{
 			if (error) *error = string("Cannot open ") + fileName;
 			return NULL;
 		}
 		string text;
 		char buffer[65536];
-		while (in.read(buffer, sizeof buffer) || in.gcount())
+		while (size_t count = in->Read(buffer, sizeof buffer))
 		{
-			text.append(buffer, static_cast<size_t>(in.gcount()));
+			text.append(buffer, count);
 			if (text.size() > SizeLimit)
 			{
 				if (error) *error = string(fileName) + ": JSON file exceeds 16 MiB";
 				return NULL;
 			}
 		}
-		if (in.bad())
+		if (in->Failed())
 		{
 			if (error) *error = string(fileName) + ": Error reading JSON file";
 			return NULL;

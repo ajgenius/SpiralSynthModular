@@ -4,11 +4,12 @@
 
 #include "Container.h"
 #include "Directory.h"
+#include "SpumoniOwner.h"
 #include "Tar.h"
 #include "Zip.h"
 #include "Folder.h"
+#include "System.h"
 
-#include <cstdio>
 #include <cstring>
 
 using namespace std;
@@ -38,11 +39,10 @@ namespace Spumoni
 	const Container *Container::Sniff(const string &path)
 	{
 		if(Path::IsDirectory(path)) return &TheDirectory();
-		FILE *file=fopen(path.c_str(),"rb");
-		if(!file) return NULL;
+		Owner<File>::Ptr file(File::OpenRead(path));
+		if(!file.get()) return NULL;
 		unsigned char head[512+8];
-		size_t n=fread(head,1,sizeof(head),file);
-		fclose(file);
+		size_t n=file->Read(head,sizeof(head));
 		if(n>=4 && head[0]=='P' && head[1]=='K' && head[2]==3 && head[3]==4) return &TheZip();
 		if(n>=2 && head[0]==0x1f && head[1]==0x8b) return &TheTar();
 		if(n>=257+5 && memcmp(head+257,"ustar",5)==0) return &TheTar();
@@ -52,7 +52,7 @@ namespace Spumoni
 	const Container &Container::ForPath(const string &path)
 	{
 		if(const Container *found=Sniff(path)) return *found;
-		if(HasSuffix(path,"/")) return TheDirectory();
+		if(HasSuffix(System::Slashes(path),"/")) return TheDirectory();
 		if(HasSuffix(path,".tar")||HasSuffix(path,".tgz")||HasSuffix(path,".tar.gz")) return TheTar();
 		return TheZip();
 	}

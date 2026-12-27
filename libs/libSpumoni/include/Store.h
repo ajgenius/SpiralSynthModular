@@ -10,6 +10,7 @@
 #include <string>
 
 #include "Container.h"
+#include "System.h"
 
 namespace Spumoni
 {
@@ -75,7 +76,7 @@ private:
 	Store(const Store &);
 	Store &operator=(const Store &);
 
-	int m_Root;           // pinned directory fd
+	PinnedDirectory m_Root;
 	std::string m_RootPath; // the path we opened (for ExportObjects)
 };
 
