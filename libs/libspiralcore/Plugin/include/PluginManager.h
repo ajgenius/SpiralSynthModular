@@ -21,6 +21,7 @@
 
 #include <string>
 #include <vector>
+#include "SearchPaths.h"
 
 namespace Spiral
 {
@@ -75,14 +76,17 @@ public:
 
 	void                RegisterKind(PluginKind *kind);
 	bool                UnregisterKind(PluginKind *kind);
-	unsigned            Load(PluginKind &kind, const std::string &root);
-	unsigned            LoadAll(const std::string &root);
+	// Every root there is, in order; which of two modules is kept is up to
+	// their kind, and for all of ours that is the first.
+	unsigned            Load(PluginKind &kind, const SearchPaths &roots);
+	unsigned            LoadAll(const SearchPaths &roots);
 	bool                UnloadAll();
 
 private:
 
 	PluginManager();
 	~PluginManager();
+	unsigned LoadRoot(PluginKind &kind, const std::string &root);
 	bool LoadModule(PluginKind &kind, const std::string &path);
 
 	std::vector<PluginKind*> m_Kinds;

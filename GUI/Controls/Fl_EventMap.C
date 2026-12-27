@@ -87,11 +87,6 @@ void Fl_EventMap::SetCallbacks(const EventCallbacks &s)
 	m_Callbacks.cb_Recolour=s.cb_Recolour;
 }
 
-void Fl_EventMap::CreateWindow()
-{
-	show();
-}
-
 void Fl_EventMap::draw()
 {
 	Fl_Widget*const* a = array();
@@ -255,7 +250,7 @@ void Fl_EventMap::SetTime(float Time)
 				
 		if (DrawPos>Left && DrawPos<Left+Width)
 		{
-#if !__APPLE__
+#if !defined(__APPLE__) && !defined(_WIN32)
   			XSetFunction(fl_display,fl_gc,GXxor);
   			XSetForeground(fl_display, fl_gc, 0xff00ffff);
 			if (!m_FirstUpdate) fl_line(m_LastPos,Top,m_LastPos,Depth);

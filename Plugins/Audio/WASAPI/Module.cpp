@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "WASAPIClient.h"
 #include "AudioBackend.h"
+#include <config.h>
 
 using namespace Spiral::Core;
 
@@ -16,8 +17,13 @@ static void DestroyWASAPI(void *client)
 
 static const BackendDescriptor WASAPIBackend =
 {
-	SPIRAL_AUDIO_PLUGIN_ABI, "audio", "wasapi", CreateWASAPI, DestroyWASAPI
+	"audio", "wasapi", CreateWASAPI, DestroyWASAPI
 };
+
+extern "C" __declspec(dllexport) const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
 
 extern "C" __declspec(dllexport) const BackendDescriptor *SpiralPlugin_GetAudioBackend()
 {

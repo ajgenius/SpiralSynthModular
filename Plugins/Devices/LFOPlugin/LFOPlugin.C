@@ -26,37 +26,23 @@ using namespace Spiral::Core;
 
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-
-SpiralPlugin* SpiralPlugin_CreateInstance() { return new LFOPlugin; }
-
-int SpiralPlugin_GetType()
+static SpiralPlugin *CreateInstance()
 {
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
+	return new LFOPlugin;
 }
 
+static const DeviceDescriptor Descriptor = {
+	124, "LFO", "Oscillators", SpiralIcon_xpm, CreateInstance
+};
 
-const char** SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-
-int SpiralPlugin_GetID() { return 124; }
-
-string SpiralPlugin_GetName()
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
-	return "LFO";
-}
-
-string SpiralPlugin_GetGroupName() { return "Oscillators"; }
-
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

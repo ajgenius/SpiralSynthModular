@@ -76,20 +76,14 @@ int main(int argc, char **argv)
 	const char *env = std::getenv("SPIRALCORE_SCHEMA_DIR");
 	std::string dir = env && *env ? env : SPIRALCORE_SCHEMA_DIR;
 	std::string error;
-	Spumoni::Owner<Spumoni::JSON>::Ptr contract(Spumoni::ParseJSON((dir + "/SpiralPositionalText-0.2.x.json").c_str(), &error));
+	Spumoni::JSONOwner contract(Spumoni::ParseJSON((dir + "/SpiralPositionalText.json").c_str(), &error));
 	if (!contract.get())
 	{
-		std::fprintf(stderr, "%s/SpiralPositionalText-0.2.x.json: %s\n", dir.c_str(), error.c_str());
-		return 2;
-	}
-	Spumoni::Owner<Spumoni::JSON>::Ptr history(Spumoni::ParseJSON((dir + "/SpiralPositionalText.history.json").c_str(), &error));
-	if (!history.get())
-	{
-		std::fprintf(stderr, "%s/SpiralPositionalText.history.json: %s\n", dir.c_str(), error.c_str());
+		std::fprintf(stderr, "%s/SpiralPositionalText.json: %s\n", dir.c_str(), error.c_str());
 		return 2;
 	}
 
-	PositionalReader reader(*contract, history.get());
+	PositionalReader reader(*contract);
 	int failures = 0;
 	for (int i = 1; i < argc; ++i)
 	{

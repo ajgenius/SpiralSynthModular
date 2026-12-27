@@ -25,36 +25,23 @@ using namespace Spiral::Core;
 
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-
-   SpiralPlugin* SpiralPlugin_CreateInstance () { return new SplitSwitchPlugin; }
-
-int SpiralPlugin_GetType()
+static SpiralPlugin *CreateInstance()
 {
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
+	return new SplitSwitchPlugin;
 }
 
+static const DeviceDescriptor Descriptor = {
+	125, "SplitSwitch", "Maths/Logic", SpiralIcon_xpm, CreateInstance
+};
 
-   const char** SpiralPlugin_GetIcon () { return SpiralIcon_xpm; }
-
-   int SpiralPlugin_GetID () { return 125; }
-
-   string SpiralPlugin_GetName()
-   {
-       return "SplitSwitch";
-   }
-
-   string SpiralPlugin_GetGroupName() { return "Maths/Logic"; }
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
+{
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

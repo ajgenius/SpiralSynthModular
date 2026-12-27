@@ -25,10 +25,9 @@ namespace Spiral
 {
 namespace Core
 {
-	// The contract (schemas/SpiralPositionalText-0.2.x.json) names the
-	// fields each plugin wrote, in stream order, and the history catalogue
-	// (SpiralPositionalText.history.json) adds the layouts later CVS commits
-	// introduced. Walking a file under them consumes it token by token, so
+	// The contract (schemas/SpiralPositionalText.json) names the fields each
+	// plugin wrote, in stream order, and its History adds the layouts later
+	// CVS commits introduced. Walking a file under them consumes it token by token, so
 	// the reader knows where every device's state ends -- the one thing the
 	// plugins' StreamIn methods never could tell the host.
 	//

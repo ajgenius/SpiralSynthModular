@@ -26,7 +26,9 @@
 #include <iostream>
 #include <math.h>
 #include "SpiralPlugin.h" // for the channel handler
+#include "EditorClassRegistry.h"
 #include "SpiralGUI.H"
+using Spiral::Core::EditorDescriptor;
 
 class SpiralPluginGUI : public SpiralGUIType {
    public:

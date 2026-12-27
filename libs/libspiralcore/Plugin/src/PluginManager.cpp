@@ -87,11 +87,18 @@ bool PluginKind::Claims(const string &file) const
 	return HasSuffix(file, Suffix());
 }
 
-unsigned PluginManager::Load(PluginKind &kind, const string &root)
+unsigned PluginManager::Load(PluginKind &kind, const SearchPaths &roots)
 {
-	string directory = System::Slashes(root);
-	if (!directory.empty() && directory[directory.size()-1] != '/') directory += '/';
-	directory += kind.Subdirectory();
+	unsigned loaded = 0;
+	for (vector<string>::const_iterator i=roots.Paths().begin(); i!=roots.Paths().end(); i++)
+		loaded += LoadRoot(kind, *i);
+
+	return loaded;
+}
+
+unsigned PluginManager::LoadRoot(PluginKind &kind, const string &root)
+{
+	const string directory = root + "/" + kind.Subdirectory();
 
 	// By name, so the same modules load in the same order everywhere.
 	unsigned loaded = 0;
@@ -118,11 +125,11 @@ unsigned PluginManager::Load(PluginKind &kind, const string &root)
 	return loaded;
 }
 
-unsigned PluginManager::LoadAll(const string &root)
+unsigned PluginManager::LoadAll(const SearchPaths &roots)
 {
 	unsigned loaded = 0;
 	for (vector<PluginKind*>::iterator i=m_Kinds.begin(); i!=m_Kinds.end(); i++)
-		loaded += Load(**i, root);
+		loaded += Load(**i, roots);
 
 	return loaded;
 }

@@ -28,6 +28,7 @@
 #include <list>
 #include <map>
 #include <ladspa.h>
+#include "SearchPaths.h"
 
 /* UA counterpart of master's Foundation/libSSMPlugins/LADSPAManager.
  * Same scan/index idea (singleton, cached menu list) but kept next to
@@ -87,9 +88,9 @@ private:
 	std::list<std::string>          GetSubGroups(const std::string group);
 
 	void                            CleanUp(void);
-	void                            ScanPathList(const char *path_list,
-	                                             void (LADSPAInfo::*ExamineFunc)(const std::string,
-	                                                                             const std::string));
+	void                            ScanPaths(const Spiral::Core::SearchPaths &paths,
+	                                          void (LADSPAInfo::*ExamineFunc)(const std::string,
+	                                                                          const std::string));
 	void                            ExaminePluginLibrary(const std::string path,
 	                                                     const std::string basename);
 

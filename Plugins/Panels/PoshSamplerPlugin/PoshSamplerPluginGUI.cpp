@@ -286,7 +286,8 @@ void Fl_WaveDisplay::ZoomOut()
 
 PoshSamplerPluginGUI::PoshSamplerPluginGUI(int w, int h,PoshSamplerPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
 SpiralPluginGUI(w,h,o,ch),
-m_UpdateMe(false)
+m_UpdateMe(false),
+m_Loaded(0)
 {
 	int n=0;
 
@@ -502,6 +503,11 @@ void PoshSamplerPluginGUI::Update() {
      SetPlayPos (m_GUICH->GetLong ("PlayPos"));
      if (m_ZoomIn->value()) m_Display->ZoomIn();
      if (m_ZoomOut->value()) m_Display->ZoomOut();
+     const int Loaded = m_GUICH->GetInt ("Loaded");
+     if (Loaded != m_Loaded) {
+        m_Loaded = Loaded;
+        m_UpdateMe = true;
+     }
      if (m_UpdateMe) {
         UpdateSampleDisplay ((int)m_SampleNum->value());
         m_Display->redraw();
@@ -538,11 +544,7 @@ inline void PoshSamplerPluginGUI::cb_Load_i(Fl_Button* o, void* v)
 		m_GUICH->Set("Num",(int)m_SampleNum->value());
 		m_GUICH->SetCommand(PoshSamplerPlugin::LOAD);
 
-		m_GUICH->Wait(); // wait for the sample to load
-
-		UpdateSampleDisplay((int)m_SampleNum->value());
-		m_Display->redraw();
-		redraw();
+		m_GUICH->Wait(); // Update() shows it when it has loaded
 	}
 }
 void PoshSamplerPluginGUI::cb_Load(Fl_Button* o, void* v)
@@ -815,42 +817,25 @@ const string PoshSamplerPluginGUI::GetHelpText(const string &loc){
 	+ "Note: The loading and saving of samples is not yet realtime safe";
 }
 
-#include "SpiralIcon.xpm"
-
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-
-int SpiralPlugin_GetType()
-{
-	return SPIRAL_PLUGIN_TYPE_EDITOR;
-}
-
-int SpiralPlugin_GetID()
-{
-	return 32;
-}
-
-const char **SpiralPlugin_GetIcon()
-{
-	return SpiralIcon_xpm;
-}
-
-SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
+static SpiralGUIType *CreateGUI(SpiralPlugin *plugin)
 {
 	PoshSamplerPlugin *p = (PoshSamplerPlugin *)plugin;
 	if (!p) return 0;
 	return new PoshSamplerPluginGUI (p->GetPluginInfo().Width, p->GetPluginInfo().Height, p, p->GetChannelHandler(), p->GetHostInfo());
 }
 
+static const EditorDescriptor Descriptor = {
+	32, CreateGUI
+};
+
+extern "C" const EditorDescriptor *SpiralPlugin_GetEditor()
+{
+	return &Descriptor;
 }

@@ -4,7 +4,6 @@
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
-#include <iostream>
 #include <algorithm>
 namespace Spiral
 {
@@ -40,21 +39,19 @@ namespace Core
 	AudioBackendRegistry::AudioBackendRegistry()
 	{
 	}
+	const char *AudioBackendRegistry::HostABI() const
+	{
+		return SSM_HOST_ABI;
+	}
 	void AudioBackendRegistry::Register(const BackendDescriptor *d)
 	{
 		if(!d || !d->Kind || std::string(Name()) != d->Kind || !d->Name || !*d->Name || !d->Create || !d->Destroy || Find(d->Name))
 			return;
-		if(d->ABI != SPIRAL_AUDIO_PLUGIN_ABI)
-		{
-			std::cerr << "audio backend '" << d->Name << "': ABI " << d->ABI
-			          << ", host has " << SPIRAL_AUDIO_PLUGIN_ABI << "; ignored" << std::endl;
-			return;
-		}
 		entries.push_back(d);
 	}
-	unsigned AudioBackendRegistry::LoadModules(const std::string &root)
+	unsigned AudioBackendRegistry::LoadModules(const SearchPaths &roots)
 	{
-		return PluginManager::Get()->Load(*this, root);
+		return PluginManager::Get()->Load(*this, roots);
 	}
 	bool AudioBackendRegistry::Accept(void *entry, const std::string &)
 	{

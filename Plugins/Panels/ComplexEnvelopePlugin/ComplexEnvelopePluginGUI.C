@@ -20,7 +20,6 @@
 #include "Fl_Knob.H"
 #include "Fl_LED_Button.H"
 #include "Fl_Plastic_Counter.H"
-#include "SpiralIcon.xpm"
 #include "config.h"
 #include <FL/fl_draw.H>
 #include <FL/Fl_Box.H>
@@ -517,15 +516,22 @@ public:
 	}
 };
 }
-extern "C" {
-const char *SpiralPlugin_GetHostVersion() { return PACKAGE_VERSION; }
-const char *SpiralPlugin_GetHostABI() { return SSM_HOST_ABI; }
-int SpiralPlugin_GetType() { return SPIRAL_PLUGIN_TYPE_EDITOR; }
-int SpiralPlugin_GetID() { return 33; }
-const char **SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
+extern "C" const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
+
+static SpiralGUIType *CreateGUI(SpiralPlugin *plugin)
 {
 	ComplexEnvelopePlugin *p = static_cast<ComplexEnvelopePlugin *>(plugin);
 	return new ComplexEnvelopePluginGUI(p->GetPluginInfo().Width,p->GetPluginInfo().Height,p);
 }
+
+static const EditorDescriptor Descriptor = {
+	33, CreateGUI
+};
+
+extern "C" const EditorDescriptor *SpiralPlugin_GetEditor()
+{
+	return &Descriptor;
 }

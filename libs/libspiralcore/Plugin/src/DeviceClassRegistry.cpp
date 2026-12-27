@@ -17,11 +17,10 @@
 */
 
 #include <config.h>
-#include <dlfcn.h>
 #include <stdio.h>
-#include <sys/stat.h>
 #include <iostream>
 #include "DeviceClassRegistry.h"
+#include "ApplicationPaths.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -61,9 +60,9 @@ void DeviceClassRegistry::PackUpAndGoHome()
 	m_Singleton = NULL;
 }
 
-unsigned DeviceClassRegistry::LoadModules(const string &root)
+unsigned DeviceClassRegistry::LoadModules(const SearchPaths &roots)
 {
-	return PluginManager::Get()->Load(*this, root);
+	return PluginManager::Get()->Load(*this, roots);
 }
 
 const char *DeviceClassRegistry::HostABI() const
@@ -73,54 +72,24 @@ const char *DeviceClassRegistry::HostABI() const
 
 bool DeviceClassRegistry::Accept(void *entry, const string &path)
 {
-	// The loader holds the module; this is its handle counted once more
-	// while the old exports beside the entry are read.
-	void *handle = dlopen(path.c_str(), RTLD_NOW | RTLD_NOLOAD);
-	if (handle == NULL)
-	{
-		cerr << "Error loading [" << path << "]: " << dlerror() << endl;
-		return false;
-	}
+	const DeviceDescriptor *module = ((GetDeviceFn)entry)();
 
-	int (*GetID)(void) = (int(*)()) dlsym(handle, "SpiralPlugin_GetID");
-	int (*GetType)(void) = (int(*)()) dlsym(handle, "SpiralPlugin_GetType");
-	const char **(*GetIcon)(void) = (const char **(*)()) dlsym(handle, "SpiralPlugin_GetIcon");
-	std::string (*GetGroupName)(void) =
-		(std::string(*)()) dlsym(handle, "SpiralPlugin_GetGroupName");
-	std::string (*GetName)(void) = (std::string(*)()) dlsym(handle, "SpiralPlugin_GetName");
-	dlclose(handle);
-
-	if (!GetID || !GetType || GetType() != SPIRAL_PLUGIN_TYPE_DEVICE)
+	if (!module || module->ID < 0 || !module->Name || !*module->Name || !module->Category || !module->Create)
 	{
-		cerr << "Obsolete or invalid plugin module: " << path << endl;
-		return false;
-	}
-
-	if (!GetIcon || !GetGroupName || !GetName)
-	{
-		cerr << "Error linking to plugin " << path << endl;
+		cerr << "Incomplete plugin module: " << path << endl;
 		return false;
 	}
 
 	DeviceClass device;
-	device.ID = GetID();
-	device.Name = GetName();
-	device.Category = GetGroupName();
-	device.Icon = GetIcon();
-	device.Create = (SpiralPlugin *(*)()) entry;
+	device.ID = module->ID;
+	device.Name = module->Name;
+	device.Category = module->Category;
+	device.Icon = module->Icon;
+	device.Create = module->Create;
 	device.Module = path;
 
 	const string file = path.substr(path.rfind('/') + 1);
 	device.IconName = file.substr(0, file.rfind(Suffix()));
-
-	if (device.ID < 0)
-		return false;
-
-	if (device.Name.empty())
-	{
-		cerr << "Missing plugin name: " << path << endl;
-		return false;
-	}
 
 	// A second module with this ID is not an error; it is just not kept.
 	return Register(device);
@@ -158,25 +127,11 @@ const DeviceClass *DeviceClassRegistry::Find(int ID) const
 	return NULL;
 }
 
-void DeviceClassRegistry::AddIconDirectory(const string &directory)
-{
-	if (!directory.empty())
-		m_IconDirectories.push_back(directory);
-}
-
 string DeviceClassRegistry::FindIcon(const DeviceClass &device, const string &size, const string &ending) const
 {
 	if (device.IconName.empty())
 		return string();
 
-	for (vector<string>::const_iterator i=m_IconDirectories.begin();
-	     i!=m_IconDirectories.end(); i++)
-	{
-		const string path = *i + "/hicolor/" + size + "/devices/" + device.IconName + ending;
-		struct stat info;
-		if (stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode))
-			return path;
-	}
-
-	return string();
+	return ApplicationPaths::Get()->For(ApplicationPaths::Icons).GetFullPath(
+		"hicolor/" + size + "/devices/" + device.IconName + ending);
 }
