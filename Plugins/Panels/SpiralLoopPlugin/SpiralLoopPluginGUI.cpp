@@ -228,8 +228,9 @@ m_Loaded(0)
 
 	Fl_Button *Buttons[]={m_Rec,m_OverDub,m_Hold,m_Undo,m_Load,m_Save,m_Trig,m_Cut,m_Copy,m_Paste,
 		m_PasteMix,m_ZeroR,m_ReverseR,m_SelectAll,m_Double,m_Half,m_Crop};
-	for (Fl_Button *Button:Buttons)
+	for (size_t i=0; i<sizeof(Buttons)/sizeof(Buttons[0]); ++i)
 	{
+		Fl_Button *Button=Buttons[i];
 		Fl_Color Colour=Button==m_Rec || Button==m_OverDub ? FL_RED : (Fl_Color)Info->GUI_COLOUR;
 		Button->color(Colour);
 		Button->selection_color(Colour);

@@ -75,7 +75,7 @@ private:
 	GUIArgs m_GUIArgs;
 
 	void SetNum(int n);
-	void SetName(int n, char *name)
+	void SetName(int n, const char *name)
 	{
 		((Spiral::Core::StringProperty *)m_Names[n])->Value = name;
 	};
