@@ -38,7 +38,7 @@ SpiralPluginGUI(w,h,o,ch)
 	Selection->callback((Fl_Callback*)cb_Selection);
 
 	Display = new Fl_Output(30,80,30,20,"");
-        Display->box (FL_PLASTIC_UP_BOX);
+        Display->box (FL_PLASTIC_DOWN_BOX);
         Display->value ("A");
 	Display->set_output();
 

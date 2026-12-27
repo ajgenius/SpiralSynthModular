@@ -51,7 +51,6 @@ class ScopePluginGUI : public SpiralPluginGUI
       ScopePluginGUI (int w, int h, SpiralPlugin *o, ChannelHandler *ch, const HostInfo *Info);
       virtual void UpdateValues (SpiralPlugin* o);
       virtual void Update();
-      virtual void draw();
    protected:
       const std::string GetHelpText (const std::string &loc);
    private:

@@ -269,6 +269,12 @@ int Fl_DeviceGUI::handle (int event) {
     return 1;
 }
 
+void Fl_DeviceGUI::draw () {
+     if (!(damage() & ~FL_DAMAGE_CHILD))
+		 clear_damage(FL_DAMAGE_ALL);
+     Fl_Group::draw ();
+}
+
 void Fl_DeviceGUI::ResizeToPluginWindow (void) {
      if (!m_PluginWindow) return;
      if (m_PluginWindow->h()+2 > m_MiniHeight)

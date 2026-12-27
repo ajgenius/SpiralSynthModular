@@ -18,8 +18,12 @@ Fl_SevenSeg::~Fl_SevenSeg(void) {
 }
 
 void Fl_SevenSeg::value (int v) {
-     if (v>9) digit = 9;
-     else digit = v;
+     if (v > 9)
+		 v = 9;
+     if (v == digit)
+		 return;
+
+     digit = v;
      if (active()) redraw();
 }
 
@@ -33,7 +37,11 @@ const int Fl_SevenSeg::value(void) {
 }
 
 void Fl_SevenSeg::dp (dp_type state) {
+  if (decpt == state)
+	  return;
+
   decpt = state;
+  if (active()) redraw();
 }
 
 const dp_type Fl_SevenSeg::dp(void) {
@@ -157,7 +165,7 @@ int	val;
 
         if (decpt==point) draw_seg_dp (xx, yy, ww, hh);
         else if (decpt==colon) draw_seg_col (xx, yy, ww, hh);
-        fl_line_style(FL_SOLID,1);
+        fl_line_style(0);
 
         //fl_pop_clip();
 }

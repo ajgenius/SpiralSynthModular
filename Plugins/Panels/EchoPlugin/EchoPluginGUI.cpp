@@ -18,6 +18,7 @@
 */
 
 #include "EchoPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 
@@ -64,7 +65,7 @@ SpiralPluginGUI (w, h, o, ch)
 	m_NumGroup->labelsize (10);
         m_TheTabs->add (m_NumGroup);
 
-        m_NumDelay = new Fl_Counter (6, 36, 110, 20, "Delay (secs)");
+        m_NumDelay = new Fl_Plastic_Counter (6, 36, 110, 20, "Delay (secs)");
         m_NumDelay->user_data ((void*)(this));
         m_NumDelay->labelsize (10);
         m_NumDelay->box (FL_PLASTIC_UP_BOX);
@@ -77,7 +78,7 @@ SpiralPluginGUI (w, h, o, ch)
         m_NumDelay->callback ((Fl_Callback*)cb_NumDelay);
         m_NumGroup->add (m_NumDelay);
 
-	m_NumFeedback = new Fl_Counter (6, 70, 110, 20, "Feedback");
+	m_NumFeedback = new Fl_Plastic_Counter (6, 70, 110, 20, "Feedback");
         m_NumFeedback->user_data ((void*)(this));
         m_NumFeedback->labelsize (10);
         m_NumFeedback->box (FL_PLASTIC_UP_BOX);

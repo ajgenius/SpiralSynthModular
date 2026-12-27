@@ -67,7 +67,8 @@ m_Bypass (false)
     Digits[display]->color2 (Info->SCOPE_BG_COLOUR);
     add (Digits[display]);
   }
-  MinBox = new Fl_Output (2, 104, 84, 20);
+
+  MinBox = new Fl_Readout (2, 104, 84, 20);
   MinBox->box (FL_PLASTIC_DOWN_BOX);
   MinBox->set_output();
   add (MinBox);
@@ -79,7 +80,7 @@ m_Bypass (false)
   Reset->selection_color (Info->GUI_COLOUR);
   Reset->callback ((Fl_Callback*)cb_Reset);
   add (Reset);
-  MaxBox = new Fl_Output (144, 104, 84, 20);
+  MaxBox = new Fl_Readout (144, 104, 84, 20);
   MaxBox->set_output();
   MaxBox->box (FL_PLASTIC_DOWN_BOX);
   add (MaxBox);
@@ -91,8 +92,7 @@ m_Bypass (false)
   DoReset ();
 }
 
-void MeterPluginGUI::draw() {
-  SpiralGUIType::draw ();
+void MeterPluginGUI::Update () {
   if (! m_Bypass) {
     float datum = 0.0;
     if (m_GUICH->GetBool ("DataSizeChanged")) 
@@ -138,10 +138,6 @@ void MeterPluginGUI::draw() {
   }
 }
 
-void MeterPluginGUI::Update () {
-  redraw();
-}
-
 void MeterPluginGUI::UpdateValues (SpiralPlugin* o) {
   MeterPlugin* Plugin = (MeterPlugin*)o;
   VUMode->value (Plugin->GetVUMode ());
@@ -163,8 +159,10 @@ void MeterPluginGUI::SetMinMax (float NewMin, float NewMax) {
   else {
     Meter->minimum (0.0);
     Meter->maximum (1.0);
-    if (m_Max > 1.0) {
+    if (m_Max > 1.0 && MaxBox->color() != FL_RED)
+	{
       MaxBox->color (FL_RED);
+      MaxBox->redraw ();
     }
   }
 }
@@ -179,6 +177,7 @@ void MeterPluginGUI::cb_Bypass (Fl_Button* o, void* v) {
 
 void MeterPluginGUI::DoReset (void) {
   MaxBox->color (MinBox->color());
+  MaxBox->redraw ();
   SetMinMax (10, -10); // Yes, I know that LOOKS the wrong way round, but it isn't!
 }
 

@@ -56,7 +56,7 @@ m_PitchValue (1.0f)
         m_FileName = new Fl_Input (5, 55, 170, 20, "");
         m_FileName->type (FL_NORMAL_OUTPUT);
         m_FileName->textsize (8);
-        m_FileName->box (FL_PLASTIC_UP_BOX);
+        m_FileName->box (FL_PLASTIC_DOWN_BOX);
         m_FileName->value ("Nothing Loaded");
         m_FileName->tooltip (m_TextBuf);
         // pitch indicator
@@ -162,7 +162,6 @@ void StreamPluginGUI::UpdateTime (float t) {
      m_Display[2]->value ((int)(t/10) % 6);
      m_Display[1]->value ((int)(t/60) % 10);
      m_Display[0]->value ((int)(t/600) % 10);
-     redraw();
 }
 
 // Update signalled from plugin
@@ -223,7 +222,8 @@ void StreamPluginGUI::UpdatePitch (bool UpdateIt, bool DrawIt, bool SendIt) {
      }
      sprintf (m_PitchLabel, "    %1.3f   ", m_PitchValue);
      if (UpdateIt) m_Pitch->value (m_PitchValue+10);
-     if (DrawIt) redraw();
+     if (DrawIt)
+		 m_Pitch->redraw();
      if (SendIt) m_GUICH->Set ("Pitch", m_PitchValue);
 }
 

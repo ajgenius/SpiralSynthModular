@@ -42,7 +42,9 @@ private:
 	Spiral::Core::SignedProperty m_Note;
 		
 	float m_NoteLevel;
+	float m_PreviousNoteLevel;
 	float m_TriggerLevel;
+	bool m_Retrigger;
 };
 
 #endif

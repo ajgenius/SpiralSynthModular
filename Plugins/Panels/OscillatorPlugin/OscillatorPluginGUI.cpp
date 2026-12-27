@@ -18,6 +18,7 @@
 */
 
 #include "OscillatorPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 #include "WS_Square.h"
@@ -134,7 +135,7 @@ m_FineFreq (0)
         m_NumGroup->labelsize (10);
         m_Tabs->add (m_NumGroup);
 
-        m_NumPulseWidth = new Fl_Counter (54, 32, 55, 20, "PW (%)");
+        m_NumPulseWidth = new Fl_Plastic_Counter (54, 32, 55, 20, "PW (%)");
         m_NumPulseWidth->user_data ((void*)(this));
         m_NumPulseWidth->type (FL_SIMPLE_COUNTER);
         m_NumPulseWidth->box (FL_PLASTIC_UP_BOX);
@@ -148,7 +149,7 @@ m_FineFreq (0)
         m_NumPulseWidth->callback ((Fl_Callback*)cb_NumPulseWidth);
         m_NumGroup->add (m_NumPulseWidth);
 
-        m_NumSHLen = new Fl_Counter (54, 98, 55, 20, "S&H (Secs)");
+        m_NumSHLen = new Fl_Plastic_Counter (54, 98, 55, 20, "S&H (Secs)");
         m_NumSHLen->user_data ((void*)(this));
         m_NumSHLen->type (FL_SIMPLE_COUNTER);
         m_NumSHLen->box (FL_PLASTIC_UP_BOX);
@@ -163,7 +164,7 @@ m_FineFreq (0)
         m_NumSHLen->callback ((Fl_Callback*)cb_NumSHLen);
         m_NumGroup->add (m_NumSHLen);
 
-        m_NumFreq = new Fl_Counter (114, 32, 90, 20, "Freq (Hz)");
+        m_NumFreq = new Fl_Plastic_Counter (114, 32, 90, 20, "Freq (Hz)");
         m_NumFreq->user_data ((void*)(this));
         m_NumFreq->box (FL_PLASTIC_UP_BOX);
         m_NumFreq->color (Info->GUI_COLOUR);
@@ -175,7 +176,7 @@ m_FineFreq (0)
         m_NumFreq->callback ((Fl_Callback*)cb_NumFreq);
         m_NumGroup->add (m_NumFreq);
 
-        m_NumOctave = new Fl_Counter (128, 66, 64, 20, "Octave");
+        m_NumOctave = new Fl_Plastic_Counter (128, 66, 64, 20, "Octave");
         m_NumOctave->user_data ((void*)(this));
         m_NumOctave->type (FL_SIMPLE_COUNTER);
         m_NumOctave->box (FL_PLASTIC_UP_BOX);
@@ -189,7 +190,7 @@ m_FineFreq (0)
         m_NumOctave->callback ((Fl_Callback*)cb_NumOctave);
         m_NumGroup->add (m_NumOctave);
 
-        m_NumModAmount = new Fl_Counter (128, 98, 64, 20, "Mod (%)");
+        m_NumModAmount = new Fl_Plastic_Counter (128, 98, 64, 20, "Mod (%)");
         m_NumModAmount->user_data ((void*)(this));
         m_NumModAmount->type (FL_SIMPLE_COUNTER);
         m_NumModAmount->box (FL_PLASTIC_UP_BOX);

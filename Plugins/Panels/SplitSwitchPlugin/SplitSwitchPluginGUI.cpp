@@ -18,6 +18,7 @@
 */
 
 #include "SplitSwitchPluginGUI.h"
+#include "Fl_Plastic_Counter.H"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
 
@@ -28,7 +29,7 @@ using namespace std;
 SplitSwitchPluginGUI::SplitSwitchPluginGUI (int w, int h, SplitSwitchPlugin *o, ChannelHandler *ch, const HostInfo *Info) :
 SpiralPluginGUI (w, h, o, ch)
 {
-  m_Switch = new Fl_Counter (15, 14, 50, 20, "Select");
+  m_Switch = new Fl_Plastic_Counter (15, 14, 50, 20, "Select");
   m_Switch->labelsize (10);
   m_Switch->type (FL_SIMPLE_COUNTER);
   m_Switch->box (FL_PLASTIC_UP_BOX);
@@ -39,7 +40,7 @@ SpiralPluginGUI (w, h, o, ch)
   m_Switch->callback ((Fl_Callback*) cb_Switch);
   add (m_Switch);
 
-  m_Chans = new Fl_Counter (15, 50, 50, 15, "Channels");
+  m_Chans = new Fl_Plastic_Counter (15, 50, 50, 15, "Channels");
   m_Chans->labelsize (8);
   m_Chans->textsize (8);
   m_Chans->type (FL_SIMPLE_COUNTER);
