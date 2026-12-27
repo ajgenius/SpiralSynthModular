@@ -81,7 +81,8 @@ schemadir = $(pkgdatadir)/schemas
 dist_schema_DATA = \
     File/schemas/SpiralPositionalText.json \
     File/schemas/SpiralPositionalText.AUTHORS
-AM_CPPFLAGS += -DSPIRALCORE_SCHEMA_DIR='"$(abs_srcdir)/File/schemas"'
+SPIRALCORE_SCHEMA_DIR = $(abs_srcdir)/File/schemas
+AM_CPPFLAGS += -DSPIRALCORE_SCHEMA_DIR='"$(SPIRALCORE_SCHEMA_DIR)"'
 libspiralcore_la_SOURCES += File/include/PositionalReader.h File/src/PositionalReader.cpp
 libspiralcore_la_SOURCES += File/src/DescriptionJSON.cpp
 noinst_PROGRAMS = positional-tokens
