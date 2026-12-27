@@ -186,5 +186,6 @@ void SplitSwitchPlugin::Describe(Spiral::Core::Description &d) {
 void SplitSwitchPlugin::Apply(Spiral::Core::Description::Reader &r) {
   int Version;
   r.Value(Version).Value(AsSigned(m_Chans)).Value(AsSigned(m_SwitchPos));
+  m_Chans.Clamp();
   SetChans (AsSigned(m_Chans));
 }

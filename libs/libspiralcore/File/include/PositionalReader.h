@@ -57,11 +57,14 @@ namespace Core
 		};
 
 		// Both trees stay owned by the caller for the reader's lifetime.
+		explicit PositionalReader(const Spumoni::JSON &contract);
 		PositionalReader(const Spumoni::JSON &contract, const Spumoni::JSON *history);
 
 		// False only for an unusable contract; a damaged file still returns
 		// true with Status() Recovered, Partial or Unreadable.
 		bool Read(const std::string &text, Description &out, std::string &error);
+
+		bool PrepareForLoad(const std::string &text, std::string &error);
 
 		// One device's state alone: decoded under the contract from text at
 		// `at` (the first byte after the device's header), out gets the
@@ -71,6 +74,17 @@ namespace Core
 		// whether or not the device's module is there to read it.
 		bool ReadState(long pluginID, const std::string &text, size_t at,
 		               Description &out, size_t &consumed, std::string &error);
+		bool ReadState(long pluginID, const std::string &text, size_t at,
+		               Description &out, size_t &consumed, std::string &error,
+		               std::vector<long> &outputPorts);
+
+		long LoadAs(long pluginID) const;
+		long LoadGainAs(long pluginID) const;
+
+		bool Complete() const
+		{
+			return m_Status == "Decoded" || m_Status == "Recovered";
+		}
 
 		const std::string &Status() const { return m_Status; }
 		const std::vector<Device> &Devices() const { return m_Devices; }
@@ -78,6 +92,8 @@ namespace Core
 		size_t Remainder() const { return m_Remainder; }   // first undecoded byte
 
 	private:
+		bool Decode(const std::string &text, Description &out, std::string &error,
+		            bool preflight);
 		const Spumoni::JSON &m_Contract;
 		const Spumoni::JSON *m_History;
 		std::string m_Status;

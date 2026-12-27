@@ -141,6 +141,7 @@ namespace
 	{
 		const Value &contract;
 		std::map<long, std::vector<const Value *> > plugins;
+		std::map<const Value *, const Value *> revisions;
 
 		Layouts(const Value &definition, const Value *history):
 		    contract(definition)
@@ -169,11 +170,11 @@ namespace
 				std::vector<std::string> commits = revisions.Keys();
 				for (size_t j = 0; j < commits.size(); ++j)
 					if (const Value *fields = revisions.Get(commits[j])->Get("Fields"))
-						Add(id, *fields);
+						Add(id, *fields, revisions.Get(commits[j]));
 			}
 		}
 
-		void Add(long id, const Value &fields)
+		void Add(long id, const Value &fields, const Value *revision = NULL)
 		{
 			std::vector<const Value *> &options = plugins[id];
 			for (size_t i = 0; i < options.size(); ++i)
@@ -181,6 +182,23 @@ namespace
 					return;
 
 			options.push_back(&fields);
+			if (revision)
+				revisions[&fields] = revision;
+		}
+
+		void OutputPorts(const Value *fields, std::vector<long> &ports) const
+		{
+			ports.clear();
+			std::map<const Value *, const Value *>::const_iterator found = revisions.find(fields);
+			if (found == revisions.end())
+				return;
+
+			const Value *map = found->second->Get("OutputPorts");
+			if (!map)
+				return;
+
+			for (size_t i = 0; i < map->Size(); ++i)
+				ports.push_back(IntegerValue(*map->At(i)));
 		}
 	};
 
@@ -196,11 +214,16 @@ namespace
 		const Layouts &layouts;
 		const std::string &source;
 		size_t at, nodes, origin, mark;
+		long fileVersion;
+		bool classicWires;
 		std::vector<Reader::Span> tokens;
 		std::vector<Reader::Device> devices;
 		std::vector<Wire> wires;
 		std::vector<Reader::Diagnostic> &diagnostics;
 		Reader::Span state;
+		const Value *chosen;
+		Scope stateFields;
+		std::string loadError;
 
 		Decoder(const Layouts &l, const std::string &s, std::vector<Reader::Diagnostic> &d):
 		    layouts(l),
@@ -209,7 +232,10 @@ namespace
 		    nodes(0),
 		    origin(at),
 		    mark(at),
-		    diagnostics(d)
+		    fileVersion(4),
+		    classicWires(false),
+		    diagnostics(d),
+		    chosen(NULL)
 		{
 			state.begin = state.end = 0;
 		}
@@ -265,6 +291,45 @@ namespace
 			return text;
 		}
 
+		bool ClassicFooter()
+		{
+			const Value *wire = layouts.contract.Get("Structures")->Get("ClassicWire");
+			if (!wire)
+				return false;
+			size_t saved = at;
+			long count;
+			bool valid = Integer(Peek(), count) && count >= 0 && static_cast<unsigned long>(count) <= itemLimit;
+
+			if (valid)
+			{
+				Scan();
+				const size_t width = Require(*wire, "Fields", Value::Array).Size();
+				for (long i = 0; valid && i < count; ++i)
+					for (size_t j = 0; valid && j < width; ++j)
+					{
+					Skip();
+					long value;
+						valid = at < source.size() && Integer(Scan(), value) && value >= 0;
+					}
+				Skip();
+				valid = valid && at == source.size();
+			}
+			at = saved;
+
+			return valid;
+		}
+
+		bool StateBoundary()
+		{
+			return Peek().empty() || RecordFollows();
+		}
+
+		bool RecordFollows()
+		{
+			const std::string next = Peek();
+			return next == "Device" || next == "-1" || ClassicFooter();
+		}
+
 		void Warn(const std::string &code, const std::string &field, const std::string &message)
 		{
 			Reader::Diagnostic entry;
@@ -276,7 +341,7 @@ namespace
 			diagnostics.push_back(entry);
 		}
 
-		const Value &Plugin(const Value &definition, const Scope &scope)
+		std::vector<const Value *> Plugin(const Value &definition, const Scope &scope)
 		{
 			const std::string &key = Require(definition, "PropertyName", Value::String).Text();
 			Scope::const_iterator id = scope.find(key);
@@ -287,14 +352,14 @@ namespace
 			if (found == layouts.plugins.end())
 				throw std::runtime_error("Unknown plugin layout");
 
-			const Value *match = NULL;
+			std::vector<const Value *> matches;
 			std::string token = Peek();
 			long version = 0;
 			bool numeric = Integer(token, version);
 			for (size_t i = 0; i < found->second.size(); ++i)
 			{
 				const Value &fields = *found->second[i];
-				bool selected = !fields.Size() && (token.empty() || token == "Device" || token == "-1");
+				bool selected = !fields.Size() && StateBoundary();
 				if (fields.Size())
 				{
 					const Value &first = *fields.At(0);
@@ -304,18 +369,55 @@ namespace
 				}
 
 				if (selected)
-				{
-					if (match)
-						throw std::runtime_error("Ambiguous plugin layout");
-
-					match = &fields;
-				}
+					matches.push_back(&fields);
 			}
 
-			if (!match)
+			if (matches.empty())
 				throw std::runtime_error("Unknown plugin state version");
 
-			return *match;
+			return matches;
+		}
+
+		void State(const std::vector<const Value *> &candidates, Scope &object, unsigned depth)
+		{
+			if (candidates.size() == 1)
+			{
+				Fields(*candidates[0], object, depth);
+				chosen = candidates[0];
+				return;
+			}
+
+			size_t start = at, logged = tokens.size(), counted = nodes, warned = diagnostics.size();
+
+			for (int pass = 0; pass < 2; ++pass)
+				for (size_t i = 0; i < candidates.size(); ++i)
+				{
+					Scope trial;
+					try
+					{
+						Fields(*candidates[i], trial, depth);
+					}
+					catch (const std::runtime_error &)
+					{
+						Rewind(start, logged);
+						nodes = counted;
+						diagnostics.resize(warned);
+						continue;
+					}
+
+					if (pass == 0 ? RecordFollows() : StateBoundary())
+					{
+						object = trial;
+						chosen = candidates[i];
+						return;
+					}
+
+					Rewind(start, logged);
+					nodes = counted;
+					diagnostics.resize(warned);
+				}
+
+			throw std::runtime_error("No plugin layout ends at a record boundary");
 		}
 
 		void Fields(const Value &fields, Scope &object, unsigned depth)
@@ -336,6 +438,10 @@ namespace
 			if (++nodes > itemLimit || depth > 64)
 				throw std::runtime_error("Decoded item or nesting limit");
 
+			if (const Value *since = definition.Get("SinceFileVersion"))
+				if (fileVersion < IntegerValue(*since))
+					return false;
+
 			const std::string type = definition.Get("Type")->Text();
 			const Value *name = definition.Get("Name");
 			const std::string field = name ? name->Text() : "";
@@ -349,9 +455,15 @@ namespace
 				Scope object;
 				if (type == "PluginState")
 					state.begin = tokens.size();
-				Fields(type == "Object" ? *definition.Get("Fields") : Plugin(definition, scope), object, depth);
+				if (type == "Object")
+					Fields(*definition.Get("Fields"), object, depth);
+				else
+					State(Plugin(definition, scope), object, depth);
 				if (type == "PluginState")
+				{
 					state.end = tokens.size();
+					stateFields.swap(object);
+				}
 				return false;
 			}
 
@@ -438,6 +550,10 @@ namespace
 				if (type == "Boolean" && integer != 0 && integer != 1)
 					Warn("InvalidBoolean", field, "Retained numeric value outside 0/1");
 
+				if ((definition.Get("Minimum") && integer < IntegerValue(*definition.Get("Minimum")))
+				    || (definition.Get("Maximum") && integer > IntegerValue(*definition.Get("Maximum"))))
+					throw std::runtime_error("Unsupported " + field);
+
 				if (expected && IntegerValue(*expected) != integer)
 					throw std::runtime_error("Unexpected value in " + field);
 
@@ -469,12 +585,13 @@ namespace
 
 			const Value &items = *definition.Get("Items");
 			const Value &structure = Require(Require(layouts.contract, "Structures", Value::Object),
-			                                 items.Get("Type")->Text().c_str(), Value::Object);
+				name == "Wires" && classicWires ? "ClassicWire" : items.Get("Type")->Text().c_str(),
+											 Value::Object);
 			size_t count = 0;
 			while (true)
 			{
 				Skip();
-				if (at == source.size() || (name == "Devices" && Peek() == "-1"))
+				if (at == source.size() || (name == "Devices" && (Peek() == "-1" || ClassicFooter())))
 					break;
 
 				size_t start = at, logged = tokens.size();
@@ -487,6 +604,7 @@ namespace
 					{
 						Reader::Device device = { record["ID"], record["PluginID"], { logged, tokens.size() }, state };
 						devices.push_back(device);
+						CheckState(device);
 					}
 					else
 					{
@@ -503,6 +621,76 @@ namespace
 
 			if (declared->second < 0 || static_cast<unsigned long>(declared->second) != count)
 				Warn("CountMismatch", name, "Declared count differs from complete available records");
+		}
+
+		void Refuse(long id, const char *reason)
+		{
+			if (!loadError.empty())
+				return;
+
+			std::ostringstream message;
+			message << "Cannot safely load device " << id << " (" << reason << ").";
+			loadError = message.str();
+		}
+
+		void CheckState(const Reader::Device &device)
+		{
+			long version = stateFields["Version"];
+			if (device.pluginID == 3 && version >= 2)
+			{
+				long count = stateFields["ChannelCount"];
+				if (count < 1 || count > 99 ||
+				    (version <= 3 && stateFields["NameCount"] != count))
+					Refuse(device.id, "invalid Controller channel or name count");
+			}
+		}
+
+		bool Prepare(Spiral::Core::Description &decoded, std::string &error)
+		{
+			std::map<long, long> plugins, midiVersion;
+			for (size_t i = 0; i < devices.size(); ++i)
+			{
+				const Reader::Device &device = devices[i];
+				plugins[device.id] = device.pluginID;
+				if (device.pluginID != 2)
+					continue;
+
+				Spiral::Core::Description::Reader r(decoded, device.state.begin, device.state.end);
+				int number = 0, length = 0;
+				bool cut = false;
+				r.Value(midiVersion[device.id]).Value(number).Value(cut);
+				if (midiVersion[device.id] == 2)
+				{
+					long count = 0;
+					r.Value(count);
+					while (r.More())
+					{
+						std::string name;
+						r.Value(number).Value(length).Value(name);
+						if (number < 0 || number > 127)
+							Refuse(device.id, "invalid MIDI controller number");
+					}
+				}
+
+				if (r.Failed())
+					Refuse(device.id, "invalid MIDI state");
+			}
+
+			for (size_t i = 0; i < wires.size(); ++i)
+			{
+				const Wire &w = wires[i];
+				if (plugins.count(w.inputID) && plugins[w.inputID] == 0 && w.inputPort == 2)
+					Refuse(w.inputID, "Output recording input 2 is no longer available");
+				if (midiVersion[w.outputID] == 1 && w.outputPort == 3)
+					Refuse(w.outputID, "MIDI v1 parameter output 3 is now channel pressure");
+			}
+
+			if (!loadError.empty())
+			{
+				error = loadError;
+				return false;
+			}
+			return true;
 		}
 
 		void Wires()
@@ -545,14 +733,62 @@ namespace Spiral
 {
 namespace Core
 {
-	PositionalReader::PositionalReader(const Value &contract, const Value *history):
+	PositionalReader::PositionalReader(const Value &contract):
 	    m_Contract(contract),
-	    m_History(history),
+	    m_History(contract.Get("History")),
 	    m_Remainder(0)
 	{
 	}
 
+	PositionalReader::PositionalReader(const Value &contract, const Value *history):
+	    m_Contract(contract),
+	    m_History(contract.Get("History") ? contract.Get("History") : history),
+	    m_Remainder(0)
+	{
+	}
+
+	static long LoadDevice(const Value *history, long pluginID, const char *key, long fallback)
+	{
+		const Value *plugins = history ? history->Get("Plugins") : NULL;
+		if (!plugins || plugins->GetType() != Value::Object)
+			return fallback;
+
+		std::vector<std::string> names = plugins->Keys();
+		for (size_t i = 0; i < names.size(); ++i)
+		{
+			const Value *id = plugins->Get(names[i])->Get("PluginID");
+			const Value *as = plugins->Get(names[i])->Get(key);
+			long number, load;
+			if (id && as && Integer(id->Text(), number) && number == pluginID && Integer(as->Text(), load))
+				return load;
+		}
+
+		return fallback;
+	}
+
+	long PositionalReader::LoadAs(long pluginID) const
+	{
+		return LoadDevice(m_History, pluginID, "LoadAs", pluginID);
+	}
+
+	long PositionalReader::LoadGainAs(long pluginID) const
+	{
+		return LoadDevice(m_History, pluginID, "LoadGainAs", -1);
+	}
+
 	bool PositionalReader::Read(const std::string &text, Description &out, std::string &error)
+	{
+		return Decode(text, out, error, false);
+	}
+
+	bool PositionalReader::PrepareForLoad(const std::string &text, std::string &error)
+	{
+		Description decoded;
+		return Decode(text, decoded, error, true);
+	}
+
+	bool PositionalReader::Decode(const std::string &text, Description &out, std::string &error,
+	                             bool preflight)
 	{
 		out = Description();
 		m_Status.clear();
@@ -575,6 +811,10 @@ namespace Core
 				{
 					const Value &field = *fields.At(i);
 					const std::string &name = field.Get("Name")->Text();
+					if (name == "WireMarker")
+						decoder.classicWires = decoder.Peek() != "-1";
+					if (decoder.classicWires && (name == "WireMarker" || name == "WireVersion"))
+						continue;
 					if (name == "Devices" || name == "Wires")
 						decoder.Records(field, root);
 					else
@@ -584,7 +824,11 @@ namespace Core
 						{
 							long integer;
 							if (decoder.Read(field, root, 0, integer))
+							{
 								root[name] = integer;
+								if (name == "FileVersion")
+									decoder.fileVersion = integer;
+							}
 						}
 						catch (const std::runtime_error &)
 						{
@@ -612,6 +856,9 @@ namespace Core
 			m_Devices = decoder.devices;
 			m_Status = status;
 			m_Remainder = decoder.at;
+			if (preflight && !decoder.Prepare(out, error))
+				return false;
+
 			error.clear();
 			return true;
 		}
@@ -625,6 +872,15 @@ namespace Core
 	bool PositionalReader::ReadState(long pluginID, const std::string &text, size_t at,
 	                                 Description &out, size_t &consumed, std::string &error)
 	{
+		std::vector<long> ports;
+		return ReadState(pluginID, text, at, out, consumed, error, ports);
+	}
+
+	bool PositionalReader::ReadState(long pluginID, const std::string &text, size_t at,
+	                                 Description &out, size_t &consumed, std::string &error,
+	                                 std::vector<long> &outputPorts)
+	{
+		outputPorts.clear();
 		try
 		{
 			if (text.size() > byteLimit)
@@ -650,9 +906,14 @@ namespace Core
 			scope[Require(*state, "PropertyName", Value::String).Text()] = pluginID;
 			long integer;
 			decoder.Read(*state, scope, 0, integer);
+			if (!decoder.StateBoundary())
+				throw std::runtime_error("State ends inside a record");
 
 			out = Description();
 			decoder.Finish(out);
+			if (LoadAs(pluginID) != pluginID)
+				out.SavedAs(pluginID);
+			layouts.OutputPorts(decoder.chosen, outputPorts);
 			consumed = decoder.at - at;
 			error.clear();
 			return true;

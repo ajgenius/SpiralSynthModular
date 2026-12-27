@@ -43,6 +43,21 @@ namespace Core
 		const std::vector<std::string> &Values() const { return m_Values; }
 		const std::vector<std::string> &Between() const { return m_Between; }
 
+		int Version() const;
+		long SavedAs() const { return m_SavedAs; }
+		void SavedAs(long pluginID)
+		{
+			m_SavedAs = pluginID;
+		}
+
+		int Field(size_t index, const std::string &key) const;
+		template <class T> void SetValue(size_t index, const T &v)
+		{
+			std::ostringstream text;
+			text << v;
+			m_Values[index] = text.str();
+		}
+
 		// The stream the StreamOut would have written.
 		void Write(std::ostream &s) const;
 
@@ -86,6 +101,7 @@ namespace Core
 				return *this;
 			}
 			Reader &Value(std::string &x);
+			Reader &Value(bool &x);
 			Reader &Value(float &x);
 			Reader &Value(double &x);
 			// What is left of the span, values and the gaps among them, as a
@@ -94,6 +110,16 @@ namespace Core
 			void Rest(Description &out);
 			// Values left in the span.
 			bool More() const { return m_At < m_End; }
+			size_t Remaining() const
+			{
+				return m_End - m_At;
+			}
+
+			void Fail()
+			{
+				m_Failed = true;
+			}
+
 			size_t Position() const { return m_At; }
 			bool Failed() const { return m_Failed; }
 		private:
@@ -109,6 +135,7 @@ namespace Core
 
 		std::vector<std::string> m_Values;
 		std::vector<std::string> m_Between;   // ! always m_Values.size() + 1 entries
+		long m_SavedAs;
 	};
 }
 }

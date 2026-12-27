@@ -113,11 +113,13 @@ public:
 	// The state read back from a description, in the order Describe gave
 	// it; the host finds the description.
 	virtual void        Apply(Spiral::Core::Description::Reader &r)=0;
+	virtual void        Migrate(Spiral::Core::Description &d) {}
 
 	// stuff here gets saved in filename_files directory
 	// you must return true if this feature is used.
 	virtual bool	    SaveExternalFiles(const std::string &Dir) { return false; }
 	virtual void	    LoadExternalFiles(const std::string &Dir, int withID=-1) {}
+	virtual void        RestoreUnavailablePorts(int inputs, int outputs) {}
 
 	const PluginInfo& GetPluginInfo() const { return m_PluginInfo; }
 	const HostInfo*     GetHostInfo() { return m_HostInfo; }

@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "Description.h"
+#include "Compatibility.h"
+#include <algorithm>
+#include <cerrno>
+#include <cfloat>
 #include <cstdio>
 #include <cstdlib>
 #include <ostream>
@@ -9,6 +13,7 @@ namespace Spiral
 namespace Core
 {
 	Description::Description()
+		: m_SavedAs(-1)
 	{
 		m_Between.push_back("");
 	}
@@ -17,6 +22,18 @@ namespace Core
 	{
 		m_Values.push_back(text);
 		m_Between.push_back("");
+	}
+
+	int Description::Version() const
+	{
+		if (m_Values.empty())
+			return -1;
+		return atoi(m_Values[0].c_str());
+	}
+
+	int Description::Field(size_t index, const std::string &) const
+	{
+		return index < m_Values.size() ? (int)index : -1;
 	}
 
 	Description &Description::Separator(const char *text)
@@ -80,11 +97,15 @@ namespace Core
 		{
 			const std::string &text = Next();
 			char *end = NULL;
+			errno = 0;
 			double v = strtod(text.c_str(), &end);
-			if (!text.empty() && end == text.c_str() + text.size())
-				x = v;
-			else
+
+			if (text.empty() || end != text.c_str() + text.size())
 				m_Failed = true;
+			else if (SSMCompat::IsFinite(v))
+				x = v;
+			else if (errno == ERANGE)
+				x = v < 0 ? -DBL_MAX : DBL_MAX;
 		}
 		else
 		{
@@ -104,11 +125,29 @@ namespace Core
 		}
 	}
 
+	Description::Reader &Description::Reader::Value(bool &x)
+	{
+		if (More())
+		{
+			std::istringstream text(Next());
+			long v;
+			if (text >> v)
+				x = v != 0;
+			else
+				m_Failed = true;
+		}
+		else
+		{
+			m_Failed = true;
+		}
+		return *this;
+	}
+
 	Description::Reader &Description::Reader::Value(float &x)
 	{
 		double v = x;
 		Value(v);
-		x = static_cast<float>(v);
+		x = static_cast<float>(std::max(-(double)FLT_MAX, std::min((double)FLT_MAX, v)));
 		return *this;
 	}
 
@@ -131,7 +170,7 @@ namespace Core
 					if (c < 0x20)
 					{
 						char buf[8];
-						std::sprintf(buf, "\\u%04x", c);
+						std::snprintf(buf, sizeof(buf), "\\u%04x", c);
 						out += buf;
 					}
 					else

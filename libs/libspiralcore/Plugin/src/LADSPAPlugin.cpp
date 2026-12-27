@@ -28,6 +28,7 @@
 
 #include "LADSPAIcon.xpm"
 #include "LADSPAPlugin.h"
+#include <algorithm>
 #include "LADSPAInfo.h"
 #include "Finite.h"
 
@@ -274,6 +275,10 @@ void LADSPAPlugin::Execute()
 			const float sample = m_LADSPABufVec[n+nInputs][Control ? 0 : i];
 			SetOutput(n,i,IsFinite(sample) ? sample : 0.0f);
 		}
+
+		if (m_LegacyGain != 1.0f && OutputExists(n))
+			for (int i=0; i<m_HostInfo->BUFSIZE; i++)
+				SetOutput(n, i, (*GetOutputBuf(n))[i] * m_LegacyGain);
 	}
 }
 
@@ -364,8 +369,17 @@ void LADSPAPlugin::ExecuteCommands()
 void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 {
 	UnsignedType &m_UnconnectedInputs = AsUnsigned(this->m_UnconnectedInputs);
+	const UnsignedType loaded = m_UnconnectedInputs;
 
-	d.Value(m_Version).Separator(" ");
+	if (!m_Unresolved.Values().empty())
+	{
+		for (size_t n = 0; n < m_Unresolved.Values().size(); ++n)
+			d.Value(m_Unresolved.Values()[n]).Separator(" ");
+		return;
+	}
+
+	const bool withGain = m_LegacyGain != 1.0f;
+	d.Value(withGain ? 5 : m_Version).Separator(" ");
 
 	switch (m_Version)
 	{
@@ -376,11 +390,17 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 				if (!GetInput(p))
 					m_UnconnectedInputs++;
 
-			d.Value(AsSigned(m_Page)).Separator(" ");
-			d.Value(AsBoolean(m_UpdateInputs)).Separator(" ");
+			if (!m_PlugDesc)
+				m_UnconnectedInputs = loaded;
+
+			if (withGain)
+				d.Value(m_LegacyGain).Separator(" ");
+			else
+				d.Value(AsSigned(m_Page)).Separator(" ").Value(AsBoolean(m_UpdateInputs)).Separator(" ");
 			d.Value(m_UniqueID).Separator(" ");
 			d.Value(m_InputPortMin.size()).Separator(" ");
-			d.Value(m_UnconnectedInputs).Separator(" ");
+			if (!withGain)
+				d.Value(m_UnconnectedInputs).Separator(" ");
 			assert(m_InputPortMin.size()==m_InputPortMax.size());
 			assert(m_InputPortMin.size()==m_InputPortClamp.size());
 			assert(m_InputPortMin.size()==m_InputPortDefault.size());
@@ -419,10 +439,44 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 	}
 }
 
+void LADSPAPlugin::Migrate(Spiral::Core::Description &d)
+{
+	const vector<string> v = d.Values();
+	int version = d.Version();
+	if (version < 1 || version > 3 || v.size() < 3 || v[2] != "None")
+		return;
+
+	size_t expected = 3;
+	if (version > 1)
+	{
+		if (v.size() < 4)
+			return;
+
+		int ports = atoi(v[3].c_str());
+		expected = 4 + (version == 3 ? 3 : 2) * (size_t)(ports < 0 ? 0 : ports);
+	}
+
+	if (v.size() != expected)
+		return;
+
+	Description full;
+	full.SavedAs(d.SavedAs());
+	for (size_t i = 0; i < v.size(); i++)
+	{
+		full.Value(v[i]);
+		if (i == 2)
+			full.Value(string());
+	}
+
+	d = full;
+}
+
 void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 {
 	int Version = 0;
-	float Gain = 0.0f;
+	float Gain = 1.0f;
+	Spiral::Core::Description::Reader original(r);
+	bool unresolved = false;
 	unsigned long UniqueID = 0;
 	int PortCount = 0;
 	float Min = 0.0f, Max = 0.0f;
@@ -672,6 +726,7 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 			if (Filename!="None")
 			{
 				UniqueID = m_LADSPAInfo->GetIDFromFilenameAndLabel(Filename, Label);
+				unresolved = !UniqueID;
 			}
 		}
 		break;
@@ -712,6 +767,7 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 			if (Filename!="None")
 			{
 				UniqueID = m_LADSPAInfo->GetIDFromFilenameAndLabel(Filename, Label);
+				unresolved = !UniqueID;
 			}
 		}
 		break;
@@ -727,6 +783,7 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 			if (Filename!="None")
 			{
 				UniqueID = m_LADSPAInfo->GetIDFromFilenameAndLabel(Filename, Label);
+				unresolved = !UniqueID;
 			}
 		}
 		break;
@@ -753,6 +810,10 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 			m_Maker[255] = '\0';
 		}
 	}
+
+	m_LegacyGain = ssm_sanitize(Gain, 1.0f);
+	if (unresolved)
+		original.Rest(m_Unresolved);
 }
 
 bool LADSPAPlugin::UpdatePlugin(unsigned long UniqueID)
@@ -830,7 +891,7 @@ bool LADSPAPlugin::SelectPlugin(unsigned long UniqueID)
 		{
 			if (LADSPA_IS_PORT_OUTPUT(m_PlugDesc->PortDescriptors[n]))
 			{
-				LADSPA_Data *NewPort = new LADSPA_Data[m_HostInfo->BUFSIZE];
+				LADSPA_Data *NewPort = new LADSPA_Data[m_HostInfo->BUFSIZE]();
 				m_LADSPABufVec.push_back(NewPort);
 				m_PlugDesc->connect_port(m_PlugInstHandle, n, m_LADSPABufVec[c]);
 				m_PortID.push_back(n);
@@ -908,6 +969,41 @@ bool LADSPAPlugin::SelectPlugin(unsigned long UniqueID)
 	return false;
 }
 
+void LADSPAPlugin::RestoreUnavailablePorts(int inputs, int outputs)
+{
+	if (m_PlugDesc || !m_HostInfo)
+		return;
+
+	inputs = std::min(4096, std::max(inputs, m_PluginInfo.NumInputs));
+	outputs = std::min(4096, std::max(outputs, m_PluginInfo.NumOutputs));
+
+	if (inputs == m_PluginInfo.NumInputs && outputs == m_PluginInfo.NumOutputs)
+		return;
+
+	while (m_PluginInfo.NumInputs < inputs)
+	{
+		AddInput();
+		m_PluginInfo.NumInputs++;
+	}
+
+	while (m_PluginInfo.NumOutputs < outputs)
+	{
+		AddOutput();
+		m_PluginInfo.NumOutputs++;
+	}
+
+	m_PluginInfo.PortTips.clear();
+	m_PluginInfo.PortTypes.clear();
+
+	for (int n = 0; n < m_PluginInfo.NumInputs; n++)
+		m_PluginInfo.PortTips.push_back("Unavailable effect input");
+	for (int n = 0; n < m_PluginInfo.NumOutputs; n++)
+		m_PluginInfo.PortTips.push_back("Unavailable effect output");
+	for (int n = 0; n < m_PluginInfo.NumInputs + m_PluginInfo.NumOutputs; n++)
+		m_PluginInfo.PortTypes.push_back(0);
+	UpdatePluginInfoWithHost();
+}
+
 void LADSPAPlugin::ClearPlugin(void)
 {
 	if (m_PlugDesc) {
@@ -921,6 +1017,8 @@ void LADSPAPlugin::ClearPlugin(void)
 
 	if (! m_SSMPluginReset)
 	{
+		m_LegacyGain = 1.0f;
+		m_Unresolved = Spiral::Core::Description();
 		AsSigned(m_Page) = 2;
 		AsBoolean(m_UpdateInputs) = true;
 		m_UniqueID = 0;
