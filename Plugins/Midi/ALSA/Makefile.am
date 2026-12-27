@@ -8,8 +8,4 @@ ALSA_Midi_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $(ALSA
 
 # The libasound codec round trip; no sequencer device needed.
 
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/ALSA_Midi.la"
-
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/ALSA_Midi.so"
+include $(top_srcdir)/Plugins/module.am

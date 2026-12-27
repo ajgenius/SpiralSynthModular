@@ -6,8 +6,4 @@ OSS_Audio_la_SOURCES = OSSClient.h OSSClient.cpp Module.cpp
 OSS_Audio_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 OSS_Audio_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la
 
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/OSS_Audio.la"
-
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/OSS_Audio.so"
+include $(top_srcdir)/Plugins/module.am

@@ -6,7 +6,5 @@ plugin_LTLIBRARIES = EchoPlugin_DSP.la
 EchoPlugin_DSP_la_SOURCES = EchoPlugin.h EchoPlugin.C
 EchoPlugin_DSP_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 EchoPlugin_DSP_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la -lm
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/EchoPlugin_DSP.la"
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/EchoPlugin_DSP.so"
+
+include $(top_srcdir)/Plugins/module.am

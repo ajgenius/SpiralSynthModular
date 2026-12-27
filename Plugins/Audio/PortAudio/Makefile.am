@@ -6,8 +6,4 @@ PortAudio_Audio_la_SOURCES = PortAudioClient.h PortAudioClient.cpp
 PortAudio_Audio_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 PortAudio_Audio_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $(PORTAUDIO_LIBS)
 
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/PortAudio_Audio.la"
-
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/PortAudio_Audio.so"
+include $(top_srcdir)/Plugins/module.am

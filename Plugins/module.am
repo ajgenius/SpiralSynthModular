@@ -1,0 +1,14 @@
+install-data-hook:
+	@for name in $(plugin_LTLIBRARIES); do \
+		rm -f "$(DESTDIR)$(plugindir)/$$name" || exit 1; \
+	done
+if SPUMONI_WINDOWS
+	@for name in $(plugin_LTLIBRARIES:.la=.dll.a); do \
+		rm -f "$(DESTDIR)$(plugindir)/$$name" || exit 1; \
+	done
+endif
+
+uninstall-local:
+	@for name in $(plugin_LTLIBRARIES:.la=@plugin_module_ext@); do \
+		rm -f "$(DESTDIR)$(plugindir)/$$name" || exit 1; \
+	done

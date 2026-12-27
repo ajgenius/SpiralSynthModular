@@ -6,7 +6,5 @@ plugin_LTLIBRARIES = NoteSnapPlugin_DSP.la
 NoteSnapPlugin_DSP_la_SOURCES = NoteSnapPlugin.h NoteSnapPlugin.C
 NoteSnapPlugin_DSP_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 NoteSnapPlugin_DSP_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la -lm
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/NoteSnapPlugin_DSP.la"
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/NoteSnapPlugin_DSP.so"
+
+include $(top_srcdir)/Plugins/module.am

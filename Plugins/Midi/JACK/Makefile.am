@@ -8,8 +8,4 @@ JACK_Midi_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $(JACK
 
 # The transport against a stubbed libjack: no server needed.
 
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/JACK_Midi.la"
-
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/JACK_Midi.so"
+include $(top_srcdir)/Plugins/module.am

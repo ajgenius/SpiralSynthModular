@@ -6,8 +6,4 @@ CoreAudio_Audio_la_SOURCES = CoreAudioClient.h CoreAudioClient.cpp
 CoreAudio_Audio_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 CoreAudio_Audio_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $(CORE_AUDIO_LIBS)
 
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/CoreAudio_Audio.la"
-
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/CoreAudio_Audio.so"
+include $(top_srcdir)/Plugins/module.am

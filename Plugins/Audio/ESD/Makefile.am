@@ -10,8 +10,4 @@ ESD_Audio_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 ESD_Audio_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $(ESOUND_LIBS) -lpthread
 endif
 
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/ESD_Audio.la"
-
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/ESD_Audio.so"
+include $(top_srcdir)/Plugins/module.am

@@ -5,7 +5,5 @@ plugin_LTLIBRARIES = BeatMatchPlugin_GUI.la
 BeatMatchPlugin_GUI_la_SOURCES = BeatMatchPluginGUI.cpp BeatMatchPluginGUI.h
 BeatMatchPlugin_GUI_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 BeatMatchPlugin_GUI_la_LIBADD = $(top_builddir)/GUI/Widgets/libSpiralWidgets.la $(top_builddir)/libs/libspiralcore/libspiralcore.la $(top_builddir)/GUI/Controls/libSpiralControls.la $(FLTK_LIBS) -lm
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/BeatMatchPlugin_GUI.la"
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/BeatMatchPlugin_GUI.so"
+
+include $(top_srcdir)/Plugins/module.am
