@@ -17,7 +17,6 @@
 */
 
 #include <config.h>
-#include <cstring>
 #include <dlfcn.h>
 #include <stdio.h>
 #include <iostream>
@@ -66,6 +65,11 @@ unsigned EditorClassRegistry::LoadModules(const string &root)
 	return PluginManager::Get()->Load(*this, root);
 }
 
+const char *EditorClassRegistry::HostABI() const
+{
+	return SSM_HOST_ABI;
+}
+
 bool EditorClassRegistry::Accept(void *entry, const string &path)
 {
 	// The loader holds the module; this is its handle counted once more
@@ -77,20 +81,10 @@ bool EditorClassRegistry::Accept(void *entry, const string &path)
 		return false;
 	}
 
-	typedef const char *(*TextFn)();
-	TextFn GetHostABI = (TextFn)dlsym(handle, "SpiralPlugin_GetHostABI");
-	const char *abi = GetHostABI ? GetHostABI() : NULL;
-
 	int (*GetID)(void) = (int(*)()) dlsym(handle, "SpiralPlugin_GetID");
 	int (*GetType)(void) = (int(*)()) dlsym(handle, "SpiralPlugin_GetType");
 	const char **(*GetIcon)(void) = (const char **(*)()) dlsym(handle, "SpiralPlugin_GetIcon");
 	dlclose(handle);
-
-	if (!abi || strcmp(abi, SSM_HOST_ABI) != 0)
-	{
-		cerr << "Missing or incompatible plugin ABI: " << path << endl;
-		return false;
-	}
 
 	if (!GetID || !GetType || GetType() != SPIRAL_PLUGIN_TYPE_EDITOR)
 	{

@@ -20,10 +20,12 @@ libSpiralWidgets_la_SOURCES =					\
 					OutputPluginGUI.cpp	\
 			                SpiralGUI.H		\
 			                SpiralGUI.C		\
+					SpiralInfo.h		\
+					SpiralInfo.C		\
 					SpiralPluginGUI.h	\
 					SpiralPluginGUI.C
 
-libSpiralWidgets_la_LDFLAGS = -shared -version-info $(LT_VERSION_INFO)
+libSpiralWidgets_la_LDFLAGS = -shared -version-info $(LT_VERSION_INFO) -no-undefined
 libSpiralWidgets_la_LIBADD = 				\
 				$(FLTK_IMAGE_LIBS) $(FLTK_LIBS) $(ZLIB_LIBS)	\
 				 -lm	\

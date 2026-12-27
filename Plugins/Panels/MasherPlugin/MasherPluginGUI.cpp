@@ -71,8 +71,6 @@ SpiralPluginGUI(w,h,o,ch)
 
 #include <config.h>
 
-extern "C" int sprintf(char *,const char *,...);
-
 void MasherPluginGUI::UpdateValues(SpiralPlugin *o)
 {
 	MasherPlugin* Plugin = (MasherPlugin*)o;

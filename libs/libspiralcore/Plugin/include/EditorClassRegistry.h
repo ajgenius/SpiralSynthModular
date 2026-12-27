@@ -64,6 +64,7 @@ public:
 	virtual const char *Subdirectory() const { return "panels"; }
 	virtual const char *Suffix() const { return "_GUI"; }
 	virtual const char *EntrySymbol() const { return "SpiralPlugin_CreateGUI"; }
+	virtual const char *HostABI() const;
 	virtual bool        Accept(void *entry, const std::string &path);
 	virtual void        Release(void *entry, const std::string &path);
 

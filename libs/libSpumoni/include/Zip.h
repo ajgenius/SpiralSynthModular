@@ -13,8 +13,8 @@
 #define SPUMONI_ZIP_H
 
 #include "Container.h"
+#include "File.h"
 
-#include <cstdio>
 #include <set>
 #include <stdint.h>
 #include <string>
@@ -37,12 +37,12 @@ namespace Spumoni
 		};
 
 		// * Little-endian field helpers.
-		static bool Write16(FILE *file, uint16_t value);
-		static bool Write32(FILE *file, uint32_t value);
+		static bool Write16(File *file, uint16_t value);
+		static bool Write32(File *file, uint32_t value);
 		static uint16_t Read16(const unsigned char *p);
 		static uint32_t Read32(const unsigned char *p);
-		static bool Seek(FILE *file, uint64_t offset);
-		static bool Tell(FILE *file, uint32_t &offset);
+		static bool Seek(File *file, uint64_t offset);
+		static bool Tell(File *file, uint32_t &offset);
 
 		class Writer : public Container::Writer
 		{
@@ -58,9 +58,9 @@ namespace Spumoni
 
 		private:
 			bool Add(const std::string &name, const unsigned char *memory, size_t memorySize,
-				FILE *input, std::string &error);
+				File *input, std::string &error);
 
-			FILE *m_File;
+			File *m_File;
 			std::string m_Path;
 			std::vector<Entry> m_Entries;
 			std::set<std::string> m_Names;
@@ -72,8 +72,8 @@ namespace Spumoni
 		virtual bool Extract(const std::string &path, Folder &folder, std::string &error) const;
 
 		// * The pieces of Extract, for callers that want to stop between them.
-		static bool ReadCentralDirectory(FILE *file, std::vector<Entry> &entries, std::string &error);
-		static bool ExtractEntry(FILE *archive, const Entry &entry,
+		static bool ReadCentralDirectory(File *file, std::vector<Entry> &entries, std::string &error);
+		static bool ExtractEntry(File *archive, const Entry &entry,
 			Folder &folder, std::string &error);
 	};
 

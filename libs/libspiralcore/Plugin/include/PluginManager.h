@@ -45,6 +45,12 @@ public:
 	virtual const char *Suffix() const = 0;
 	virtual const char *EntrySymbol() const = 0;
 
+	// The build a module must say it was made for, through its
+	// SpiralPlugin_GetHostABI, before the loader calls the entry or anything
+	// else in it: another build's may take or return something else. NULL for
+	// a kind whose entry can be called whatever the build.
+	virtual const char *HostABI() const { return NULL; }
+
 	// Which file names under Subdirectory() are this kind's modules: by
 	// default those ending in Suffix() plus the module extension. A kind
 	// with host-dependent variants widens this.
@@ -54,7 +60,7 @@ public:
 	virtual bool Accept(void *entry, const std::string &path) = 0;
 
 	// Control-thread lifetime boundary. Forget borrowed module data before
-	// dlclose; refuse unloading while instances still execute module code.
+	// it is closed; refuse unloading while instances still execute module code.
 	virtual bool CanUnload() const { return true; }
 	virtual void Release(void *entry, const std::string &path) {}
 };

@@ -19,8 +19,8 @@
 #define SPUMONI_FOLDER_H
 
 #include "Container.h"
+#include "File.h"
 #include "Store.h"
-#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -52,11 +52,12 @@ namespace Spumoni
 		virtual bool Write(const std::string &relative, const std::string &data, std::string &error) = 0;
 		virtual bool RemoveEntry(const std::string &relative) = 0;
 
-		// * Streaming. OpenWrite gives a FILE* to fill; the entry exists only
-		//   once CloseWrite succeeds. OpenRead's FILE* is fclose()d by the caller.
-		virtual FILE *OpenWrite(const std::string &relative, std::string &error) = 0;
-		virtual bool CloseWrite(FILE *file, std::string &error) = 0;
-		virtual FILE *OpenRead(const std::string &relative, std::string &error) const = 0;
+		// * Streaming. OpenWrite gives a File to fill; the entry exists only
+		//   once CloseWrite succeeds, and CloseWrite deletes the File either
+		//   way. OpenRead's File is the caller's to delete.
+		virtual File *OpenWrite(const std::string &relative, std::string &error) = 0;
+		virtual bool CloseWrite(File *file, std::string &error) = 0;
+		virtual File *OpenRead(const std::string &relative, std::string &error) const = 0;
 
 		// * A real path for one entry, for code that can only take a path.
 		virtual bool PathFor(const std::string &relative, std::string &path, std::string &error) = 0;
@@ -101,6 +102,10 @@ namespace Spumoni
 		static bool ReadFile(const std::string &path, std::string &data, std::string &error);
 		static bool WriteFile(const std::string &path, const std::string &data, std::string &error);
 		static std::string Join(const std::string &root, const std::string &relative);
+		// * As Spumoni keeps a path: '/' between the names and none at the end.
+		static std::string Trimmed(const std::string &path);
+		// * The folders in a list such as LADSPA_PATH, as the system writes one.
+		static std::vector<std::string> SplitFolders(const std::string &list);
 		static unsigned long long FileBytes(const std::string &path);
 		static unsigned long long TreeBytes(const std::string &path);
 	};
@@ -137,9 +142,9 @@ namespace Spumoni
 		virtual bool Read(const std::string &relative, std::string &data, std::string &error) const;
 		virtual bool Write(const std::string &relative, const std::string &data, std::string &error);
 		virtual bool RemoveEntry(const std::string &relative);
-		virtual FILE *OpenWrite(const std::string &relative, std::string &error);
-		virtual bool CloseWrite(FILE *file, std::string &error);
-		virtual FILE *OpenRead(const std::string &relative, std::string &error) const;
+		virtual File *OpenWrite(const std::string &relative, std::string &error);
+		virtual bool CloseWrite(File *file, std::string &error);
+		virtual File *OpenRead(const std::string &relative, std::string &error) const;
 		virtual bool PathFor(const std::string &relative, std::string &path, std::string &error);
 		virtual bool AddTo(Container::Writer &writer, const std::string &relative,
 			const std::string &archiveName, std::string &error) const;

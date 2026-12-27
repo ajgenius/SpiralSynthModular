@@ -11,6 +11,7 @@
 #define SPUMONI_TAR_H
 
 #include "Container.h"
+#include "File.h"
 
 #include <set>
 #include <string>
@@ -35,7 +36,7 @@ namespace Spumoni
 
 		private:
 			bool Header(const std::string &name, unsigned long long size, char type, std::string &error);
-			bool Body(const unsigned char *memory, size_t memorySize, FILE *input,
+			bool Body(const unsigned char *memory, size_t memorySize, File *input,
 				unsigned long long size, std::string &error);
 			bool Put(const void *data, size_t size, std::string &error);
 

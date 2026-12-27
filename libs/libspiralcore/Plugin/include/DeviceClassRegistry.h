@@ -75,6 +75,7 @@ public:
 	virtual const char *Subdirectory() const { return "dsp"; }
 	virtual const char *Suffix() const { return "_DSP"; }
 	virtual const char *EntrySymbol() const { return "SpiralPlugin_CreateInstance"; }
+	virtual const char *HostABI() const;
 	virtual bool        Accept(void *entry, const std::string &path);
 	virtual void        Release(void *entry, const std::string &path);
 

@@ -11,6 +11,7 @@
 #include "Store.h"
 #include "Folder.h"
 #include "JSON.h"
+#include "System.h"
 
 
 #include <cerrno>
@@ -56,9 +57,9 @@ namespace Spumoni
 		virtual bool Read(const string &relative, string &data, string &error) const { return m_Folder.Read(relative,data,error); }
 		virtual bool Write(const string &, const string &, string &error) { error="Read-only view"; return false; }
 		virtual bool RemoveEntry(const string &) { return false; }
-		virtual FILE *OpenWrite(const string &, string &error) { error="Read-only view"; return NULL; }
-		virtual bool CloseWrite(FILE *, string &error) { error="Read-only view"; return false; }
-		virtual FILE *OpenRead(const string &relative, string &error) const { return m_Folder.OpenRead(relative,error); }
+		virtual File *OpenWrite(const string &, string &error) { error="Read-only view"; return NULL; }
+		virtual bool CloseWrite(File *, string &error) { error="Read-only view"; return false; }
+		virtual File *OpenRead(const string &relative, string &error) const { return m_Folder.OpenRead(relative,error); }
 		virtual bool PathFor(const string &, string &, string &error) { error="Read-only view"; return false; }
 		virtual bool AddTo(Container::Writer &writer, const string &relative, const string &archiveName, string &error) const
 		{ return m_Folder.AddTo(writer,relative,archiveName,error); }
@@ -176,7 +177,7 @@ namespace Spumoni
 	string Package::SaveTimeUTC()
 	{
 		time_t value=time(NULL);struct tm result;
-		if(!gmtime_r(&value,&result)) return "unknown";
+		if(!System::UTC(value,result)) return "unknown";
 		char text[32];
 		if(!strftime(text,sizeof(text),"%Y-%m-%dT%H:%M:%SZ",&result))
 			return "unknown";

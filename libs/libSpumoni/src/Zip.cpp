@@ -8,36 +8,31 @@
 
 #include "Zip.h"
 #include "Folder.h"
+#include "SpumoniOwner.h"
+#include "System.h"
 
 #include <zlib.h>
 
 #include <algorithm>
-#include <cerrno>
-#include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <dirent.h>
 #include <limits>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 
 using namespace std;
 
 namespace Spumoni
 {
 
-	bool Zip::Write16(FILE *file, uint16_t value)
+	bool Zip::Write16(File *file, uint16_t value)
 	{
 		unsigned char b[2]={(unsigned char)value,(unsigned char)(value>>8)};
-		return fwrite(b,1,2,file)==2;
+		return file->Write(b,2)==2;
 	}
 
-	bool Zip::Write32(FILE *file, uint32_t value)
+	bool Zip::Write32(File *file, uint32_t value)
 	{
 		unsigned char b[4]={(unsigned char)value,(unsigned char)(value>>8),
 			(unsigned char)(value>>16),(unsigned char)(value>>24)};
-		return fwrite(b,1,4,file)==4;
+		return file->Write(b,4)==4;
 	}
 
 	uint16_t Zip::Read16(const unsigned char *p)
@@ -51,15 +46,15 @@ namespace Spumoni
 			((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);
 	}
 
-	bool Zip::Seek(FILE *file, uint64_t offset)
+	bool Zip::Seek(File *file, uint64_t offset)
 	{
-		return offset<=kMaxArchiveSize && fseeko(file,(off_t)offset,SEEK_SET)==0;
+		return offset<=kMaxArchiveSize && file->Seek(offset);
 	}
 
-	bool Zip::Tell(FILE *file, uint32_t &offset)
+	bool Zip::Tell(File *file, uint32_t &offset)
 	{
-		off_t where=ftello(file);
-		if(where<0 || (uint64_t)where>kMaxArchiveSize) return false;
+		uint64_t where;
+		if(!file->Tell(where) || where>kMaxArchiveSize) return false;
 		offset=(uint32_t)where;
 		return true;
 	}
@@ -78,21 +73,17 @@ namespace Spumoni
 
 	Zip::Writer::~Writer()
 	{
-	if(m_File) fclose(m_File);
-	if(!m_Path.empty()) unlink(m_Path.c_str());
+	delete m_File;
+	if(!m_Path.empty()) System::RemoveFile(m_Path);
 	}
 
 	bool Zip::Writer::Open(const string &path, string &error)
 	{
 		// Modified by ChatGPT: atomic save with an exclusively created sibling.
 		string pattern=path+".tmp-XXXXXX";
-		vector<char> name(pattern.begin(),pattern.end()); name.push_back(0);
-		int fd=mkstemp(&name[0]);
-		if(fd<0){error=ErrnoText("Cannot create patch archive");return false;}
-		m_Path=&name[0];
-		m_File=fdopen(fd,"wb+");
-		if(!m_File) close(fd);
+		m_File=File::FromStream(System::MakeTemporaryFile(pattern));
 		if(!m_File){error=ErrnoText("Cannot create patch archive");return false;}
+		m_Path=pattern;
 		return true;
 	}
 
@@ -103,11 +94,9 @@ namespace Spumoni
 
 	bool Zip::Writer::AddFile(const string &name, const string &path, string &error)
 	{
-		FILE *input=fopen(path.c_str(),"rb");
-		if(!input){error=ErrnoText("Cannot read asset "+path);return false;}
-		bool ok=Add(name,NULL,0,input,error);
-		fclose(input);
-		return ok;
+		Owner<File>::Ptr input(File::OpenRead(path));
+		if(!input.get()){error=ErrnoText("Cannot read asset "+path);return false;}
+		return Add(name,NULL,0,input.get(),error);
 	}
 
 	bool Zip::Writer::AddDirectory(const string &name, string &error)
@@ -123,7 +112,7 @@ namespace Spumoni
 			!Write16(m_File,0)||!Write16(m_File,0)||!Write32(m_File,0)||
 			!Write32(m_File,0)||!Write32(m_File,0)||
 			!Write16(m_File,(uint16_t)directory.size())||!Write16(m_File,0)||
-			fwrite(directory.data(),1,directory.size(),m_File)!=directory.size())
+			m_File->Write(directory.data(),directory.size())!=directory.size())
 		{error="Error writing patch archive directory";return false;}
 		m_Entries.push_back(entry);return true;
 	}
@@ -141,7 +130,7 @@ namespace Spumoni
 				!Write32(m_File,e.Size)||!Write16(m_File,(uint16_t)e.Name.size())||
 				!Write16(m_File,0)||!Write16(m_File,0)||!Write16(m_File,0)||
 				!Write16(m_File,0)||!Write32(m_File,0)||!Write32(m_File,e.Offset)||
-				fwrite(e.Name.data(),1,e.Name.size(),m_File)!=e.Name.size())
+				m_File->Write(e.Name.data(),e.Name.size())!=e.Name.size())
 			{error="Error writing patch archive directory";return false;}
 		}
 		if(!Tell(m_File,centralEnd) || m_Entries.size()>65535)
@@ -150,18 +139,19 @@ namespace Spumoni
 		if(!Write32(m_File,0x06054b50)||!Write16(m_File,0)||!Write16(m_File,0)||
 			!Write16(m_File,(uint16_t)m_Entries.size())||
 			!Write16(m_File,(uint16_t)m_Entries.size())||!Write32(m_File,centralSize)||
-			!Write32(m_File,centralOffset)||!Write16(m_File,0)||fflush(m_File)!=0)
+			!Write32(m_File,centralOffset)||!Write16(m_File,0))
 		{error="Error finalizing patch archive";return false;}
-		if(fclose(m_File)!=0){m_File=NULL;error="Error closing patch archive";return false;}
-		m_File=NULL;
-		if(rename(m_Path.c_str(),path.c_str())!=0)
+		const bool closed=m_File->Close();
+		delete m_File;m_File=NULL;
+		if(!closed){error="Error closing patch archive";return false;}
+		if(!System::Replace(m_Path,path))
 		{error=ErrnoText("Cannot replace patch archive");return false;}
 		m_Path.clear();
 		return true;
 	}
 
 	bool Zip::Writer::Add(const string &name, const unsigned char *memory, size_t memorySize,
-		FILE *input, string &error)
+		File *input, string &error)
 	{
 		if(!SafeArchivePath(name) || name.size()>65535)
 		{error="Unsafe or overlong archive asset path";return false;}
@@ -173,7 +163,7 @@ namespace Spumoni
 			!Write16(m_File,entry.Method)||!Write16(m_File,0)||!Write16(m_File,0)||
 			!Write32(m_File,0)||!Write32(m_File,0)||!Write32(m_File,0)||
 			!Write16(m_File,(uint16_t)name.size())||!Write16(m_File,0)||
-			fwrite(name.data(),1,name.size(),m_File)!=name.size())
+			m_File->Write(name.data(),name.size())!=name.size())
 		{error="Error writing patch archive header";return false;}
 
 		z_stream z; memset(&z,0,sizeof(z));
@@ -185,19 +175,19 @@ namespace Spumoni
 		do
 		{
 			size_t n=0;
-			if(input) n=fread(in,1,sizeof(in),input);
+			if(input) n=input->Read(in,sizeof(in));
 			else
 			{
 				n=min(sizeof(in),memorySize-memoryOffset);
 				if(n) memcpy(in,memory+memoryOffset,n);
 				memoryOffset+=n;
 			}
-			if(input && n<sizeof(in) && ferror(input))
+			if(input && n<sizeof(in) && input->Failed())
 			{deflateEnd(&z);error="Error reading asset";return false;}
 			total+=n;
 			if(total>kMaxEntrySize){deflateEnd(&z);error="Asset exceeds 2 GiB limit";return false;}
 			crc=crc32(crc,in,(uInt)n);
-			flush=(input ? feof(input) : memoryOffset==memorySize) ? Z_FINISH : Z_NO_FLUSH;
+			flush=(input ? n<sizeof(in) : memoryOffset==memorySize) ? Z_FINISH : Z_NO_FLUSH;
 			z.next_in=in; z.avail_in=(uInt)n;
 			do
 			{
@@ -206,7 +196,7 @@ namespace Spumoni
 				if(ret!=Z_OK && ret!=Z_STREAM_END)
 				{deflateEnd(&z);error="Error compressing patch asset";return false;}
 				size_t have=sizeof(out)-z.avail_out;
-				if(have && fwrite(out,1,have,m_File)!=have)
+				if(have && m_File->Write(out,have)!=have)
 				{deflateEnd(&z);error="Error writing patch asset";return false;}
 				compressed+=have;
 			}while(z.avail_out==0);
@@ -226,24 +216,22 @@ namespace Spumoni
 
 	bool Zip::Extract(const string &path, Folder &folder, string &error) const
 	{
-		FILE *file=fopen(path.c_str(),"rb");
-		if(!file){error=ErrnoText("Cannot open patch archive");return false;}
+		Owner<File>::Ptr file(File::OpenRead(path));
+		if(!file.get()){error=ErrnoText("Cannot open patch archive");return false;}
 		vector<Entry> entries;
-		if(!ReadCentralDirectory(file,entries,error)){fclose(file);return false;}
+		if(!ReadCentralDirectory(file.get(),entries,error)) return false;
 		for(size_t i=0;i<entries.size();++i)
-			if(!ExtractEntry(file,entries[i],folder,error))
-			{
-				fclose(file);return false;
-			}
-		fclose(file);return true;
+			if(!ExtractEntry(file.get(),entries[i],folder,error)) return false;
+		return true;
 	}
 
-	bool Zip::ReadCentralDirectory(FILE *file, vector<Entry> &entries, string &error)
+	bool Zip::ReadCentralDirectory(File *file, vector<Entry> &entries, string &error)
 	{
-		if(fseeko(file,0,SEEK_END)!=0){error="Cannot seek in patch archive";return false;}
-		off_t end=ftello(file);if(end<22){error="Patch archive is truncated";return false;}
-		size_t tail=(size_t)min<off_t>(end,65557);vector<unsigned char> data(tail);
-		if(fseeko(file,end-tail,SEEK_SET)!=0||fread(&data[0],1,tail,file)!=tail)
+		uint64_t end;
+		if(!file->Size(end)){error="Cannot seek in patch archive";return false;}
+		if(end<22){error="Patch archive is truncated";return false;}
+		size_t tail=(size_t)min<uint64_t>(end,65557);vector<unsigned char> data(tail);
+		if(!file->Seek(end-tail)||file->Read(&data[0],tail)!=tail)
 		{error="Cannot read patch archive directory";return false;}
 		size_t pos=tail-22;bool found=false;
 		for(;;)
@@ -256,20 +244,20 @@ namespace Spumoni
 		uint16_t disk=Read16(&data[pos+4]),cdDisk=Read16(&data[pos+6]);
 		uint16_t diskEntries=Read16(&data[pos+8]),count=Read16(&data[pos+10]);
 		uint32_t cdSize=Read32(&data[pos+12]),cdOffset=Read32(&data[pos+16]);
-		if(disk||cdDisk||diskEntries!=count||(uint64_t)cdOffset+cdSize>(uint64_t)end)
+		if(disk||cdDisk||diskEntries!=count||(uint64_t)cdOffset+cdSize>end)
 		{error="Multi-disk, ZIP64, or damaged .ssmp archives are not supported";return false;}
 		if(!Seek(file,cdOffset)){error="Cannot seek to patch archive directory";return false;}
 		set<string> names;
 		uint64_t totalSize=0;
 		for(unsigned int i=0;i<count;++i)
 		{
-			unsigned char h[46];if(fread(h,1,sizeof(h),file)!=sizeof(h)||Read32(h)!=0x02014b50)
+			unsigned char h[46];if(file->Read(h,sizeof(h))!=sizeof(h)||Read32(h)!=0x02014b50)
 			{error="Damaged patch archive directory";return false;}
 			uint16_t flags=Read16(h+8),method=Read16(h+10),nameLen=Read16(h+28);
 			uint16_t extraLen=Read16(h+30),commentLen=Read16(h+32);
 			Entry e;e.Method=method;e.CRC=Read32(h+16);e.Compressed=Read32(h+20);
 			e.Size=Read32(h+24);e.Offset=Read32(h+42);
-			vector<char> name(nameLen);if(nameLen&&fread(&name[0],1,nameLen,file)!=nameLen)
+			vector<char> name(nameLen);if(nameLen&&file->Read(&name[0],nameLen)!=nameLen)
 			{error="Damaged patch archive filename";return false;}
 			e.Name.assign(name.begin(),name.end());
 			totalSize+=e.Size;
@@ -277,18 +265,19 @@ namespace Spumoni
 				e.Size>kMaxEntrySize||totalSize>kMaxArchiveSize||
 				!names.insert(e.Name).second)
 			{error="Unsupported or unsafe entry in patch archive: "+e.Name;return false;}
-			if(fseeko(file,(off_t)extraLen+commentLen,SEEK_CUR)!=0)
+			uint64_t here;
+			if(!file->Tell(here)||!file->Seek(here+extraLen+commentLen))
 			{error="Damaged patch archive directory";return false;}
 			entries.push_back(e);
 		}
 		return true;
 	}
 
-	bool Zip::ExtractEntry(FILE *archive, const Entry &entry,
+	bool Zip::ExtractEntry(File *archive, const Entry &entry,
 		Folder &folder, string &error)
 	{
 		if(!Seek(archive,entry.Offset)){error="Invalid patch archive offset";return false;}
-		unsigned char h[30];if(fread(h,1,sizeof(h),archive)!=sizeof(h)||Read32(h)!=0x04034b50)
+		unsigned char h[30];if(archive->Read(h,sizeof(h))!=sizeof(h)||Read32(h)!=0x04034b50)
 		{error="Damaged patch archive entry";return false;}
 		uint16_t nameLen=Read16(h+26),extraLen=Read16(h+28);
 		uint64_t dataOffset=(uint64_t)entry.Offset+30+nameLen+extraLen;
@@ -299,7 +288,7 @@ namespace Spumoni
 			{error="Invalid compressed directory entry: "+entry.Name;return false;}
 			return folder.MakeDirectory(entry.Name.substr(0,entry.Name.size()-1),error);
 		}
-		FILE *output=folder.OpenWrite(entry.Name,error);
+		File *output=folder.OpenWrite(entry.Name,error);
 		if(!output) return false;
 		unsigned char in[65536],out[65536];uint64_t remaining=entry.Compressed,total=0;
 		uLong crc=crc32(0L,Z_NULL,0);bool ok=true;
@@ -308,7 +297,7 @@ namespace Spumoni
 			while(remaining)
 			{
 				size_t n=(size_t)min<uint64_t>(remaining,sizeof(in));
-				if(fread(in,1,n,archive)!=n||fwrite(in,1,n,output)!=n){ok=false;break;}
+				if(archive->Read(in,n)!=n||output->Write(in,n)!=n){ok=false;break;}
 				crc=crc32(crc,in,(uInt)n);remaining-=n;total+=n;
 			}
 		}
@@ -319,14 +308,14 @@ namespace Spumoni
 			while(ok&&remaining&&ret!=Z_STREAM_END)
 			{
 				size_t n=(size_t)min<uint64_t>(remaining,sizeof(in));
-				if(fread(in,1,n,archive)!=n){ok=false;break;}remaining-=n;
+				if(archive->Read(in,n)!=n){ok=false;break;}remaining-=n;
 				z.next_in=in;z.avail_in=(uInt)n;
 				while(ok&&z.avail_in)
 				{
 					z.next_out=out;z.avail_out=sizeof(out);ret=inflate(&z,Z_NO_FLUSH);
 					if(ret!=Z_OK&&ret!=Z_STREAM_END){ok=false;break;}
 					size_t have=sizeof(out)-z.avail_out;total+=have;
-					if(total>entry.Size||fwrite(out,1,have,output)!=have){ok=false;break;}
+					if(total>entry.Size||output->Write(out,have)!=have){ok=false;break;}
 					crc=crc32(crc,out,(uInt)have);
 				}
 			}

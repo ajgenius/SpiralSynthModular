@@ -3,7 +3,7 @@ plugindir = @PLUGINDIR@/panels/AmpPlugin
 dist_plugin_DATA = info.json
 plugin_LTLIBRARIES = AmpPlugin_GUI.la
 AmpPlugin_GUI_la_SOURCES = AmpPluginGUI.cpp AmpPluginGUI.h
-AmpPlugin_GUI_la_LDFLAGS = -module -avoid-version -shared
+AmpPlugin_GUI_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 AmpPlugin_GUI_la_LIBADD = $(top_builddir)/GUI/Widgets/libSpiralWidgets.la $(top_builddir)/libs/libspiralcore/libspiralcore.la $(FLTK_LIBS) -lm
 install-data-hook:
 	-rm -f "$(DESTDIR)$(plugindir)/AmpPlugin_GUI.la"

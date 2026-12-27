@@ -4,13 +4,11 @@
 // (ChatGPT GPT-5.6).
 
 #include "Container.h"
+#include "Folder.h"
+#include "System.h"
 
-#include <algorithm>
 #include <cerrno>
 #include <cstring>
-#include <dirent.h>
-#include <sys/stat.h>
-#include <sys/types.h>
 #include <vector>
 
 using namespace std;
@@ -23,13 +21,12 @@ namespace Spumoni
 		return what+": "+strerror(errno);
 	}
 
-	string Container::BaseName(const string &path)
+	string Container::BaseName(const string &given)
 	{
-		size_t end=path.size();
-		while(end && path[end-1]=='/') --end;
-		size_t slash=path.rfind('/',end ? end-1 : 0);
-		return path.substr(slash==string::npos ? 0 : slash+1,
-			end-(slash==string::npos ? 0 : slash+1));
+		const string path=Path::Trimmed(given);
+		const size_t root=System::RootLength(path);
+		const size_t slash=path.rfind('/');
+		return path.substr(slash==string::npos || slash<root ? root : slash+1);
 	}
 
 	string Container::SafeName(const string &value, const string &fallback)
@@ -69,18 +66,14 @@ namespace Spumoni
 	bool Container::AddTree(Writer &writer, const string &diskPath,
 		const string &archivePath, bool root, string &error)
 	{
-		struct stat st;
-		if((root ? stat(diskPath.c_str(),&st) : lstat(diskPath.c_str(),&st))!=0)
+		System::Info st;
+		if(!System::Inspect(diskPath,root,st))
 		{error=ErrnoText("Cannot inspect asset "+diskPath);return false;}
-		if(S_ISREG(st.st_mode)) return writer.AddFile(archivePath,diskPath,error);
-		if(!S_ISDIR(st.st_mode))
+		if(st.Type==System::RegularFile) return writer.AddFile(archivePath,diskPath,error);
+		if(st.Type!=System::Directory)
 		{if(root) error="Referenced asset is not a regular file or directory: "+diskPath;return !root;}
-		DIR *dir=opendir(diskPath.c_str());
-		if(!dir){error=ErrnoText("Cannot read asset directory "+diskPath);return false;}
-		vector<string> names; struct dirent *item;
-		while((item=readdir(dir))!=NULL)
-			if(strcmp(item->d_name,".")&&strcmp(item->d_name,"..")) names.push_back(item->d_name);
-		closedir(dir); sort(names.begin(),names.end());
+		vector<string> names;
+		if(!Path::List(diskPath,names)){error=ErrnoText("Cannot read asset directory "+diskPath);return false;}
 		if(!writer.AddDirectory(archivePath,error)) return false;
 		for(size_t i=0;i<names.size();++i)
 			if(!AddTree(writer,diskPath+"/"+names[i],archivePath+"/"+SafeName(names[i],"asset"),false,error)) return false;
@@ -91,20 +84,15 @@ namespace Spumoni
 	bool Container::AddTreeExact(Writer &writer, const string &diskPath,
 		const string &archivePath, string &error)
 	{
-		struct stat st;
-		if(lstat(diskPath.c_str(),&st)!=0)
+		System::Info st;
+		if(!System::Inspect(diskPath,false,st))
 		{error=ErrnoText("Cannot inspect "+diskPath);return false;}
-		if(S_ISREG(st.st_mode)) return writer.AddFile(archivePath,diskPath,error);
-		if(!S_ISDIR(st.st_mode)) return true;
+		if(st.Type==System::RegularFile) return writer.AddFile(archivePath,diskPath,error);
+		if(st.Type!=System::Directory) return true;
 		if(!SafeArchivePath(archivePath[archivePath.size()-1]=='/'?archivePath:archivePath+"/"))
 		{error="Unsafe archive path: "+archivePath;return false;}
-		DIR *dir=opendir(diskPath.c_str());
-		if(!dir){error=ErrnoText("Cannot read "+diskPath);return false;}
-		vector<string> names; struct dirent *item;
-		while((item=readdir(dir))!=NULL)
-			if(strcmp(item->d_name,".")&&strcmp(item->d_name,".."))
-				names.push_back(item->d_name);
-		closedir(dir); sort(names.begin(),names.end());
+		vector<string> names;
+		if(!Path::List(diskPath,names)){error=ErrnoText("Cannot read "+diskPath);return false;}
 		if(!writer.AddDirectory(archivePath,error)) return false;
 		for(size_t i=0;i<names.size();++i)
 		{

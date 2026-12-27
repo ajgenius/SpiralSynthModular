@@ -39,9 +39,9 @@ namespace Spumoni
 		virtual bool Read(const std::string &relative, std::string &data, std::string &error) const;
 		virtual bool Write(const std::string &relative, const std::string &data, std::string &error);
 		virtual bool RemoveEntry(const std::string &relative);
-		virtual FILE *OpenWrite(const std::string &relative, std::string &error);
-		virtual bool CloseWrite(FILE *file, std::string &error);
-		virtual FILE *OpenRead(const std::string &relative, std::string &error) const;
+		virtual File *OpenWrite(const std::string &relative, std::string &error);
+		virtual bool CloseWrite(File *file, std::string &error);
+		virtual File *OpenRead(const std::string &relative, std::string &error) const;
 		virtual bool PathFor(const std::string &relative, std::string &path, std::string &error);
 		virtual bool AddTo(Container::Writer &writer, const std::string &relative,
 			const std::string &archiveName, std::string &error) const;
@@ -58,12 +58,6 @@ namespace Spumoni
 			std::string Materialised;	// relative path in the scratch, when PathFor made one
 			Entry() : Directory(false) {}
 		};
-		struct Pending
-		{
-			std::string Relative;
-			char *Buffer;
-			size_t Size;
-		};
 
 		static std::string Normalise(const std::string &relative);
 		static bool ValidRelative(const std::string &relative);
@@ -73,7 +67,7 @@ namespace Spumoni
 		bool m_Open;
 		std::string m_Prefix;
 		std::map<std::string, Entry> m_Entries;
-		std::map<FILE *, Pending *> m_Pending;
+		std::map<File *, std::string> m_Pending;	// open for writing, and the entry each will be
 		DiskFolder *m_Scratch;
 		unsigned long long m_Bytes;
 
