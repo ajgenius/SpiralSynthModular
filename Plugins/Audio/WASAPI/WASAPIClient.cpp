@@ -24,8 +24,8 @@ struct WASAPIClient::Platform
 	AudioClientOptions Options;
 	std::wstring Device;
 	UINT32 Capacity, ProcessFrames;
-	double Latency, ClockOffset, EstimatedOrigin;
-	bool EstimateReady;
+	double Latency, ClockOffset, EstimatedOrigin, StartOffset;
+	bool EstimateReady, PositionReady;
 	UINT64 ClockRate;
 	uint64_t Frame;
 	float *Output;
@@ -41,7 +41,8 @@ struct WASAPIClient::Platform
 
 	Platform() : Thread(0), Ready(0), Begin(0), Stop(0), Event(0), ThreadId(0),
 		Attached(0), Error(S_OK), Started(false), Capacity(0), ProcessFrames(0),
-		Latency(0), ClockOffset(0), EstimatedOrigin(0), EstimateReady(false), ClockRate(0),
+		Latency(0), ClockOffset(0), EstimatedOrigin(0), StartOffset(0),
+		EstimateReady(false), PositionReady(false), ClockRate(0),
 		Frame(0), Output(0), Run(0), Context(0),
 		Enumerator(0), Endpoint(0), Client(0), Render(0), Clock(0) {}
 
@@ -140,13 +141,18 @@ struct WASAPIClient::Platform
 		{
 			EstimatedOrigin = observed - submittedTime;
 			EstimateReady = true;
+			PositionReady = false;
 		}
 
 		Timing.OutputTime = EstimatedOrigin + submittedTime;
 		Timing.Estimated = Timing.Valid = true;
 		UINT64 position = 0, qpc = 0;
 
-		if (running && Clock && ClockRate && Clock->GetPosition(&position, &qpc) == S_OK && position
+		// Play immediately at the nominal rate. At startup the device can
+		// report zero, then advance in bursts while it fills its pipeline.
+		// Let the position settle for a quarter second before using it.
+		if (running && Clock && ClockRate && Clock->GetPosition(&position, &qpc) == S_OK
+			&& double(position) / ClockRate >= 0.25
 			&& qpc / 1e7 >= Timing.CallbackTime - 0.25
 			&& qpc / 1e7 <= Timing.CallbackTime + 0.01)
 		{
@@ -158,9 +164,18 @@ struct WASAPIClient::Platform
 			if (presentation >= Timing.CallbackTime - 0.02
 				&& presentation <= Timing.CallbackTime + Capacity / double(Options.Samplerate) + Latency + 0.05)
 			{
-				Timing.OutputTime = presentation;
+				// The device starts after the first buffer was timestamped.
+				// Keep that buffer's origin and follow changes in the clock,
+				// or the fixed start delay bends the pitch for seconds.
+				if (!PositionReady)
+				{
+					StartOffset = presentation - Timing.OutputTime;
+					PositionReady = true;
+				}
+
+				Timing.OutputTime = presentation - StartOffset;
 				Timing.Estimated = false;
-				EstimatedOrigin = presentation - submittedTime;
+				EstimatedOrigin = Timing.OutputTime - submittedTime;
 			}
 		}
 
@@ -168,7 +183,9 @@ struct WASAPIClient::Platform
 		const double error = Timing.OutputTime - next;
 		if (continuous && std::fabs(error) < (padding ? 0.05 : 0.002))
 		{
-			const double correctionSeconds = 1.0;
+			// A millisecond step in the reported position is not a change
+			// of sample rate. Spread its correction over ten seconds.
+			const double correctionSeconds = 10.0;
 			const double maxSlew = 500e-6;
 			const double correction = error / correctionSeconds;
 			Timing.OutputTime = next;
@@ -346,8 +363,8 @@ void WASAPIClient::Detach()
 	p.ThreadId = 0;
 	p.Started = false;
 	p.Capacity = p.ProcessFrames = 0;
-	p.Latency = p.ClockOffset = p.EstimatedOrigin = 0;
-	p.EstimateReady = false;
+	p.Latency = p.ClockOffset = p.EstimatedOrigin = p.StartOffset = 0;
+	p.EstimateReady = p.PositionReady = false;
 	p.ClockRate = 0;
 	p.Frame = 0;
 	p.Output = 0;
@@ -376,7 +393,11 @@ unsigned long WASAPIClient::GetSampleRate() const
 
 double WASAPIClient::GetOutputLatency() const
 {
-	return m_Platform->Latency;
+	// Shared mode can report zero stream latency even with a full
+	// render buffer queued. Allow the graph at least that much lead.
+	// Process() accounts for actual padding in each timestamp.
+	const Platform &p = *m_Platform;
+	return p.Capacity ? (std::max)(p.Latency, double(p.Capacity) / p.Options.Samplerate) : 0;
 }
 
 void WASAPIClient::SetCallback(void (*run)(void *, unsigned), void *context)

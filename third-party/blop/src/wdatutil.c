@@ -18,6 +18,9 @@
     Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 */
 
+/* Changed for SpiralSynthModular, December 2026: can write a table
+   set to be linked into an oscillator, for Windows. */
+
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -332,6 +335,10 @@ wavedata_write (Wavedata * w,
  * Function to get Wavedata - the sample rate is needed to calculate
  * frequencies and related things
  */
+#ifdef BLOP_LINKED_WAVE
+	/* One table set per oscillator DLL, with a private entry point. */
+	data_name = "wave";
+#endif
 	fprintf (wdat_fp, "int\n");
 	fprintf (wdat_fp, "blop_get_%s (Wavedata * w, unsigned long sample_rate)\n", data_name);
 	fprintf (wdat_fp, "{\n");
@@ -411,8 +418,12 @@ wavedata_write (Wavedata * w,
  * _init()
  * Assemble tables and lookup
  */
+#ifdef BLOP_LINKED_WAVE
+	fprintf (wdat_fp, "static void __attribute__((constructor)) blop_init_wave (void)\n");
+#else
 	fprintf (wdat_fp, "void\n");
 	fprintf (wdat_fp, "_init (void)\n");
+#endif
 	fprintf (wdat_fp, "{\n");
 	fprintf (wdat_fp, "\tunsigned long max_harmonic;\n");
 	fprintf (wdat_fp, "\tunsigned long ti;\n");

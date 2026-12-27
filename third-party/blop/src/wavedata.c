@@ -1,16 +1,23 @@
 /* Changed for SpiralSynthModular, December 2026: each load closes its
-   folder and any library it does not use, and streams at different sample rates
-   share one set of samples. */
+   folder and any library it does not use, streams at different sample rates
+   share one set of samples, and Windows links the tables in. */
 
+#ifndef BLOP_LINKED_WAVE
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <dirent.h>
 #include <dlfcn.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <ladspa.h>
 #include <config.h>
 #include "wavedata.h"
+
+#ifdef BLOP_LINKED_WAVE
+extern unsigned long first_sample_rate;
+extern int blop_get_wave (Wavedata *, unsigned long);
+#endif
 
 #ifndef WAVEDATA_SUBDIR
 #warning *** No wavedata subdir given, using default 'blop_files'
@@ -64,8 +71,13 @@ wavedata_open (Wavedata * w, void * handle,
 	w->local_tables = NULL;
 	if (get_data (w, sample_rate) == 0)
 		return 0;
+#ifdef BLOP_LINKED_WAVE
+	(void) handle;
+	first_rate = &first_sample_rate;
+#else
 	/* Other BLOP data libraries need not export wavegen's rate. */
 	first_rate = dlsym (handle, "first_sample_rate");
+#endif
 	if (!sample_rate || !first_rate || !*first_rate || *first_rate == sample_rate ||
 	    get_data (w, *first_rate) != 0)
 		return -1;
@@ -77,6 +89,10 @@ wavedata_load (Wavedata * w,
                const char * wdat_descriptor_name,
                unsigned long sample_rate)
 {
+#ifdef BLOP_LINKED_WAVE
+	(void) wdat_descriptor_name;
+	return wavedata_open (w, NULL, blop_get_wave, sample_rate);
+#else
 	const char * subdir = WAVEDATA_SUBDIR;
 	char * ladspa_path;
 	const char * start;
@@ -182,6 +198,7 @@ wavedata_load (Wavedata * w,
 		start = end;
 	}
 	return retval;
+#endif
 }
 
 /*
@@ -195,5 +212,7 @@ wavedata_unload (Wavedata * w)
 		free (w->tables);
 		free (w->local_tables);
 	}
+#ifndef BLOP_LINKED_WAVE
 	dlclose (w->data_handle);
+#endif
 }

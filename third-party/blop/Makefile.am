@@ -110,11 +110,30 @@ ratio_2034_la_SOURCES = src/ratio_2034.so.c blop-init.c
 ratio_2034_la_LDFLAGS = -module $(MODULE_LDFLAGS)
 ratio_2034_la_LIBADD = -lm
 
+if SPUMONI_WINDOWS
+# Each DLL carries its own samples, including the saw used by Pulse.
+AM_CPPFLAGS += -DBLOP_LINKED_WAVE
+nodist_sawtooth_1641_la_SOURCES = sawtooth_1641_data.so.c
+nodist_pulse_1645_la_SOURCES = sawtooth_1641_data.so.c
+nodist_square_1643_la_SOURCES = square_1643_data.so.c
+nodist_triangle_1649_la_SOURCES = parabola_1649_data.so.c
+else
+blopdata_LTLIBRARIES = sawtooth_1641_data.la square_1643_data.la parabola_1649_data.la
+endif
+
+if BUILD_NATIVE_WAVEGEN
+# All three recipes execute this program on the build machine.
+WAVEGEN_PROGRAM = wavegen-build
+wavegen-build: $(srcdir)/src/wavegen.c $(srcdir)/src/wdatutil.c $(BLOP_HDR) $(srcdir)/config.h
+	$(AM_V_CC)$(CC_FOR_BUILD) -O2 -I$(srcdir) $(AM_CPPFLAGS) -o $@ \
+		$(srcdir)/src/wavegen.c $(srcdir)/src/wdatutil.c -lm
+else
+WAVEGEN_PROGRAM = wavegen$(EXEEXT)
 noinst_PROGRAMS = wavegen
 wavegen_SOURCES = src/wavegen.c src/wdatutil.c
 wavegen_LDADD = -lm
+endif
 
-blopdata_LTLIBRARIES = sawtooth_1641_data.la square_1643_data.la parabola_1649_data.la
 WAVEDATA_LDFLAGS = -module -avoid-version -shared -rpath $(blopdatadir)
 sawtooth_1641_data_la_SOURCES = blop-data-init.c
 nodist_sawtooth_1641_data_la_SOURCES = sawtooth_1641_data.so.c
@@ -126,22 +145,25 @@ parabola_1649_data_la_SOURCES = blop-data-init.c
 nodist_parabola_1649_data_la_SOURCES = parabola_1649_data.so.c
 parabola_1649_data_la_LDFLAGS = $(WAVEDATA_LDFLAGS)
 
-WAVEGEN = ./wavegen$(EXEEXT) -r 48000 -f 12 -s 1 -m 128 -g 1.0
-sawtooth_1641_data.so.c: wavegen$(EXEEXT)
+WAVEGEN = ./$(WAVEGEN_PROGRAM) -r 48000 -f 12 -s 1 -m 128 -g 1.0
+sawtooth_1641_data.so.c: $(WAVEGEN_PROGRAM)
 	$(AM_V_GEN)$(WAVEGEN) -w saw -p sawtooth -o $@
-square_1643_data.so.c: wavegen$(EXEEXT)
+square_1643_data.so.c: $(WAVEGEN_PROGRAM)
 	$(AM_V_GEN)$(WAVEGEN) -w square -p square -o $@
-parabola_1649_data.so.c: wavegen$(EXEEXT)
+parabola_1649_data.so.c: $(WAVEGEN_PROGRAM)
 	$(AM_V_GEN)$(WAVEGEN) -w parabola -p parabola -o $@
 
-CLEANFILES = sawtooth_1641_data.so.c square_1643_data.so.c parabola_1649_data.so.c
+CLEANFILES = wavegen-build sawtooth_1641_data.so.c square_1643_data.so.c parabola_1649_data.so.c
 
 install-data-hook:
+if SPUMONI_WINDOWS
+	@for name in $(ladspa_LTLIBRARIES:.la=.dll.a); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
+endif
 	@for name in $(ladspa_LTLIBRARIES); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
 	@for name in $(blopdata_LTLIBRARIES); do rm -f "$(DESTDIR)$(blopdatadir)/$$name"; done
 
 uninstall-local:
-	@for name in $(ladspa_LTLIBRARIES:.la=.so); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
+	@for name in $(ladspa_LTLIBRARIES:.la=@plugin_module_ext@); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
 	@for name in $(blopdata_LTLIBRARIES:.la=.so); do rm -f "$(DESTDIR)$(blopdatadir)/$$name"; done
 
 endif
