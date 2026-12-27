@@ -21,6 +21,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 #include <config.h>
 
@@ -69,9 +70,30 @@ string SpiralPlugin_GetGroupName()
 
 ///////////////////////////////////////////////////////
 
-ControllerPlugin::ControllerPlugin() :
-m_Num(4)
+ControllerPlugin::ControllerPlugin()
 {
+	SetString(DeviceName, "CV");
+	SetUnsigned(DeviceVersion, 5);
+
+	m_NumChannels = UnsignedProperty(DefaultLinearFlags, 4, 1, MAX_CHANNELS, 1, 1);
+	RegisterSharedProperty(m_NumChannels, "Num", "Number of channels");
+	m_ChannelVal = VectorProperty(Property::WriteOnly);
+	for (int n = 0; n < MAX_CHANNELS; n++)
+		m_ChannelVal.Add(new FloatProperty(DefaultLinearFlags, 0.0f, 0.0f, 1.0f, 0.001f, 0.01f));
+	m_MinVal = VectorProperty(Property::WriteOnly);
+	for (int n = 0; n < MAX_CHANNELS; n++)
+		m_MinVal.Add(new FloatProperty(DefaultLinearFlags, 0.0f, 0.0f, 1.0f, 0.001f, 0.01f));
+	m_MaxVal = VectorProperty(Property::WriteOnly);
+	for (int n = 0; n < MAX_CHANNELS; n++)
+		m_MaxVal.Add(new FloatProperty(DefaultLinearFlags, 0.0f, 0.0f, 1.0f, 0.001f, 0.01f));
+	m_Names = VectorProperty(Property::WriteOnly);
+	for (int n = 0; n < MAX_CHANNELS; n++)
+		m_Names.Add(new StringProperty(Property::WriteOnly, ""));
+	RegisterSharedProperty(m_ChannelVal, "ChannelVal", "Channel values");
+	RegisterSharedProperty(m_MinVal, "MinVal", "Lower bounds");
+	RegisterSharedProperty(m_MaxVal, "MaxVal", "Upper bounds");
+	RegisterSharedProperty(m_Names, "Names", "Channel names");
+
 	m_Version=5;
 
 	m_PluginInfo.Name="CV";
@@ -86,10 +108,10 @@ m_Num(4)
 
 	for (int n=0; n<MAX_CHANNELS; n++)
 	{
-		m_ChannelVal[n]=0.0f;
-		m_MinVal[n]=-1.0f;
-		m_MaxVal[n]=1.0f;
-		m_Names[n]="Name";
+		SetChannel(n, 0.0f);
+		SetMin(n, -1.0f);
+		SetMax(n, 1.0f);
+		SetName(n, "Name");
 	}
 	
 	m_AudioCH->Register("Number",&m_GUIArgs.Number);
@@ -112,11 +134,11 @@ PluginInfo &ControllerPlugin::Initialise(const HostInfo *Host)
 
 void ControllerPlugin::Execute()
 {
-	for(int c=0; c<m_Num; c++)
+	for(int c=0; c<GetNum(); c++)
 	{
 		for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 		{			
-			SetOutput(c,n,m_ChannelVal[c]);
+			SetOutput(c,n,GetVal(c));
 		}
 	}
 }
@@ -127,9 +149,6 @@ void ControllerPlugin::ExecuteCommands()
 	{
 		switch (m_AudioCH->GetCommand())
 		{
-			case (SETNUM)     :
-				SetNum(m_GUIArgs.Number);
-			break;
 			case (SETALL)     :
 				SetAll(m_GUIArgs.Number, m_GUIArgs.Name, m_GUIArgs.Max, m_GUIArgs.Value, m_GUIArgs.Min);
 			break;
@@ -147,6 +166,9 @@ void ControllerPlugin::ExecuteCommands()
 			break;
         }
 	}
+
+	if ((int)AsUnsigned(m_NumChannels) != m_PluginInfo.NumOutputs)
+		SetNum(AsUnsigned(m_NumChannels));
 }
 
 void ControllerPlugin::SetNum(int n)
@@ -154,23 +176,23 @@ void ControllerPlugin::SetNum(int n)
 	// once to clear the connections with the current info
 	UpdatePluginInfoWithHost();
 
-	if (m_Num<n)
+	while (m_PluginInfo.NumOutputs<n)
 	{
 		char t[256];
-		sprintf(t,"CV %d",n);
+		snprintf(t, sizeof(t), "CV %d",m_PluginInfo.NumOutputs+1);
 		m_PluginInfo.PortTips.push_back(t);
 		AddOutput();
 		m_PluginInfo.NumOutputs++;
 	}
-	else
+
+	while (m_PluginInfo.NumOutputs>n && !m_PluginInfo.PortTips.empty())
 	{
-		vector<string>::iterator i=m_PluginInfo.PortTips.end();
-		m_PluginInfo.PortTips.erase(i--);
+		m_PluginInfo.PortTips.pop_back();
 		RemoveOutput();
 		m_PluginInfo.NumOutputs--;
 	}
 	
-	m_Num=n;
+	AsUnsigned(m_NumChannels)=n;
 	m_PluginInfo.NumOutputs=n;
 
 	// do the actual update
@@ -193,46 +215,44 @@ void ControllerPlugin::Describe(Spiral::Core::Description &d)
 	{
 		case 5:
 		{
-			d.Value(m_Num).Line();
-			for (int n=0; n<m_Num; n++)
+			d.Value(AsUnsigned(m_NumChannels)).Line();
+			for (int n=0; n<GetNum(); n++)
 			{
-				d.Value(m_Names[n].size()).Separator(" ");
-				d.Value(m_Names[n]).Separator(" ");
-				d.Value(m_MinVal[n]).Separator(" ");
-				d.Value(m_MaxVal[n]).Separator(" ");
-				d.Value(m_ChannelVal[n]).Line();
+				d.Value(GetName(n).size()).Separator(" ");
+				d.Value(GetName(n)).Separator(" ");
+				d.Value(GetMin(n)).Separator(" ");
+				d.Value(GetMax(n)).Separator(" ");
+				d.Value(GetVal(n)).Line();
 			}
 		} break;
 		case 4:
 		{
-			d.Value(m_Num).Line();
-			for (int n=0; n<m_Num; n++)
+			d.Value(AsUnsigned(m_NumChannels)).Line();
+			for (int n=0; n<GetNum(); n++)
 			{
-				d.Value(m_Names[n]).Separator(" ");
-				d.Value(m_MinVal[n]).Separator(" ");
-				d.Value(m_MaxVal[n]).Separator(" ");
-				d.Value(m_ChannelVal[n]).Line();
+				d.Value(GetName(n)).Separator(" ");
+				d.Value(GetMin(n)).Separator(" ");
+				d.Value(GetMax(n)).Separator(" ");
+				d.Value(GetVal(n)).Line();
 			}
 		} break;
 		case 3:
 		{
-			d.Value(m_Num).Separator(" ");
-			for (int n=0; n<m_Num; n++)
+			d.Value(AsUnsigned(m_NumChannels)).Separator(" ");
+			for (int n=0; n<GetNum(); n++)
 			{
-				d.Value(m_ChannelVal[n]).Separator(" ");
+				d.Value(GetVal(n)).Separator(" ");
 			}
+
 			d.Value(1).Line();
-			d.Value(m_Num).Separator(" ");
-			for (int n=0; n<m_Num; n++)
+			d.Value(AsUnsigned(m_NumChannels)).Separator(" ");
+			for (int n=0; n<GetNum(); n++)
 			{
-				d.Value(m_Names[n].size()).Separator(" ");
-				d.Value(m_Names[n]).Separator(" ");
-				d.Value(m_MinVal[n]).Separator(" ");
-				d.Value(m_MaxVal[n]).Separator(" ");
-				d.Value(m_ChannelVal[n]).Line();
+				d.Value(GetName(n).size()).Separator(" ");
 			}
 
 		} break;
+
 		default :
 			cerr<<"ControllerPlugin - I dont support this streaming version any more"<<endl;
 		break;
@@ -250,90 +270,90 @@ void ControllerPlugin::Apply(Spiral::Core::Description::Reader &r)
 		{
 			Clear();
 
-			r.Value(m_Num);
+			r.Value(AsUnsigned(m_NumChannels));
 			string name;
-			for (int n=0; n<m_Num; n++)
+			for (int n=0; n<GetNum(); n++)
 			{
 				int size,dummy;
 				r.Value(size);
-				r.Value(m_Names[n]);   // the counted bytes, one value, "" for size 0
-				r.Value(m_MinVal[n]);
-				r.Value(m_MaxVal[n]);
-				r.Value(m_ChannelVal[n]);
+				r.Value(((Spiral::Core::StringProperty *)m_Names[n])->Value);
+				r.Value(((Spiral::Core::FloatProperty *)m_MinVal[n])->Value.AsFloat);
+				r.Value(((Spiral::Core::FloatProperty *)m_MaxVal[n])->Value.AsFloat);
+				r.Value(((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat);
 			}
 
 		// add the channels one by one
-			for (int n=0; n<m_Num; n++)
+			for (int n=0; n<GetNum(); n++)
 			{
 				char t[256];
-				sprintf(t,"CV %d",n);
+				snprintf(t, sizeof(t), "CV %d",n);
 				m_PluginInfo.PortTips.push_back(t);
 				AddOutput();
 			}
 
-			m_PluginInfo.NumOutputs=m_Num;
+			m_PluginInfo.NumOutputs=GetNum();
 			UpdatePluginInfoWithHost();
 		} break;
 		case 4:
 		{
 			Clear();
 
-			r.Value(m_Num);
+			r.Value(AsUnsigned(m_NumChannels));
 			string name;
-			for (int n=0; n<m_Num; n++)
+			for (int n=0; n<GetNum(); n++)
 			{
-				r.Value(m_Names[n]);
-				r.Value(m_MinVal[n]);
-				r.Value(m_MaxVal[n]);
-				r.Value(m_ChannelVal[n]);
+				r.Value(((Spiral::Core::StringProperty *)m_Names[n])->Value);
+				r.Value(((Spiral::Core::FloatProperty *)m_MinVal[n])->Value.AsFloat);
+				r.Value(((Spiral::Core::FloatProperty *)m_MaxVal[n])->Value.AsFloat);
+				r.Value(((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat);
 			}
 
 		// add the channels one by one
-			for (int n=0; n<m_Num; n++)
+			for (int n=0; n<GetNum(); n++)
 			{
 				char t[256];
-				sprintf(t,"CV %d",n);
+				snprintf(t, sizeof(t), "CV %d",n);
 				m_PluginInfo.PortTips.push_back(t);
 				AddOutput();
 			}
 
-			m_PluginInfo.NumOutputs=m_Num;
+			m_PluginInfo.NumOutputs=GetNum();
 			UpdatePluginInfoWithHost();
 		} break;
 		case 3:
 		{
 			Clear();
 
-			r.Value(m_Num);
+			r.Value(AsUnsigned(m_NumChannels));
 
-			for (int n=0; n<m_Num; n++)
+			for (int n=0; n<GetNum(); n++)
 			{
-				r.Value(m_ChannelVal[n]);
+				r.Value(((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat);
 			}
 
 			char Buf[4096];
 			int size,dummy;
 			r.Value(dummy);
-			r.Value(m_Num);
-			for (int n=0; n<m_Num; n++)
+			r.Value(AsUnsigned(m_NumChannels));
+			for (int n=0; n<GetNum(); n++)
 			{
 				r.Value(size);
-				r.Value(m_Names[n]);
-				r.Value(m_MinVal[n]);
-				r.Value(m_MaxVal[n]);
-				r.Value(m_ChannelVal[n]);
+				r.Value(((Spiral::Core::StringProperty *)m_Names[n])->Value);
+				r.Value(((Spiral::Core::FloatProperty *)m_MinVal[n])->Value.AsFloat);
+				r.Value(((Spiral::Core::FloatProperty *)m_MaxVal[n])->Value.AsFloat);
+				r.Value(((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat);
 			}
 
 			// add the channels one by one
-			for (int n=0; n<m_Num; n++)
+			for (int n=0; n<GetNum(); n++)
 			{
 				char t[256];
-				sprintf(t,"CV %d",n);
+				snprintf(t, sizeof(t), "CV %d",n);
 				m_PluginInfo.PortTips.push_back(t);
 				AddOutput();
 			}
 
-			m_PluginInfo.NumOutputs=m_Num;
+			m_PluginInfo.NumOutputs=GetNum();
 			UpdatePluginInfoWithHost();
 		} break;
 

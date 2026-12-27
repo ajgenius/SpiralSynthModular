@@ -16,7 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 #include "iir_filter.h"
 
 #ifndef FilterPLUGIN
@@ -24,7 +24,7 @@
 
 static const int NUM_CHANNELS = 4;
 
-class FilterPlugin : public SpiralPlugin
+class FilterPlugin : public Spiral::Core::Device
 {
 public:
  	FilterPlugin();
@@ -38,10 +38,25 @@ public:
 	virtual void Reset();
 	void SetupCoeffs();
 
-	double GetCutoff() {return fc;}
-	double GetResonance() {return Q;}
-	bool GetRevCutoffMod() {return m_RevCutoffMod;}
-	bool GetRevResonanceMod() {return m_RevResonanceMod;}
+	double GetCutoff()
+	{
+		return AsFloat(fc);
+	}
+
+	double GetResonance()
+	{
+		return AsFloat(Q);
+	}
+
+	bool GetRevCutoffMod()
+	{
+		return AsBoolean(m_RevCutoffMod);
+	}
+
+	bool GetRevResonanceMod()
+	{
+		return AsBoolean(m_RevResonanceMod);
+	}
 	
 private:
 	// Voice specifics
@@ -49,15 +64,16 @@ private:
    	
 	// Voice independant
 	float    *coef; 
-    float   fs, fc;     // Sampling frequency, cutoff frequency  
-    float   Q;          // Resonance > 1.0 < 1000  
+    float   fs;
+    Spiral::Core::FloatProperty   fc;     // Sampling frequency, cutoff frequency
+    Spiral::Core::FloatProperty   Q;          // Resonance > 1.0 < 1000
 	float   m_LastFC;
 	float   m_LastQ;
     unsigned nInd; 
     double   a0, a1, a2, b0, b1, b2; 
     double   k;          // overall gain factor 
-	bool	 m_RevCutoffMod;
-	bool	 m_RevResonanceMod;
+	Spiral::Core::ToggleProperty m_RevCutoffMod;
+	Spiral::Core::ToggleProperty m_RevResonanceMod;
 
 	friend Spiral::Core::Description::Reader &Apply(Spiral::Core::Description::Reader &r, FilterPlugin &o);
 	friend Spiral::Core::Description &Describe(Spiral::Core::Description &d, FilterPlugin &o);

@@ -19,11 +19,11 @@
 #ifndef MIXER_PLUGIN_H
 #define MIXER_PLUGIN_H
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 
 static const int MAX_CHANNELS = 16;
 
-class MixerPlugin : public SpiralPlugin, public StablePortLayout {
+class MixerPlugin : public Spiral::Core::Device, public StablePortLayout {
   public:
       MixerPlugin();
       virtual ~MixerPlugin();
@@ -40,7 +40,16 @@ class MixerPlugin : public SpiralPlugin, public StablePortLayout {
              bool inPeak[MAX_CHANNELS];
              bool Peak;
       };
-      float GetChannel (int n) { return m_ChannelVal[n]; }
+      float GetChannel(int n)
+	  {
+		  return ((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat;
+	  }
+
+      void SetChannel(int n, float s)
+	  {
+		  ((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat = s;
+	  }
+
       int GetChannels (void) { return m_NumChannels; }
   private:
       void AddChannel (void);
@@ -49,7 +58,7 @@ class MixerPlugin : public SpiralPlugin, public StablePortLayout {
       GUIArgs m_GUIArgs;
       int m_NumChannels;
       void SetChannels (int num);
-      float m_ChannelVal[MAX_CHANNELS];
+	Spiral::Core::VectorProperty m_ChannelVal;
 };
 
 #endif

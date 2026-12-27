@@ -20,6 +20,7 @@
 #include "NoteTable.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 #include <config.h>
 
@@ -68,8 +69,21 @@ string SpiralPlugin_GetGroupName()
 
 ///////////////////////////////////////////////////////
 
+VectorProperty *SeqSelectorPlugin::NewLine()
+{
+	VectorProperty *Line = new VectorProperty(Property::WriteOnly);
+
+	for (int n=0; n<NUM_VALUES; n++)
+		Line->Add(new SignedProperty(DefaultLinearFlags, 0, -1, 131, 1, 1));
+
+	return Line;
+}
+
 SeqSelectorPlugin::SeqSelectorPlugin()
 {
+	m_Lines = VectorProperty(Property::WriteOnly);
+	RegisterSharedProperty(m_Lines, "Lines", "The sequence, line by line");
+
 	m_PluginInfo.Name="SeqSelector";
 	m_PluginInfo.Width=300;
 	m_PluginInfo.Height=200;
@@ -84,11 +98,15 @@ SeqSelectorPlugin::SeqSelectorPlugin()
 	m_PluginInfo.PortTips.push_back("CV Six");	
 	m_PluginInfo.PortTips.push_back("CV Seven");	
 	m_PluginInfo.PortTips.push_back("CV Eight");	
-	
+
 	m_Pos=0;
 	m_Triggered=false;
-	m_UseRange=false;	
-	
+
+	SetString(DeviceName, "SeqSelector");
+	SetUnsigned(DeviceVersion, 1);
+
+	m_UseRange=false;
+
 	m_AudioCH->Register("Num",&m_GUIArgs.Num);
 	m_AudioCH->Register("Line",&m_GUIArgs.Line);
 	m_AudioCH->Register("Val",&m_GUIArgs.Val);
@@ -111,7 +129,7 @@ void SeqSelectorPlugin::Reset()
 	ResetPorts();
 	m_Pos=0;
 	m_Triggered=false;
-	m_UseRange=false;	
+	m_UseRange=false;
 }
 
 void SeqSelectorPlugin::Execute()
@@ -147,9 +165,10 @@ void SeqSelectorPlugin::Execute()
 				}
 								
 				for(int i=0; i<8; i++)
-				{			
-					SetOutputPitch(i,n,NoteTable[(int)m_Lines[m_Pos].Value[i]]);
-				}														
+				{
+					const int value = LineValue(m_Pos, i);
+					SetOutputPitch(i,n,value < 0 || value > 131 ? -1 : NoteTable[value]);
+				}
 			}					
 			else
 			{
@@ -174,21 +193,28 @@ void SeqSelectorPlugin::ExecuteCommands()
 			case SET_BEGIN : m_Begin=m_GUIArgs.Line; break;
 			case SET_END   : m_End=m_GUIArgs.Line; break;
 			case RANGE     : m_UseRange=m_GUIArgs.Val; break;
-			case ADD_LINE  : 
+			case ADD_LINE  :
 				{
-					Line NewLine;
-					if (m_Lines.size()) 
+					VectorProperty *Added = NewLine();
+					if (m_Lines.size())
 					{
-						for (int n=0; n<NUM_VALUES; n++) NewLine.Value[n]=m_Lines[m_Lines.size()-1].Value[n];
+						for (int n = 0; n < NUM_VALUES; n++)
+							((SignedProperty *)(*Added)[n])->Value.AsSigned = LineValue(m_Lines.size() - 1, n);
 					}
-					else 
+					else
 					{
-						for (int n=0; n<NUM_VALUES; n++) NewLine.Value[n]=0;
+						for (int n = 0; n < NUM_VALUES; n++)
+							((SignedProperty *)(*Added)[n])->Value.AsSigned = 0;
 					}
-					m_Lines.push_back(NewLine);
+
+					m_Lines.Add(Added);
 				} break;
-			case REM_LINE  : m_Lines.pop_back(); break;
-			case SET_VAL   : m_Lines[m_GUIArgs.Line].Value[m_GUIArgs.Num]=m_GUIArgs.Val; break;
+			case REM_LINE:
+				m_Lines.RemoveLast();
+				break;
+			case SET_VAL:
+				SetLineValue(m_GUIArgs.Line, m_GUIArgs.Num, m_GUIArgs.Val);
+				break;
 			default: break;
 		}
 	}
@@ -198,16 +224,12 @@ void SeqSelectorPlugin::Describe(Spiral::Core::Description &d)
 {
 	d.Value(m_Version).Separator(" ");
 	d.Value(m_Lines.size()).Separator(" ");
-	
-	if (m_Lines.size()>0)
+
+	for (UnsignedType line=0; line<m_Lines.size(); line++)
 	{
-		for (vector<Line>::iterator i = m_Lines.begin();
-			 i!=m_Lines.end(); i++)
+		for (int n=0; n<NUM_VALUES; n++)
 		{
-			for (int n=0; n<NUM_VALUES; n++)
-			{
-				d.Value(i->Value[n]).Separator(" ");
-			}
+			d.Value(LineValue(line, n)).Separator(" ");
 		}
 	}
 }
@@ -216,17 +238,16 @@ void SeqSelectorPlugin::Apply(Spiral::Core::Description::Reader &r)
 {	
 	int version;
 	r.Value(version);
-	
+
 	int Num;
 	r.Value(Num);
-	
+
 	for (int i=0; i<Num; i++)
 	{
-		Line NewLine;
+		m_Lines.Add(NewLine());
 		for (int n=0; n<NUM_VALUES; n++)
 		{
-			r.Value(NewLine.Value[n]);
+			r.Value(((SignedProperty *)(*(VectorProperty *)m_Lines[i])[n])->Value.AsSigned);
 		}
-		m_Lines.push_back(NewLine);
 	}	
 }

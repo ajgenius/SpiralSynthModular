@@ -16,14 +16,14 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 
 #ifndef SEQSELECTORPlugin
 #define SEQSELECTORPlugin
 
 static const int NUM_VALUES = 8;
 
-class SeqSelectorPlugin : public SpiralPlugin
+class SeqSelectorPlugin : public Spiral::Core::Device
 {
 public:
  	SeqSelectorPlugin();
@@ -53,7 +53,20 @@ public:
 		int Value[NUM_VALUES];
 	};
 	
-	std::vector<Line> m_Lines;
+	Spiral::Core::VectorProperty m_Lines;
+
+	Spiral::Core::VectorProperty *NewLine();
+	int  LineValue(int line, int n)
+	{
+		return ((Spiral::Core::SignedProperty *)(*(Spiral::Core::VectorProperty *)m_Lines[line])[n])
+			->Value.AsSigned;
+	}
+
+	void SetLineValue(int line, int n, int v)
+	{
+		((Spiral::Core::SignedProperty *)(*(Spiral::Core::VectorProperty *)m_Lines[line])[n])->Value.AsSigned =
+			v;
+	}
 	
 private:
 

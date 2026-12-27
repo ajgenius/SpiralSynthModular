@@ -20,6 +20,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 #include <config.h>
 
@@ -58,10 +59,12 @@ int SpiralPlugin_GetType()
 ///////////////////////////////////////////////////////
 
 MixSwitchPlugin::MixSwitchPlugin () :
-m_SwitchPos (1),
 m_Triggered (false)
 {
-  m_GUIArgs.Chans = 2;
+	m_SwitchPos = SignedProperty(DefaultLinearFlags | Property::Internal, 1, 0, 100, 1, 1);
+  m_Chans = SignedProperty(DefaultLinearFlags, 2, 1, 100, 1, 1);
+  RegisterSharedProperty(m_Chans, "Chans", "Number of channels");
+  RegisterSharedProperty(m_SwitchPos, "SwitchPos", "Selected input");
   m_GUIArgs.Switch = 1;
   m_GUIArgs.Echo = 1;
   m_GUIArgs.Auto = false;
@@ -69,8 +72,9 @@ m_Triggered (false)
   m_PluginInfo.Width = 80;
   m_PluginInfo.Height = 80;
   CreatePorts ();
-  // Number of channels <- GUI
-  m_AudioCH->Register ("Chans", &m_GUIArgs.Chans);
+
+	SetString(DeviceName, "MixSwitch");
+	SetUnsigned(DeviceVersion, 1);
   // Switch Position <- GUI
   m_AudioCH->Register ("Switch", &m_GUIArgs.Switch);
   // Switch Position -> GUI
@@ -91,7 +95,8 @@ PluginInfo &MixSwitchPlugin::Initialise (const HostInfo *Host) {
 void MixSwitchPlugin::ExecuteCommands () {
   if (m_AudioCH->IsCommandWaiting ()) {
     switch (m_AudioCH->GetCommand()) {
-      case SETCHANS : SetChans (m_GUIArgs.Chans);
+      case SETCHANS:
+		  SetChans(AsSigned(m_Chans));
                       break;
     }
   }
@@ -103,7 +108,7 @@ void MixSwitchPlugin::CreatePorts (int n, bool AddPorts) {
   m_PluginInfo.PortTips.push_back ("Clock");
   char t[256];
   for (c=1; c<=n; c++) {
-    sprintf (t, "In %d", c);
+    snprintf(t, sizeof(t), "In %d", c);
     m_PluginInfo.PortTips.push_back (t);
   }
   m_PluginInfo.NumOutputs = 2;
@@ -128,6 +133,7 @@ void MixSwitchPlugin::SetChans (int n) {
   m_PluginInfo.PortTips.clear ();
   // ... and then create some new ones
   CreatePorts (n, true);
+  AsSigned(m_Chans) = n;
   // do the actual update
   UpdatePluginInfoWithHost ();
 }
@@ -136,10 +142,10 @@ void MixSwitchPlugin::SetChans (int n) {
 void MixSwitchPlugin::Reset()
 {
 	ResetPorts();
-	m_SwitchPos = 1;
+	AsSigned(m_SwitchPos) = 1;
 	m_Triggered = false;
 
-	m_GUIArgs.Chans = 2;
+	AsSigned(m_Chans) = m_PluginInfo.NumInputs - 2;
 	m_GUIArgs.Switch = 1;
 	m_GUIArgs.Echo = 1;
 	m_GUIArgs.Auto = false;
@@ -153,7 +159,7 @@ void MixSwitchPlugin::Execute() {
     if (InputExists (0)) {
       m_GUIArgs.Auto = true;
       // Check the Switch Pos CV Value
-      m_SwitchPos = int (GetInput (0, n));
+      AsSigned(m_SwitchPos) = int (GetInput (0, n));
     }
     else if (InputExists (1)) {
       m_GUIArgs.Auto = true;
@@ -164,18 +170,20 @@ void MixSwitchPlugin::Execute() {
       else {
         if (!m_Triggered) {
           m_Triggered = true;
-          m_SwitchPos = m_SwitchPos + 1;
+          AsSigned(m_SwitchPos) = AsSigned(m_SwitchPos) + 1;
         }
       }
     }
     else {
       m_GUIArgs.Auto = false;
-      m_SwitchPos = m_GUIArgs.Switch;
+      AsSigned(m_SwitchPos) = m_GUIArgs.Switch;
     }
-    if (m_SwitchPos > NumChans) m_SwitchPos = 1;
-    m_GUIArgs.Echo = m_SwitchPos;
-    SetOutput (0, n, m_SwitchPos);
-    p = m_SwitchPos + 1; // SwitchPos 1 = Port 2, and so on
+
+    if (AsSigned(m_SwitchPos) > NumChans)
+		AsSigned(m_SwitchPos) = 1;
+    m_GUIArgs.Echo = AsSigned(m_SwitchPos);
+    SetOutput (0, n, AsSigned(m_SwitchPos));
+    p = AsSigned(m_SwitchPos) + 1; // SwitchPos 1 = Port 2, and so on
     if (InputExists (p)) f=GetInput (p, n);
     else f=0.0;
     SetOutput (1, n, f);
@@ -183,12 +191,11 @@ void MixSwitchPlugin::Execute() {
 }
 
 void MixSwitchPlugin::Describe(Spiral::Core::Description &d) {
-  d.Value(m_Version).Separator(" ").Value(m_PluginInfo.NumInputs - 2).Separator(" ").Value(m_SwitchPos).Separator(" ");
+  d.Value(m_Version).Separator(" ").Value(AsSigned(m_Chans)).Separator(" ").Value(AsSigned(m_SwitchPos)).Separator(" ");
 }
 
 void MixSwitchPlugin::Apply(Spiral::Core::Description::Reader &r) {
-  int Version, Chans, SwitchPos;
-  r.Value(Version).Value(Chans).Value(SwitchPos);
-  SetChans (Chans);
-  m_SwitchPos = SwitchPos;
+  int Version;
+  r.Value(Version).Value(AsSigned(m_Chans)).Value(AsSigned(m_SwitchPos));
+  SetChans (AsSigned(m_Chans));
 }

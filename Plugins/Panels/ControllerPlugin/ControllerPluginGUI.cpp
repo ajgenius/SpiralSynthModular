@@ -230,6 +230,7 @@ inline void ControllerPluginGUI::cb_Min_i(Fl_Input* o, void* v)
 		sprintf(t,"%.6f",max);
 		m_GUIVec[num]->m_Max->value(t);
 	}
+
 	m_GUICH->Set("Number",num);
 	m_GUICH->Set("Min",min);
 	m_GUICH->SetCommand(ControllerPlugin::SETMIN);
@@ -246,8 +247,7 @@ inline void ControllerPluginGUI::cb_Add_i (Fl_Button* o, void* v) {
       float val = (1.0f-o->value()) * (max-min) + min;
       char temp[256];
       sprintf (temp,"%s",m_GUIVec[num - 1]->m_Title->value());
-      m_GUICH->Set ("Number", num);
-      m_GUICH->SetCommand (ControllerPlugin::SETNUM);
+      m_GUICH->Set ("Num", num);
       m_GUICH->Wait ();
       m_GUICH->Set ("Number", num);
       m_GUICH->SetData ("Name", (void*)temp);
@@ -267,8 +267,7 @@ void ControllerPluginGUI::cb_Add (Fl_Button* o, void* v) {
 inline void ControllerPluginGUI::cb_Delete_i (Fl_Button* o, void* v) {
    if (m_GUIVec.size()>1) {
       DeleteCV();
-      m_GUICH->Set ("Number", (int)m_GUIVec.size());
-      m_GUICH->SetCommand (ControllerPlugin::SETNUM);
+      m_GUICH->Set ("Num", (int)m_GUIVec.size());
       m_GUICH->Wait();
       Resize (w()-60, h());
    }

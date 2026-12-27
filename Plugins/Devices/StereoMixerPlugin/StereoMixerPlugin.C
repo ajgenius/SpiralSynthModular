@@ -20,6 +20,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 #include <config.h>
 
@@ -70,6 +71,15 @@ string SpiralPlugin_GetGroupName()
 
 StereoMixerPlugin::StereoMixerPlugin()
 {
+	m_ChannelVal = VectorProperty(Property::WriteOnly);
+	for (int n = 0; n < NUM_CHANNELS; n++)
+		m_ChannelVal.Add(new FloatProperty(DefaultLinearFlags, 1.0f, 0.0f, 2.0f, 0.001f, 0.01f));
+	m_Pan = VectorProperty(Property::WriteOnly);
+	for (int n = 0; n < NUM_CHANNELS; n++)
+		m_Pan.Add(new FloatProperty(DefaultLinearFlags, 0.5f, 0.0f, 1.0f, 0.001f, 0.01f));
+	RegisterSharedProperty(m_ChannelVal, "ChannelVal", "Channel volumes");
+	RegisterSharedProperty(m_Pan, "Pan", "Channel pans");
+
 	m_PluginInfo.Name="Stereo Mixer";
 	m_PluginInfo.Width=190;
 	m_PluginInfo.Height=175;
@@ -86,10 +96,12 @@ StereoMixerPlugin::StereoMixerPlugin()
 	m_PluginInfo.PortTips.push_back("Output left");
 	m_PluginInfo.PortTips.push_back("Output right");
 	
+	SetString(DeviceName, "Stereo Mixer");
+
 	for (int n=0; n<NUM_CHANNELS; n++)
 	{
-		m_ChannelVal[n]=1.0f;
-		m_Pan[n]=0.5f;		
+		SetChannel(n, 1.0f);
+		SetPan(n, 0.5f);
 	}
 	
 	m_AudioCH->Register("Num",&m_GUIArgs.Num);
@@ -114,10 +126,11 @@ void StereoMixerPlugin::Execute()
 		float left = 0.0f, right = 0.0f;
 		for (int c=0; c<NUM_CHANNELS; c++)
 		{
-			const float volume = m_ChannelVal[c];
+			const float volume = GetChannel(c);
 			if (volume == 0.0f || !Spiral::Core::IsFinite(volume)) continue;
 			const float in = GetInput(c,n);
-			float pan = m_Pan[c];
+			float pan = GetPan(c);
+
 			if (!Spiral::Core::IsFinite(in) || !Spiral::Core::IsFinite(pan)) continue;
 			if (InputExists(c))
 			{
@@ -125,6 +138,7 @@ void StereoMixerPlugin::Execute()
 				// Invalid CV leaves the channel at its base pan.
 				if (Spiral::Core::IsFinite(cv)) pan += cv * 0.5;
 			}
+
 			const float channelLeft = (in * volume) * pan;
 			const float channelRight = (in * volume) * (1 - pan);
 			const float mixedLeft = left + channelLeft;
@@ -137,6 +151,7 @@ void StereoMixerPlugin::Execute()
 				right = mixedRight;
 			}
 		}
+
 		SetOutput(0,n,left);
 		SetOutput(1,n,right);
 	}
@@ -159,7 +174,7 @@ void StereoMixerPlugin::Describe(Spiral::Core::Description &d)
 	d.Value(m_Version).Separator(" ");
 	for (int n=0; n<NUM_CHANNELS; n++)
 	{
-		d.Value(m_ChannelVal[n]).Separator(" ").Value(m_Pan[n]).Separator(" ");
+		d.Value(GetChannel(n)).Separator(" ").Value(GetPan(n)).Separator(" ");
 	}
 }
 
@@ -169,7 +184,8 @@ void StereoMixerPlugin::Apply(Spiral::Core::Description::Reader &r)
 	r.Value(version);
 	for (int n=0; n<NUM_CHANNELS; n++)
 	{
-		r.Value(m_ChannelVal[n]).Value(m_Pan[n]);
+		r.Value(((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat)
+			.Value(((Spiral::Core::FloatProperty *)m_Pan[n])->Value.AsFloat);
 	}
 }
 

@@ -22,6 +22,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 #include <config.h>
 
@@ -58,13 +59,22 @@ int SpiralPlugin_GetType()
 MixerPlugin::MixerPlugin() :
 m_NumChannels(4)
 {
+	m_ChannelVal = VectorProperty(Property::WriteOnly);
+	for (int n = 0; n < MAX_CHANNELS; n++)
+		m_ChannelVal.Add(new FloatProperty(DefaultLinearFlags, 1.0f, 0.0f, 2.0f, 0.001f, 0.01f));
+	RegisterSharedProperty(m_ChannelVal, "ChannelVal", "Channel volumes");
+
         int c;
+
+	SetString(DeviceName, "Mixer");
+	SetUnsigned(DeviceVersion, 2);
+
         m_Version = 2;
         m_PluginInfo.Name = "Mixer";
 	m_PluginInfo.Width = 80;
 	m_PluginInfo.Height = 150;
         for (c=0; c<MAX_CHANNELS; c++) {
-            m_ChannelVal[c] = 1.0f;
+            SetChannel(c, 1.0f);
             m_GUIArgs.inPeak[c] = false;
         }
         m_GUIArgs.Peak = false;
@@ -83,7 +93,7 @@ MixerPlugin::~MixerPlugin() {
 
 void MixerPlugin::AddInputTip (int Channel) {
      char t[256];
-     sprintf (t, "Input %d", Channel);
+     snprintf(t, sizeof(t), "Input %d", Channel);
      m_PluginInfo.PortTips.push_back (t);
 }
 
@@ -99,7 +109,7 @@ void MixerPlugin::Execute () {
          float in, out = 0.0;
          for (int c=0; c<m_NumChannels; c++) {
              in = 0.0f;
-             const float volume = m_ChannelVal[c];
+             const float volume = GetChannel(c);
              // Muting must not evaluate NaN * 0 or infinity * 0.
              if (volume != 0.0f && Spiral::Core::IsFinite(volume)) {
                  const float contribution = GetInput (c, n) * volume;
@@ -122,7 +132,7 @@ void MixerPlugin::ExecuteCommands() {
         switch (m_AudioCH->GetCommand()) {
           case SETMIX:
                if (m_GUIArgs.Num >= 0 && m_GUIArgs.Num < m_NumChannels)
-                   m_ChannelVal[m_GUIArgs.Num] = m_GUIArgs.Value;
+                   SetChannel(m_GUIArgs.Num, m_GUIArgs.Value);
                break;
           case ADDCHAN:
                AddChannel ();
@@ -176,7 +186,8 @@ void MixerPlugin::RemoveChannel (void) {
 void MixerPlugin::Describe(Spiral::Core::Description &d) {
      d.Value(m_Version).Separator(" ");
      d.Value(m_NumChannels).Separator(" ");
-     for (int n=0; n<m_NumChannels; n++) d.Value(m_ChannelVal[n]).Separator(" ");
+     for (int n = 0; n < GetChannels(); n++)
+		 d.Value(GetChannel(n)).Separator(" ");
 }
 
 void MixerPlugin::Apply(Spiral::Core::Description::Reader &r) {
@@ -193,6 +204,7 @@ void MixerPlugin::Apply(Spiral::Core::Description::Reader &r) {
      for (int n=0; n<chans && !r.Failed(); n++) {
           float value = 1.0f;
           r.Value(value);
-          if (n<m_NumChannels) m_ChannelVal[n] = value;
+          if (n < GetChannels())
+			  SetChannel(n, value);
      }
 }
