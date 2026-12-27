@@ -6,7 +6,5 @@ plugin_LTLIBRARIES = SmoothPlugin_DSP.la
 SmoothPlugin_DSP_la_SOURCES = SmoothPlugin.h SmoothPlugin.C
 SmoothPlugin_DSP_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 SmoothPlugin_DSP_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la -lm
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/SmoothPlugin_DSP.la"
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/SmoothPlugin_DSP.so"
+
+include $(top_srcdir)/Plugins/module.am

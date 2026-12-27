@@ -88,7 +88,8 @@ void NativeMidiBackend::Run()
 		try
 		{
 			transport->Open();
-			unsigned active = ~0u, ticks = 250;
+			unsigned active = ~0u;
+			double nextScan = 0;
 			bool connected = false;
 
 			while (!stop.load() && transport->Alive())
@@ -103,9 +104,8 @@ void NativeMidiBackend::Run()
 					desired = epoch.load();
 				}
 
-				if (active != desired || ++ticks >= 250)
+				if (active != desired || SSMCompat::MonotonicMilliseconds() >= nextScan)
 				{
-					ticks = 0;
 					std::vector<std::string> ins = transport->Ports(false), outs = transport->Ports(true);
 					bool lost = !transport->Connected();
 
@@ -137,6 +137,7 @@ void NativeMidiBackend::Run()
 					inputs = ins;
 					outputs = outs;
 					status = transport->Status();
+					nextScan = SSMCompat::MonotonicMilliseconds() + 500;
 				}
 
 				MidiPacket p;

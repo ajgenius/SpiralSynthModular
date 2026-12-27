@@ -8,8 +8,4 @@ CoreMIDI_Midi_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $(
 
 # Live: the transport's virtual destination receives what a client sends it.
 
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/CoreMIDI_Midi.la"
-
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/CoreMIDI_Midi.so"
+include $(top_srcdir)/Plugins/module.am

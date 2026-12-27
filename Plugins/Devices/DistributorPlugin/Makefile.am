@@ -6,7 +6,5 @@ plugin_LTLIBRARIES = DistributorPlugin_DSP.la
 DistributorPlugin_DSP_la_SOURCES = DistributorPlugin.h DistributorPlugin.C
 DistributorPlugin_DSP_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 DistributorPlugin_DSP_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la -lm
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/DistributorPlugin_DSP.la"
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/DistributorPlugin_DSP.so"
+
+include $(top_srcdir)/Plugins/module.am

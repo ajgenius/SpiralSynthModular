@@ -9,8 +9,4 @@ WASAPI_Audio_la_SOURCES = WASAPIClient.h WASAPIClient.cpp Module.cpp
 WASAPI_Audio_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 WASAPI_Audio_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la $(WASAPI_LIBS)
 
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/WASAPI_Audio.la"
-
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/WASAPI_Audio@plugin_module_ext@"
+include $(top_srcdir)/Plugins/module.am

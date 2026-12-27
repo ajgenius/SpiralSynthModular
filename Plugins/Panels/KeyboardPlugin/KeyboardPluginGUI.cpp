@@ -25,6 +25,7 @@
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Scroll.H>
 #include <algorithm>
+#include <cctype>
 
 using namespace std;
 
@@ -188,7 +189,7 @@ void KeyboardPluginGUI::Update()
 
 	const bool typing = dynamic_cast<Fl_Input_*>(Fl::focus()) != NULL;
 	for (int key = 0; key < NKEYS; ++key)
-		Hold(key, !typing && Fl::event_key(KEYMAP[key]));
+		Hold(key, !typing && Fl::event_key(std::toupper(KEYMAP[key])));
 	SelectNote();
 
 	Fl_Widget *Pointed=Fl::belowmouse();

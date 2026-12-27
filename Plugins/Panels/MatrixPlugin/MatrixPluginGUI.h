@@ -43,8 +43,7 @@ public:
 	{
 		m_Level=s;
 		m_VolVal=s*255;
-		fl_color((char)m_VolVal,(char)m_VolVal,255);
-		selection_color(fl_color());
+		UpdateVolumeColour();
 	}
 	void SetVolCallback(Fl_Callback* s, void *c)   { cb_VolChange=s; cb_context=c; }
         void SetSelColour (unsigned c) { m_SelCol=(Fl_Color)c; }
@@ -55,6 +54,13 @@ private:
 	float      m_VolVal;
 	float      m_Level;
         Fl_Color   m_SelCol;
+
+	void UpdateVolumeColour()
+	{
+		const unsigned char shade = m_VolVal >= 255 ? 255 :
+			(m_VolVal > 0 ? (unsigned char)m_VolVal : 0);
+		selection_color(fl_rgb_color(shade, shade, 255));
+	}
 
 	void (*cb_VolChange)(Fl_Widget*, void*);
 	void  *cb_context;

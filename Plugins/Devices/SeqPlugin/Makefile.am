@@ -6,7 +6,5 @@ SeqPlugin_DSP_la_SOURCES = SeqPlugin.h PatternSource.h SeqPlugin.C
 dist_plugin_DATA = info.json
 SeqPlugin_DSP_la_LDFLAGS = -module -avoid-version -shared -no-undefined
 SeqPlugin_DSP_la_LIBADD = $(top_builddir)/libs/libspiralcore/libspiralcore.la -lm
-install-data-hook:
-	-rm -f "$(DESTDIR)$(plugindir)/SeqPlugin_DSP.la"
-uninstall-local:
-	rm -f "$(DESTDIR)$(plugindir)/SeqPlugin_DSP.so"
+
+include $(top_srcdir)/Plugins/module.am

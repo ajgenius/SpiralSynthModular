@@ -112,6 +112,9 @@ relocate() (
     if [ -n "$ids" ]; then
         install_name_tool -id "@executable_path/../Frameworks/$(basename "$target")" "$target"
     fi
+    rpaths "$source" | while IFS= read -r path; do
+        install_name_tool -delete_rpath "$path" "$target"
+    done
     codesign --force --sign - "$target"
 )
 relocate "$original_executable" "$contents/MacOS/SpiralSynthModular"
@@ -134,6 +137,7 @@ cat > "$contents/Info.plist" <<PLIST
 <key>CFBundleShortVersionString</key><string>$xml_version</string>
 <key>CFBundleIconFile</key><string>SpiralSynthModular.icns</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>SpiralSynthModular uses audio input to record and process sound in your patches.</string>
 </dict></plist>
 PLIST
 codesign --force --sign - "$app"

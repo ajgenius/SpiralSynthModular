@@ -191,7 +191,7 @@ namespace Core
 			WriteOnly=1,
 
 			Internal=2,
-			ForceUpdate=4,
+			ForceUpdate=4
 		};
 
 		Property() {}

@@ -172,7 +172,8 @@ private:
 	int m_Current;
 	GUIArgs m_GUIArgs;
 	Sample m_CopyBuffer;
-	bool m_Recording, m_LastRecording;
+	int m_RecordSlot;
+	bool m_FirstBlock;
 	char m_SampleBuffer[TRANSBUF_SIZE];
 	long m_SampleSize, m_CurrentPlayPos;
 	Spiral::Core::SampleLoad m_Loads[NUM_SAMPLES];

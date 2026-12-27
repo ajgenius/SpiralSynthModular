@@ -19,6 +19,7 @@
 #include "SpiralIcon.xpm"
 #include "NoteTable.h"
 #include "RiffWav.h"
+#include "Folder.h"
 #include <algorithm>
 #include <cmath>
 #include <stdio.h>
@@ -57,8 +58,8 @@ extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 ///////////////////////////////////////////////////////
 
 PoshSamplerPlugin::PoshSamplerPlugin() :
-m_Recording(false),
-m_LastRecording(false),
+m_RecordSlot(-1),
+m_FirstBlock(false),
 m_CurrentPlayPos(0),
 m_Loaded(0)
 {
@@ -145,7 +146,6 @@ PluginInfo &PoshSamplerPlugin::Initialise (const HostInfo *Host) {
 void PoshSamplerPlugin::Reset()
 {
 	ResetPorts();
-	m_Current = 0;
 	for (int s = 0; s < NUM_SAMPLES; ++s)
 	{
 		SampleDesc &slot = *m_SampleDescVec[s];
@@ -334,12 +334,12 @@ void PoshSamplerPlugin::Execute()
 			SampleFloat(s, SLOT_SAMPLEPOS) = m_SampleDescVec[s]->Position;
 
 	// record
-	if (m_Recording && InputExists(REC_INPUT))
+	if (m_RecordSlot >= 0 && InputExists(REC_INPUT))
 	{
-		int s = 0; //GUI->GetCurrentSample();
-
-		if (!m_LastRecording)
+		const int s = m_RecordSlot;
+		if (m_FirstBlock)
 		{
+			m_FirstBlock = false;
 			m_SampleVec[s]->Clear();
 			m_Loads[s].Ask(""); // nor whatever is still loading
 		}
@@ -360,7 +360,6 @@ void PoshSamplerPlugin::Execute()
 		}
 	}
 
-	m_LastRecording = m_Recording;
 	if (SampleFloat(m_Current, SLOT_SAMPLEPOS) >= 0)
 	{
 		m_CurrentPlayPos = (long)SampleFloat (m_Current, SLOT_SAMPLEPOS);
@@ -400,7 +399,13 @@ void PoshSamplerPlugin::ExecuteCommands() {
              SampleSigned (m_GUIArgs.Num, SLOT_LOOPEND)=m_GUIArgs.End;
              break;
           case SETREC:
-             m_Recording=m_GUIArgs.Boole;
+             if (!m_GUIArgs.Boole)
+                m_RecordSlot = -1;
+             else if (m_RecordSlot < 0)
+             {
+                m_RecordSlot = m_Current;
+                m_FirstBlock = true;
+             }
              break;
           case CUT:
              Cut (m_GUIArgs.Num, m_GUIArgs.Start, m_GUIArgs.End);
@@ -424,7 +429,8 @@ void PoshSamplerPlugin::ExecuteCommands() {
              Amp (m_GUIArgs.Num, m_GUIArgs.Start, m_GUIArgs.End);
              break;
           case SETCURRENT:
-             m_Current = m_GUIArgs.Num;
+             if (m_GUIArgs.Num >= 0 && m_GUIArgs.Num < NUM_SAMPLES)
+                m_Current = m_GUIArgs.Num;
              break;
           case GETSAMPLE:
              // it's finished with whatever it was copying before
@@ -713,6 +719,8 @@ void PoshSamplerPlugin::LoadExternalFiles(const string &Dir, int withID) {
          ostringstream temp;
          temp << Dir << "PoshSampler" << UseID << "_" << n << ".wav";
          const long loopEnd = SampleSigned (n, SLOT_LOOPEND);
+         if (loopEnd == INT_MAX && !Spumoni::Path::IsFile(temp.str()))
+            continue;
          LoadSample (n, temp.str());
          if (loopEnd > 0 && loopEnd < m_SampleVec[n]->GetLength())
             SampleSigned (n, SLOT_LOOPEND) = loopEnd;

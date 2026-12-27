@@ -114,15 +114,17 @@ PluginInfo &SplitterPlugin::Initialise(const HostInfo *Host)
 
 void SplitterPlugin::Execute()
 {
+	const int outputs = m_PluginInfo.NumOutputs;
+
 	// Just copy the data through.
-	for (int i=0; i<GetChannelCount(); i++)
+	for (int i=0; i<outputs; i++)
 	{
 		GetOutputBuf(i)->Zero();
 	}
 	
 	if (InputExists(0))  
 	{
-		for (int i=0; i<GetChannelCount(); i++)
+		for (int i=0; i<outputs; i++)
 		{
 			GetOutputBuf(i)->Mix(*GetInput(0),0);
 		}	
