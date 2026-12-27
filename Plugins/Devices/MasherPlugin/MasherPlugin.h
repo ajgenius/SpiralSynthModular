@@ -65,8 +65,8 @@ private:
 	Spiral::Core::SignedProperty m_Randomness;
 	Spiral::Core::FloatProperty m_GrainPitch;
 	
-	int m_ReadGrain;
-	int m_WriteGrain;
+	unsigned m_ReadGrain;
+	unsigned m_WriteGrain;
 	
 	Sample m_GrainStore[MAX_GRAINSTORE_SIZE];
 	

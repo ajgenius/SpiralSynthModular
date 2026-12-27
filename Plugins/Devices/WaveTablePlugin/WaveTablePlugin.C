@@ -16,6 +16,8 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 #include "WaveTablePlugin.h"
+#include <cmath>
+#include "Finite.h"
 #include "SpiralIcon.xpm"
 
 using namespace std;
@@ -213,6 +215,13 @@ void WaveTablePlugin::Reset()
 
 void WaveTablePlugin::Execute()
 {
+	const int octave=AsSigned(m_Octave);
+	if (octave < -30 || octave > 30 || AsUnsigned(m_Type) >= NUM_TABLES)
+	{
+		for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
+			SetOutput(OUT_MAIN, n, 0);
+		return;
+	}
  	float Freq=0;
 	float Incr;
 	
@@ -231,22 +240,26 @@ void WaveTablePlugin::Execute()
 		}
 
 		Freq*=AsFloat(m_FineFreq);
-		if (AsSigned(m_Octave) > 0)
-			Freq *= 1 << (AsSigned(m_Octave));
-		if (AsSigned(m_Octave) < 0)
-			Freq /= 1 << (-AsSigned(m_Octave));
+		if (octave > 0)
+			Freq *= 1 << octave;
+		if (octave < 0)
+			Freq /= 1 << (-octave);
 		
 		Incr = Freq*(m_TableLength/(float)m_HostInfo->SAMPLERATE);
 		m_CyclePos+=Incr;
 		
-		while (m_CyclePos>=m_TableLength) 
+		if (!Spiral::Core::IsFinite(m_CyclePos))
+			m_CyclePos = 0;
+		if (m_CyclePos >= 1024.0f*m_TableLength)
+				m_CyclePos = fmodf(m_CyclePos, m_TableLength);
+		while (m_CyclePos>=m_TableLength)
 		{
 			m_CyclePos-=m_TableLength;
 		}
 		
 		if (m_CyclePos<0 || m_CyclePos>=m_TableLength) m_CyclePos=0;
 		
-		SetOutput(OUT_MAIN,n,m_Table[static_cast<unsigned char>(AsUnsigned(m_Type))][m_CyclePos]);
+		SetOutput(OUT_MAIN,n,m_Table[AsUnsigned(m_Type)][m_CyclePos]);
 	}
 }
 

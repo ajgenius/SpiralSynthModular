@@ -20,6 +20,8 @@
 #include "NoteTable.h"
 
 #include "RiffWav.h"
+#include <algorithm>
+#include <sstream>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -79,12 +81,14 @@ SpiralLoopPlugin::SpiralLoopPlugin() :
 m_Id(0),
 m_Pos(0),
 m_IntPos(0),
+m_OldPos(0),
 m_PlayBufPos(0),
 m_Playing(true),
 m_Recording(false),
 m_DelMe(false),
 m_LoopPoint(0),
 m_RecordingSource(NULL),
+m_RecPos(0),
 m_FirstRecord(true),
 m_FixedRecord(false),
 m_RecLength(0),
@@ -142,11 +146,16 @@ PluginInfo &SpiralLoopPlugin::Initialise(const HostInfo *Host)
 
 
 
+static int TickTime(int length, int ticks)
+{
+	return ticks ? length / ticks : length;
+}
+
 void SpiralLoopPlugin::Reset()
 {
 	ResetPorts();
 	m_TickOutput=-m_TickOutput;
-	m_TickTime=m_StoreBuffer.GetLength()/AsSigned(m_TicksPerLoop);
+	m_TickTime=TickTime(m_StoreBuffer.GetLength(), AsSigned(m_TicksPerLoop));
 	m_TickCurrent=0;
 }
 
@@ -155,7 +164,8 @@ void SpiralLoopPlugin::Execute()
 	if (InputExists(0)) SetRecordingSource(GetInput(0)->GetBuffer());
 	else SetRecordingSource(NULL);
 
-	for (int n=0; n<8; n++) GetOutputBuf(n+1)->Zero();
+	for (int channel = 0; channel < 8; ++channel)
+		GetOutputBuf(channel + 2)->Zero();
 
 	// get the triggers active this frame
 	for (vector<TriggerInfo>::iterator i=m_TriggerVec.begin();
@@ -195,11 +205,21 @@ void SpiralLoopPlugin::Execute()
 	if (m_TickCurrent>=m_TickTime)
 	{
 		m_TickOutput=-m_TickOutput;
-		m_TickTime=m_StoreBuffer.GetLength()/AsSigned(m_TicksPerLoop);
+		m_TickTime=TickTime(m_StoreBuffer.GetLength(), AsSigned(m_TicksPerLoop));
 		m_TickCurrent=0;
 	}
 	
 	GetOutputBuf(1)->Set(m_TickOutput);
+}
+
+static bool KeepToLoop(long length, long &start, long &end)
+{
+	if (start > end)
+		std::swap(start, end);
+
+	start = std::max(0L, std::min(start, length));
+	end = std::max(start, std::min(end, length));
+	return end > start;
 }
 
 void SpiralLoopPlugin::ExecuteCommands()
@@ -215,23 +235,45 @@ void SpiralLoopPlugin::ExecuteCommands()
 		case ENDRECORD		: Record(false); break;		
 		case LOAD			: LoadWav(m_GUIArgs.Name); break;
 		case SAVE			: SaveWav(m_GUIArgs.Name); break;
-		case CUT			: Cut(m_GUIArgs.Start, m_GUIArgs.End); break;
-		case COPY			: Copy(m_GUIArgs.Start, m_GUIArgs.End); break;
+		case CUT:
+			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
+				Cut(m_GUIArgs.Start, m_GUIArgs.End);
+			break;
+		case COPY:
+			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
+				Copy(m_GUIArgs.Start, m_GUIArgs.End);
+			break;
 		case PASTE			: Paste(m_GUIArgs.Start); break;
-		case PASTEMIX		: PasteMix(m_GUIArgs.Start); break;
-		case ZERO_RANGE		: ZeroRange(m_GUIArgs.Start, m_GUIArgs.End); break;
-		case REVERSE_RANGE	: ReverseRange(m_GUIArgs.Start, m_GUIArgs.End); break;
+		case PASTEMIX:
+			if (m_GUIArgs.Start >= 0 && m_GUIArgs.Start < m_StoreBuffer.GetLength() &&
+			    m_CopyBuffer.GetLength() <= m_StoreBuffer.GetLength() - m_GUIArgs.Start)
+				PasteMix(m_GUIArgs.Start);
+			break;
+		case ZERO_RANGE:
+			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
+				ZeroRange(m_GUIArgs.Start, m_GUIArgs.End);
+			break;
+		case REVERSE_RANGE:
+			if (KeepToLoop(m_StoreBuffer.GetLength(), m_GUIArgs.Start, m_GUIArgs.End))
+				ReverseRange(m_GUIArgs.Start, m_GUIArgs.End);
+			break;
 		case SELECT_ALL		: SelectAll(); break;
 		case DOUBLE			: Double(); break;
-		case HALF			: Halve(); break;
+		case HALF:
+			if (m_StoreBuffer.GetLength() > 0 && m_DubBuffer.GetLength() > 0)
+				Halve();
+			break;
 		case MOVE			: Move(m_GUIArgs.Start); break;
 		case CROP			: Crop(); break;
-		case KEEPDUB		: MixDub(); break;
+		case KEEPDUB:
+			if (m_StoreBuffer.GetLength() > 0 && m_DubBuffer.GetLength() <= m_StoreBuffer.GetLength())
+				MixDub();
+			break;
 		case UNDODUB		: ClearDub(); break;
 		case CHANGE_LENGTH	: m_LoopPoint=(int)(m_StoreBuffer.GetLength()*m_GUIArgs.Length); break;
 		case NEW_TRIGGER	:
 			{
-				TriggerInfo NewTrigger;
+				TriggerInfo NewTrigger = TriggerInfo();
 				NewTrigger.Channel = m_GUIArgs.End;
 				NewTrigger.Time    = m_GUIArgs.Length;
 				if ((int)m_TriggerVec.size()!=m_GUIArgs.Start) cerr<<"no of triggers error!"<<endl;
@@ -239,9 +281,12 @@ void SpiralLoopPlugin::ExecuteCommands()
 			}
 		case UPDATE_TRIGGER	: 
 			{
+				if (m_GUIArgs.Start < 0 || (size_t)m_GUIArgs.Start >= m_TriggerVec.size())
+					break;
+
 				m_TriggerVec[m_GUIArgs.Start].Channel = m_GUIArgs.End;
 				m_TriggerVec[m_GUIArgs.Start].Time    = m_GUIArgs.Length;			
-			}
+			} break;
 		case GETSAMPLE    	: 
 			{
 				m_AudioCH->SetupBulkTransfer((void*)m_StoreBuffer.GetBuffer());
@@ -280,37 +325,49 @@ void SpiralLoopPlugin::Apply(Spiral::Core::Description::Reader &r)
 	
 	for (int n=0; n<size; n++)
 	{
-		TriggerInfo t;
+		TriggerInfo t = TriggerInfo();
 		r.Value(t.Channel).Value(t.Time);
 		m_TriggerVec.push_back(t);
 	}
 }
 	
+static const int SharedSampleID = 0x001a;
+
+static std::string SampleFile(const std::string &Dir, int id)
+{
+	ostringstream name;
+	name << Dir << "SpiralLoopSample" << id << ".wav";
+
+	return name.str();
+}
+
 bool SpiralLoopPlugin::SaveExternalFiles(const string &Dir)
 {
-	char temp[256];
-	sprintf(temp,"%sSpiralLoopSample%d.wav",Dir.c_str(),SpiralPlugin_GetID());	
-	SaveWav(temp);
+	SaveWav(SampleFile(Dir, GetID()).c_str());
+
 	return true;
 }
 
 void SpiralLoopPlugin::LoadExternalFiles(const string &Dir, int withID)
 {
-	char temp[256];
-	sprintf(temp,"%sSpiralLoopSample%d.wav",Dir.c_str(),withID == -1 ? SpiralPlugin_GetID() : withID);
-	LoadWav(temp);
+	if (!LoadWav(SampleFile(Dir, withID == -1 ? GetID() : withID).c_str(), true))
+		LoadWav(SampleFile(Dir, SharedSampleID).c_str(), true);
 }
 
 
-void SpiralLoopPlugin::LoadWav(const char *Filename)
+bool SpiralLoopPlugin::LoadWav(const char *Filename, bool sidecar)
 {
 	WavFile wav;
-	if (wav.Open(Filename, WavFile::READ))
+	if (!wav.Open(Filename, WavFile::READ))
+		return false;
+
+	if (!sidecar || wav.GetSize() > 0)
 	{
-		//Clear();
-		AllocateMem(wav.GetSize());		
-		wav.Load(m_StoreBuffer);	
+		AllocateMem(wav.GetSize());
+		wav.Load(m_StoreBuffer);
 	}
+
+	return true;
 }
 
 void SpiralLoopPlugin::SaveWav(const char *Filename)
@@ -328,11 +385,13 @@ bool SpiralLoopPlugin::GetOutput(Sample &data)
 {
 	if (!m_Recording && !m_Playing)
 	{
+		data.Zero();
 		return false;
 	}
 	
 	if (!m_Recording && m_StoreBuffer.GetLength()==0)
 	{
+		data.Zero();
 		return false;
 	}
 	
@@ -347,26 +406,32 @@ bool SpiralLoopPlugin::GetOutput(Sample &data)
 			
 		if (!m_StoreBuffer.GetLength())
 		{
+			data.Zero();
 			return false;
 		}	
 	}
 
-	int Pos;
-	bool ret=false;
-	
-	for (int n=0; n<data.GetLength(); n++)
-	{		
-		Pos=static_cast<int>(m_Pos);
-				
-		// brute force fix
-		if (Pos>0 && Pos<m_LoopPoint)
+	bool ret = false;
+
+	for (int n = 0; n < data.GetLength(); ++n)
+	{
+		const float position = m_Pos;
+		const float speed = AsFloat(m_Speed);
+		const int index = static_cast<int>(position);
+		const bool heldAtStart = index == 0 && speed == 0.0f;
+
+		if (position >= 0.0f && index < m_LoopPoint && !heldAtStart)
 		{
-			data.Set(n,(m_StoreBuffer[m_Pos]+m_DubBuffer[m_Pos])*AsFloat(m_Volume));
+			const float sample = m_StoreBuffer[position] + m_DubBuffer[position];
+			data.Set(n, sample * AsFloat(m_Volume));
 		}
-		else data.Set(n,0);
-		
-		m_Pos+=AsFloat(m_Speed);
-		
+		else
+		{
+			data.Set(n, 0);
+		}
+
+		m_Pos += speed;
+
 		if (static_cast<int>(m_Pos)>=m_LoopPoint)
 		{
 			ret=true;
@@ -408,8 +473,6 @@ void SpiralLoopPlugin::RecordBuf(float Pos, int Length)
 {
 	if (!m_RecordingSource) return;
 
-	static float OldPos=Pos;
-
 	if (m_FirstRecord)
 	{
 		// Find out if we want a fixed length record
@@ -428,7 +491,7 @@ void SpiralLoopPlugin::RecordBuf(float Pos, int Length)
 
 		m_FirstRecord=false;
 		m_RecLength=0;
-		OldPos=Pos;
+		m_OldPos=Pos;
 	}
 	
 	if (m_FixedRecord)
@@ -448,12 +511,12 @@ void SpiralLoopPlugin::RecordBuf(float Pos, int Length)
 			// fill in all the samples between the speed jump with the same value
 			m_DubBuffer.Set((int)Pos,temp);
 			
-			for (int i=static_cast<int>(OldPos); i<=static_cast<int>(Pos); i++)
+			for (int i=static_cast<int>(m_OldPos); i<=static_cast<int>(Pos); i++)
 			{
 				m_DubBuffer.Set(i,temp);
 			}
 						
-			OldPos=Pos;
+			m_OldPos=Pos;
 			Pos+=AsFloat(m_Speed);
 			
 			if (Pos>=m_StoreBuffer.GetLength())
@@ -461,7 +524,7 @@ void SpiralLoopPlugin::RecordBuf(float Pos, int Length)
 				Pos-=m_StoreBuffer.GetLength();				
 				
 				// remember to fill up to the end of the last buffer
-				for (int i=static_cast<int>(OldPos); i<m_StoreBuffer.GetLength(); i++)
+				for (int i=static_cast<int>(m_OldPos); i<m_StoreBuffer.GetLength(); i++)
 				{
 					m_DubBuffer.Set(i,temp);
 				}
@@ -472,7 +535,7 @@ void SpiralLoopPlugin::RecordBuf(float Pos, int Length)
 					m_DubBuffer.Set(i,temp);
 				}
 				
-				OldPos=0;	
+				m_OldPos=0;
 			}
 			
 		}
@@ -500,6 +563,16 @@ void SpiralLoopPlugin::RecordBuf(float Pos, int Length)
 void SpiralLoopPlugin::EndRecordBuf()
 {
 	m_FirstRecord=true;	
+
+	if (!m_FixedRecord && m_RecPos>0)
+	{
+		// the last buffer is usually only part full
+		if (m_RecPos<m_RecBuffer.GetLength())
+			m_RecBuffer.CropTo(m_RecPos);
+		m_StoreBuffer.Add(m_RecBuffer);
+		m_RecPos=0;
+	}
+
 	m_LoopPoint=m_StoreBuffer.GetLength();
 	
 	if (!m_FixedRecord)

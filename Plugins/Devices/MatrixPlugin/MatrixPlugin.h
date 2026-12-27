@@ -81,7 +81,7 @@ public:
 		
 	enum GUICommands{NONE,MAT_LENGTH,MAT_SPEED,MAT_ACTIVATE,MAT_DEACTIVATE,
 					 MAT_OCTAVE,COPY,PASTE,CLEAR,TUP,TDOWN,MAT_VOLUME,
-					 SET_CURRENT,SET_PATSEQ};
+					 SET_CURRENT,SET_PATSEQ,PASTE_NOTES};
 	
 	struct GUIArgs
 	{
@@ -97,7 +97,7 @@ private:
 
 	GUIArgs m_GUIArgs;
 
-    void PastePattern();
+    void PastePattern(bool settings);
     void ClearPattern();
     void TransposeUp();
     bool CanTransposeUp();
@@ -169,7 +169,9 @@ private:
 	
 	bool  m_Triggered;
 	bool  m_ClockHigh;
-	int m_CopyPattern;
+	bool  m_FirstClockStep;
+	Pattern m_Clipboard;
+	bool m_Copied;
 	bool  m_PatAdvance;
 	bool  m_PatReset;
 };

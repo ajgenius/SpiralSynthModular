@@ -16,7 +16,9 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
+#include <algorithm>
 #include "MidiPlugin.h"
+#include "Compatibility.h"
 #include "NoteTable.h"
 #include "Midi.h"
 using Spiral::Core::MidiDevice;
@@ -81,7 +83,9 @@ m_TriggerLevel(0),
 m_PitchBendLevel(0),
 m_ChannelPressureLevel(0),
 m_AfterTouchLevel(0),
-m_CurrentNote(0)
+m_CurrentNote(0),
+m_OutNote(-1),
+m_OutChannel(0)
 {
 	m_Version=2;
 
@@ -127,6 +131,7 @@ m_CurrentNote(0)
 
 MidiPlugin::~MidiPlugin()
 {
+	ReleaseOutputNote();
         m_RefCount--;
 	if (m_RefCount==0) MidiDevice::PackUpAndGoHome();
 }
@@ -139,7 +144,58 @@ PluginInfo &MidiPlugin::Initialise(const HostInfo *Host)
 	return Info;
 }
 
+void MidiPlugin::Reset()
+{
+	ReleaseOutputNote();
+	SpiralPlugin::Reset();
+}
 
+void MidiPlugin::ReleaseOutputNote()
+{
+	if (m_OutNote >= 0 && MidiDevice::Get())
+		MidiDevice::Get()->SendEvent(m_OutChannel, MidiEvent(MidiEvent::OFF, m_OutNote, 0));
+
+	m_OutNote = -1;
+}
+
+void MidiPlugin::ProcessCVOutput(int channel)
+{
+	if (!InputExists(1))
+	{
+		ReleaseOutputNote();
+		return;
+	}
+
+	if (channel != m_OutChannel)
+		ReleaseOutputNote();
+
+	const bool pitchConnected = InputExists(0);
+
+	for (int i = 0; i < m_HostInfo->BUFSIZE; ++i)
+	{
+		const float gate = GetInput(1, i);
+
+		if (!SSMCompat::IsFinite(gate) || gate <= 0)
+		{
+			ReleaseOutputNote();
+			continue;
+		}
+
+		if (m_OutNote >= 0 || !pitchConnected)
+			continue;
+
+		const float frequency = GetInputPitch(0, i);
+
+		if (!SSMCompat::IsFinite(frequency) || frequency <= 0)
+			continue;
+
+		m_OutNote = NearestMidiNote(frequency);
+		m_OutChannel = channel;
+
+		const int velocity = std::max(1, int(std::min(gate, 1.0f) * 127));
+		MidiDevice::Get()->SendEvent(channel, MidiEvent(MidiEvent::ON, m_OutNote, velocity));
+	}
+}
 
 void MidiPlugin::Execute()
 {
@@ -160,52 +216,7 @@ void MidiPlugin::Execute()
 	bool Triggered=false;
 
 	// midi output
-	if (InputExists(0) && InputExists(1))
-	{
-		static bool TriggeredOut=false;
-		if (GetInput(1,0)>0)
-		{
-			if (!TriggeredOut) // note on
-			{
-				// get the midi note
-				float Freq=GetInputPitch(0,0);
-				int Note=0;
-				for (int n=0; n<132; n++)
-				{
-					if (feq(Freq,NoteTable[n],0.01f))
-					{
-						Note=n;
-						break;
-					}
-				}
-
-				MidiEvent NewEvent(MidiEvent::ON,Note,GetInput(1,0)*128.0f);
-				MidiDevice::Get()->SendEvent(AsSigned(m_DeviceNum),NewEvent);
-				TriggeredOut=true;
-			}
-		}
-		else
-		{
-			if (TriggeredOut) // note off
-			{
-				// get the midi note
-				float Freq=GetInputPitch(0,0);
-				int Note=0;
-				for (int n=0; n<132; n++)
-				{
-					if (feq(Freq,NoteTable[n],0.01f))
-					{
-						Note=n;
-						break;
-					}
-				}
-
-				MidiEvent NewEvent(MidiEvent::OFF,Note,0.0f);
-				MidiDevice::Get()->SendEvent(AsSigned(m_DeviceNum),NewEvent);
-				TriggeredOut=false;
-			}
-		}
-	}
+	ProcessCVOutput(AsSigned(m_DeviceNum));
 
 	MidiEvent Event=MidiDevice::Get()->GetEvent(AsSigned(m_DeviceNum));
 	// get all the midi events since the last check

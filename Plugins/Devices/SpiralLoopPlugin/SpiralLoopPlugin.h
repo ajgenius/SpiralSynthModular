@@ -66,7 +66,7 @@ public:
 					 MOVE,CROP,KEEPDUB,UNDODUB,CHANGE_LENGTH,NEW_TRIGGER,UPDATE_TRIGGER,
 					 GETSAMPLE};	
 	
-	void LoadWav(const char *Filename);
+	bool LoadWav(const char *Filename, bool sidecar = false);
 	void SaveWav(const char *Filename);
 	bool GetOutput(Sample &data);
 	void AllocateMem(int Length);
@@ -148,6 +148,7 @@ private:
 	int    m_Id;
 	float  m_Pos;
 	int    m_IntPos;
+	float  m_OldPos;
 	int    m_PlayBufPos;
 	bool   m_Playing;
 	bool   m_Recording;

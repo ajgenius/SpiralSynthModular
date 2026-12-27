@@ -19,7 +19,11 @@
 #include "SpiralIcon.xpm"
 #include "NoteTable.h"
 #include "RiffWav.h"
+#include <algorithm>
+#include <cmath>
 #include <stdio.h>
+#include <stdlib.h>
+#include <sstream>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -27,7 +31,6 @@ using namespace Spiral::Core;
 static const int NOTETRIG = NUM_SAMPLES * 2 + 1;
 static const int REC_INPUT = 16;
 static const int S1_INPUT = 18;
-static const int S2_INPUT = 19;
 static const int S3_INPUT = 20;
 
 #include <config.h>
@@ -63,73 +66,76 @@ int SpiralPlugin_GetType()
 ///////////////////////////////////////////////////////
 
 PoshSamplerPlugin::PoshSamplerPlugin() :
-m_Recording(false)
+m_Recording(false),
+m_LastRecording(false),
+m_CurrentPlayPos(0)
 {
-        m_PluginInfo.Name = "PoshSampler";
-        m_PluginInfo.Width = 400;
-        m_PluginInfo.Height = 215;
-        m_PluginInfo.NumInputs = 21;
-        m_PluginInfo.NumOutputs = 9;
-        m_PluginInfo.PortTips.push_back ("Sample 1 Pitch");
+	m_PluginInfo.Name = "PoshSampler";
+	m_PluginInfo.Width = 400;
+	m_PluginInfo.Height = 215;
+	m_PluginInfo.NumInputs = 21;
+	m_PluginInfo.NumOutputs = 9;
+	m_PluginInfo.PortTips.push_back ("Sample 1 Pitch");
 	m_PluginInfo.PortTips.push_back ("Sample 1 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 2 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 2 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 3 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 3 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 4 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 4 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 5 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 5 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 6 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 6 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 7 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 7 Trigger");
-        m_PluginInfo.PortTips.push_back ("Sample 8 Pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 8 Trigger");
-        m_PluginInfo.PortTips.push_back ("Input");
-        m_PluginInfo.PortTips.push_back ("Sample trigger pitch");
-        m_PluginInfo.PortTips.push_back ("Sample 1 Start Pos");
-        m_PluginInfo.PortTips.push_back ("Sample 2 Start Pos");
-        m_PluginInfo.PortTips.push_back ("Sample 3 Start Pos");
-        m_PluginInfo.PortTips.push_back ("Mixed Output");
-        m_PluginInfo.PortTips.push_back ("Sample 1 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 2 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 3 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 4 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 5 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 6 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 7 Output");
-        m_PluginInfo.PortTips.push_back ("Sample 8 Output");
-        m_Samples = VectorProperty (Property::WriteOnly);
+	m_PluginInfo.PortTips.push_back ("Sample 2 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 2 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 3 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 3 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 4 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 4 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 5 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 5 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 6 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 6 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 7 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 7 Trigger");
+	m_PluginInfo.PortTips.push_back ("Sample 8 Pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 8 Trigger");
+	m_PluginInfo.PortTips.push_back ("Input");
+	m_PluginInfo.PortTips.push_back ("Sample trigger pitch");
+	m_PluginInfo.PortTips.push_back ("Sample 1 Start Pos");
+	m_PluginInfo.PortTips.push_back ("Sample 2 Start Pos");
+	m_PluginInfo.PortTips.push_back ("Sample 3 Start Pos");
+	m_PluginInfo.PortTips.push_back ("Mixed Output");
+	m_PluginInfo.PortTips.push_back ("Sample 1 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 2 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 3 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 4 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 5 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 6 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 7 Output");
+	m_PluginInfo.PortTips.push_back ("Sample 8 Output");
+	m_Samples = VectorProperty (Property::WriteOnly);
 
-        for (int n=0; n<NUM_SAMPLES; n++)
-            m_Samples.Add (NewSampleSettings (n));
+	for (int n=0; n<NUM_SAMPLES; n++)
+		m_Samples.Add (NewSampleSettings (n));
 
-        RegisterSharedProperty (m_Samples, "Samples", "Per-sample settings");
+	RegisterSharedProperty (m_Samples, "Samples", "Per-sample settings");
 
-        for (int n=0; n<NUM_SAMPLES; n++) {
-            Sample* NewSample = new Sample;
-            m_SampleVec.push_back (NewSample);
-            SampleDesc* NewDesc = new SampleDesc;
-            InitializeSampleDescription (NewDesc, n, n);
-            m_SampleDescVec.push_back (NewDesc);
-        }
-        m_Version = 4;
-        m_Current = 0;
-        m_AudioCH->Register ("Num", &m_GUIArgs.Num);
-        m_AudioCH->Register ("Value", &m_GUIArgs.Value);
-        m_AudioCH->Register ("Bool", &m_GUIArgs.Boole);
-        m_AudioCH->Register ("Int", &m_GUIArgs.Int);
-        m_AudioCH->Register ("Start", &m_GUIArgs.Start);
-        m_AudioCH->Register ("End", &m_GUIArgs.End);
-        m_AudioCH->Register ("LoopStart", &m_GUIArgs.LoopStart);
-        m_AudioCH->RegisterData ("Name", ChannelHandler::INPUT, &m_GUIArgs.Name, sizeof (m_GUIArgs.Name));
-        m_AudioCH->Register ("PlayPos", &m_CurrentPlayPos, ChannelHandler::OUTPUT);
-        m_AudioCH->RegisterData ("SampleBuffer", ChannelHandler::OUTPUT_REQUEST, &m_SampleBuffer, TRANSBUF_SIZE);
-        m_AudioCH->Register ("SampleSize", &m_SampleSize, ChannelHandler::OUTPUT_REQUEST);
-        m_AudioCH->Register ("BoolEcho", &m_GUIArgs.BoolEcho, ChannelHandler::OUTPUT);
-        m_AudioCH->Register ("ValEcho", &m_GUIArgs.ValEcho, ChannelHandler::OUTPUT);
-        m_AudioCH->Register ("IntEcho", &m_GUIArgs.IntEcho, ChannelHandler::OUTPUT);
+	for (int n = 0; n < NUM_SAMPLES; n++)
+	{
+		Sample* NewSample = new Sample;
+		m_SampleVec.push_back (NewSample);
+		SampleDesc* NewDesc = new SampleDesc;
+		InitializeSampleDescription (NewDesc, n, n);
+		m_SampleDescVec.push_back (NewDesc);
+	}
+	m_Version = 4;
+	m_Current = 0;
+	m_AudioCH->Register ("Num", &m_GUIArgs.Num);
+	m_AudioCH->Register ("Value", &m_GUIArgs.Value);
+	m_AudioCH->Register ("Bool", &m_GUIArgs.Boole);
+	m_AudioCH->Register ("Int", &m_GUIArgs.Int);
+	m_AudioCH->Register ("Start", &m_GUIArgs.Start);
+	m_AudioCH->Register ("End", &m_GUIArgs.End);
+	m_AudioCH->Register ("LoopStart", &m_GUIArgs.LoopStart);
+	m_AudioCH->RegisterData ("Name", ChannelHandler::INPUT, &m_GUIArgs.Name, sizeof (m_GUIArgs.Name));
+	m_AudioCH->Register ("PlayPos", &m_CurrentPlayPos, ChannelHandler::OUTPUT);
+	m_AudioCH->RegisterData ("SampleBuffer", ChannelHandler::OUTPUT_REQUEST, &m_SampleBuffer, TRANSBUF_SIZE);
+	m_AudioCH->Register ("SampleSize", &m_SampleSize, ChannelHandler::OUTPUT_REQUEST);
+	m_AudioCH->Register ("BoolEcho", &m_GUIArgs.BoolEcho, ChannelHandler::OUTPUT);
+	m_AudioCH->Register ("ValEcho", &m_GUIArgs.ValEcho, ChannelHandler::OUTPUT);
+	m_AudioCH->Register ("IntEcho", &m_GUIArgs.IntEcho, ChannelHandler::OUTPUT);
 }
 
 PoshSamplerPlugin::~PoshSamplerPlugin() {
@@ -143,137 +149,226 @@ PluginInfo &PoshSamplerPlugin::Initialise (const HostInfo *Host) {
            return SpiralPlugin::Initialise (Host);
 }
 
-
-
-void PoshSamplerPlugin::Reset() {
-     ResetPorts();
-     m_Current = 0;
-     for (int s=0; s<NUM_SAMPLES; s++) {
-         m_SampleDescVec[s]->Pitch = m_InitialPitch[s] * m_SampleDescVec[s]->SampleRate / (float)m_HostInfo->SAMPLERATE;
-         SampleSigned (s, SLOT_LOOPEND) = m_SampleVec[s]->GetLength() - 1;
-     }
+void PoshSamplerPlugin::Reset()
+{
+	ResetPorts();
+	m_Current = 0;
+	for (int s = 0; s < NUM_SAMPLES; ++s)
+	{
+		SampleDesc &slot = *m_SampleDescVec[s];
+		slot.Backwards = false;
+		slot.Pitch = m_InitialPitch[s] * slot.SampleRate / (float)m_HostInfo->SAMPLERATE;
+		const long length = GetSample(s)->GetLength();
+		if (length > 0 && (GetLoopEnd(s) <= 0 || GetLoopEnd(s) >= length))
+			SampleSigned(s, SLOT_LOOPEND) = length - 1;
+	}
 }
 
-void PoshSamplerPlugin::Execute() {
-     static bool Pong = false;
-     for (int s=0; s<NUM_SAMPLES+1; s++) GetOutputBuf (s)->Zero();
-     float Freq = 0;
-     for (int n=0; n<m_HostInfo->BUFSIZE; n++) {
-         Freq = GetInputPitch (NOTETRIG, n);
-         for (int s=0; s<NUM_SAMPLES; s++) {
-             SampleDesc *S = m_SampleDescVec[s];
-             // if we have a sample here
-             if (m_SampleVec[s]->GetLength()) {
-                // Convert the CV input into a useable trigger
-                if (SampleBool(s, SLOT_RETRIG) || (SampleFloat(s, SLOT_SAMPLEPOS) == -1))
-				{
-                   if (GetInput(s * 2 + 1, n) > 0 || feq(Freq, NoteTable[SampleSigned(s, SLOT_NOTE)], 0.01f))
-				   {
-                      if (S->TriggerUp) {
-                         if (s==0 && InputExists (S1_INPUT))
-                            SampleSigned(s, SLOT_PLAYSTART) =
-								(long int)((GetInput(S1_INPUT, n) * 0.5 + 0.5f)
-										   * (SampleSigned(s, SLOT_LOOPEND)
-											   - SampleSigned(s, SLOT_LOOPSTART)))
-								+ SampleSigned(s, SLOT_LOOPSTART);
-                         if (s==1 && InputExists (S2_INPUT))
-                            SampleSigned(s, SLOT_PLAYSTART) =
-								(long int)((GetInput(S2_INPUT, n) * 0.5 + 0.5f)
-										   * (SampleSigned(s, SLOT_LOOPEND)
-											   - SampleSigned(s, SLOT_LOOPSTART)))
-								+ SampleSigned(s, SLOT_LOOPSTART);
-                         if (s==2 && InputExists (S3_INPUT))
-                            SampleSigned(s, SLOT_PLAYSTART) =
-								(long int)((GetInput(S3_INPUT, n) * 0.5 + 0.5f)
-										   * (SampleSigned(s, SLOT_LOOPEND)
-											   - SampleSigned(s, SLOT_LOOPSTART)))
-								+ SampleSigned(s, SLOT_LOOPSTART);
-                         if (SampleSigned(s, SLOT_PLAYSTART) < 0)
-							 SampleSigned(s, SLOT_PLAYSTART) = 0;
-                         SampleFloat (s, SLOT_SAMPLEPOS) = SampleSigned (s, SLOT_PLAYSTART);
-                         S->TriggerUp = false;
-                         S->Velocity = GetInput (s * 2 + 1, n);
-                      }
-                   }
-                   else {
-                      S->TriggerUp = true;
-                      // end it if it's looping
-                      if (SampleBool(s, SLOT_LOOP))
-						  SampleFloat(s, SLOT_SAMPLEPOS) = -1;
-                   }
-                }
-                // if the sample has ended
-                if (SampleFloat(s, SLOT_SAMPLEPOS) >= SampleSigned(s, SLOT_LOOPEND)
-					|| SampleFloat(s, SLOT_SAMPLEPOS) >= m_SampleVec[s]->GetLength())
-				{
-                   if (SampleBool(s, SLOT_LOOP))
-				   {
-                      if (SampleBool(s, SLOT_PINGPONG))
-						  Pong = true;
-                      else
-						  SampleFloat(s, SLOT_SAMPLEPOS) = SampleSigned(s, SLOT_LOOPSTART);
-                   }
-                   else {
-                      SampleFloat (s, SLOT_SAMPLEPOS) = -1;
-                   }
-                }
-                // if the sample has ended ponging
-                if (Pong && SampleFloat (s, SLOT_SAMPLEPOS) <= SampleSigned (s, SLOT_LOOPSTART))
-                   Pong = false;
-                if (SampleFloat(s, SLOT_SAMPLEPOS) != -1)
-				{
-                   if (InputExists (s * 2)) {
-                      // Get the pitch from the CV
-                      float PlayFreq = GetInputPitch (s * 2, n);
-                      // assumtion: base frequency = 440 (middle A)
-                      S->Pitch = PlayFreq / 440;
-                      S->Pitch *= S->SampleRate / (float)m_HostInfo->SAMPLERATE;
-                   }
-                   // mix the sample to the output.
-                   MixOutput(0, n,
-					   (*m_SampleVec[s])[SampleFloat(s, SLOT_SAMPLEPOS)] * SampleFloat(s, SLOT_VOLUME)
-						   * S->Velocity);
-                   // copy the sample to it's individual output.
-                   SetOutput(s + 1, n,
-					   ((*m_SampleVec[s])[SampleFloat(s, SLOT_SAMPLEPOS)] * SampleFloat(s, SLOT_VOLUME)));
-                   float Freq = S->Pitch;
+struct PoshSamplerPlugin::PlaybackRange
+{
+	int first, end;
+	bool loop, ping;
 
-                   if (SampleSigned(s, SLOT_OCTAVE) > 0)
-					   Freq *= 1 << (SampleSigned(s, SLOT_OCTAVE));
-                   if (SampleSigned(s, SLOT_OCTAVE) < 0)
-					   Freq /= 1 << (-SampleSigned(s, SLOT_OCTAVE));
-                   if (Pong)
-					   SampleFloat(s, SLOT_SAMPLEPOS) -= Freq * SampleFloat(s, SLOT_PITCHMOD);
-                   else
-					   SampleFloat(s, SLOT_SAMPLEPOS) += Freq * SampleFloat(s, SLOT_PITCHMOD);
-                }
-             }
-         }
-     }
-     // record
-     static int LastRecording = false;
-     if (m_Recording && InputExists (REC_INPUT)) {
-        int s = 0; //GUI->GetCurrentSample();
-        if (!LastRecording) m_SampleVec[s]->Clear();
-        // new sample
-        if (m_SampleVec[s]->GetLength() == 0) {
-           *m_SampleVec[s] =* GetInput (REC_INPUT);
-           m_SampleDescVec[s]->SampleRate = m_HostInfo->SAMPLERATE;
-           m_SampleDescVec[s]->Stereo = false;
-           m_SampleDescVec[s]->Pitch *= 1.0f;
-           m_InitialPitch[s] = m_SampleDescVec[s]->Pitch;
-           SampleSigned (s, SLOT_LOOPEND) = m_SampleVec[s]->GetLength();
-        }
-        else {
-           m_SampleVec[s]->Add (*GetInput (REC_INPUT));
-           SampleSigned (s, SLOT_LOOPEND) = m_SampleVec[s]->GetLength();
-        }
-     }
-     LastRecording = m_Recording;
-     if (SampleFloat(m_Current, SLOT_SAMPLEPOS) > 0)
-	 {
-        m_CurrentPlayPos = (long)SampleFloat (m_Current, SLOT_SAMPLEPOS);
-     }
+	double Fold(double position, bool &backwards) const
+	{
+		if (!std::isfinite(position))
+			return -1;
+
+		if (!ping)
+		{
+			backwards = false;
+			if (loop && position >= end)
+				position = first + std::fmod(position - first, end - first);
+		}
+		else if (position >= end - 1 || (backwards && position <= first))
+		{
+			// Reflect at the two playable frames, including any overshoot.
+			const int span = end - 1 - first;
+			if (!span)
+			{
+				backwards = false;
+				return first;
+			}
+			const double period = 2.0 * span;
+			const double phase = std::fmod(std::abs(position - first), period);
+			backwards = phase >= span;
+			position = first + (backwards ? period - phase : phase);
+		}
+		return position;
+	}
+
+	float Read(const Sample &sample, double position) const
+	{
+		if (!loop)
+			return sample[static_cast<float>(position)];
+
+		const int frame = static_cast<int>(position);
+		const float fraction = position - frame;
+		if (!fraction)
+			return sample[frame];
+
+		const float next = frame + 1 < end ? sample[frame + 1] : sample[first];
+		return sample[frame] * (1 - fraction) + next * fraction;
+	}
+};
+
+void PoshSamplerPlugin::UpdateTrigger(int s, int frame, float notePitch, const PlaybackRange &range)
+{
+	SampleDesc &slot = *m_SampleDescVec[s];
+	const int note = GetNote(s);
+	const float trigger = GetInput(s * 2 + 1, frame);
+	const bool matches = note >= 0 && note < int(sizeof NoteTable / sizeof *NoteTable) &&
+	                     feq(notePitch, NoteTable[note], 0.01f);
+	if (!(trigger > 0 || matches))
+	{
+		slot.TriggerUp = true;
+		if (range.loop)
+		{
+			slot.Position = -1;
+			slot.Backwards = false;
+		}
+		return;
+	}
+
+	if (!slot.TriggerUp)
+		return;
+
+	const int input = S1_INPUT + s;
+	if (input <= S3_INPUT && InputExists(input))
+	{
+		const float cv = GetInput(input, frame);
+		if (std::isfinite(cv))
+		{
+			const double fraction = std::max(0.0, std::min(1.0, cv * 0.5 + 0.5));
+			const int offset = fraction * (range.end - range.first);
+			SampleSigned(s, SLOT_PLAYSTART) = range.first + offset;
+		}
+	}
+
+	slot.Position = std::max(0L, GetPlayStart(s));
+	slot.Backwards = false;
+	if (range.loop && slot.Position >= range.end)
+	{
+		// A +1 start CV selects the end marker, even when it equals the file length.
+		slot.Backwards = range.ping;
+		slot.Position = range.ping ? std::min(range.end, GetSample(s)->GetLength() - 1)
+		                           : range.first;
+	}
+
+	slot.TriggerUp = false;
+	slot.Velocity = trigger;
+}
+
+void PoshSamplerPlugin::Execute()
+{
+	for (int s = 0; s < NUM_SAMPLES + 1; ++s)
+		GetOutputBuf(s)->Zero();
+
+	PlaybackRange ranges[NUM_SAMPLES] = {};
+	for (int s = 0; s < NUM_SAMPLES; ++s)
+	{
+		const int length = GetSample(s)->GetLength();
+		if (!length)
+			continue;
+
+		SampleDesc &slot = *m_SampleDescVec[s];
+		slot.Position = SampleFloat(s, SLOT_SAMPLEPOS);
+		if (!std::isfinite(slot.Position) || slot.Position < 0)
+		{
+			slot.Position = -1;
+			slot.Backwards = false;
+		}
+
+		PlaybackRange &range = ranges[s];
+		const long end = GetLoopEnd(s);
+		range.end = end > 0 && end <= length ? end : length;
+		range.first = std::max(0L, std::min(GetLoopStart(s), range.end - 1L));
+		range.loop = GetLoop(s);
+		range.ping = range.loop && GetPingPong(s);
+		if (slot.Position >= 0)
+			slot.Position = range.Fold(slot.Position, slot.Backwards);
+	}
+
+	for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
+	{
+		const float notePitch = GetInputPitch(NOTETRIG, n);
+		for (int s = 0; s < NUM_SAMPLES; ++s)
+		{
+			const PlaybackRange &range = ranges[s];
+			if (!range.end)
+				continue;
+
+			SampleDesc &slot = *m_SampleDescVec[s];
+			float &position = slot.Position;
+
+			if (GetReTrig(s) || position == -1)
+				UpdateTrigger(s, n, notePitch, range);
+
+			// With Retrig off, check the gate before marking the one-shot idle.
+			if (!range.loop && position >= range.end)
+				position = -1;
+			if (position < 0 || position >= GetSample(s)->GetLength())
+				continue;
+
+			if (InputExists(s * 2))
+			{
+				slot.Pitch = GetInputPitch(s * 2, n) / 440;
+				slot.Pitch *= slot.SampleRate / (float)m_HostInfo->SAMPLERATE;
+			}
+
+			const float sample = range.Read(*GetSample(s), position) * GetVolume(s);
+			MixOutput(0, n, sample * slot.Velocity);
+			SetOutput(s + 1, n, sample);
+
+			const int octave = SampleSigned(s, SLOT_OCTAVE);
+			const float pitch = octave ? std::ldexp(slot.Pitch, octave) : slot.Pitch;
+			const float scale = GetPitch(s);
+			const float step = pitch * scale;
+			if (step < 0 || !std::isfinite(step))
+			{
+				position = -1;
+				continue;
+			}
+
+			// Keep the one-shot multiply and add together for the original rounding.
+			const float next = range.loop ? position + (slot.Backwards ? -step : step)
+			                              : position + pitch * scale;
+			position = range.Fold(next, slot.Backwards);
+		}
+	}
+	for (int s = 0; s < NUM_SAMPLES; ++s)
+		if (ranges[s].end)
+			SampleFloat(s, SLOT_SAMPLEPOS) = m_SampleDescVec[s]->Position;
+
+	// record
+	if (m_Recording && InputExists(REC_INPUT))
+	{
+		int s = 0; //GUI->GetCurrentSample();
+
+		if (!m_LastRecording)
+			m_SampleVec[s]->Clear();
+		// new sample
+		if (m_SampleVec[s]->GetLength() == 0)
+		{
+			*m_SampleVec[s] =* GetInput (REC_INPUT);
+			m_SampleDescVec[s]->SampleRate = m_HostInfo->SAMPLERATE;
+			m_SampleDescVec[s]->Stereo = false;
+			m_SampleDescVec[s]->Backwards = false;
+			m_InitialPitch[s] = m_SampleDescVec[s]->Pitch = 1.0f;
+			SampleSigned (s, SLOT_LOOPEND) = m_SampleVec[s]->GetLength();
+		}
+		else
+		{
+			m_SampleVec[s]->Add (*GetInput (REC_INPUT));
+			SampleSigned (s, SLOT_LOOPEND) = m_SampleVec[s]->GetLength();
+		}
+	}
+
+	m_LastRecording = m_Recording;
+	if (SampleFloat(m_Current, SLOT_SAMPLEPOS) >= 0)
+	{
+		m_CurrentPlayPos = (long)SampleFloat (m_Current, SLOT_SAMPLEPOS);
+	}
 }
 
 void PoshSamplerPlugin::ExecuteCommands() {
@@ -389,9 +484,12 @@ VectorProperty *PoshSamplerPlugin::NewSampleSettings (int Note)
 
 void PoshSamplerPlugin::InitializeSampleDescription (SampleDesc* NewDesc, int num, int Note) {
        if (NewDesc) {
+          m_InitialPitch[num] = 1.0f;
+          NewDesc->Position = -1;
           NewDesc->Velocity = 1.0f;
           NewDesc->Pitch = 1.0f;
           NewDesc->TriggerUp = true;
+          NewDesc->Backwards = false;
           NewDesc->SampleRate = 44100;
           NewDesc->Stereo = false;
        }
@@ -452,9 +550,10 @@ void PoshSamplerPlugin::LoadSample (int n, const string &Name) {
         // andy preston - if this is not commented out, when we load a patch this overwrites the
         //                loaded data with the defaults
         // InitializeSampleDescription (m_SampleDescVec[n], n, n);
+        m_SampleDescVec[n]->Backwards = false;
         m_SampleDescVec[n]->SampleRate = Wav.GetSamplerate();
         m_SampleDescVec[n]->Stereo = Wav.IsStereo();
-        m_InitialPitch[n] = m_SampleDescVec[n]->Pitch;
+        m_InitialPitch[n] = 1.0f;
         m_SampleDescVec[n]->Pitch = m_InitialPitch[n] * m_SampleDescVec[n]->SampleRate / (float)m_HostInfo->SAMPLERATE;
         SampleSigned (n, SLOT_LOOPEND) = m_SampleVec[n]->GetLength()-1;
      }
@@ -470,41 +569,70 @@ void PoshSamplerPlugin::SaveSample(int n, const string &Name)
 	Wav.Save(*m_SampleVec[n]);
 }
 
+// The editor can still be showing a selection from before the last edit.
+bool PoshSamplerPlugin::ClampRange(int n, long &s, long &e) const
+{
+	const long length = m_SampleVec[n]->GetLength();
+	s = std::max(0L, std::min(s, length));
+	e = std::max(0L, std::min(e, length));
+	if (s > e)
+		std::swap(s, e);
+	return s < e;
+}
+
+// A loop that ran to the end of the sample still does.
+void PoshSamplerPlugin::LengthChanged(int n, long previous)
+{
+	const long last = std::max(0, m_SampleVec[n]->GetLength() - 1);
+	if (GetLoopEnd(n) >= previous - 1 || GetLoopEnd(n) > last)
+		SampleSigned(n, SLOT_LOOPEND) = last;
+	SampleSigned(n, SLOT_LOOPSTART) = std::min(GetLoopStart(n), last);
+	SampleSigned(n, SLOT_PLAYSTART) = std::min(GetPlayStart(n), last);
+}
+
 void PoshSamplerPlugin::Cut(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	const long length = m_SampleVec[n]->GetLength();
+	if (!ClampRange(n, s, e)) return;
 	m_SampleVec[n]->GetRegion(m_CopyBuffer, s, e);
 	m_SampleVec[n]->Remove(s, e);
+	LengthChanged(n, length);
 }
 
 void PoshSamplerPlugin::Copy(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	if (!ClampRange(n, s, e)) return;
 	m_SampleVec[n]->GetRegion(m_CopyBuffer, s, e);
 }
 
 void PoshSamplerPlugin::Paste(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	const long length = m_SampleVec[n]->GetLength();
+	if (length==0) return;
+	ClampRange(n, s, e);
 	m_SampleVec[n]->Insert(m_CopyBuffer, s);
+	LengthChanged(n, length);
 }
 
 void PoshSamplerPlugin::Mix(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	ClampRange(n, s, e);
+	if (s >= m_SampleVec[n]->GetLength()) return;
 	m_SampleVec[n]->Mix(m_CopyBuffer, s);
 }
 
 void PoshSamplerPlugin::Crop(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	const long length = m_SampleVec[n]->GetLength();
+	if (!ClampRange(n, s, e)) return;
+	m_SampleVec[n]->Remove(e, length);
 	m_SampleVec[n]->Remove(0, s);
-	m_SampleVec[n]->Remove(e, m_SampleVec[n]->GetLength()-1);
+	LengthChanged(n, length);
 }
 
 void PoshSamplerPlugin::Reverse(int n, long s, long e)
 {
-	if (m_SampleVec[n]->GetLength()==0) return;
+	if (!ClampRange(n, s, e)) return;
 	m_SampleVec[n]->Reverse(s, e);
 }
 
@@ -517,15 +645,13 @@ void PoshSamplerPlugin::Amp(int n, long s, long e)
 	}
 }
 
-// The sprintf's in here should use strstream, but the current implementation (GCC 2.95.3) is buggy
-
 bool PoshSamplerPlugin::SaveExternalFiles (const string &Dir) {
-     char temp[256];
      for (int n=0; n<NUM_SAMPLES; n++) {
          // if it's not empty
          if (m_SampleVec[n]->GetLength() != 0) {
-            sprintf (temp, "%sPoshSampler%d_%d.wav", Dir.c_str(), GetID(), n);
-            SaveSample (n, temp);
+            ostringstream temp;
+            temp << Dir << "PoshSampler" << GetID() << "_" << n << ".wav";
+            SaveSample (n, temp.str());
          }
      }
      return true;
@@ -533,9 +659,12 @@ bool PoshSamplerPlugin::SaveExternalFiles (const string &Dir) {
 
 void PoshSamplerPlugin::LoadExternalFiles(const string &Dir, int withID) {
      int UseID = (withID==-1) ? GetID() : withID;
-     char temp[256];
      for (int n=0; n<NUM_SAMPLES;  n++) {
-         sprintf (temp, "%sPoshSampler%d_%d.wav", Dir.c_str(), UseID, n);
-         LoadSample (n, temp);
+         ostringstream temp;
+         temp << Dir << "PoshSampler" << UseID << "_" << n << ".wav";
+         const long loopEnd = SampleSigned (n, SLOT_LOOPEND);
+         LoadSample (n, temp.str());
+         if (loopEnd > 0 && loopEnd < m_SampleVec[n]->GetLength())
+            SampleSigned (n, SLOT_LOOPEND) = loopEnd;
      }
 }

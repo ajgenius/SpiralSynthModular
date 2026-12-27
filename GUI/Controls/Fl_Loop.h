@@ -1,3 +1,4 @@
+#include <vector>
 /*  SpiralLoops
  *  Copyleft (C) 2000 David Griffiths <dave@pawfal.org>
  *
@@ -60,7 +61,8 @@ public:
 
 private:
 
-	float const *m_data;
+	std::vector<float> m_data;
+	void DrawSpoke(float degrees) const;
 
 	Fl_Window *m_MainWin;
 
@@ -68,24 +70,25 @@ private:
 	int    m_InnerRad;
 	int    m_OuterRad;
 	int    m_BorderRad;
-	int    m_IndSX,m_IndSY,m_IndEX,m_IndEY;
 	int    m_MidX,m_MidY;
 
-	float  m_StartAngle;
-	float  m_EndAngle;
-	float  m_MoveAngle;
+	int SampleAt(double angle) const;
+	void UpdateRange();
+
+	double m_StartAngle;
+	double m_EndAngle;
+	double m_AnchorAngle;
 	long   m_RangeStart;
 	long   m_RangeEnd;
-	float  m_Angle;
 	float  m_Pos;
 	bool   m_Update;
 	bool   m_StopUpdate;
 	float  m_WaveSize;
-	int    m_Move;
 	int    m_LastMove;
+	int    m_Button;
 	bool   m_Snap;
 	int    m_SnapDegrees;
-	int    m_PosMarkerCount;
+	int    m_LastMarker;
 
 	cb *cb_Move;
 

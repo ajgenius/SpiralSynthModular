@@ -103,7 +103,7 @@ public:
 	DeviceGroup() { devicecount = 0; }
 
 	int devicecount;
-	fstream devices;
+	stringstream devices;
 	map<int,int> m_DeviceIds;//old ID, new ID
 };
 

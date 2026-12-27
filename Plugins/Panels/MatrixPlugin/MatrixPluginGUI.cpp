@@ -20,6 +20,8 @@
 #include "MatrixPluginGUI.h"
 #include <FL/fl_draw.H>
 #include <FL/fl_draw.H>
+#include <FL/fl_ask.H>
+#include <cstdio>
 //#include <FL/Fl_File_Chooser.H>
 
 using namespace std;
@@ -37,10 +39,26 @@ cb_context(NULL)
 {
 	m_SliderHidden=true;
 	m_VolVal=255;
+	m_Level=1;
 }
 
 int Fl_MatrixButton::handle(int event)
 {
+	if (event==FL_MOUSEWHEEL)
+	{
+		if (!value() || !Fl::event_inside(this) || Fl::event_dy()==0) return 0;
+
+		float volume=m_Level-Fl::event_dy()*0.05f;
+		if (volume<0) volume=0;
+		if (volume>1) volume=1;
+		SetVolume(volume);
+		if (m_Volume) m_Volume->value(255-m_VolVal);
+
+		if (cb_VolChange) cb_VolChange(this,cb_context);
+		redraw();
+		return 1;
+	}
+
 	if (value()==true && event==FL_PUSH && Fl::event_button()==3)
 	{
 		if (m_SliderHidden)
@@ -89,6 +107,7 @@ int Fl_MatrixButton::handle(int event)
 inline void Fl_MatrixButton::cb_Vol_i(Fl_Slider* o, void* v)
 {
 	m_VolVal=255-m_Volume->value();
+	m_Level=m_VolVal/255.0f;
 	fl_color((char)m_VolVal,(char)m_VolVal,255);
 	selection_color(fl_color());
 
@@ -102,8 +121,8 @@ void Fl_MatrixButton::cb_Vol(Fl_Slider* o, void* v)
 
 MatrixPluginGUI::MatrixPluginGUI(int w, int h,MatrixPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
 SpiralPluginGUI(w,h,o,ch),
-m_LastLight(0),
-m_LastPatSeqLight(0)
+m_LastLight(-1),
+m_LastPatSeqLight(-1)
 {
 	//size_range(10,10);
 	m_Pattern = new Fl_Counter (5, 20, 40, 20, "View");
@@ -160,7 +179,7 @@ m_LastPatSeqLight(0)
         m_Speed->labelsize (10);
         m_Speed->minimum (0);
         m_Speed->maximum (400);
-        m_Speed->step (0.01);
+        m_Speed->step (1);
         m_Speed->value (8);
 	m_Speed->callback ((Fl_Callback*)cb_Speed);
 	add (m_Speed);
@@ -276,6 +295,7 @@ m_LastPatSeqLight(0)
 	{
 		m_Flash[x] = new Fl_LED_Button(xoff+x*butsize,20,15,15,"");
 		m_Flash[x]->selection_color(FL_WHITE);
+		m_Flash[x]->set_output();
 		add(m_Flash[x]);
 	}
 
@@ -302,6 +322,7 @@ m_LastPatSeqLight(0)
 
 		m_PatSeqFlash[y] = new Fl_LED_Button(xoff+25,yoff+y*(height+gap),15,15,"");
 		m_PatSeqFlash[y]->selection_color(FL_WHITE);
+		m_PatSeqFlash[y]->set_output();
 		add(m_PatSeqFlash[y]);
 	}
 
@@ -314,7 +335,8 @@ void MatrixPluginGUI::Update()
 	if (Light!=m_LastLight)
 	{
 		m_Flash[Light]->value(1);
-		m_Flash[m_LastLight]->value(0);
+		if (m_LastLight >= 0)
+			m_Flash[m_LastLight]->value(0);
 		m_LastLight=Light;
 
                 m_PlayPattern->value (m_GUICH->GetInt("EchoCur"));
@@ -323,7 +345,8 @@ void MatrixPluginGUI::Update()
 		if (PatSeqLight!=m_LastPatSeqLight)
 		{
 			m_PatSeqFlash[PatSeqLight]->value(1);
-			m_PatSeqFlash[m_LastPatSeqLight]->value(0);
+			if (m_LastPatSeqLight >= 0)
+				m_PatSeqFlash[m_LastPatSeqLight]->value(0);
 			m_LastPatSeqLight=PatSeqLight;
 		}
 	}
@@ -450,8 +473,57 @@ void MatrixPluginGUI::cb_CopyBtn (Fl_Button* o, void* v) {
      ((MatrixPluginGUI*)(o->parent())) -> cb_CopyBtn_i (o, v);
 }
 
+static void AddChange (string &changes, const char *name, double from, double to) {
+       if (from == to) return;
+
+       char change[80];
+       snprintf (change, sizeof change, "%s%s from %g to %g", changes.empty() ? "" : "\n", name, from, to);
+       changes += change;
+}
+
+// Which command pastes what the user wants, or NONE if they think better of it.
+int MatrixPluginGUI::ConfirmPaste() {
+       Pattern copied;
+       m_GUICH->Wait();
+       m_GUICH->RequestChannelAndWait ("Clipboard");
+       m_GUICH->GetData ("Clipboard", (void*)&copied);
+       m_GUICH->RequestChannelAndWait ("Matrix");
+       m_GUICH->GetData ("Matrix", (void*)m_GUIMatrix);
+       const Pattern &shown = m_GUIMatrix[(int)m_Pattern->value()];
+
+       string changes;
+       AddChange (changes, "Length", shown.Length, copied.Length);
+       AddChange (changes, "Speed", shown.Speed*8, copied.Speed*8);
+       AddChange (changes, "Octave", shown.Octave, copied.Octave);
+
+       int replaced = 0;
+       for (int x=0; x<MATX; x++)
+           for (int y=0; y<MATY; y++)
+               if (shown.Matrix[x][y] && copied.Matrix[x][y] && shown.Volume[x][y] != copied.Volume[x][y])
+                  replaced++;
+
+       char warning[80] = "";
+       if (replaced)
+          snprintf (warning, sizeof warning, "Pasting will replace %d note%s.", replaced, replaced == 1 ? "" : "s");
+
+       if (changes.empty())
+          return !replaced || fl_choice ("%s", "Cancel", "Paste", NULL, warning) ? MatrixPlugin::PASTE_NOTES
+                                                                                 : MatrixPlugin::NONE;
+
+       switch (fl_choice ("Overwrite this pattern's settings as well?\n\n%s%s%s", "Cancel", "No", "Yes",
+                          changes.c_str(), replaced ? "\n\n" : "", warning)) {
+              case 1: return MatrixPlugin::PASTE_NOTES;
+              case 2: return MatrixPlugin::PASTE;
+       }
+
+       return MatrixPlugin::NONE;
+}
+
 inline void MatrixPluginGUI::cb_PasteBtn_i (Fl_Button* o, void* v) {
-       m_GUICH->SetCommand (MatrixPlugin::PASTE);
+       const int paste = ConfirmPaste();
+       if (paste == MatrixPlugin::NONE) return;
+
+       m_GUICH->SetCommand (paste);
        UpdateMatrix();
 }
 
@@ -546,7 +618,8 @@ const string MatrixPluginGUI::GetHelpText(const string &loc){
 	+ "set. The length of the pattern in notes and note cut are also\n"
 	+ "present. The current play position is indicated by the row of LED's\n" 
 	+ "along the top of the plugin window. You can copy and paste between\n"
-	+ "different patterns and transpose the notes\n\n"
+	+ "different patterns and transpose the notes. Pasting adds to the notes\n"
+	+ "already there, so copy, transpose and paste makes chords.\n\n"
 	+ "16 triggers are supplied for simultaneous triggering of samples in the\n" 
 	+ "sampler plugin (for instance).\n\n"
 	+ "Each Matrix plugin can contain up to 16 different patterns, these are\n"  

@@ -19,7 +19,7 @@
 #include "Fl_Loop.h"
 #include <iostream>
 #include <FL/fl_draw.H>
-#include <FL/x.H>
+#include <algorithm>
 #include <math.h>
 #include <string.h>
 
@@ -28,37 +28,31 @@
 static const int   REZ   = 1000;
 static const float RADCONV = 0.017453292;
 static const int   INDW = 3; // indicator width
-static const int   UPDATECYCLES = 4;
 
-static const int   POSMARKER_MAX = 50;
+
+
 
 Fl_Loop::Fl_Loop(int x, int y, int w, int h, const char* label) :
 Fl_Group(x,y,w,h,label),
-m_data(NULL),
 m_MainWin(NULL),
-m_Length(1000),
-m_InnerRad((int)(w/2*0.75f)),
-m_OuterRad((int)(w/2*0.95f)),
+m_Length(0),
+m_InnerRad((int)(w/2*0.75f)+1),
+m_OuterRad((int)(w/2*0.95f)+1),
 m_BorderRad(w/2),
-m_IndSX(0),
-m_IndSY(0),
-m_IndEX(0),
-m_IndEY(0),
 m_StartAngle(0),
-m_EndAngle(1),
-m_MoveAngle(0.0f),
+m_EndAngle(0),
+m_AnchorAngle(0),
 m_RangeStart(0),
 m_RangeEnd(0),
-m_Angle(0),
 m_Pos(0),
 m_Update(true),
 m_StopUpdate(false),
 m_WaveSize(1.0f),
-m_Move(0),
 m_LastMove(0),
+m_Button(0),
 m_Snap(false),
 m_SnapDegrees(45),
-m_PosMarkerCount(0),
+m_LastMarker(-1),
 cb_Move(NULL),
 m_BGColour (FL_BLACK),
 m_WaveColour (FL_GREEN),
@@ -67,152 +61,96 @@ m_IndColour (FL_BLUE),
 m_MrkColour (FL_YELLOW)
 {
 	box(FL_NO_BOX);
-	m_MidX=(w/2)+x;
-	m_MidY=(h/2)+y-20;
+	m_MidX=w/2;
+	m_MidY=w/2;
 }
 
 void Fl_Loop::SetData(float const *set, const int Len)
 {
-	if (m_data!=NULL) delete[] m_data;
-	m_data = new float[Len];
-	memcpy((void*)m_data,(void*)set,Len*sizeof(float));
+	if (set && Len > 0)
+		m_data.assign(set, set + Len);
+	else
+		m_data.clear();
 
 	SetLength(Len);
 }
 
 void Fl_Loop::SetLength(const int Len)
 {
-	m_Length=Len;
+	m_Length = std::max(0, std::min(Len, (int)m_data.size()));
+	UpdateRange();
+}
 
-	// recalc start and end points
-	m_RangeStart=(long)(m_StartAngle*(m_Length/360.0f));
-	while (m_RangeStart < 0) m_RangeStart += m_Length;
-	while (m_RangeStart > m_Length) m_RangeStart -= m_Length;
-					
-	m_RangeEnd=(long)(m_EndAngle*(m_Length/360.0f));
-	while (m_RangeEnd < 0) m_RangeEnd += m_Length;
-	while (m_RangeEnd > m_Length) m_RangeEnd -= m_Length;
+int Fl_Loop::SampleAt(double angle) const
+{
+	return (int)(angle * m_Length / 360.0);
+}
+
+void Fl_Loop::UpdateRange()
+{
+	m_RangeStart = SampleAt(m_StartAngle);
+	m_RangeEnd = SampleAt(m_EndAngle);
+	redraw();
 }
 
 void Fl_Loop::SelectAll()
 {
-	m_RangeStart=0;
-	m_RangeEnd=m_Length;
+	m_StartAngle = 0;
+	m_EndAngle = 360;
+	UpdateRange();
+}
+
+void Fl_Loop::DrawSpoke(float degrees) const
+{
+	const double dx = sin(degrees * RADCONV), dy = cos(degrees * RADCONV);
+	fl_line((int)(m_MidX + x() + dx * m_InnerRad), (int)(m_MidY + y() + dy * m_InnerRad),
+	        (int)(m_MidX + x() + dx * m_OuterRad), (int)(m_MidY + y() + dy * m_OuterRad));
 }
 
 void Fl_Loop::DrawWav()
 {
-	int Thickness=(m_OuterRad-m_InnerRad)/2;
-	int n=0,X=0,Y=0,ox=0,oy=0, c=0;
-	bool FirstTime=true, DrawnSnap=false;
-	float Angle=0;
-	float Sample=0;
-	float SampleAngle=360.0f/(float)(REZ);
-			
-	fl_color (m_WaveColour);				
-		
-	while(m_Length>0 && n<m_Length)
-	{
-		n=(int)((Angle/360.0f)*m_Length);
-	
-		if (m_data)
-		{
-			Sample=m_data[n]*m_WaveSize;
-			if (Sample>1) Sample=1;
-			if (Sample<-1) Sample=-1;
-		}
-			
-		Angle=c*SampleAngle;
-		
-		ox=X;
-		oy=Y;
-			
-		float pos=Sample*Thickness+m_InnerRad+Thickness;
-			
-		X=(int)(m_MidX+x()+sin(Angle*RADCONV)*pos);
-		Y=(int)(m_MidY+y()+cos(Angle*RADCONV)*pos);
-			
-		if (Angle>m_StartAngle && Angle<m_EndAngle)
-		{
-			// draw the selection indicator
-			fl_color (m_SelColour);
-		}
-		else
-		{
-			fl_color (m_WaveColour);
-		}
-				
-		if (!FirstTime) fl_line(X,Y,ox,oy);
+	const double thickness = (m_OuterRad - m_InnerRad) / 2.0;
+	int previousX = 0, previousY = 0;
 
-		// draw the snap points
-		if(m_SnapDegrees && (int)Angle%m_SnapDegrees==0)
-		{
-			if (!DrawnSnap)
-			{
-				fl_color (m_MrkColour);
-				fl_line((int)(m_MidX+x()+sin(Angle*RADCONV)*m_InnerRad),
-						(int)(m_MidY+y()+cos(Angle*RADCONV)*m_InnerRad),
-						(int)(m_MidX+x()+sin(Angle*RADCONV)*m_OuterRad),
-						(int)(m_MidY+y()+cos(Angle*RADCONV)*m_OuterRad));
-				DrawnSnap=true;
-			}
-		}
-		else
-		{
-			DrawnSnap=false;
-		}
-		
-		c++;
-		FirstTime=false;
+	for (int i = 0; i <= REZ; ++i)
+	{
+		const double angle = i * 360.0 / REZ;
+		const int index = (int)((i % REZ) * (double)m_Length / REZ);
+		const float sample = m_Length ? m_data[index] * m_WaveSize : 0;
+		const double radius = m_InnerRad + thickness * (1 + std::max(-1.f, std::min(sample, 1.f)));
+		const int px = (int)(m_MidX + x() + sin(angle * RADCONV) * radius);
+		const int py = (int)(m_MidY + y() + cos(angle * RADCONV) * radius);
+
+		fl_color(angle > m_StartAngle && angle < m_EndAngle ? m_SelColour : m_WaveColour);
+		if (i)
+			fl_line(previousX, previousY, px, py);
+
+		previousX = px;
+		previousY = py;
 	}
-	/*XSetFunction(fl_display,fl_gc,GXxor);
-	fl_line_style(FL_SOLID, 3, NULL);
-	fl_line(m_IndSX,m_IndSY,m_IndEX,m_IndEY);
-	fl_line_style(FL_SOLID, 1, NULL);
-	XSetFunction(fl_display,fl_gc,GXcopy);	*/
+
+	fl_color(m_MrkColour);
+	if (m_SnapDegrees > 0)
+		for (int angle = 0; angle < 360; angle += m_SnapDegrees)
+			DrawSpoke(angle);
+
+	if (m_Update)
+	{
+		fl_color(m_IndColour);
+		fl_line_style(FL_SOLID, INDW);
+		DrawSpoke(m_Length ? 360.0 * m_Pos / m_Length : 0);
+		fl_line_style(0);
+	}
 }
 
 void Fl_Loop::DrawPosMarker()
-{	
-	if (!m_Update) return;
-
-	//Fl_Window* Last = current();
-	
-	//if (Last!=this && Last!=m_MainWin) return;
-	//if (Last==m_MainWin) return;
-	
-	if (!visible() || !window()->visible() || !parent()->visible()) return;
-	window()->make_current();
-
-	float Angle=(m_Pos/m_Length)*360.0;
-	fl_line_style(FL_SOLID, 3, NULL);
-#if !__APPLE__
-    XSetFunction(fl_display,fl_gc,GXxor);
-#endif
-	fl_line(m_IndSX,m_IndSY,m_IndEX,m_IndEY);
-		
-	fl_color (m_IndColour);
-		
-	m_IndSX=(int)(m_MidX+x()+sin(Angle*RADCONV)*m_InnerRad);
-	m_IndSY=(int)(m_MidY+y()+cos(Angle*RADCONV)*m_InnerRad);
-	m_IndEX=(int)(m_MidX+x()+sin(Angle*RADCONV)*m_OuterRad);
-	m_IndEY=(int)(m_MidY+y()+cos(Angle*RADCONV)*m_OuterRad);
-			
-	fl_line(m_IndSX,m_IndSY,m_IndEX,m_IndEY);
-	fl_line_style(FL_SOLID, 1, NULL);
-#if !__APPLE__
-	XSetFunction(fl_display,fl_gc,GXcopy);					
-#endif
-	
-	if (m_PosMarkerCount>POSMARKER_MAX)
+{
+	const int marker = m_Length ? (int)(REZ * (double)m_Pos / m_Length) : 0;
+	if (m_Update && marker != m_LastMarker)
 	{
+		m_LastMarker = marker;
 		redraw();
-		m_PosMarkerCount=0;
 	}
-	
-	m_PosMarkerCount++;
-	
-	//Last->make_current();
 }
 
 void Fl_Loop::DrawWidgets()
@@ -224,24 +162,17 @@ void Fl_Loop::DrawEveryThing()
 {
 	if (damage() & (FL_DAMAGE_EXPOSE|FL_DAMAGE_ALL))
 	{
-		if (m_PosMarkerCount>POSMARKER_MAX)
-		{
-			m_PosMarkerCount=0;
-		}
+		const int inner = m_InnerRad - 4;
+		const int outer = m_OuterRad + 5;
 
-		//fl_color(color());
-		//fl_rectf(x(),y(),w(),h());
-
-		m_InnerRad-=5;
-		m_OuterRad+=5;
 		fl_color (m_BGColour);
-		fl_pie(m_MidX+x()-m_OuterRad, m_MidY+y()-m_OuterRad, m_OuterRad*2, m_OuterRad*2, 0, 360);
+		fl_pie(m_MidX+x()-outer, m_MidY+y()-outer, outer*2, outer*2, 0, 360);
 		fl_color (color());
-		fl_pie(m_MidX+x()-m_InnerRad, m_MidY+y()-m_InnerRad, m_InnerRad*2, m_InnerRad*2, 0, 360);
-		m_OuterRad-=5;
-		m_InnerRad+=5;	
-		
-		DrawWav();	
+		fl_pie(m_MidX+x()-inner, m_MidY+y()-inner, inner*2, inner*2, 0, 360);
+
+		fl_push_clip(x(), y(), w(), h());
+		DrawWav();
+		fl_pop_clip();
 	}
 
 	DrawWidgets();
@@ -254,124 +185,58 @@ void Fl_Loop::draw()
 
 int Fl_Loop::handle(int event)
 {
-	static int LastButtonPushed=0;
+	if (Fl_Group::handle(event))
+		return 1;
 
-	// call base
-	if (!Fl_Group::handle(event))
+	if (event == FL_PUSH)
+		m_Button = Fl::event_button();
+	else if (event != FL_DRAG && event != FL_RELEASE)
+		return 0;
+
+	const int button = m_Button;
+	if (event == FL_RELEASE)
+		m_Button = 0;
+
+	const int mx = Fl::event_x() - (m_MidX + x());
+	const int my = Fl::event_y() - (m_MidY + y());
+	if (!mx && !my)
 	{
-	switch (event) 
+		if (event == FL_PUSH)
+			m_Button = 0;
+		return 1;
+	}
+
+	double angle = atan2((double)mx, (double)my) * 180 / M_PI;
+
+	if (angle < 0)
+		angle += 360;
+	if (m_Snap && m_SnapDegrees > 0)
+		angle -= (int)angle % m_SnapDegrees;
+
+	if (button == 1)
 	{
-  		case FL_PUSH:
-			LastButtonPushed=Fl::event_button();
-			// fall through
-		case FL_DRAG:
-    		{				
-				int mx = Fl::event_x()-(m_MidX+x());
-				int my = Fl::event_y()-(m_MidY+y());
-				if (!mx && !my) break;
-				    			
-				double angle = 90+atan2((float)-my, (float)mx)*180/M_PI;
-				while (angle < m_Angle-180) angle += 360;
-				while (angle > m_Angle+180) angle -= 360;
-				
-				while (angle < 0) angle += 360;
-				while (angle > 360) angle -= 360;
-				
-				m_Angle=angle;
-				
-				// snap
-				if (m_Snap)
-				{
-					m_Angle-=(int)m_Angle%m_SnapDegrees;
-				}
-				
-				if (LastButtonPushed==2)
-				{
-					m_Pos=m_Angle*(m_Length/360.0f);
-						
-					while (m_Pos < 0) m_Pos += m_Length;
-					while (m_Pos > m_Length) m_Pos -= m_Length;
-				}
-				else if (LastButtonPushed==1)			
-				{	
-					switch (event) 
-					{
-  						case FL_PUSH:
-						{					
-							m_StartAngle=m_Angle;
-							m_EndAngle=m_Angle;			
-							redraw();
-						}
-						break;
-							
-						case FL_DRAG:    								
-						{
-							if (m_Angle>m_StartAngle)
-							{
-								m_EndAngle=m_Angle;
-							}
-							else
-							{
-								m_StartAngle=m_Angle;
-							}
-							redraw();
-						}
-						break;
-					}
-					
-					// convert angle to sample data
-					m_RangeStart=(long)(m_StartAngle*(m_Length/360.0f));
-					while (m_RangeStart < 0) m_RangeStart += m_Length;
-					while (m_RangeStart > m_Length) m_RangeStart -= m_Length;
-					
-					m_RangeEnd=(long)(m_EndAngle*(m_Length/360.0f));
-					while (m_RangeEnd < 0) m_RangeEnd += m_Length;
-					while (m_RangeEnd > m_Length) m_RangeEnd -= m_Length;
-					
-				}else if (LastButtonPushed==3)			
-				{
-				switch (event) 
-					{
-						case FL_PUSH:
-						{
-							m_MoveAngle=m_Angle;
-							
-							// reset the last
-							// convert angle to sample data
-							m_LastMove=(int)(m_MoveAngle*(m_Length/360.0f));
-							while (m_LastMove < 0) m_LastMove += m_Length;
-							while (m_LastMove > m_Length) m_Move -= m_Length;
-						}
-						break;
-						
-						case FL_DRAG:    								
-						{
-							m_MoveAngle=m_Angle;
-							redraw();
-						}
-						break;
-					}
-					
-					// convert angle to sample data
-					m_Move=(int)(m_MoveAngle*(m_Length/360.0f));
-					while (m_Move < 0) m_Move += m_Length;
-					while (m_Move > m_Length) m_Move -= m_Length;
-																
-					// do the move
-					if (cb_Move) cb_Move(this,m_LastMove-m_Move);
-					
-					m_LastMove=m_Move;
-				}
-			} 
-			break;
-		
-		case FL_RELEASE:
-			break;
-		
-		default:
-			return 0;
-  		}
-	
+		if (event == FL_PUSH)
+			m_AnchorAngle = angle;
+
+		m_StartAngle = std::min(m_AnchorAngle, angle);
+		m_EndAngle = std::max(m_AnchorAngle, angle);
+		UpdateRange();
+	}
+	else if (event != FL_RELEASE && button == 2)
+	{
+		m_Pos = (float)angle * (m_Length / 360.0f);
+	}
+	else if (event != FL_RELEASE && button == 3)
+	{
+		const int move = (int)((float)angle * (m_Length / 360.0f));
+		if (event == FL_PUSH)
+			m_LastMove = move;
+		else
+			redraw();
+
+		if (cb_Move)
+			cb_Move(this, m_LastMove - move);
+		m_LastMove = move;
 	}
 	return 1;
 }

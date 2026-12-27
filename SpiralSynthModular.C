@@ -236,7 +236,12 @@ m_MenuPaste(false),
 m_MenuSavePoints(false),
 m_MenuPackage(false)
 {
-	pthread_mutex_init(&m_CycleLock, NULL);
+	pthread_mutexattr_t recursive;
+
+	pthread_mutexattr_init(&recursive);
+	pthread_mutexattr_settype(&recursive, PTHREAD_MUTEX_RECURSIVE);
+	pthread_mutex_init(&m_CycleLock, &recursive);
+	pthread_mutexattr_destroy(&recursive);
 	/* Shared Audio State Information  */
 	ApplyEngineSettings();
 	m_DriverFrames = m_DriverRate = 0;
@@ -286,7 +291,6 @@ SynthModular::~SynthModular()
 	// The MidiPlugin instances are gone with the devices, so the
 	// backend they shared is too; its module can leave now.
 	Spiral::Core::MidiBackendRegistry::PackUpAndGoHome();
-	system("rm -f ___temp.ssmcopytmp");
 	pthread_mutex_destroy(&m_CycleLock);
 }
 
@@ -306,30 +310,31 @@ void SynthModular::ClearUp(bool synchronize)
 {
 	if (synchronize) FreezeAll();
 
+	m_Canvas->Clear();
+
 	for(map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin();
 		i!=m_DeviceWinMap.end(); i++)
 	{
 		//Stop processing of audio if any
 		if (i->second->m_Device)
-		{
-			if (i->second->m_Device->Kill());
-		}
-		i->second->m_DeviceGUI->Clear();
+			i->second->m_Device->Kill();
 
-		if (i->second->m_DeviceGUI->GetPluginWindow())
+		Fl_DeviceGUI *gui = i->second->m_DeviceGUI;
+		if (gui)
 		{
-			i->second->m_DeviceGUI->GetPluginWindow()->hide();
+			gui->Clear();
+			if (gui->GetPluginWindow())
+				gui->GetPluginWindow()->hide();
+
+			if (!synchronize)
+				delete gui;
 		}
 
-		// On shutdown, destroy GUI instances while their modules and DSP
-		// objects are still present. Widget destructors detach from the canvas.
-		if (!synchronize) delete i->second->m_DeviceGUI;
 		delete i->second->m_Device;
 		i->second->m_Device=NULL;
 		if (!synchronize) delete i->second;
 	}
 
-	m_Canvas->Clear();
 	// The next patch is placed at its saved window coordinates: from the
 	// same view every time, not from wherever the last one left it.
 	m_Canvas->ResetView();
@@ -557,7 +562,7 @@ void SynthModular::UpdatePluginGUIs()
 			//Stop processing of audio if any
 			if (i->second->m_Device)
 			{
-				if (i->second->m_Device->Kill());
+				i->second->m_Device->Kill();
 				erase = false;
 			}
 
@@ -810,6 +815,7 @@ SpiralWindowType *SynthModular::CreateWindow()
         m_Canvas->align(FL_ALIGN_TOP_LEFT|FL_ALIGN_INSIDE);
 	m_Canvas->color(SpiralInfo::GUICOL_Canvas);
 	m_Canvas->user_data((void*)(this));
+	m_Canvas->SetGraphLock(&m_CycleLock);
 	m_Canvas->SetConnectionCallback((Fl_Callback*)cb_Connection);
 	m_Canvas->SetUnconnectCallback((Fl_Callback*)cb_Unconnect);
 	m_Canvas->SetAddDeviceCallback((Fl_Callback*)cb_NewDeviceFromCanvasMenu);
@@ -1259,7 +1265,10 @@ DeviceWin* SynthModular::NewComment(int n, int x=-1, int y=-1)
 	Info.NumOutputs = 0;
 	Info.Name = "";
 
+	Fl_Group *prev = Fl_Group::current();
 	nlw->m_DeviceGUI = new Fl_CommentGUI(Info, NULL, NULL);
+	nlw->m_DeviceGUI->end();
+	Fl_Group::current(prev);
 
 	Fl_Canvas::SetDeviceCallbacks(nlw->m_DeviceGUI, m_Canvas);
 	m_Canvas->add(nlw->m_DeviceGUI);
@@ -1547,7 +1556,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 	int ver;
 
 	// The file as text, for the contract to find each device's state in.
-	// Pasting reads the same text from the clipboard file.
+	// Pasting reads the same text from what was copied.
 	string text;
 	{
 		streampos here = s.tellg();
@@ -1811,6 +1820,8 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		// happened to be when it was saved. Bring the patch into sight.
 		m_Canvas->CenterPatch();
 	}
+	else
+		m_Canvas->StreamSelectionWiresIn(s, m_Copied.m_DeviceIds, merge, paste);
 
 	ThawAll();
         return s;
@@ -2065,7 +2076,6 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
           }
           m_MergeFilePath = fn;
           StreamPatchIn(*stream, false, true, sidecars);
-          m_Canvas->StreamSelectionWiresIn(*stream, m_Copied.m_DeviceIds, true, false);
           if (stream == &inf)
              inf.close();
        }
@@ -2115,7 +2125,8 @@ void SynthModular::cb_Cut (Fl_Widget *o, void *v) {
 
 inline void SynthModular::cb_Copy_i (Fl_Widget *o, void *v) {
        if (! m_Canvas->HaveSelection()) return;
-       m_Copied.devices.open ("___temp.ssmcopytmp", ios::out);
+       m_Copied.devices.str ("");
+       m_Copied.devices.clear ();
        m_Copied.devicecount = 0;
        m_Copied.m_DeviceIds.clear();
        if (m_FilePath != "") {
@@ -2156,7 +2167,6 @@ inline void SynthModular::cb_Copy_i (Fl_Widget *o, void *v) {
            m_Copied.devices<<endl;
        }
        m_Canvas->StreamSelectionWiresOut(m_Copied.devices);
-       m_Copied.devices.close();
        Fl_Canvas::EnablePaste (m_Canvas);
 }
 
@@ -2169,10 +2179,9 @@ void SynthModular::cb_Copy (Fl_Widget *o, void *v) {
 
 inline void SynthModular::cb_Paste_i (Fl_Widget *o, void *v) {
        if (m_Copied.devicecount <= 0) return;
-       m_Copied.devices.open ("___temp.ssmcopytmp", ios::in);
+       m_Copied.devices.clear ();
+       m_Copied.devices.seekg (0);
        StreamPatchIn(m_Copied.devices, true, false);
-       m_Canvas->StreamSelectionWiresIn (m_Copied.devices, m_Copied.m_DeviceIds, false, true);
-       m_Copied.devices.close();
 }
 
 void SynthModular::cb_Paste (Fl_Widget *o, void *v) {

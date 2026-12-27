@@ -159,6 +159,9 @@ void DistributorPlugin::Execute() {
 	const int Switch = 1;
 	const int Reset = 2;
 
+	for (int port = 0; port < m_PluginInfo.NumOutputs; ++port)
+		GetOutputBuf(port)->Zero();
+
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++) {
 		float InpStream = InputExists (Stream) ? GetInput (Stream, n) : 0.0;
 		float InpSwitch = InputExists (Switch) ? GetInput (Switch, n) : 0.0;

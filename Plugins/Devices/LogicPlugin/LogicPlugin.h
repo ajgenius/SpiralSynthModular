@@ -21,10 +21,10 @@
 #ifndef PLUGIN
 #define PLUGIN
 
-class LogicPlugin : public Spiral::Core::Device
+class LogicPlugin : public Spiral::Core::Device, public StablePortLayout
 {
 public:
- 	LogicPlugin();
+	LogicPlugin();
 	virtual ~LogicPlugin();
 
 	virtual PluginInfo& Initialise(const HostInfo *Host);
@@ -40,17 +40,16 @@ public:
 		return (OperatorType)AsUnsigned(m_Operator);
 	}
 
-        enum GUICommands {NOCMD, SETINPUTS};
-        int GetInputs(void)
-		{
-			return AsUnsigned(m_Inputs);
-		}
+	enum GUICommands {NOCMD, SETINPUTS};
+	int GetInputs(void)
+	{
+		return AsUnsigned(m_Inputs);
+	}
 
 private:
 	Spiral::Core::SetProperty m_Operator;
-        Spiral::Core::UnsignedProperty m_Inputs;
-        void SetInputs (int n);
-        void CreatePorts (int n = 2, bool AddPorts = false);
+	Spiral::Core::UnsignedProperty m_Inputs;
+	void UpdateInputs();
 };
 
 #endif

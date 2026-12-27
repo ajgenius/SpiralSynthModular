@@ -36,7 +36,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_Count->align(FL_ALIGN_BOTTOM|FL_ALIGN_CENTER);
     m_Count->textsize(10);
     m_Count->value("4");
-    m_Count->when(FL_WHEN_ENTER_KEY);
+    m_Count->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_Count->callback((Fl_Callback*)cb_Count);
 	
 	end();
@@ -56,7 +56,17 @@ void CounterPluginGUI::UpdateValues(SpiralPlugin *o)
 //// Callbacks ////
 inline void CounterPluginGUI::cb_Count_i(Fl_Input* o, void* v)
 {
-	m_GUICH->Set("Count",(int)strtod(o->value(),NULL));
+	double count = strtod(o->value(),NULL);
+	if (!(count > 0))
+		count = 0;
+	if (count > MAX_COUNT)
+		count = MAX_COUNT;
+
+	char t[256];
+	sprintf(t,"%d",(int)count);
+	o->value(t);
+
+	m_GUICH->Set("Count",(int)count);
 }
 void CounterPluginGUI::cb_Count(Fl_Input* o, void* v)
 { ((CounterPluginGUI*)(o->parent()))->cb_Count_i(o,v);}

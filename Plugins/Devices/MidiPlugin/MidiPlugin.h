@@ -29,6 +29,7 @@ public:
 
 	virtual PluginInfo& Initialise(const HostInfo *Host);
 	virtual void 		Execute();
+	virtual void 		Reset();
 	virtual void        ExecuteCommands();
 	virtual void	    Describe(Spiral::Core::Description &d);
 	virtual void	    Apply(Spiral::Core::Description::Reader &r);
@@ -63,6 +64,9 @@ private:
 	void AddControl(int s,const std::string &Name);
 	void DeleteControl();
 
+	void ReleaseOutputNote();
+	void ProcessCVOutput(int channel);
+
 	Spiral::Core::SignedProperty m_DeviceNum;
 
 	float m_NoteLevel;
@@ -74,6 +78,7 @@ private:
 	Spiral::Core::ToggleProperty  m_NoteCut;
 	Spiral::Core::ToggleProperty  m_ContinuousNotes;
 	int	  m_CurrentNote;
+	int	  m_OutNote, m_OutChannel;
 
 	static int m_RefCount;
 

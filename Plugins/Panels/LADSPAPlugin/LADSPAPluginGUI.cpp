@@ -155,7 +155,7 @@ SpiralPluginGUI(w,h,o,ch)
 	m_InputScroll->align(FL_ALIGN_TOP_LEFT);
 	m_InputScroll->type(Fl_Scroll::VERTICAL);
 
-	m_InputPack = new Fl_Pack(15,140,470,135,"");
+	m_InputPack = new Fl_Pack(15,140,460,135,"");
 	m_InputPack->color((Fl_Color)Info->GUICOL_Device);
 	m_InputScroll->add(m_InputPack);
 
@@ -255,7 +255,7 @@ void LADSPAPluginGUI::Update(void)
 			sprintf(temp,"%.4f", m_InputPortDefaults[p]);
 			m_PortDefault[p]->value(temp);
 
-			SetControlValue(p, BOTH);
+			SetControlValue(p, BOTH, m_InputPortDefaults[p]);
 
 			state_changed = true;
 		}
@@ -301,7 +301,7 @@ void LADSPAPluginGUI::UpdateValues(SpiralPlugin *o)
 	if (m_InputPortCount > m_MaxInputPortCount)
 		m_InputPortCount = m_MaxInputPortCount;
 
-	m_UnconnectedInputs = Plugin->GetUnconnectedInputs();
+	m_UnconnectedInputs = 0;
 
 	const char *name;
 
@@ -319,10 +319,12 @@ void LADSPAPluginGUI::UpdateValues(SpiralPlugin *o)
 		m_InputPortSettings[p] = Plugin->GetInputPortSetting(p);
 		m_InputPortDefaults[p] = Plugin->GetInputPortDefault(p);
 		m_InputPortValues[p] = Plugin->GetInputPortValue(p);
+		if (!m_InputPortValues[p].Connected)
+			++m_UnconnectedInputs;
 
 		AddPortInfo(p);
 		SetPortSettings(p);
-		SetControlValue(p, BOTH);
+		SetControlValue(p, BOTH, m_InputPortDefaults[p]);
 	}
 
 	SetPage(Plugin->GetPage());
@@ -385,6 +387,9 @@ const string LADSPAPluginGUI::GetHelpText(const string &loc)
 // Clear plugin selection and all related stuff
 void LADSPAPluginGUI::ClearPlugin(void)
 {
+	if (contains(Fl::focus()))
+		Fl::focus(0);
+
 	m_InputPortCount = 0;
 	m_UnconnectedInputs = 0;
 	m_PortIndex = 0;
@@ -394,6 +399,7 @@ void LADSPAPluginGUI::ClearPlugin(void)
 	m_GUICH->Set("UnconnectedInputs", 0);
 	m_GUICH->SetCommand(LADSPAPlugin::CLEARPLUGIN);
 	m_GUICH->Wait();
+	SetUpdateInputs(true);
 
 // Clear out setup scroll
 	while (m_InputPack->children() > 0) {
@@ -464,7 +470,7 @@ void LADSPAPluginGUI::SelectPlugin(void)
 	for (unsigned long p = 0; p < m_InputPortCount; p++) {
 		AddPortInfo(p);
 		SetPortSettings(p);
-		SetControlValue(p, BOTH);
+		SetControlValue(p, BOTH, m_InputPortDefaults[p]);
 	}
 
 	m_PortIndex = m_InputPortCount;
@@ -559,13 +565,18 @@ void LADSPAPluginGUI::SetName(const char *s)
 
 void LADSPAPluginGUI::SetMaker(const char *s)
 {
+	char from[sizeof(m_Maker)];
+	strncpy(from, s, sizeof(from) - 1);
+	from[sizeof(from) - 1] = '\0';
+
 	size_t t = 0;
 	// Escape FLTK's @ symbol marker without splitting an escaped pair.
-	for (size_t f = 0; s[f]; ++f) {
-		const size_t count = s[f] == '@' ? 2 : 1;
+	for (size_t f = 0; from[f]; ++f)
+	{
+		const size_t count = from[f] == '@' ? 2 : 1;
 		if (t + count >= sizeof(m_Maker)) break;
 		if (count == 2) m_Maker[t++] = '@';
-		m_Maker[t++] = s[f];
+		m_Maker[t++] = from[f];
 	}
 	m_Maker[t] = '\0';
 	m_MakerLabel->label (m_Maker);
@@ -599,7 +610,7 @@ void LADSPAPluginGUI::SetUpdateInputs(bool state)
 void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 {
 	Fl_Group* NewGroup = new Fl_Group(0,0,460,24,"");
-	NewGroup->box(FL_FLAT_BOX);
+	NewGroup->box(FL_NO_BOX);
 	m_InputPack->add(NewGroup);
 
 // Value
@@ -618,6 +629,7 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	//NewInput->color(m_GUIColour);
 	NewInput->value(0);
 	NewInput->textsize(10);
+	NewInput->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	NewInput->callback((Fl_Callback *)cb_Default);
 	NewGroup->add(NewInput);
 	m_PortDefault.push_back(NewInput);
@@ -628,6 +640,7 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	//NewInput->color(m_GUIColour);
 	NewInput->value(0);
 	NewInput->textsize(10);
+	NewInput->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	NewInput->callback((Fl_Callback *)cb_Min);
 	NewGroup->add(NewInput);
 	m_PortMin.push_back(NewInput);
@@ -638,6 +651,7 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	//NewInput->color(m_GUIColour);
 	NewInput->value(0);
 	NewInput->textsize(10);
+	NewInput->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	NewInput->callback((Fl_Callback *)cb_Max);
 	NewGroup->add(NewInput);
 	m_PortMax.push_back(NewInput);
@@ -650,10 +664,11 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	m_PortClamp.push_back(NewCheckButton);
 
 // Port Name
-	Fl_Box* NewText = new Fl_Box(315,0,10,18,"");
+	Fl_Box* NewText = new Fl_Box(312,0,148,18,"");
 	NewText->label((const char *)(m_InputPortNames + p * 256));
 	NewText->labelsize(10);
-	NewText->align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE);
+	NewText->align(FL_ALIGN_LEFT|FL_ALIGN_CLIP|FL_ALIGN_INSIDE);
+	NewText->tooltip(NewText->label());
 	NewGroup->add(NewText);
 
 	NewGroup->redraw();
@@ -678,6 +693,7 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	//NewInput->color(m_GUIColour);
 	NewInput->value(0);
 	NewInput->textsize(10);
+	NewInput->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	NewInput->callback((Fl_Callback *)cb_KnobValue);
 	NewInput->hide();
 	m_KnobGroup->add(NewInput);
@@ -717,6 +733,7 @@ void LADSPAPluginGUI::AddPortInfo(unsigned long p)
 	//NewInput->color(m_GUIColour);
 	NewInput->value(0);
 	NewInput->textsize(10);
+	NewInput->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	NewInput->callback((Fl_Callback *)cb_SliderValue);
 	NewInput->hide();
 	m_SliderGroup->add(NewInput);
@@ -934,20 +951,17 @@ void LADSPAPluginGUI::UpdateSliders(void)
 }
 
 // Set value of slider and/or knob (both use the same settings)
-void LADSPAPluginGUI::SetControlValue(unsigned long p, WhichControl wc)
+void LADSPAPluginGUI::SetControlValue(unsigned long p, WhichControl wc, double value)
 {
-	float min = atof(m_PortMin[p]->value());
-	float max = atof(m_PortMax[p]->value());
-	float value = atof(m_PortDefault[p]->value());
-
-	float logbase = m_InputPortSettings[p].LogBase;
+	double logbase = m_InputPortSettings[p].LogBase;
 	if (logbase > 1.0f) {
 	// Logarithmic control - requires conversion
-		if (fabsf(value) > logbase) {
+		if (std::fabs(value) > logbase)
+		{
 			if (value > 0.0f) {
-				value = logf(value) / logf(logbase);
+				value = std::log(value) / std::log(logbase);
 			} else {
-				value = -logf(-value) / logf(logbase);
+				value = -std::log(-value) / std::log(logbase);
 			}
 		} else {
 			value /= logbase;
@@ -961,7 +975,7 @@ void LADSPAPluginGUI::SetControlValue(unsigned long p, WhichControl wc)
 }
 
 // Set range of slider and knob (both use the same settings)
-void LADSPAPluginGUI::SetControlRange(unsigned long p, float min, float max)
+void LADSPAPluginGUI::SetControlRange(unsigned long p, double min, double max)
 {
 	if (m_InputPortSettings[p].Integer) {
 	// Integer control - integer steps between minimum and maximum
@@ -973,25 +987,29 @@ void LADSPAPluginGUI::SetControlRange(unsigned long p, float min, float max)
 		m_Knobs[p]->scaleticks((int)(max - min));
 		m_Sliders[p]->step(1.0f / (max - min));
 	} else {
-		float logbase = m_InputPortSettings[p].LogBase;
+		double logbase = m_InputPortSettings[p].LogBase;
+
 		if (logbase > 1.0f) {
 		// Continuous logarithmic control
-			float loglogbase = logf(logbase);
+			double loglogbase = std::log(logbase);
 
-			if (fabsf(min) > logbase) {
+			if (std::fabs(min) > logbase)
+			{
 				if (min > logbase) {
-					min = logf(min) / loglogbase;
+					min = std::log(min) / loglogbase;
 				} else {
-					min = -logf(-min) / loglogbase;
+					min = -std::log(-min) / loglogbase;
 				}
 			} else {
 				min /= logbase;
 			}
-			if (fabsf(max) > logbase) {
+
+			if (std::fabs(max) > logbase)
+			{
 				if (max > logbase) {
-					max = logf(max) / loglogbase;
+					max = std::log(max) / loglogbase;
 				} else {
-					max = -logf(-max) / loglogbase;
+					max = -std::log(-max) / loglogbase;
 				}
 			} else {
 				max /= logbase;
@@ -1022,19 +1040,21 @@ void LADSPAPluginGUI::SetPortValue(unsigned long p, float value, int frompage)
 	m_GUICH->SetData("SetInputPortIndex", &p);
 
 // If default is out of [Min, Max] range, stretch range
+	char limit[256];
+	sprintf(limit, "%.4f", m_Default);
 	if (m_Default < m_Min) {
-		m_PortMin[p]->value(m_PortDefault[p]->value());
+		m_PortMin[p]->value(limit);
 		m_Min = m_Default;
 
 	// Pass new Minimum to plugin
 		m_GUICH->SetData("SetInputPortMin", &m_Min);
-		m_GUICH->SetCommand(LADSPAPlugin::SETMAX);
+		m_GUICH->SetCommand(LADSPAPlugin::SETMIN);
 		m_GUICH->Wait();
 
 	// Reconfigure knob range
 		SetControlRange(m_PortIndex, m_Min, m_Max);
 	} else if (m_Default > m_Max) {
-		m_PortMax[p]->value(m_PortDefault[p]->value());
+		m_PortMax[p]->value(limit);
 		m_Max = m_Default;
 
 	// Pass new Maximum to plugin
@@ -1079,7 +1099,7 @@ void LADSPAPluginGUI::SetPortValue(unsigned long p, float value, int frompage)
 	}
 
 // Set knob and slider to corresponding position
-	SetControlValue(p, BOTH);
+	SetControlValue(p, BOTH, m_Default);
 }
 
 // Convert value supplied by a control (knob/slider) to actual
@@ -1264,7 +1284,7 @@ inline void LADSPAPluginGUI::cb_Min_i(Fl_Input* o)
 	}
 
 // Reposition and reconfigure knob and slider to reflect new range
-	SetControlValue(m_PortIndex, BOTH);
+	SetControlValue(m_PortIndex, BOTH, m_Default);
 	SetControlRange(m_PortIndex, m_Min, m_Max);
 }
 void LADSPAPluginGUI::cb_Min(Fl_Input* o)
@@ -1333,7 +1353,7 @@ inline void LADSPAPluginGUI::cb_Max_i(Fl_Input* o)
 	}
 
 // Reposition and reconfigure knob to reflect new range
-	SetControlValue(m_PortIndex, BOTH);
+	SetControlValue(m_PortIndex, BOTH, m_Default);
 	SetControlRange(m_PortIndex, m_Min, m_Max);
 }
 void LADSPAPluginGUI::cb_Max(Fl_Input* o)
@@ -1399,7 +1419,7 @@ inline void LADSPAPluginGUI::cb_Knob_i(Fl_Knob *o)
 	m_SliderDefaults[m_PortIndex]->value(temp);
 
 // Set corresponding slider
-	SetControlValue(m_PortIndex, SLIDER);
+	SetControlValue(m_PortIndex, SLIDER, m_Default);
 }
 void LADSPAPluginGUI::cb_Knob(Fl_Knob *o)
 {   //                     Group     GUI
@@ -1460,7 +1480,7 @@ inline void LADSPAPluginGUI::cb_Slider_i(Fl_Slider *o)
 	m_SliderDefaults[m_PortIndex]->value(temp);
 
 // Set corresponding knob
-	SetControlValue(m_PortIndex, KNOB);
+	SetControlValue(m_PortIndex, KNOB, m_Default);
 }
 void LADSPAPluginGUI::cb_Slider(Fl_Slider *o)
 {   //                     Group     GUI

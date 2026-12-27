@@ -146,6 +146,7 @@ void MeterPluginGUI::UpdateValues (SpiralPlugin* o) {
   MeterPlugin* Plugin = (MeterPlugin*)o;
   VUMode->value (Plugin->GetVUMode ());
   MMMode->value (! Plugin->GetVUMode ());
+  Meter->vu_mode (Plugin->GetVUMode ());
 }
 
 void MeterPluginGUI::SetMinMax (float NewMin, float NewMax) {
