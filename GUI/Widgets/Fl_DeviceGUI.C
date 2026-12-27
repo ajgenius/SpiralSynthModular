@@ -235,9 +235,7 @@ int Fl_DeviceGUI::handle (int event) {
     int t=Fl_Group::handle(event);
 
     // IF we are starting a drag in select mode, don't change state
-    if (event == FL_PUSH 
-    		&& Fl::event_button 
-    		&& ((Fl_Canvas*)parent())->HaveSelection())
+    if (event == FL_PUSH && Fl::event_button() && ((Fl_Canvas*)parent())->HaveSelection())
     {
        const vector<int> selected = ((Fl_Canvas*)parent())->Selection().m_DeviceIds;
        if (std::find(selected.begin(), selected.end(), GetID()) != selected.end())
