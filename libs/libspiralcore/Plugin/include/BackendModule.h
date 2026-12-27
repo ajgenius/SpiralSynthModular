@@ -10,12 +10,24 @@ namespace Spiral
 {
 namespace Core
 {
+	// For a backend whose instances share connections to a server.
+	struct BackendSessions
+	{
+		// Opens what instances wait for. It may block, so never call it from the engine.
+		void (*Service)();
+
+		// Between these, a connection outlives the instances of the patch being replaced.
+		void (*BeginReplacement)(const void *scope);
+		void (*EndReplacement)(const void *scope);
+	};
+
 	struct BackendDescriptor
 	{
 		unsigned ABI;
 		const char *Kind, *Name;
 		void *(*Create)(void *context);
 		void (*Destroy)(void *instance);
+		const BackendSessions *Sessions; // optional
 	};
 } // namespace Core
 } // namespace Spiral

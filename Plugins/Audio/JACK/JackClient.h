@@ -17,7 +17,8 @@
 #ifndef JACK_CLIENT
 #define JACK_CLIENT
 
-#include "AudioClient.h"
+#include "RoutedAudioClient.h"
+#include "ThreadCompatibility.h"
 #include <map>
 #include <vector>
 #include <string>
@@ -31,7 +32,9 @@ namespace Core
 const int MAX_INPUTPORTS = 256;
 const int MAX_OUTPUTPORTS = 256;
 
-class JackClient : public AudioClient
+struct JackSession;
+
+class JackClient : public RoutedAudioClient
 {
 public:
 	JackClient();
@@ -48,15 +51,33 @@ public:
 	virtual bool Read(float *interleaved, unsigned int frames);
 	virtual bool Write(const float *interleaved, unsigned int frames);
 	void Detach();
-	bool IsAttached() const { return __sync_fetch_and_add(&m_Attached, 0) != 0; }
+	bool IsAttached() const;
+	void SetPortGroup(const void *owner, const std::string &prefix, bool deferOpen = false, bool exactName = false);
+	bool HasPortGroup() const
+	{
+		return m_Session != NULL;
+	}
+
+	void SuspendPortGroup();
+	bool WaitingForSession() const;
+	bool SessionReady() const;
+	static void ServiceSessions();
+	static void BeginReplacement(const void *scope);
+	static void EndReplacement(const void *scope);
+	bool Retain(const void *scope, const std::string &key, void (*dispose)(JackClient *));
+	static JackClient *Reclaim(const void *scope, const std::string &key);
+	void RequestRoutes(int port, unsigned ticket, const std::string &peer = "", bool connect = false);
+	bool TakeRoutes(std::string &result);
+	bool ResizePortGroup(unsigned inputs, unsigned outputs);
 
 	// Zero frames reports shutdown; engine/patch policy belongs to the caller.
 	void SetCallback(void (*run)(void *, unsigned int), void *context);
-	unsigned long GetBufferSize() const { return __sync_fetch_and_add(&m_BufferSize, 0); }
+	unsigned long GetBufferSize() const;
 
-	unsigned long GetSampleRate() const { return __sync_fetch_and_add(&m_SampleRate, 0); }
+	unsigned long GetSampleRate() const;
 
 	bool GetCycleTiming(AudioCycleTiming &timing) const;
+	virtual const AtomicClock &Clock() const;
 	double GetChannelTime(bool input, unsigned channel) const;
 	double GetInputLatency() const;
 	double GetOutputLatency() const;
@@ -89,6 +110,8 @@ public:
 
 	std::string GetOutputName(int id) const;
 
+	std::vector<std::string> Peers(bool input, int id) const;
+	bool SetPeerConnected(bool input, int id, const std::string &peer, bool connected);
 	std::string GetInputConnection(int id) const;
 
 	std::string GetOutputConnection(int id) const;
@@ -96,14 +119,30 @@ public:
 	void SetOutputBuf(int id, float *buffer, unsigned int frames = 0);
 
 private:
+	friend struct JackSession;
+	const void *m_Owner;
+	std::string m_Prefix;
+	JackSession *m_Session;
+	unsigned m_Slot;
+	bool m_DeferOpen, m_PortsReady, m_ExactName;
+
+	jack_client_t *Handle() const;
+	bool AttachGroup(const std::string &name, unsigned inputs, unsigned outputs);
+	void DetachGroup();
+	void WithdrawRoutes();
+	static void ServiceRoutes();
+	std::string m_RouteReply;
+	SSMCompat::Atomic<int> m_HaveRouteReply;
+	void ClearBuffers(unsigned frames);
 	struct JackPort
 	{
-		JackPort() : Buffer(NULL), Frames(0), Port(NULL) {}
+		JackPort() : Buffer(NULL), Frames(0), Port(NULL), CycleDelay(0), RelativeDelay(0), PendingDelay(1) {}
 
 		std::string Name;
 		float *Buffer;
 		unsigned int Frames;
 		jack_port_t *Port;
+		double CycleDelay, RelativeDelay, PendingDelay;
 	};
 
 	typedef std::map<int, JackPort> PortMap;
@@ -137,11 +176,9 @@ private:
 	unsigned int m_ProcessFrames;
 
 	AudioCycleTiming m_Timing;
-	uint64_t m_NativeFrame;
-	jack_nframes_t m_LastFrame;
-	bool m_HaveFrame;
 	double m_CycleTime;
 	double PortLatency(const JackPort &port, bool input) const;
+	double SnapshotOutputLatency();
 	double MaximumLatency(const PortMap &ports, bool input) const;
 
 	int m_NextInputID;

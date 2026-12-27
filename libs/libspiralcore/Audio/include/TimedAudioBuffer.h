@@ -23,7 +23,12 @@ public:
 	unsigned Read(float *samples, unsigned frames, double time, double step, unsigned generation);
 	unsigned Capacity() const { return m_Capacity; }
 	unsigned Buffered() const;
-	unsigned Lookahead() const { return m_Taps / 2; }
+	bool FirstTime(unsigned generation, double &time);
+	void FollowNativeRate();
+	unsigned Lookahead() const
+	{
+		return m_Unity ? 32 : m_Taps / 2;
+	}
 
 private:
 	struct Position
@@ -31,11 +36,14 @@ private:
 		double Time, Step;
 		uint64_t Frame;
 		unsigned Generation;
+		bool Unity;
 	};
+
 	unsigned m_Capacity, m_Mask, m_Channels, m_Taps;
 	mutable unsigned m_Read, m_Write;
 	unsigned m_Search;
 	double m_Cutoff;
+	const std::vector<float> *m_Unity;
 	unsigned m_LastGeneration;
 	uint64_t m_EndFrame;
 	double m_LastTime;

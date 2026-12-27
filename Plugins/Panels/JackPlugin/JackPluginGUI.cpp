@@ -20,63 +20,10 @@
 #include "JackPluginGUI.h"
 #include <FL/fl_draw.H>
 #include <FL/Fl_File_Chooser.H>
-#include <FL/Fl_Hold_Browser.H>
+#include <FL/Fl_Menu_Item.H>
 #include <algorithm>
 
 using namespace std;
-
-////////////////////////////////////////////////////////////////////////
-
-int OptionsList(const std::vector<string> &List)
-{
-	Fl_Double_Window *Win    = new Fl_Double_Window(300,300);
-	Fl_Button *Ok            = new Fl_Button(10,275,40,20,"Ok");
-	Ok->labelsize(10);
-	Fl_Button *Cancel        = new Fl_Button(50,275,40,20,"Cancel");
-	Cancel->labelsize(10);
-	Fl_Hold_Browser* Browser = new Fl_Hold_Browser(5,5,290,265,"");
-
-	for (std::vector<string>::const_iterator i = List.begin();
-		 i!=List.end(); i++)
-	{
-		Browser->add(i->c_str());
-	}
-	
-	Win->end();
-	Win->set_modal();
-	Win->show();
-
-	int Choice=-1;
-	
-	for (;;) 
-	{
-    	Fl::wait();
-    	Fl_Widget* o = Fl::readqueue();
-    	if (o==Ok || o==Browser) 
-		{ 			
-			Choice=Browser->value();
-			Win->hide();
-			delete Win;
-			break; 
-		}
-		if (o==Cancel) 
-		{ 
-			Choice=-1; 
-			Win->hide();
-			delete Win;
-			break; 
-		}
-		
-		if (o==Win)
-		{
-			delete Win;
-			break;
-		}
-
-  	}
-	
-	return Choice;
-}
 
 ////////////////////////////////////////////////////////////////////////
 
@@ -130,6 +77,8 @@ SpiralPluginGUI(w,h,o,ch)
 	m_Scroll = new Fl_Scroll(5, 90, w - 10, h - 102);
 	m_Scroll->box(FL_PLASTIC_DOWN_BOX);
 	m_Scroll->type(Fl_Scroll::VERTICAL_ALWAYS);
+	m_Scroll->scrollbar.slider(FL_PLASTIC_UP_BOX);
+	m_Scroll->scrollbar.color(FL_BACKGROUND_COLOR);
         add(m_Scroll);
 
         m_OutputPack = new Fl_Pack(15, 90, 85, h - 102);
@@ -167,26 +116,49 @@ void JackPluginGUI::UpdateValues(SpiralPlugin *o)
 
 void JackPluginGUI::Update()
 {
-	JackClient *client = m_JackPlugin->GetJackClient();
+	RoutedAudioClient *client = m_JackPlugin->GetJackClient();
 	for (unsigned int n = 0; n < m_OutputButton.size(); ++n)
 	{
 		std::string name = client ? client->GetOutputConnection(n) : "";
-		m_OutputButton[n]->value(!name.empty());
-		m_OutputButton[n]->copy_label(name.empty() ? "None" : name.c_str());
+		std::string label = name.empty() ? "None" : name;
+		if (label != m_OutputButton[n]->label())
+			m_OutputButton[n]->copy_label(label.c_str());
 	}
 
 	for (unsigned int n = 0; n < m_InputButton.size(); ++n)
 	{
 		std::string name = client ? client->GetInputConnection(n) : "";
-		m_InputButton[n]->value(!name.empty());
-		m_InputButton[n]->copy_label(name.empty() ? "None" : name.c_str());
+		std::string label = name.empty() ? "None" : name;
+		if (label != m_InputButton[n]->label())
+			m_InputButton[n]->copy_label(label.c_str());
 	}
 
 	m_Indicator->value(client && client->IsAttached());
-	redraw();
 }
 
 //// Callbacks ////
+
+static const int NONE=-1, NOTHING=-2;
+
+static int ChoosePort(Fl_Widget *button, const vector<string> &ports, const string &current)
+{
+	vector<string> labels(ports);
+	vector<Fl_Menu_Item> menu(ports.size()+2);
+	menu[0].label("None");
+	menu[0].flags=FL_MENU_RADIO|(current.empty() ? FL_MENU_VALUE : 0);
+	for (size_t n=0; n<labels.size(); n++)
+	{
+		for (size_t at = 0; (at = labels[n].find('&', at)) != string::npos; at += 2)
+			labels[n].insert(at, 1, '&');
+		menu[n+1].label(labels[n].c_str());
+		menu[n+1].flags=FL_MENU_RADIO|(ports[n]==current ? FL_MENU_VALUE : 0);
+	}
+
+	button->window()->make_current();
+	const Fl_Menu_Item *item=menu[0].pulldown(button->x(),button->y(),button->w(),button->h());
+	return item ? int(item-&menu[0])-1 : NOTHING;
+}
+
 void JackPluginGUI::RemoveOutput() {
         int n =(int) m_OutputName.size() - 1;
 
@@ -261,9 +233,7 @@ void JackPluginGUI::AddOutput() {
         m_OutputLabel[n]->labelsize(8);
         m_OutputPack->add(m_OutputLabel[n]);
 
-        m_OutputButton.push_back(new Fl_Button(0,n*30+10,90,20,"None"));
-        m_OutputButton[n]->type(1);
-        m_OutputButton[n]->labelsize(8);
+        m_OutputButton.push_back(new Fl_Drop_Button(0,n*30+10,90,20,"None"));
         m_OutputButton[n]->callback((Fl_Callback*)cb_OutputConnect,this);
         m_OutputPack->add(m_OutputButton[n]);
 
@@ -281,9 +251,7 @@ void JackPluginGUI::AddInput() {
         m_InputLabel[n]->labelsize(8);
         m_InputPack->add(m_InputLabel[n]);
 
-        m_InputButton.push_back(new Fl_Button(95,n*30+10,90,20,"None"));
-        m_InputButton[n]->type(1);
-        m_InputButton[n]->labelsize(8);
+        m_InputButton.push_back(new Fl_Drop_Button(95,n*30+10,90,20,"None"));
         m_InputButton[n]->callback((Fl_Callback*)cb_InputConnect,this);
         m_InputPack->add(m_InputButton[n]);
         
@@ -380,46 +348,39 @@ void JackPluginGUI::cb_OutputConnect_i(Fl_Button* o)
 	if ( it != m_OutputButton.end() )
 		index = std::distance( m_OutputButton.begin(), it );
 
-	if ((o->value()) && m_GUICH->GetBool("Connected"))
+	if (!m_GUICH->GetBool("Connected"))
+		return;
+
+	m_GUICH->SetCommand(JackPlugin::UPDATE_NAMES);
+	m_GUICH->Wait();
+
+	// bit of a hack for multithreaded safety
+	int ninputs=m_GUICH->GetInt("NumInputPortNames");
+	char inputs[MAX_PORTS][256];
+	m_GUICH->GetData("InputPortNames",inputs);
+
+	vector<string> Inputs;
+	for (int n=0; n<ninputs; n++) Inputs.push_back(inputs[n]);
+	RoutedAudioClient *client=m_JackPlugin->GetJackClient();
+	int choice=ChoosePort(o,Inputs,client ? client->GetOutputConnection(index) : "");
+
+	// connect this plugin's output to a jack input, or to none
+	if (choice>=0)
 	{
-		m_GUICH->SetCommand(JackPlugin::UPDATE_NAMES);
+		m_GUICH->Set("PortIndex", index);
+		m_GUICH->SetData("Port", inputs[choice]);
+		m_GUICH->SetCommand(JackPlugin::CONNECT_OUTPUT);
 		m_GUICH->Wait();
-
-		// bit of a hack for multithreaded safety
-		int ninputs=m_GUICH->GetInt("NumInputPortNames");
-		char inputs[MAX_PORTS][256];
-		m_GUICH->GetData("InputPortNames",inputs);
-
-		vector<string> Inputs;
-		for (int n=0; n<ninputs; n++) Inputs.push_back(inputs[n]);
-		int choice=OptionsList(Inputs);
-			
-		// connect this plugin's output to a jack input
-		if (choice>0)
-		{		
-			m_GUICH->Set("PortIndex", index);
-			m_GUICH->SetData("Port", inputs[choice-1]);
-			m_GUICH->SetCommand(JackPlugin::CONNECT_OUTPUT);
-			m_GUICH->Wait();
-			
-			o->copy_label(inputs[choice-1]);
-			o->redraw();
-		}
-		else {
-			o->label("None");
-			o->value(0);
-			o->redraw();
-		}
+		o->copy_label(inputs[choice]);
 	}
-	else
+	else if (choice==NONE)
 	{
 		m_GUICH->Set("PortIndex", index);
 		m_GUICH->SetCommand(JackPlugin::DISCONNECT_OUTPUT);
 		m_GUICH->Wait();
 		o->label("None");
-		o->value(0);
-		o->redraw();
 	}
+	o->redraw();
 }
 
 void JackPluginGUI::cb_InputConnect_i(Fl_Button* o)
@@ -430,46 +391,39 @@ void JackPluginGUI::cb_InputConnect_i(Fl_Button* o)
 	if ( it != m_InputButton.end() )
 		index = std::distance( m_InputButton.begin(), it );
 
-	if ((o->value()) && (m_JackPlugin->GetJackClient()) && (m_JackPlugin->GetJackClient()->IsAttached()))
+	RoutedAudioClient *client=m_JackPlugin->GetJackClient();
+	if (!client || !client->IsAttached())
+		return;
+
+	m_GUICH->SetCommand(JackPlugin::UPDATE_NAMES);
+	m_GUICH->Wait();
+
+	// bit of a hack for multithreaded safety
+	int noutputs=m_GUICH->GetInt("NumOutputPortNames");
+	char outputs[MAX_PORTS][256];
+	m_GUICH->GetData("OutputPortNames",outputs);
+
+	vector<string> Outputs;
+	for (int n=0; n<noutputs; n++) Outputs.push_back(outputs[n]);
+	int choice=ChoosePort(o,Outputs,client->GetInputConnection(index));
+
+	// connect this plugin's input to a jack output, or to none
+	if (choice>=0)
 	{
-		m_GUICH->SetCommand(JackPlugin::UPDATE_NAMES);	
+		m_GUICH->Set("PortIndex", index);
+		m_GUICH->SetData("Port", outputs[choice]);
+		m_GUICH->SetCommand(JackPlugin::CONNECT_INPUT);
 		m_GUICH->Wait();
-		
-		// bit of a hack for multithreaded safety
-		int noutputs=m_GUICH->GetInt("NumOutputPortNames");
-		char outputs[MAX_PORTS][256];
-		m_GUICH->GetData("OutputPortNames",outputs);
-			
-		vector<string> Outputs;
-		for (int n=0; n<noutputs; n++) Outputs.push_back(outputs[n]);
-		int choice=OptionsList(Outputs);
-	
-		// connect this plugin's input to a jack output
-		if (choice>0)
-		{			
-			m_GUICH->Set("PortIndex", index);
-			m_GUICH->SetData("Port", outputs[choice-1]);
-			m_GUICH->SetCommand(JackPlugin::CONNECT_INPUT);
-			m_GUICH->Wait();
-			
-			o->copy_label(outputs[choice-1]);
-			o->redraw();
-		}
-		else {
-			o->label("None");
-			o->value(0);
-			o->redraw();
-		}
+		o->copy_label(outputs[choice]);
 	}
-	else
+	else if (choice==NONE)
 	{
 		m_GUICH->Set("PortIndex", index);
 		m_GUICH->SetCommand(JackPlugin::DISCONNECT_INPUT);
 		m_GUICH->Wait();
 		o->label("None");
-		o->value(0);
-		o->redraw();
 	}
+	o->redraw();
 }
 
 const string JackPluginGUI::GetHelpText(const string &loc)

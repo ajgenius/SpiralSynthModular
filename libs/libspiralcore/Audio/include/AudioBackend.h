@@ -14,13 +14,14 @@
 #include "AudioClient.h"
 #include "BackendModule.h"
 #include "PluginManager.h"
+#include "ThreadCompatibility.h"
 namespace Spiral
 {
 namespace Core
 {
 	// Bumped when AudioClient or the descriptor changes shape; the registry
 	// refuses backends built against another version.
-#define SPIRAL_AUDIO_PLUGIN_ABI 1
+#define SPIRAL_AUDIO_PLUGIN_ABI 2
 	// The audio kind: modules are <plugins>/audio/<Backend>/<Backend>_Audio<ext>.
 	// Compiled-in backends register their descriptor directly; modules arrive
 	// through Accept. The first registration of a name wins. Handles stay with
@@ -40,7 +41,10 @@ namespace Core
 		AudioClient *Create(const std::string &name);
 		void Destroy(const std::string &name, AudioClient *client);
 
-		// PluginKind
+		void ServiceSessions() const;
+		void BeginReplacement(const void *scope) const;
+		void EndReplacement(const void *scope) const;
+
 		virtual const char *Name() const { return "audio"; }
 		virtual const char *Subdirectory() const { return "audio"; }
 		virtual const char *Suffix() const { return "_Audio"; }
@@ -54,6 +58,7 @@ namespace Core
 		~AudioBackendRegistry();
 		std::vector<const BackendDescriptor *> entries;
 		std::map<AudioClient *, const BackendDescriptor *> clients;
+		SSMCompat::Mutex clientLock;
 		static AudioBackendRegistry *m_Singleton;
 		AudioBackendRegistry(const AudioBackendRegistry &);
 		AudioBackendRegistry &operator=(const AudioBackendRegistry &);

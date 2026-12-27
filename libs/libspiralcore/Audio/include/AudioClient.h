@@ -8,6 +8,7 @@
 #define SPIRALCORE_AUDIO_CLIENT
 
 #include <string>
+#include "AtomicClock.h"
 #include "AudioTiming.h"
 
 namespace Spiral
@@ -23,6 +24,7 @@ struct AudioClientOptions
 	unsigned int Samplerate;
 	unsigned int InChannels;
 	unsigned int OutChannels;
+	const AtomicClock *Clock; // to run on, for a client with no device to time it
 
 	AudioClientOptions() :
 		BufferSize(512),
@@ -30,8 +32,23 @@ struct AudioClientOptions
 		FragSize(256),
 		Samplerate(44100),
 		InChannels(0),
-		OutChannels(2)
+		OutChannels(2),
+		Clock(&AtomicClock::Platform())
 	{}
+};
+
+class PreparedPlayback
+{
+public:
+	virtual ~PreparedPlayback() {}
+	virtual bool PreparedTiming(AudioCycleTiming &timing) const = 0;
+};
+
+class PlaybackRecovery
+{
+public:
+	virtual ~PlaybackRecovery() {}
+	virtual bool RecoverPlaybackWrite() = 0;
 };
 
 class AudioClient
@@ -64,6 +81,10 @@ public:
 	// Times are mapped to AudioMonotonicTime and refer to ADC/DAC presentation,
 	// not callback arrival or musical transport. False means unavailable.
 	virtual bool GetCycleTiming(AudioCycleTiming &timing) const { return false; }
+
+	// The clock that input and output times are read from.
+	virtual const AtomicClock &Clock() const { return AtomicClock::Platform(); }
+
 	virtual double GetChannelTime(bool input, unsigned channel) const
 	{
 		AudioCycleTiming timing;

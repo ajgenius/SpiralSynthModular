@@ -1,4 +1,5 @@
 #include <pthread.h>
+#include "AtomicClock.h"
 /*  SpiralSynthModular
  *  Copyleft (C) 2002 David Griffiths <dave@pawfal.org>
  *
@@ -130,6 +131,9 @@ public:
 	bool LoadPatch(const char *fn, const char *branchId = NULL, bool batch = false);
 	bool SavePatch(const char *fn, bool batch = false);
 
+	void StopAudioForExit();
+	void UpdateStatus();
+
 	void FreezeAll()
 	{
 		if (m_Offline)
@@ -187,6 +191,11 @@ private:
 	DeviceWin* NewComment(int n, int x, int y);
 
 	void RenderAudio();
+	void ApplyEngineSettings();
+	AtomicClock::Waiter m_RenderWait;
+	int m_DriverFrames, m_DriverRate;
+	int m_SavedFrames, m_SavedRate;
+	std::string m_AppliedMidiBackend;
 	pthread_mutex_t m_CycleLock;
 	HostInfo m_Info;
 	bool m_ResetingAudioThread, m_HostNeedsUpdate;
@@ -236,6 +245,7 @@ private:
 	// Chrome beside the canvas scroll, not inside it: the scroll gets
 	// what the drawer leaves.
 	Fl_BoundaryDrawer *m_Drawer;
+	Fl_Box          *m_Status;
 	map<string,Fl_Pack*> m_PluginGroupMap;
 	SettingsWindow  *m_SettingsWindow;
 	SpiralWindowType* m_TopWindow;

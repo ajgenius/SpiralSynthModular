@@ -22,10 +22,8 @@
 #include "SpiralPlugin.h"
 #include "OutputAudioClient.h"
 #include <vector>
-#include <ctime>
 #include "AudioTimeline.h"
 
-class AtomicClock;
 
 // A device that moves samples across the shared transport. The hub tells
 // it when the transport mode changes so it can report that to its GUI.
@@ -51,6 +49,8 @@ public:
 	// The engine supplies its format even when no Output endpoint exists.
 	// Set or clear it before starting the engine, or while it is stopped.
 	void SetHost(const HostInfo *host);
+	void BeginPatchReplacement();
+	void EndPatchReplacement();
 
 	void Attach(AudioEndpoint *endpoint, const HostInfo *host);
 	void Detach(AudioEndpoint *endpoint);
@@ -68,16 +68,19 @@ public:
 	// Configure again from the host's current settings and reopen.
 	void Reconfigure();
 
+	void EngineFormat(bool follow, int &frames, int &rate) const;
+
 	// Control thread, representative only.
 	void Service();
+	static void ServiceConnections();
 
 	void RegisterStream(Spiral::Core::AudioStream *stream);
 	void UnregisterStream(Spiral::Core::AudioStream *stream);
+	bool HasStreamClock() const { return m_Timeline.HasStreamClock(); }
+	const AtomicClock &Clock() const { return m_Timeline.Clock(); }
 	bool PreparePeriod();
 	bool PreparePeriod(double monotonicNow);
-	unsigned SleepMicroseconds() const;
-	// Convenience for single-threaded clients; the host uses PreparePeriod
-	// under its gate and sleeps afterwards using a copied scalar duration.
+	double WakeTime() const { return m_Host ? m_Timeline.WakeTime() : Clock().Now() + 0.005; }
 	bool WaitPeriod();
 	void BeginPeriod();
 	void CommitPeriod();
@@ -89,6 +92,11 @@ public:
 	// running otherwise; start, stop and locate ride the same clock.
 	unsigned long Frame() const { return m_Timeline.Frame(); }
 	bool Rolling() const { return m_Timeline.Rolling(); }
+	void FollowExternalTransport(bool follow)
+	{
+		m_Timeline.FollowExternalTransport(follow);
+	}
+
 	void Start();
 	void Stop();
 	void Locate(unsigned long frame);
@@ -100,10 +108,17 @@ private:
 	static AudioTransportHub *m_Singleton;
 	std::vector<AudioEndpoint *> m_Members;
 	const HostInfo *m_Host;
+	void ReleaseTransport();
+	bool ConfigureTransport();
 	bool m_Configured;
+	std::string m_ConfiguredDriver;
+	int m_FragmentSize, m_FragmentCount;
+	bool m_Replacing;
+	std::string m_ReplacementDriver;
+	int m_ReplacementRate, m_ReplacementFrames, m_ReplacementFragmentSize, m_ReplacementFragmentCount;
 	Mode m_Mode;
 	Mode m_RequestedMode;
-	time_t m_NextRetry;
+	double m_NextRetry;
 
 	bool Streaming() const;
 

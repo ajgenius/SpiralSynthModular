@@ -30,7 +30,7 @@ AlsaClient::AlsaClient() :
 	m_Playback(NULL),
 	m_Capture(NULL),
 	m_Channels(2),
-	m_Frames(512), m_Written(0), m_Read(0), m_Latency(0),
+	m_Frames(512), m_Written(0), m_Read(0), m_WriteState(Ready), m_Latency(0),
 	m_Samplerate(44100),
 	m_Device("default")
 {
@@ -48,17 +48,21 @@ bool AlsaClient::OpenStream(snd_pcm_t **slot, snd_pcm_stream_t stream)
 		snd_pcm_close(*slot);
 		*slot = NULL;
 	}
+
 	const char *dev = m_Device.c_str();
 	int err = snd_pcm_open(slot, dev, stream, SND_PCM_NONBLOCK);
+
 	if (err < 0)
 	{
 		cerr << "ALSA open '" << dev << "': " << snd_strerror(err) << endl;
 		return false;
 	}
+
 	snd_pcm_hw_params_t *params;
 	snd_pcm_hw_params_alloca(&params);
 	unsigned int rate=m_Samplerate;
 	err=snd_pcm_hw_params_any(*slot,params);
+
 	if (err>=0) err=snd_pcm_hw_params_set_access(*slot,params,SND_PCM_ACCESS_RW_INTERLEAVED);
 	if (err>=0) err=snd_pcm_hw_params_set_format(*slot,params,SND_PCM_FORMAT_FLOAT);
 	if (err>=0) err=snd_pcm_hw_params_set_channels(*slot,params,m_Channels);
@@ -141,6 +145,7 @@ bool AlsaClient::Attach(const string &device, const AudioClientOptions &opt)
 
 void AlsaClient::Detach()
 {
+	m_WriteState = Ready;
 	if (m_Playback) { snd_pcm_close(m_Playback); m_Playback = NULL; }
 	if (m_Capture)  { snd_pcm_close(m_Capture);  m_Capture = NULL; }
 }
@@ -179,30 +184,61 @@ bool AlsaClient::Timestamp(snd_pcm_t *stream, bool input, double &time)
 	return true;
 }
 
+bool AlsaClient::PreparedTiming(AudioCycleTiming &timing) const
+{
+	if (!m_Playback || m_Capture || m_Written || snd_pcm_state(m_Playback) != SND_PCM_STATE_PREPARED)
+		return false;
+
+	timing = AudioCycleTiming();
+	timing.CallbackTime = AudioMonotonicTime();
+	timing.OutputTime = timing.CallbackTime;
+	timing.SampleRate = m_Samplerate;
+	timing.Step = 1.0 / m_Samplerate;
+	timing.Frames = m_Frames;
+	timing.Estimated = timing.Valid = true;
+
+	return true;
+}
+
 int AlsaClient::WaitForCycle(unsigned milliseconds)
 {
 	snd_pcm_t *streams[] = {m_Playback, m_Capture};
-	for (unsigned n = 0; n < 2; ++n)
+	unsigned timeout = std::min(milliseconds, 10U);
+
+	for (unsigned n = 0; n < 2;)
 	{
-		snd_pcm_t *stream = streams[n];
+		snd_pcm_t *stream = streams[n++];
 		if (!stream) continue;
 
 		snd_pcm_sframes_t available = snd_pcm_avail_update(stream);
+		if (available >= 0 && available < snd_pcm_sframes_t(m_Frames))
+		{
+			if (!timeout)
+				return 0;
+
+			const int ready = snd_pcm_wait(stream, timeout);
+			if (ready > 0)
+			{
+				timeout = 0;
+				n = 0;
+				continue;
+			}
+
+			if (ready == 0)
+				return 0;
+
+			available = ready;
+		}
+
 		if (available == -EPIPE || available == -ESTRPIPE)
 		{
-			if (snd_pcm_prepare(stream) < 0 || (n && snd_pcm_start(stream) < 0)) return -1;
+			if (snd_pcm_prepare(stream) < 0 || (stream == m_Capture && snd_pcm_start(stream) < 0))
+				return -1;
 
 			return 0;
 		}
 
 		if (available < 0) return available == -EAGAIN || available == -EINTR ? 0 : -1;
-
-		if (available < snd_pcm_sframes_t(m_Frames))
-		{
-			const int result = snd_pcm_wait(stream, std::min(milliseconds, 10U));
-			return result < 0 && result != -EINTR ? -1 : 0;
-		}
-
 	}
 
 	m_Timing.Frame = m_Playback ? m_Written : m_Read;
@@ -224,7 +260,25 @@ bool AlsaClient::Write(const float *interleaved, unsigned int frames)
 	const snd_pcm_sframes_t written = snd_pcm_writei(m_Playback, interleaved, frames);
 	if (written > 0) m_Written += written;
 
-	return written == snd_pcm_sframes_t(frames);
+	if (written == snd_pcm_sframes_t(frames))
+	{
+		m_WriteState = Ready;
+		return true;
+	}
+
+	if (m_WriteState != Restarting)
+		m_WriteState = written == -EPIPE ? Underrun : Ready;
+	return false;
+}
+
+bool AlsaClient::RecoverPlaybackWrite()
+{
+	if (m_WriteState != Underrun)
+		return false;
+
+	m_WriteState = Restarting;
+	m_Timing.Valid = false;
+	return snd_pcm_prepare(m_Playback) == 0;
 }
 
 bool AlsaClient::Read(float *interleaved, unsigned int frames)

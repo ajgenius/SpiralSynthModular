@@ -112,6 +112,12 @@ AC_ARG_ENABLE([oss-output],
     [enable_output_oss="$enableval"], [enable_output_oss="yes"])
 have_output_oss="no"
 oss_output_message="manually disabled"
+case "$host_os" in
+    openbsd*) dnl its soundcard.h only covers the mixer
+        enable_output_oss="no"
+        oss_output_message="OpenBSD plays through sndio"
+        ;;
+esac
 if test "x$enable_output_oss" = "xyes"; then
     AC_CHECK_HEADERS([sys/soundcard.h soundcard.h machine/soundcard.h])
     if test "x$ac_cv_header_sys_soundcard_h" = "xyes" -o \
@@ -127,6 +133,63 @@ if test "x$have_output_oss" = "xyes"; then
     AC_DEFINE([HAVE_OUTPUT_OSS], [1], [Build OSS audio backend module])
 fi
 AM_CONDITIONAL([HAVE_OUTPUT_OSS], [test "x$have_output_oss" = "xyes"])
+
+AC_ARG_ENABLE([sndio],
+    [AS_HELP_STRING([--disable-sndio], [Do not build sndio output support])],
+    [enable_output_sndio="$enableval"], [enable_output_sndio="yes"])
+have_output_sndio="no"
+sndio_message="manually disabled"
+SNDIO_LIBS=""
+if test "x$enable_output_sndio" = "xyes"; then
+    AC_CHECK_HEADER([sndio.h],
+        [AC_CHECK_LIB([sndio], [sio_open],
+            [have_output_sndio="yes"; SNDIO_LIBS="-lsndio"; sndio_message="found"],
+            [sndio_message="libsndio not found"])],
+        [sndio_message="sndio.h not found"])
+fi
+AC_SUBST([SNDIO_LIBS])
+AM_CONDITIONAL([HAVE_OUTPUT_SNDIO], [test "x$have_output_sndio" = "xyes"])
+
+AC_ARG_ENABLE([wasapi],
+    [AS_HELP_STRING([--disable-wasapi], [Do not build the native Windows WASAPI output module])],
+    [enable_wasapi="$enableval"], [enable_wasapi=auto])
+have_wasapi=no
+WASAPI_LIBS=""
+if test "$enable_wasapi" != no; then
+    wasapi_saved_LIBS="$LIBS"
+    LIBS="$LIBS -lole32 -luuid"
+    AC_LANG_PUSH([C++])
+    AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+        #ifndef _WIN32
+        #error WASAPI requires Windows
+        #endif
+        #include <windows.h>
+        #include <mmdeviceapi.h>
+        #include <mmreg.h>
+        #include <audioclient.h>
+    ]], [[
+        IAudioClient *client = 0;
+        IMMDeviceEnumerator *devices = 0;
+        const DWORD flags = AUDCLNT_STREAMFLAGS_EVENTCALLBACK
+            | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
+        (void)client; (void)flags;
+        CoCreateInstance(__uuidof(MMDeviceEnumerator), 0, CLSCTX_ALL,
+            __uuidof(IMMDeviceEnumerator), reinterpret_cast<void **>(&devices));
+        if (devices) devices->Release();
+    ]])], [have_wasapi=yes], [])
+    AC_LANG_POP([C++])
+    LIBS="$wasapi_saved_LIBS"
+fi
+if test "$have_wasapi" = yes; then
+    dnl MinGW has only a static libuuid. Named as a library it makes libtool
+    dnl build a static archive and no DLL, so it goes straight to the linker.
+    WASAPI_LIBS="-lole32 -Wl,-luuid"
+elif test "$enable_wasapi" = yes; then
+    AC_MSG_ERROR([WASAPI requested but the Windows SDK headers and libraries are unavailable])
+fi
+AC_SUBST([WASAPI_LIBS])
+AM_CONDITIONAL([HAVE_WASAPI], [test "$have_wasapi" = yes])
+AC_MSG_NOTICE([Native WASAPI output: $have_wasapi])
 
 dnl Native CoreAudio is optional; other platforms keep their existing clients.
 AC_ARG_ENABLE([coreaudio],
@@ -298,12 +361,18 @@ case "$host_os" in
 esac
 AM_CONDITIONAL([HAVE_COREMIDI], [test "x$have_coremidi" = xyes])
 AC_MSG_NOTICE([CoreMIDI module: $have_coremidi])
-AM_CONDITIONAL([HAVE_OSS_MIDI], [test "x$have_output_oss" = xyes])
-AC_MSG_NOTICE([OSS MIDI module: $have_output_oss])
+have_oss_midi="$have_output_oss"
+case "$host_os" in
+    openbsd*) have_oss_midi=yes ;; dnl raw MIDI devices need no OSS
+esac
+AM_CONDITIONAL([HAVE_OSS_MIDI], [test "x$have_oss_midi" = xyes])
+AC_MSG_NOTICE([OSS MIDI module: $have_oss_midi])
 
 
 default_output_audio_client="none"
-if test "x$have_output_portaudio" = "xyes"; then
+if test "$have_wasapi" = yes; then
+    default_output_audio_client="wasapi"
+elif test "x$have_output_portaudio" = "xyes"; then
     default_output_audio_client="portaudio"
 elif test "x$have_coreaudio" = "xyes"; then
     default_output_audio_client="coreaudio"
@@ -311,6 +380,8 @@ elif test "x$have_output_alsa" = "xyes"; then
     default_output_audio_client="alsa"
 elif test "x$have_output_oss" = "xyes"; then
     default_output_audio_client="oss"
+elif test "x$have_output_sndio" = "xyes"; then
+    default_output_audio_client="sndio"
 elif test "x$have_output_pipewire" = "xyes"; then
     default_output_audio_client="pipewire"
 elif test "x$have_output_esd" = "xyes"; then
@@ -319,7 +390,7 @@ fi
 AC_DEFINE_UNQUOTED([DEFAULT_OUTPUT_AUDIO_CLIENT], ["$default_output_audio_client"],
     [Default OutputPlugin audio client])
 if test "x$default_output_audio_client" = "xnone"; then
-    AC_MSG_WARN([No OutputPlugin audio backend found (PortAudio, CoreAudio, ALSA, OSS, PipeWire, or ESD)])
+    AC_MSG_WARN([No OutputPlugin audio backend found (WASAPI, PortAudio, CoreAudio, ALSA, OSS, sndio, PipeWire, or ESD)])
 fi
 
 
@@ -412,8 +483,6 @@ if test "$build_jack" = "y" ; then
       [AC_DEFINE([HAVE_JACK_CLIENT_OPEN], [1], [Define if JACK provides jack_client_open])])
    AC_CHECK_LIB(jack, jack_free,
       [AC_DEFINE([HAVE_JACK_FREE], [1], [Define if JACK provides jack_free])])
-   AC_CHECK_LIB(jack, jack_get_cycle_times,
-      [AC_DEFINE([HAVE_JACK_GET_CYCLE_TIMES], [1], [Define if JACK provides native cycle timing])])
    AC_CHECK_LIB(jack, jack_port_get_latency_range,
       [AC_DEFINE([HAVE_JACK_PORT_GET_LATENCY_RANGE], [1], [Define if JACK provides latency ranges])])
    PLUGINLIST="JackPlugin $PLUGINLIST"
@@ -423,7 +492,6 @@ AM_CONDITIONAL([HAVE_JACK_CLIENT], [test "$build_jack" = "y"])
 JACK_LIBS=""
 if test "$build_jack" = "y"; then
    JACK_LIBS="-ljack"
-   AC_DEFINE([HAVE_JACK_CLIENT], [1], [Define if shared JACK audio is available])
 fi
 AC_SUBST([JACK_LIBS])
 
@@ -696,7 +764,6 @@ case "$host_os" in
 esac
 AC_SUBST([plugin_module_ext])
 AC_DEFINE_UNQUOTED([PLUGIN_MODULE_EXT], ["$plugin_module_ext"], [Loadable plugin module extension])
-AC_SEARCH_LIBS([clock_gettime], [rt])
 AC_SEARCH_LIBS([pthread_create], [pthread], [],
     [AC_MSG_ERROR([POSIX threads are required])])
 
@@ -714,17 +781,22 @@ esac
 AC_SUBST([MIDI_LIBS])
 AM_CONDITIONAL([MACOS_BUNDLE], [test "x$MIDI_LIBS" != x])
 
-dnl The legacy ALSA timer is supplied by its module, Mach remains in core.
-atomic_clock="none"
 case "$host_os" in
-    darwin*) atomic_clock="mach" ;;
-    *) if test "x$have_output_alsa" = "xyes"; then atomic_clock="alsa"; fi ;;
+    darwin*) atomic_clock=mach ;;
+    mingw*) atomic_clock=windows ;;
+    *)
+        atomic_clock=posix
+        AC_SEARCH_LIBS([clock_gettime], [rt], [],
+            [AC_MSG_ERROR([A monotonic clock is required])])
+        AC_SEARCH_LIBS([clock_nanosleep], [rt],
+            [AC_DEFINE([HAVE_CLOCK_NANOSLEEP], [1], [Support absolute monotonic waits])])
+        ;;
 esac
 AM_CONDITIONAL([ATOMIC_CLOCK_MACH], [test "$atomic_clock" = mach])
-AM_CONDITIONAL([HAVE_ATOMIC_CLOCK], [test "$atomic_clock" = mach])
-if test "$atomic_clock" = mach; then
-    AC_DEFINE([HAVE_ATOMIC_CLOCK], [1], [The core provides a platform AtomicClock])
-fi
+AM_CONDITIONAL([ATOMIC_CLOCK_WINDOWS], [test "$atomic_clock" = windows])
+AM_CONDITIONAL([ATOMIC_CLOCK_POSIX], [test "$atomic_clock" = posix])
+AM_CONDITIONAL([HAVE_ATOMIC_CLOCK], [true])
+AC_DEFINE([HAVE_ATOMIC_CLOCK], [1], [The core provides a platform AtomicClock])
 AC_MSG_NOTICE([AtomicClock: $atomic_clock])
 
 dnl Do we need png?????
@@ -776,10 +848,13 @@ Plugins/Makefile
 Plugins/Audio/Makefile
 Plugins/Audio/PortAudio/Makefile
 Plugins/Audio/CoreAudio/Makefile
+Plugins/Audio/WASAPI/Makefile
 Plugins/Audio/ALSA/Makefile
 Plugins/Audio/OSS/Makefile
+Plugins/Audio/Sndio/Makefile
 Plugins/Audio/PipeWire/Makefile
 Plugins/Audio/ESD/Makefile
+Plugins/Audio/JACK/Makefile
 Plugins/Midi/Makefile
 Plugins/Midi/RtMidi/Makefile
 Plugins/Midi/ALSA/Makefile
@@ -942,6 +1017,7 @@ dnl scroll past. A release build is judged on which backends it actually got.
 printf '\nAudio output modules:\n'
 printf '%35s - %s\n' "ALSA"      "$alsa_output_message"
 printf '%35s - %s\n' "OSS"       "$oss_output_message"
+printf '%35s - %s\n' "sndio"     "$sndio_message"
 printf '%35s - %s\n' "PortAudio" "$portaudio_message"
 printf '%35s - %s\n' "PipeWire"  "$pipewire_message"
 printf '%35s - %s\n' "ESD"       "$have_output_esd"
@@ -950,7 +1026,7 @@ printf '%35s - %s\n' "CoreAudio" "$have_coreaudio"
 printf '\nMIDI modules:\n'
 printf '%35s - %s\n' "ALSA sequencer" "$have_alsa_midi"
 printf '%35s - %s\n' "JACK"           "$have_jack_midi"
-printf '%35s - %s\n' "OSS"            "$have_output_oss"
+printf '%35s - %s\n' "OSS"            "$have_oss_midi"
 printf '%35s - %s\n' "RtMidi"         "$have_rtmidi"
 printf '%35s - %s\n' "CoreMIDI"       "$have_coremidi"
 

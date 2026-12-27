@@ -18,6 +18,11 @@
 
 #include "SpumoniOwner.h"
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <mach/thread_policy.h>
+#endif
 #include <string>
 #include <iostream>
 #include <fstream>
@@ -222,6 +227,7 @@ m_Topbar(NULL),
 m_Canvas(NULL),
 m_CanvasScroll(NULL),
 m_Drawer(NULL),
+m_Status(NULL),
 m_TopWindow(NULL),
 m_SavePointCount(0),
 m_MenuStateKnown(false),
@@ -232,8 +238,10 @@ m_MenuPackage(false)
 {
 	pthread_mutex_init(&m_CycleLock, NULL);
 	/* Shared Audio State Information  */
-	m_Info.BUFSIZE = SpiralInfo::BUFSIZE;
-	m_Info.SAMPLERATE = SpiralInfo::SAMPLERATE;
+	ApplyEngineSettings();
+	m_DriverFrames = m_DriverRate = 0;
+	m_Info.BUFSIZE = m_SavedFrames;
+	m_Info.SAMPLERATE = m_SavedRate;
 	m_Info.PAUSED = false;
 	m_Info.FRAME = 0;
 	m_Info.ROLLING = true;
@@ -284,6 +292,16 @@ SynthModular::~SynthModular()
 
 //////////////////////////////////////////////////////////
 
+void SynthModular::StopAudioForExit()
+{
+	pthread_mutex_lock(&m_CycleLock);
+	AudioTransportHub *hub = AudioTransportHub::Get();
+	if (hub->GetMode() != AudioTransportHub::NO_MODE && hub->GetMode() != AudioTransportHub::CLOSED)
+		hub->Close();
+	pthread_mutex_unlock(&m_CycleLock);
+	FreezeAll();
+}
+
 void SynthModular::ClearUp(bool synchronize)
 {
 	if (synchronize) FreezeAll();
@@ -322,6 +340,46 @@ void SynthModular::ClearUp(bool synchronize)
 }
 
 //////////////////////////////////////////////////////////
+#ifdef __APPLE__
+static void SetRenderPeriod(unsigned frames, unsigned rate)
+{
+	static __thread uint64_t lastPeriod;
+	const uint64_t period = rate ? uint64_t(frames) * NSEC_PER_SEC / rate : 0;
+
+	if (period == lastPeriod || pthread_main_np())
+		return;
+
+	if (!lastPeriod)
+	{
+		int policy;
+		sched_param params;
+		if (pthread_getschedparam(pthread_self(), &policy, &params) || policy != SCHED_OTHER)
+			return;
+	}
+
+	lastPeriod = period;
+	const thread_t worker = pthread_mach_thread_np(pthread_self());
+	if (period)
+	{
+		mach_timebase_info_data_t timebase;
+		mach_timebase_info(&timebase);
+		const double ticks = double(timebase.denom) / timebase.numer;
+
+		thread_time_constraint_policy_data_t policy;
+		policy.period = uint32_t(std::min(double(UINT32_MAX), period * ticks));
+		policy.constraint = std::min(policy.period, uint32_t(10 * NSEC_PER_MSEC * ticks));
+		policy.computation = policy.constraint / 2;
+		policy.preemptible = TRUE;
+		if (thread_policy_set(worker, THREAD_TIME_CONSTRAINT_POLICY,
+			(thread_policy_t)&policy, THREAD_TIME_CONSTRAINT_POLICY_COUNT) == KERN_SUCCESS)
+			return;
+	}
+
+	thread_extended_policy_data_t normal = { TRUE };
+	thread_policy_set(worker, THREAD_EXTENDED_POLICY, (thread_policy_t)&normal, THREAD_EXTENDED_POLICY_COUNT);
+}
+#endif
+
 // One engine period: wait for the transport to want the next block,
 // run control work and the graph under the gate, hand the block over.
 // This is the only thread that runs the graph; device callbacks and the
@@ -335,6 +393,7 @@ void SynthModular::Update()
 		pthread_mutex_lock(&m_CycleLock);
 		m_CH.UpdateDataNow(m_Info.FRAME);
 		pthread_mutex_unlock(&m_CycleLock);
+		if (!m_RenderWait.Until(AtomicClock::Platform().Now() + 0.001))
 		usleep(1000);
 		return;
 	}
@@ -347,6 +406,7 @@ void SynthModular::Update()
 		return;
 	}
 
+	m_DriverFrames = m_DriverRate = 0;
 	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); )
 	{
 		SpiralPlugin *plugin = i->second->m_Device;
@@ -370,15 +430,27 @@ void SynthModular::Update()
 		++i;
 	}
 
-	if (m_HostNeedsUpdate)
+	int frames = m_SavedFrames;
+	int rate = m_SavedRate;
+	if (m_DriverFrames > 0)
 	{
-		m_Info.BUFSIZE = SpiralInfo::BUFSIZE;
-		m_Info.SAMPLERATE = SpiralInfo::SAMPLERATE;
+		frames = m_DriverFrames;
+		rate = m_DriverRate;
+	}
+
+	hub->EngineFormat(true, frames, rate);
+	if (frames != m_Info.BUFSIZE || rate != m_Info.SAMPLERATE)
+	{
+		m_Info.BUFSIZE = frames;
+		m_Info.SAMPLERATE = rate;
 		m_ResetingAudioThread = true;
-		m_HostNeedsUpdate = false;
 	}
 
 	const bool render = hub->PreparePeriod();
+#ifdef __APPLE__
+	SetRenderPeriod(hub->HasStreamClock() ? frames : 0, rate);
+#endif
+
 	if (render)
 	{
 		hub->BeginPeriod();
@@ -388,11 +460,10 @@ void SynthModular::Update()
 		hub->CommitPeriod();
 	}
 
-	// Only the scalar delay crosses the gate. Control may now detach, destroy
-	// or replace any native client while the engine sleeps.
-	const unsigned delay = render ? 0 : hub->SleepMicroseconds();
+	const double wake = hub->WakeTime();
 	pthread_mutex_unlock(&m_CycleLock);
-	if (delay) usleep(delay);
+	if (!render && !m_RenderWait.Until(hub->Clock(), wake))
+		usleep(1000);
 
 }
 
@@ -462,6 +533,7 @@ void SynthModular::RenderAudio()
 
 void SynthModular::UpdatePluginGUIs()
 {
+	AudioTransportHub::ServiceConnections();
 	// see if any need deleting
 	for (map<int,DeviceWin*>::iterator i=m_DeviceWinMap.begin();
 		 i!=m_DeviceWinMap.end(); )
@@ -519,13 +591,22 @@ void SynthModular::UpdatePluginGUIs()
 	}
 
 	m_Canvas->Poll();
+	UpdateStatus();
+}
 
-	if (m_HostNeedsUpdate)
-	{
-		cout << "Updating SampleRate to: " << SpiralInfo::SAMPLERATE << " and Buffer Size to: " << SpiralInfo::BUFSIZE << " to match current Audio Driver." << endl;
-		UpdateHostInfo();
-		m_HostNeedsUpdate = false;
-	}
+void SynthModular::UpdateStatus()
+{
+	if (!m_Status) return;
+
+	char text[64];
+	const AtomicClock &clock = AudioTransportHub::Get()->Clock();
+	if (clock.Rate() > 0)
+		snprintf(text, sizeof(text), "Clock: %s, %.0f Hz", clock.Name(), clock.Rate());
+	else
+		snprintf(text, sizeof(text), "Clock: %s", clock.Name());
+
+	if (!m_Status->label() || strcmp(text, m_Status->label()))
+		m_Status->copy_label(text);
 }
 
 //////////////////////////////////////////////////////////
@@ -717,7 +798,8 @@ SpiralWindowType *SynthModular::CreateWindow()
         /////////////////
 
         ToolbarHeight += 20; // Stretch this a bit to allow room for the menu-bar too.
-	m_CanvasScroll = new Fl_Scroll (0, ToolbarHeight, MAIN_WIDTH, MAIN_HEIGHT-ToolbarHeight, "");
+	const int StatusHeight = 20;
+	m_CanvasScroll = new Fl_Scroll (0, ToolbarHeight, MAIN_WIDTH, MAIN_HEIGHT-ToolbarHeight-StatusHeight, "");
         m_TopWindow->add(m_CanvasScroll);
 	m_TopWindow->resizable(m_CanvasScroll);
 
@@ -750,6 +832,13 @@ SpiralWindowType *SynthModular::CreateWindow()
 	m_Drawer->CollapseChangedData = this;
 	m_Drawer->Bind(&m_Document);
 	m_TopWindow->add(m_Drawer);
+
+	m_Status = new Fl_Box (0, MAIN_HEIGHT-StatusHeight, MAIN_WIDTH, StatusHeight);
+	m_Status->box(FL_FLAT_BOX);
+	m_Status->color(SpiralInfo::GUICOL_Tool);
+	m_Status->labelsize(10);
+	m_Status->align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE);
+	m_TopWindow->add(m_Status);
 
 	m_SettingsWindow = new SettingsWindow;
 	m_SettingsWindow->RegisterApp(this);
@@ -1198,29 +1287,44 @@ void SynthModular::AddComment(int n)
 
 void SynthModular::cb_ChangeBufferAndSampleRate_i(long int NewBufferSize, long int NewSamplerate)
 {
-	if (SpiralInfo::BUFSIZE != NewBufferSize)
+	if (NewBufferSize > 0 && NewBufferSize <= 65536 && NewSamplerate >= 8000 && NewSamplerate <= 384000)
 	{
-		// update the settings
-		SpiralInfo::BUFSIZE    = NewBufferSize;
-		m_HostNeedsUpdate = true;
-	}
-
-	if (SpiralInfo::SAMPLERATE != NewSamplerate)
-	{
-		SpiralInfo::SAMPLERATE = NewSamplerate;
-		m_HostNeedsUpdate = true;
+		m_DriverFrames = NewBufferSize;
+		m_DriverRate = NewSamplerate;
 	}
 }
 
+void SynthModular::ApplyEngineSettings()
+{
+	m_SavedFrames = SpiralInfo::BUFSIZE > 0 && SpiralInfo::BUFSIZE <= 65536 ? SpiralInfo::BUFSIZE : 512;
+	m_SavedRate = SpiralInfo::SAMPLERATE >= 8000 && SpiralInfo::SAMPLERATE <= 384000 ? SpiralInfo::SAMPLERATE : 44100;
+	m_AppliedMidiBackend = SpiralInfo::MIDIBACKEND;
+}
 
 void SynthModular::UpdateHostInfo()
 {
+	pthread_mutex_lock(&m_CycleLock);
+	const bool sameDevices =
+		m_Info.AUDIOCLIENT == SpiralInfo::AUDIOCLIENT && m_Info.OUTPUTFILE == SpiralInfo::OUTPUTFILE
+		&&
+		m_Info.FRAGSIZE == SpiralInfo::FRAGSIZE && m_Info.FRAGCOUNT == SpiralInfo::FRAGCOUNT &&
+		m_Info.MIDIFILE == SpiralInfo::MIDIFILE && m_AppliedMidiBackend == SpiralInfo::MIDIBACKEND
+		&& m_Info.POLY == SpiralInfo::POLY;
+	if (sameDevices)
+		ApplyEngineSettings();
+	pthread_mutex_unlock(&m_CycleLock);
+	if (sameDevices)
+		return;
+
 	/* Pause Audio */
 	FreezeAll();
 
 	/* update the settings */
-	m_Info.BUFSIZE    = SpiralInfo::BUFSIZE;
-	m_Info.SAMPLERATE = SpiralInfo::SAMPLERATE;
+	ApplyEngineSettings();
+	m_Info.BUFSIZE = m_SavedFrames;
+	m_Info.SAMPLERATE = m_SavedRate;
+	if (m_Info.AUDIOCLIENT == SpiralInfo::AUDIOCLIENT && m_Info.OUTPUTFILE == SpiralInfo::OUTPUTFILE)
+		AudioTransportHub::Get()->EngineFormat(true, m_Info.BUFSIZE, m_Info.SAMPLERATE);
 
 	/* obsolete - REMOVE SOON  */
 	m_Info.FRAGSIZE   = SpiralInfo::FRAGSIZE;
@@ -1231,8 +1335,8 @@ void SynthModular::UpdateHostInfo()
 	m_Info.POLY       = SpiralInfo::POLY;
 	Spiral::Core::MidiDevice::SetBackendName(SpiralInfo::MIDIBACKEND);
 
-	/* Reset all plugin ports/buffers befure Resuming */
-	ResetAudio();
+	m_ResetingAudioThread = true;
+	ThawAll();
 }
 
 //////////////////////////////////////////////////////////
@@ -1404,10 +1508,13 @@ void SynthModular::LayoutChrome()
 	// The drawer is chrome at the right edge, as wide as its rail or its
 	// open panel; the canvas scroll takes the rest.
 	const int DrawerWidth = m_Drawer ? m_Drawer->CurrentWidth() : 0;
+	const int StatusHeight = m_Status ? m_Status->h() : 0;
 	if (m_Drawer)
 		m_Drawer->resize(m_TopWindow->w() - DrawerWidth, ChromeHeight,
 		                 DrawerWidth, m_TopWindow->h() - ChromeHeight);
-	m_CanvasScroll->resize(0, ChromeHeight, m_TopWindow->w() - DrawerWidth, m_TopWindow->h() - ChromeHeight);
+	if (m_Status)
+		m_Status->resize(0, m_TopWindow->h() - StatusHeight, m_TopWindow->w() - DrawerWidth, StatusHeight);
+	m_CanvasScroll->resize(0, ChromeHeight, m_TopWindow->w() - DrawerWidth, m_TopWindow->h() - ChromeHeight - StatusHeight);
 	m_TopWindow->redraw();
 }
 
@@ -2368,6 +2475,24 @@ void SynthModular::cb_UpdatePluginInfo(int ID, void *PInfo)
 	}
 }
 
+// The audio streams a patch leaves behind stay open until the one replacing it is in.
+struct PatchReplacement
+{
+	PatchReplacement(pthread_mutex_t &lock): m_Lock(lock)
+	{
+		pthread_mutex_lock(&m_Lock);
+		AudioTransportHub::Get()->BeginPatchReplacement();
+		pthread_mutex_unlock(&m_Lock);
+	}
+	~PatchReplacement()
+	{
+		pthread_mutex_lock(&m_Lock);
+		AudioTransportHub::Get()->EndPatchReplacement();
+		pthread_mutex_unlock(&m_Lock);
+	}
+	pthread_mutex_t &m_Lock;
+};
+
 //////////////////////////////////////////////////////////
 
 static bool PatchError(const string &message, bool batch)
@@ -2420,6 +2545,8 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 		stream = &inf;
 		m_SavePointCount = 0;
 	}
+
+	PatchReplacement replacing(m_CycleLock);
 
 	m_FilePath=fn;
 	m_BranchID=branch;

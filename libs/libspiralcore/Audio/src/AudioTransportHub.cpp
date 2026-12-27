@@ -19,11 +19,9 @@
 #include "AudioTransportHub.h"
 
 #include <algorithm>
-#include <unistd.h>
+#include "AtomicClock.h"
 
-#ifdef HAVE_CONFIG_H
-#include <config.h>
-#endif
+#include "AudioBackend.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -39,6 +37,9 @@ AudioTransportHub *AudioTransportHub::Get()
 AudioTransportHub::AudioTransportHub() :
 m_Host(NULL),
 m_Configured(false),
+m_FragmentSize(0), m_FragmentCount(0),
+m_Replacing(false),
+m_ReplacementRate(0), m_ReplacementFrames(0), m_ReplacementFragmentSize(0), m_ReplacementFragmentCount(0),
 m_Mode(NO_MODE),
 m_RequestedMode(OUTPUT),
 m_NextRetry(0)
@@ -47,9 +48,22 @@ m_NextRetry(0)
 
 void AudioTransportHub::SetHost(const HostInfo *host)
 {
+	if (m_Host == host)
+		return;
+
 	m_Host = host;
 	OUTPUTCLIENT::host = host;
 	m_Timeline.Reset();
+}
+
+bool AudioTransportHub::ConfigureTransport()
+{
+	if (!m_Host) return false;
+
+	m_ConfiguredDriver = m_Host->AUDIOCLIENT;
+	m_FragmentSize = m_Host->FRAGSIZE;
+	m_FragmentCount = m_Host->FRAGCOUNT;
+	return Transport()->Configure(m_ConfiguredDriver, m_Host->OUTPUTFILE);
 }
 
 void AudioTransportHub::Attach(AudioEndpoint *endpoint, const HostInfo *host)
@@ -60,7 +74,7 @@ void AudioTransportHub::Attach(AudioEndpoint *endpoint, const HostInfo *host)
 	m_Host=host;
 	OUTPUTCLIENT::host = host;
 	if (!m_Configured) {
-		m_Configured = OUTPUTCLIENT::Get()->Configure(host->AUDIOCLIENT, host->OUTPUTFILE);
+		m_Configured = ConfigureTransport();
 		if (!m_Configured) m_Mode=CLOSED;
 	}
 	OUTPUTCLIENT::Get()->AllocateBuffer();
@@ -71,10 +85,49 @@ void AudioTransportHub::Detach(AudioEndpoint *endpoint)
 	if (find(m_Members.begin(),m_Members.end(),endpoint)==m_Members.end()) return;
 
 	m_Members.erase(std::remove(m_Members.begin(),m_Members.end(),endpoint),m_Members.end());
-	if (m_Members.empty()) {
-		OUTPUTCLIENT::PackUpAndGoHome();
-		m_Mode=NO_MODE;
-		m_Configured=false;
+	if (m_Members.empty() && !m_Replacing)
+		ReleaseTransport();
+}
+
+void AudioTransportHub::ReleaseTransport()
+{
+	OUTPUTCLIENT::PackUpAndGoHome();
+	m_Mode = NO_MODE;
+	m_Configured = false;
+}
+
+void AudioTransportHub::BeginPatchReplacement()
+{
+	AudioBackendRegistry::Get()->BeginReplacement(this);
+	if (!m_Configured || !m_Host || !Streaming() || Transport()->Stream()->Failed())
+		return;
+
+	const std::string &driver = Transport()->ClientName();
+	if (driver != "alsa" && driver != "jack")
+		return;
+
+	m_Replacing = true;
+	m_ReplacementDriver = m_Host->AUDIOCLIENT;
+	m_ReplacementFragmentSize = m_Host->FRAGSIZE;
+	m_ReplacementFragmentCount = m_Host->FRAGCOUNT;
+	m_ReplacementRate = m_Host->SAMPLERATE;
+	m_ReplacementFrames = m_Host->BUFSIZE;
+	Transport()->Stream()->BeginPatchReplacement();
+}
+
+void AudioTransportHub::EndPatchReplacement()
+{
+	AudioBackendRegistry::Get()->EndReplacement(this);
+	if (!m_Replacing)
+		return;
+
+	m_Replacing = false;
+	if (m_Members.empty())
+		ReleaseTransport();
+	else
+	{
+		m_Timeline.Reset();
+		Transport()->Stream()->EndPatchReplacement();
 	}
 }
 
@@ -89,7 +142,8 @@ void AudioTransportHub::OpenMode(Mode mode)
 	m_RequestedMode=mode;
 
 	bool opened=false;
-	m_NextRetry=time(NULL)+1;
+	m_NextRetry=AtomicClock::Platform().Now()+1;
+	const Mode previous = m_Mode;
 	m_Mode=CLOSED;
 	if (m_Configured && !m_Members.empty()) {
 		if (mode==INPUT) opened=OUTPUTCLIENT::Get()->OpenRead();
@@ -98,6 +152,8 @@ void AudioTransportHub::OpenMode(Mode mode)
 		if (mode==DUPLEX) opened=OUTPUTCLIENT::Get()->OpenReadWrite();
 	}
 	if (opened) m_Mode=mode;
+	else if (OUTPUTCLIENT::Get()->IsAttached())
+		m_RequestedMode = m_Mode = previous;
 	ReportMode();
 }
 
@@ -112,10 +168,34 @@ void AudioTransportHub::Close()
 
 void AudioTransportHub::Reconfigure()
 {
-	const Mode previous=m_Mode;
-	m_Configured=m_Host && OUTPUTCLIENT::Get()->Configure(
-		m_Host->AUDIOCLIENT,
-		m_Host->OUTPUTFILE);
+	if (m_Replacing && m_Host && m_ReplacementDriver == m_Host->AUDIOCLIENT &&
+	    m_ReplacementFragmentSize == m_Host->FRAGSIZE && m_ReplacementFragmentCount == m_Host->FRAGCOUNT &&
+	    Transport()->Destination() == (m_Host->OUTPUTFILE.empty() ? "default" : m_Host->OUTPUTFILE) &&
+	    m_ReplacementRate == m_Host->SAMPLERATE && m_ReplacementFrames == m_Host->BUFSIZE &&
+	    Streaming() && !Transport()->Stream()->Failed())
+		return;
+
+	const std::string destination = m_Host && !m_Host->OUTPUTFILE.empty() ? m_Host->OUTPUTFILE : "default";
+	if (m_Host && m_Configured && m_ConfiguredDriver == m_Host->AUDIOCLIENT &&
+	    m_Mode == OUTPUT && m_RequestedMode == OUTPUT && Streaming() &&
+	    m_FragmentSize == m_Host->FRAGSIZE && m_FragmentCount == m_Host->FRAGCOUNT &&
+	    Transport()->Destination() == destination && Transport()->ClientName() == "coreaudio" &&
+	    Transport()->Stream()->AdoptNativeOutput(m_Host->BUFSIZE, m_Host->SAMPLERATE))
+	{
+		Transport()->AllocateBuffer();
+		return;
+	}
+
+	if (m_Host && m_Host->AUDIOCLIENT == "jack" && Transport()->ClientName() == "jack"
+		&& Transport()->Destination() == destination && Streaming())
+	{
+		OpenMode(m_Mode);
+		return;
+	}
+
+	m_Replacing = false;
+	const Mode previous=m_RequestedMode;
+	m_Configured=ConfigureTransport();
 	OUTPUTCLIENT::Get()->AllocateBuffer();
 	OpenMode(previous==NO_MODE ? OUTPUT : previous);
 }
@@ -146,21 +226,17 @@ bool AudioTransportHub::PreparePeriod(double now)
 		Streaming() ? OUTPUTCLIENT::Get()->Stream() : NULL);
 }
 
-unsigned AudioTransportHub::SleepMicroseconds() const
-{
-	return m_Timeline.SleepMicroseconds();
-}
-
 bool AudioTransportHub::WaitPeriod()
 {
-	while (!PreparePeriod())
+	AtomicClock::Waiter wake;
+	for (;;)
 	{
-		if (!m_Host) return false;
-
-		usleep(SleepMicroseconds());
-	}
-
+		if (PreparePeriod())
 	return true;
+
+		if (!m_Host || !wake.Until(Clock(), WakeTime()))
+			return false;
+	}
 }
 
 void AudioTransportHub::BeginPeriod()
@@ -180,6 +256,29 @@ void AudioTransportHub::Start() { m_Timeline.Start(); }
 void AudioTransportHub::Stop() { m_Timeline.Stop(); }
 void AudioTransportHub::Locate(unsigned long frame) { m_Timeline.Locate(frame); }
 
+void AudioTransportHub::EngineFormat(bool follow, int &frames, int &rate) const
+{
+	if (!follow || !m_Host || m_Members.empty() || !Streaming() || !Transport()->IsCallbackDriven())
+		return;
+
+	if (m_ConfiguredDriver != m_Host->AUDIOCLIENT ||
+	    (m_Host->OUTPUTFILE.empty() ? Transport()->Destination() != "default" :
+	     Transport()->Destination() != m_Host->OUTPUTFILE)) return;
+
+	const unsigned long nativeFrames = Transport()->BufferSize();
+	const unsigned long nativeRate = Transport()->SampleRate();
+	if (nativeFrames && nativeFrames <= 65536 && nativeRate >= 8000 && nativeRate <= 384000)
+	{
+		frames = nativeFrames;
+		rate = nativeRate;
+	}
+}
+
+void AudioTransportHub::ServiceConnections()
+{
+	AudioBackendRegistry::Get()->ServiceSessions();
+}
+
 void AudioTransportHub::Service()
 {
 	if (m_Members.empty()) return;
@@ -197,7 +296,8 @@ void AudioTransportHub::Service()
 			ReportMode();
 		}
 
-		if (time(NULL)>=m_NextRetry) OpenMode(m_RequestedMode);
+		if (OUTPUTCLIENT::Get()->JackReady() || AtomicClock::Platform().Now() >= m_NextRetry)
+			OpenMode(m_RequestedMode);
 
 	}
 

@@ -14,8 +14,53 @@ namespace
 	const double Pi = 3.14159265358979323846;
 }
 
+// Symmetric windowed sinc. Lookahead supplies the future half so the
+// filter adds no unreported presentation delay. Normalize each phase.
+static std::vector<float> MakeFilter(unsigned taps, double cutoff)
+{
+	std::vector<float> result((Phases + 1) * taps);
+
+	for (unsigned phase = 0; phase <= Phases; ++phase)
+	{
+		double sum = 0;
+		for (unsigned tap = 0; tap < taps; ++tap)
+		{
+			const double x = int(tap) - int(taps / 2 - 1) - double(phase) / Phases;
+			const double sinc = std::fabs(x) < 1e-12 ? cutoff : std::sin(Pi * x * cutoff) / (Pi * x);
+			const double window = std::fabs(x) > taps / 2 ? 0
+														  : 0.42 + 0.5 * std::cos(Pi * x / (taps / 2))
+																+ 0.08 * std::cos(Pi * x / (taps / 4));
+			result[phase * taps + tap] = float(sinc * window);
+			sum += sinc * window;
+		}
+
+		for (unsigned tap = 0; tap < taps; ++tap)
+			result[phase * taps + tap] /= float(sum);
+	}
+
+	return result;
+}
+
+void TimedAudioBuffer::FollowNativeRate()
+{
+	if (m_Unity)
+		return;
+
+	if (m_Cutoff == 1)
+	{
+		m_Unity = &m_Filter;
+		return;
+	}
+
+	static const std::vector<float> unity = MakeFilter(64, 1);
+	m_Unity = &unity;
+}
+
 TimedAudioBuffer::TimedAudioBuffer() : m_Capacity(0), m_Mask(0), m_Channels(0),
-	m_Taps(64), m_Read(0), m_Write(0), m_Search(0), m_Cutoff(1), m_LastGeneration(0), m_EndFrame(0), m_LastTime(0) {}
+	m_Taps(64), m_Read(0), m_Write(0), m_Search(0), m_Cutoff(1),
+	  m_Unity(NULL), m_LastGeneration(0), m_EndFrame(0), m_LastTime(0)
+{
+}
 
 bool TimedAudioBuffer::Configure(unsigned capacity, unsigned channels, double inputRate, double outputRate)
 {
@@ -34,26 +79,9 @@ bool TimedAudioBuffer::Configure(unsigned capacity, unsigned channels, double in
 	m_LastGeneration = 0;
 	m_Positions.resize(m_Capacity);
 	m_Samples.assign(size_t(m_Capacity) * channels, 0);
-	m_Filter.resize((Phases + 1) * m_Taps);
+	m_Unity = NULL;
 	m_Cutoff = outputRate < inputRate ? 0.94 * outputRate / inputRate : 1;
-
-	// Symmetric windowed sinc: lookahead supplies the future half, so the
-	// filter adds no unreported presentation delay. Normalize each phase.
-	for (unsigned phase = 0; phase <= Phases; ++phase)
-	{
-		double sum = 0;
-		for (unsigned tap = 0; tap < m_Taps; ++tap)
-		{
-			const double x = int(tap) - int(m_Taps / 2 - 1) - double(phase) / Phases;
-			const double sinc = std::fabs(x) < 1e-12 ? m_Cutoff : std::sin(Pi * x * m_Cutoff) / (Pi * x);
-			const double window = std::fabs(x) > m_Taps / 2 ? 0 : 0.42 + 0.5 * std::cos(Pi * x / (m_Taps / 2)) + 0.08 * std::cos(Pi * x / (m_Taps / 4));
-			m_Filter[phase * m_Taps + tap] = float(sinc * window);
-			sum += sinc * window;
-		}
-
-		for (unsigned tap = 0; tap < m_Taps; ++tap)
-			m_Filter[phase * m_Taps + tap] /= float(sum);
-	}
+	m_Filter = MakeFilter(m_Taps, m_Cutoff);
 
 	return true;
 }
@@ -63,6 +91,26 @@ unsigned TimedAudioBuffer::Buffered() const
 	const unsigned write = __sync_fetch_and_add(&m_Write, 0);
 	const unsigned read = __sync_fetch_and_add(&m_Read, 0);
 	return std::min(write - read, m_Capacity);
+}
+
+bool TimedAudioBuffer::FirstTime(unsigned generation, double &time)
+{
+	unsigned read = m_Read;
+	const unsigned write = __sync_fetch_and_add(&m_Write, 0);
+	while (read != write && int32_t(m_Positions[read & m_Mask].Generation - generation) < 0)
+		++read;
+
+	if (read != m_Read)
+	{
+		__sync_synchronize();
+		__sync_lock_test_and_set(&m_Read, read);
+	}
+
+	if (read == write || m_Positions[read & m_Mask].Generation != generation)
+		return false;
+
+	time = m_Positions[read & m_Mask].Time;
+	return true;
 }
 
 bool TimedAudioBuffer::Write(const float *samples, unsigned frames, const AudioStamp &stamp)
@@ -88,6 +136,7 @@ bool TimedAudioBuffer::Write(const float *samples, unsigned frames, const AudioS
 		position.Step = stamp.Step;
 		position.Frame = stamp.Frame + n;
 		position.Generation = stamp.Generation;
+		position.Unity = m_Unity != NULL;
 		memcpy(&m_Samples[size_t(slot) * m_Channels], samples + size_t(n) * m_Channels,
 			m_Channels * sizeof(float));
 	}
@@ -119,12 +168,15 @@ unsigned TimedAudioBuffer::Read(float *samples, unsigned frames, double time, do
 	unsigned cursor = m_Search;
 	if (cursor - read >= write - read) cursor = read;
 
+	while (cursor != read && m_Positions[cursor & m_Mask].Time > time + AudioSameInstant * step)
+		--cursor;
+
 	unsigned covered = 0;
 	for (unsigned frame = 0; frame < frames && cursor != write; ++frame)
 	{
 		const double target = time + frame * step;
 		while (Covered(cursor + 1, read, write, generation) &&
-			m_Positions[(cursor + 1) & m_Mask].Time <= target + 1e-10)
+			m_Positions[(cursor + 1) & m_Mask].Time <= target + AudioSameInstant * m_Positions[(cursor + 1) & m_Mask].Step)
 			++cursor;
 
 		const Position &center = m_Positions[cursor & m_Mask];
@@ -146,30 +198,54 @@ unsigned TimedAudioBuffer::Read(float *samples, unsigned frames, double time, do
 
 		float *output = samples + size_t(frame) * m_Channels;
 		++covered;
-		if (std::fabs(fraction) < 1e-4 && m_Cutoff == 1)
+		if (std::fabs(fraction) < 1e-4 && (center.Unity || m_Cutoff == 1))
 		{
 			memcpy(output, &m_Samples[size_t(cursor & m_Mask) * m_Channels], m_Channels * sizeof(float));
 			continue;
 		}
 
+		const unsigned taps = center.Unity ? 64 : m_Taps;
+		const std::vector<float> &filter = center.Unity ? *m_Unity : m_Filter;
 		const double phase = std::max(0.0, std::min(double(Phases) - 1e-6, fraction * Phases));
 		const unsigned lower = unsigned(phase);
 		const float blend = float(phase - lower);
-		for (unsigned tap = 0; tap < m_Taps; ++tap)
+
+		for (unsigned tap = 0; tap < taps; ++tap)
 		{
-			const unsigned index = cursor + tap - (m_Taps / 2 - 1);
+			const unsigned index = cursor + tap - (taps / 2 - 1);
 			if (!Covered(index, read, write, generation)) continue;
 
 			const Position &position = m_Positions[index & m_Mask];
-			// Frame/generation gaps identify dropped audio. Native timestamp
-			// quantization and clock corrections can move a contiguous block
-			// by part of a sample; that must not remove half its FIR kernel.
-			if (position.Frame + (m_Taps / 2 - 1) != center.Frame + tap ||
-				std::fabs(position.Time - (center.Time + (int(tap) - int(m_Taps / 2 - 1)) * center.Step)) > center.Step * 4)
+			if (position.Frame + (taps / 2 - 1) != center.Frame + tap)
 				continue;
 
-			const float a = m_Filter[lower * m_Taps + tap];
-			const float coefficient = a + blend * (m_Filter[(lower + 1) * m_Taps + tap] - a);
+			const double expected = center.Time + (int(tap) - int(taps / 2 - 1)) * center.Step;
+			const float a = filter[lower * taps + tap];
+			const float coefficient = a + blend * (filter[(lower + 1) * taps + tap] - a);
+
+			if (position.Unity != center.Unity)
+			{
+				const double offset = (expected - position.Time) / position.Step;
+				if (std::fabs(offset) >= m_Capacity)
+					continue;
+
+				const int shift = int(std::floor(offset));
+				const unsigned left = index + shift;
+
+				if (!Covered(left, read, write, generation) ||
+					!Covered(left + 1, read, write, generation)) continue;
+				const float mix = float(offset - shift);
+				const float *x = &m_Samples[size_t(left & m_Mask) * m_Channels];
+				const float *y = &m_Samples[size_t((left + 1) & m_Mask) * m_Channels];
+
+				for (unsigned channel = 0; channel < m_Channels; ++channel)
+					output[channel] += (x[channel] + mix * (y[channel] - x[channel])) * coefficient;
+				continue;
+			}
+
+			if (std::fabs(position.Time - expected) > center.Step * 4)
+				continue;
+
 			const float *input = &m_Samples[size_t(index & m_Mask) * m_Channels];
 			for (unsigned channel = 0; channel < m_Channels; ++channel)
 				output[channel] += input[channel] * coefficient;

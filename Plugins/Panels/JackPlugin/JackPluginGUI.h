@@ -26,6 +26,7 @@
 #include <FL/Fl_Pack.H>
 #include "Fl_Knob.H"
 #include "Fl_LED_Button.H"
+#include "Fl_Drop_Button.H"
 #include "JackPlugin.h"
 #include "SpiralPluginGUI.h"
 
