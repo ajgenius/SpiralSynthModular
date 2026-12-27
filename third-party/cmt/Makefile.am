@@ -30,10 +30,13 @@ cmt_la_LDFLAGS = -module -avoid-version -shared -no-undefined -rpath $(ladspadir
 	-export-symbols-regex '^ladspa_descriptor$$'
 
 install-data-hook:
+if SPUMONI_WINDOWS
+	@for name in $(ladspa_LTLIBRARIES:.la=.dll.a); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
+endif
 	-rm -f $(DESTDIR)$(ladspadir)/*.la
 
 uninstall-local:
-	@for name in $(ladspa_LTLIBRARIES:.la=.so); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
+	@for name in $(ladspa_LTLIBRARIES:.la=@plugin_module_ext@); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
 
 endif
 
