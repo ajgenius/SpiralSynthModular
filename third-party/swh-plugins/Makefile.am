@@ -337,10 +337,13 @@ $(BUILT_SOURCES): $(srcdir)/makestub.pl
 CLEANFILES = $(BUILT_SOURCES)
 
 install-data-hook:
+if SPUMONI_WINDOWS
+	@for name in $(ladspa_LTLIBRARIES:.la=.dll.a); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
+endif
 	-rm -f $(DESTDIR)$(ladspadir)/*.la
 
 uninstall-local:
-	@for name in $(ladspa_LTLIBRARIES:.la=.so); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
+	@for name in $(ladspa_LTLIBRARIES:.la=@plugin_module_ext@); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
 
 endif
 

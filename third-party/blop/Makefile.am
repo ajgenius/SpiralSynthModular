@@ -156,6 +156,9 @@ parabola_1649_data.so.c: $(WAVEGEN_PROGRAM)
 CLEANFILES = wavegen-build sawtooth_1641_data.so.c square_1643_data.so.c parabola_1649_data.so.c
 
 install-data-hook:
+if SPUMONI_WINDOWS
+	@for name in $(ladspa_LTLIBRARIES:.la=.dll.a); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
+endif
 	@for name in $(ladspa_LTLIBRARIES); do rm -f "$(DESTDIR)$(ladspadir)/$$name"; done
 	@for name in $(blopdata_LTLIBRARIES); do rm -f "$(DESTDIR)$(blopdatadir)/$$name"; done
 
