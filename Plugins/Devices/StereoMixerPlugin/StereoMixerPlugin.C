@@ -23,6 +23,7 @@ using namespace std;
 using namespace Spiral::Core;
 
 #include <config.h>
+#include <cfloat>
 
 extern "C" const char *SpiralPlugin_GetHostABI()
 {
@@ -115,6 +116,9 @@ void StereoMixerPlugin::Execute()
 				if (Spiral::Core::IsFinite(cv)) pan += cv * 0.5;
 			}
 
+#if !defined(FLT_EVAL_METHOD) || FLT_EVAL_METHOD != 0
+			if (!Spiral::Core::IsFinite(in * volume)) continue;
+#endif
 			const float channelLeft = (in * volume) * pan;
 			const float channelRight = (in * volume) * (1 - pan);
 			const float mixedLeft = left + channelLeft;
