@@ -289,9 +289,22 @@ dnl modules find them.
 AC_ARG_ENABLE([rtmidi], AS_HELP_STRING([--disable-rtmidi], [Do not build the RtMidi MIDI backend]), [], [enable_rtmidi=yes])
 have_rtmidi=no
 RTMIDI_CFLAGS=""
+RTMIDI_CXXFLAGS=""
 RTMIDI_LIBS=""
 if test "x$enable_rtmidi" != xno; then
   AC_LANG_PUSH([C++])
+  ssm_saved_CXXFLAGS="$CXXFLAGS"
+  case " $CXX $CPPFLAGS $CXXFLAGS " in
+    *" -std="*|*" --std="*|*" -ansi "*) ;;
+    *)
+      AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+        #if __cplusplus < 201103L
+        #error RtMidi needs C++11
+        #endif
+      ]])], [], [RTMIDI_CXXFLAGS="-std=c++11"])
+      ;;
+  esac
+  CXXFLAGS="$RTMIDI_CXXFLAGS $CXXFLAGS"
   PKG_CHECK_MODULES([RTMIDI], [rtmidi >= 4.0], [have_rtmidi=yes],
     [AC_CHECK_HEADER([rtmidi/RtMidi.h],
       [AC_CHECK_LIB([rtmidi], [main], [have_rtmidi=yes; RTMIDI_LIBS="-lrtmidi"
@@ -302,6 +315,9 @@ if test "x$enable_rtmidi" != xno; then
     CPPFLAGS="$CPPFLAGS $RTMIDI_CFLAGS"
     LIBS="$RTMIDI_LIBS -lpthread $LIBS"
     AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+      #if __cplusplus < 201103L
+      #error RtMidi needs C++11
+      #endif
       #include <atomic>
       #include <thread>
       #ifdef HAVE_RTMIDI_SUBDIR_HEADER
@@ -318,9 +334,11 @@ if test "x$enable_rtmidi" != xno; then
     CPPFLAGS="$ssm_saved_CPPFLAGS"
     LIBS="$ssm_saved_LIBS"
   fi
+  CXXFLAGS="$ssm_saved_CXXFLAGS"
   AC_LANG_POP([C++])
 fi
 AC_SUBST([RTMIDI_CFLAGS])
+AC_SUBST([RTMIDI_CXXFLAGS])
 AC_SUBST([RTMIDI_LIBS])
 AM_CONDITIONAL([HAVE_RTMIDI], [test "x$have_rtmidi" = xyes])
 AC_MSG_NOTICE([RtMidi MIDI module: $have_rtmidi])

@@ -1,4 +1,5 @@
 AM_CPPFLAGS = $(SPIRALCORE_CFLAGS) -I$(top_builddir) $(RTMIDI_CFLAGS)
+AM_CXXFLAGS = $(RTMIDI_CXXFLAGS)
 
 plugindir = @PLUGINDIR@/midi/RtMidi
 plugin_LTLIBRARIES = RtMidi_Midi.la
