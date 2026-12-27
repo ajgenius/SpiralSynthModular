@@ -59,7 +59,6 @@ public:
 	
 	virtual void draw();
 	virtual int  handle(int  event);
-	void CreateWindow();
 	
 	vector<EventInfo> GetEvents(float Time);
 	

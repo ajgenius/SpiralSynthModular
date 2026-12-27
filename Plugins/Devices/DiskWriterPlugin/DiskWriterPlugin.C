@@ -42,38 +42,23 @@ using namespace Spiral::Core;
 
 #include <config.h>
 
-extern "C"
-{
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-
-SpiralPlugin* SpiralPlugin_CreateInstance() { return new DiskWriterPlugin; }
-
-int SpiralPlugin_GetType()
+static SpiralPlugin *CreateInstance()
 {
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
+	return new DiskWriterPlugin;
 }
 
+static const DeviceDescriptor Descriptor = {
+	41, "DiskWriter", "InputOutput", SpiralIcon_xpm, CreateInstance
+};
 
-const char** SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-
-int SpiralPlugin_GetID() { return 41; }
-
-string SpiralPlugin_GetName()
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
-	return "DiskWriter";
-}
-
-string SpiralPlugin_GetGroupName() { return "InputOutput"; }
-
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

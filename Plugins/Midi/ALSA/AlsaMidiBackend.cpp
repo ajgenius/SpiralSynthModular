@@ -6,6 +6,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <cerrno>
+#include <config.h>
 using namespace Spiral::Core;
 
 class AlsaMidiTransport: public MidiTransport
@@ -290,8 +291,13 @@ static void Destroy(void *p)
 	delete static_cast<MidiBackend *>(p);
 }
 
+extern "C" const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
+
 extern "C" const BackendDescriptor *SpiralPlugin_GetMidiBackend()
 {
-	static const BackendDescriptor d = {SPIRAL_MIDI_PLUGIN_ABI, "midi", "alsa", Create, Destroy};
+	static const BackendDescriptor d = {"midi", "alsa", Create, Destroy};
 	return &d;
 }

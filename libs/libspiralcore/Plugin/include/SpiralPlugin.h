@@ -33,9 +33,7 @@ using Spiral::Core::feq;
 #include "Description.h"
 using Spiral::Core::ChannelHandler;
 #include "DeviceClassRegistry.h"
-using Spiral::Core::SPIRAL_PLUGIN_TYPE_DEVICE;
-using Spiral::Core::SPIRAL_PLUGIN_TYPE_EDITOR;
-using Spiral::Core::SPIRAL_PLUGIN_TYPE_PAIRED;
+using Spiral::Core::DeviceDescriptor;
 
 static const float MAX_FREQ = 13000;
 

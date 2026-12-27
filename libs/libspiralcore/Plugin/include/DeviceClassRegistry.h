@@ -30,16 +30,18 @@ namespace Spiral
 namespace Core
 {
 
-// What a module's SpiralPlugin_GetType export answers.
-enum
+/* What a device module hands over. It stays the module's own, and is only
+   asked for once the loader has found the module's ABI to be ours. */
+struct DeviceDescriptor
 {
-	SPIRAL_PLUGIN_TYPE_DEVICE = 1,
-	SPIRAL_PLUGIN_TYPE_EDITOR = 2,
-	SPIRAL_PLUGIN_TYPE_PAIRED = 3
+	int ID;
+	const char *Name, *Category;
+	const char **Icon;
+	SpiralPlugin *(*Create)(void);
 };
 
 /* The DSP half of the paired slot (0.3.1 split), one per plugin ID. A
-   module's is read from its exports when the loader accepts it; a
+   module's is made from its descriptor when the loader accepts it; a
    compiled-in device registers one with no module. An editor pairs with
    it by ID through the EditorClassRegistry. GUI<->DSP traffic stays on
    ChannelHandler (libspiralcore mutex trylock). */
@@ -61,33 +63,32 @@ struct DeviceClass
 
 //////////////////////////////////////////////////////////
 
-/* The device kind: modules are <plugins>/dsp/<X>/<X>_DSP<ext>, the entry
-   is the instance factory, and the identity beside it (ID, type, name,
-   category, icon, host ABI) is the old export set, read back through the
-   module until modules carry a descriptor. */
+/* The device kind: modules are <plugins>/dsp/<X>/<X>_DSP<ext>, and the
+   entry returns the module's descriptor. */
 class DeviceClassRegistry : public PluginKind
 {
 public:
 	static DeviceClassRegistry *Get();
 	static void         PackUpAndGoHome();
 
+	typedef const DeviceDescriptor *(*GetDeviceFn)();
+
 	virtual const char *Name() const { return "device"; }
 	virtual const char *Subdirectory() const { return "dsp"; }
 	virtual const char *Suffix() const { return "_DSP"; }
-	virtual const char *EntrySymbol() const { return "SpiralPlugin_CreateInstance"; }
+	virtual const char *EntrySymbol() const { return "SpiralPlugin_GetDevice"; }
 	virtual const char *HostABI() const;
 	virtual bool        Accept(void *entry, const std::string &path);
 	virtual void        Release(void *entry, const std::string &path);
 
-	unsigned            LoadModules(const std::string &root);
+	unsigned            LoadModules(const SearchPaths &roots);
 	// The first registration of an ID keeps its place.
 	bool                Register(const DeviceClass &device);
 	const DeviceClass*  Find(int ID) const;
 	const std::vector<DeviceClass*> &Classes() const { return m_PluginVec; }
 
-	// Icon folders are laid out like an icon theme and searched in the order
-	// added. size is a folder of the theme: "scalable", "36x36" and so on.
-	void                AddIconDirectory(const std::string &directory);
+	// Icon folders are laid out like an icon theme, and ApplicationPaths has
+	// them. size is a folder of the theme: "scalable", "36x36" and so on.
 	std::string         FindIcon(const DeviceClass &device, const std::string &size, const std::string &ending) const;
 
 private:
@@ -96,7 +97,6 @@ private:
 	~DeviceClassRegistry();
 
 	std::vector<DeviceClass*> m_PluginVec;
-	std::vector<std::string>  m_IconDirectories;
 	static DeviceClassRegistry *m_Singleton;
 };
 

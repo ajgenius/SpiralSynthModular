@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
+#include "AsyncSampleLoader.h"
 #include "Device.h"
 
 #ifndef SpiralLoopPLUGIN
@@ -71,6 +72,7 @@ public:
 	void SaveWav(const char *Filename);
 	bool GetOutput(Sample &data);
 	void AllocateMem(int Length);
+	void FitLength(int Length);
 	void Clear();
 	void MixDub()   { m_StoreBuffer.Mix(m_DubBuffer,0); ClearDub(); }
 	void ClearDub() { m_DubBuffer.Zero(); }
@@ -133,6 +135,8 @@ public:
 		
 private:
 
+	void TakeWav();
+
 	struct GUIArgs
 	{
 		long  Start;
@@ -181,6 +185,9 @@ private:
 	std::vector<TriggerInfo> m_TriggerVec;
 
 	std::string m_Sample;
+
+	Spiral::Core::SampleLoad m_Load;
+	int m_Loaded;
 };
 
 #endif

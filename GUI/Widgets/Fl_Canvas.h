@@ -122,7 +122,6 @@ public:
 	void StreamSelectionWiresIn(istream &s, map<int,int> NewDeviceIds, bool merge, bool paste);
 	void StreamSelectionWiresOut(ostream &s);
 
-	void StreamWiresIn(istream &s, bool merge, bool paste);
 	void ReadWires(istream &s, bool merge, bool paste);
 
 	void ClearLoadedOutputPorts()

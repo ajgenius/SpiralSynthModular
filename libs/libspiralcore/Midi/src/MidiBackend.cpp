@@ -3,7 +3,6 @@
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
-#include <iostream>
 #include <algorithm>
 namespace Spiral
 {
@@ -14,7 +13,7 @@ namespace Core
 	static void DestroyDummyMidi(void *p) { delete static_cast<MidiBackend *>(p); }
 	const BackendDescriptor *DummyMidi()
 	{
-		static const BackendDescriptor d= {SPIRAL_MIDI_PLUGIN_ABI, "midi", "dummy", CreateDummyMidi, DestroyDummyMidi};
+		static const BackendDescriptor d= {"midi", "dummy", CreateDummyMidi, DestroyDummyMidi};
 		return &d;
 	}
 
@@ -41,21 +40,19 @@ namespace Core
 	MidiBackendRegistry::MidiBackendRegistry()
 	{
 	}
+	const char *MidiBackendRegistry::HostABI() const
+	{
+		return SSM_HOST_ABI;
+	}
 	void MidiBackendRegistry::Register(const BackendDescriptor *d)
 	{
 		if(!d || !d->Kind || std::string(Name()) != d->Kind || !d->Name || !*d->Name || !d->Create || !d->Destroy || Find(d->Name))
 			return;
-		if(d->ABI != SPIRAL_MIDI_PLUGIN_ABI)
-		{
-			std::cerr << "midi backend '" << d->Name << "': ABI " << d->ABI
-			          << ", host has " << SPIRAL_MIDI_PLUGIN_ABI << "; ignored" << std::endl;
-			return;
-		}
 		entries.push_back(d);
 	}
-	unsigned MidiBackendRegistry::LoadModules(const std::string &root)
+	unsigned MidiBackendRegistry::LoadModules(const SearchPaths &roots)
 	{
-		return PluginManager::Get()->Load(*this, root);
+		return PluginManager::Get()->Load(*this, roots);
 	}
 	bool MidiBackendRegistry::Accept(void *entry, const std::string &)
 	{

@@ -129,6 +129,7 @@ namespace SSMCompat
 		pthread_mutex_t mutex;
 		Mutex(const Mutex &);
 		Mutex &operator=(const Mutex &);
+		friend class Condition;
 
 	public:
 		Mutex()
@@ -155,6 +156,36 @@ namespace SSMCompat
 		void Unlock()
 		{
 			pthread_mutex_unlock(&mutex);
+		}
+	};
+
+	// Wait with the mutex locked, for what another thread changes under it.
+	class Condition
+	{
+		pthread_cond_t condition;
+		Condition(const Condition &);
+		Condition &operator=(const Condition &);
+
+	public:
+		Condition()
+		{
+			if (pthread_cond_init(&condition, NULL))
+				throw std::runtime_error("Cannot create condition");
+		}
+
+		~Condition()
+		{
+			pthread_cond_destroy(&condition);
+		}
+
+		void Wait(Mutex &locked)
+		{
+			pthread_cond_wait(&condition, &locked.mutex);
+		}
+
+		void Wake()
+		{
+			pthread_cond_broadcast(&condition);
 		}
 	};
 

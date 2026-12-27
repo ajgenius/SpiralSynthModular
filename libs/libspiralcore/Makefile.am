@@ -16,6 +16,10 @@ libspiralcore_la_SOURCES = \
     src/Sample.cpp \
     include/RiffWav.h \
     src/RiffWav.cpp \
+    include/AsyncSampleLoader.h \
+    src/AsyncSampleLoader.cpp \
+    include/SampleStream.h \
+    src/SampleStream.cpp \
     include/GraphSort.h \
     src/GraphSort.cpp
 libspiralcore_la_LDFLAGS = -shared -no-undefined -version-info 4:0:0
@@ -30,11 +34,9 @@ libspiralcore_la_LIBADD = $(SFLIBS) -lm \
 
 EXTRA_DIST = \
     COPYING \
-    include/AsyncSampleLoader.h \
     include/Event.h \
     include/EventQueue.h \
     include/SpiralTime.h \
-    src/AsyncSampleLoader.cpp \
     src/Event.cpp \
     src/EventQueue.cpp \
     src/Time.cpp
@@ -42,7 +44,6 @@ EXTRA_DIST = \
 libspiralcore_la_SOURCES += Audio/include/AudioClient.h
 
 libspiralcore_la_SOURCES += Plugin/include/PluginManager.h Plugin/src/PluginManager.cpp
-libspiralcore_la_SOURCES += Plugin/include/BackendPath.h Plugin/src/BackendPath.cpp
 libspiralcore_la_SOURCES += Plugin/include/DeviceClassRegistry.h Plugin/src/DeviceClassRegistry.cpp Plugin/include/EditorClassRegistry.h Plugin/src/EditorClassRegistry.cpp
 libspiralcore_la_SOURCES += Plugin/include/SpiralPlugin.h Plugin/src/SpiralPlugin.cpp Audio/include/OutputAudioClient.h Audio/src/OutputAudioClient.cpp Audio/include/AudioTransportHub.h Audio/src/AudioTransportHub.cpp Plugin/include/OutputPlugin.h Plugin/src/OutputPlugin.cpp Plugin/include/OutputIcon.xpm
 libspiralcore_la_SOURCES += Plugin/include/Device.h Plugin/src/Device.cpp
@@ -78,9 +79,8 @@ libspiralcore_la_SOURCES += File/include/License.h File/src/License.cpp File/src
 # JSON reader loads it.
 schemadir = $(pkgdatadir)/schemas
 dist_schema_DATA = \
-    File/schemas/SpiralPositionalText-0.2.x.json \
-    File/schemas/SpiralPositionalText-0.2.x.AUTHORS \
-    File/schemas/SpiralPositionalText.history.json
+    File/schemas/SpiralPositionalText.json \
+    File/schemas/SpiralPositionalText.AUTHORS
 AM_CPPFLAGS += -DSPIRALCORE_SCHEMA_DIR='"$(abs_srcdir)/File/schemas"'
 libspiralcore_la_SOURCES += File/include/PositionalReader.h File/src/PositionalReader.cpp
 libspiralcore_la_SOURCES += File/src/DescriptionJSON.cpp

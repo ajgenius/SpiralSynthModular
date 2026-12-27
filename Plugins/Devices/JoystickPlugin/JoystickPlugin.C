@@ -19,26 +19,23 @@
 #include "SpiralIcon.xpm"
 #include "config.h"
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion() { return PACKAGE_VERSION; }
-const char *SpiralPlugin_GetHostABI() { return SSM_HOST_ABI; }
-SpiralPlugin *SpiralPlugin_CreateInstance()
+extern "C" const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
+
+static SpiralPlugin *CreateInstance()
 {
 	return new JoystickPlugin;
 }
 
-int SpiralPlugin_GetType() { return SPIRAL_PLUGIN_TYPE_DEVICE; }
-const char **SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-int SpiralPlugin_GetID() { return 112; }
-std::string SpiralPlugin_GetName()
-{
-	return "Joystick";
-}
+static const DeviceDescriptor Descriptor = {
+	112, "Joystick", "Control", SpiralIcon_xpm, CreateInstance
+};
 
-std::string SpiralPlugin_GetGroupName()
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
-	return "Control";
-}
+	return &Descriptor;
 }
 
 JoystickPlugin::JoystickPlugin()

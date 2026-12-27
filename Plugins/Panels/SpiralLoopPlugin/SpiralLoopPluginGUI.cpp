@@ -29,7 +29,8 @@ using namespace std;
 
 SpiralLoopPluginGUI::SpiralLoopPluginGUI(int w, int h,SpiralLoopPlugin *o,ChannelHandler *ch,const HostInfo *Info) :
 SpiralPluginGUI(w,h,o,ch),
-m_SampleSize(0)
+m_SampleSize(0),
+m_Loaded(0)
 {
 	m_LoopGUI = new Fl_Loop(0,15,w,h-15);
         m_LoopGUI->SetBGColour (Info->SCOPE_BG_COLOUR);
@@ -244,6 +245,7 @@ void SpiralLoopPluginGUI::UpdateValues(SpiralPlugin *o)
 	m_Volume->value(Plugin->GetVolume());
 	m_Speed->value(Plugin->GetSpeed());
 	SetDisplayLength(Plugin->GetLoopLength());
+	m_Loaded=m_GUICH->GetInt("Loaded");
 	
 	vector<SpiralLoopPlugin::TriggerInfo> *TrigVec=Plugin->GetTriggerVec();
 	int ID=0;
@@ -271,6 +273,13 @@ void SpiralLoopPluginGUI::Update()
 {
 	m_LoopGUI->SetPos(m_GUICH->GetFloat("Pos"));
 	m_LoopGUI->DrawPosMarker();
+
+	const int loaded=m_GUICH->GetInt("Loaded");
+	if (loaded!=m_Loaded)
+	{
+		m_Loaded=loaded;
+		UpdateSampleDisplay();
+	}
 }
 
 void SpiralLoopPluginGUI::SetDisplayLength(int length)
@@ -365,9 +374,7 @@ inline void SpiralLoopPluginGUI::cb_Load_i(Fl_Button* o, void* v)
 		m_GUICH->SetData("Name",m_TextBuf);
 		m_GUICH->SetCommand(SpiralLoopPlugin::LOAD);
 		
-		m_GUICH->Wait(); // wait for the sample to load
-				
-		UpdateSampleDisplay();
+		m_GUICH->Wait(); // Update() shows it when it has loaded
 	} 
 }
 void SpiralLoopPluginGUI::cb_Load(Fl_Button* o, void* v)
@@ -567,38 +574,14 @@ const string SpiralLoopPluginGUI::GetHelpText(const string &loc){
 	+ "can effect the same CV, use the right mouse button to cycle through the outputs";
 }
 
-#include "SpiralIcon.xpm"
-
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-
-int SpiralPlugin_GetType()
-{
-	return SPIRAL_PLUGIN_TYPE_EDITOR;
-}
-
-int SpiralPlugin_GetID()
-{
-	return 0x001a;
-}
-
-const char **SpiralPlugin_GetIcon()
-{
-	return SpiralIcon_xpm;
-}
-
-SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
+static SpiralGUIType *CreateGUI(SpiralPlugin *plugin)
 {
 	SpiralLoopPlugin *p = (SpiralLoopPlugin *)plugin;
 	if (!p) return 0;
@@ -607,4 +590,11 @@ SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
 	p,p->GetChannelHandler(),p->GetHostInfo());
 }
 
+static const EditorDescriptor Descriptor = {
+	0x001a, CreateGUI
+};
+
+extern "C" const EditorDescriptor *SpiralPlugin_GetEditor()
+{
+	return &Descriptor;
 }

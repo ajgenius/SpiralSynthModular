@@ -35,32 +35,23 @@ static const int S3_INPUT = 20;
 
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-   SpiralPlugin* SpiralPlugin_CreateInstance() { return new PoshSamplerPlugin; }
-
-int SpiralPlugin_GetType()
+static SpiralPlugin *CreateInstance()
 {
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
+	return new PoshSamplerPlugin;
 }
 
-   const char** SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-   int SpiralPlugin_GetID() { return 32; }
-   string SpiralPlugin_GetName()
-   {
-       return "PoshSampler";
-   }
+static const DeviceDescriptor Descriptor = {
+	32, "PoshSampler", "Delay/Sampling", SpiralIcon_xpm, CreateInstance
+};
 
-   string SpiralPlugin_GetGroupName() { return "Delay/Sampling"; }
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
+{
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////
@@ -68,7 +59,8 @@ int SpiralPlugin_GetType()
 PoshSamplerPlugin::PoshSamplerPlugin() :
 m_Recording(false),
 m_LastRecording(false),
-m_CurrentPlayPos(0)
+m_CurrentPlayPos(0),
+m_Loaded(0)
 {
 	m_PluginInfo.Name = "PoshSampler";
 	m_PluginInfo.Width = 400;
@@ -131,6 +123,7 @@ m_CurrentPlayPos(0)
 	m_AudioCH->Register ("LoopStart", &m_GUIArgs.LoopStart);
 	m_AudioCH->RegisterData ("Name", ChannelHandler::INPUT, &m_GUIArgs.Name, sizeof (m_GUIArgs.Name));
 	m_AudioCH->Register ("PlayPos", &m_CurrentPlayPos, ChannelHandler::OUTPUT);
+	m_AudioCH->Register ("Loaded", &m_Loaded, ChannelHandler::OUTPUT);
 	m_AudioCH->RegisterData ("SampleBuffer", ChannelHandler::OUTPUT_REQUEST, &m_SampleBuffer, TRANSBUF_SIZE);
 	m_AudioCH->Register ("SampleSize", &m_SampleSize, ChannelHandler::OUTPUT_REQUEST);
 	m_AudioCH->Register ("BoolEcho", &m_GUIArgs.BoolEcho, ChannelHandler::OUTPUT);
@@ -346,7 +339,10 @@ void PoshSamplerPlugin::Execute()
 		int s = 0; //GUI->GetCurrentSample();
 
 		if (!m_LastRecording)
+		{
 			m_SampleVec[s]->Clear();
+			m_Loads[s].Ask(""); // nor whatever is still loading
+		}
 		// new sample
 		if (m_SampleVec[s]->GetLength() == 0)
 		{
@@ -375,7 +371,7 @@ void PoshSamplerPlugin::ExecuteCommands() {
      if (m_AudioCH->IsCommandWaiting()) {
         switch (m_AudioCH->GetCommand()) {
           case LOAD:
-             LoadSample (m_GUIArgs.Num, m_GUIArgs.Name);
+             LoadSample (m_GUIArgs.Num, m_GUIArgs.Name, false);
              break;
           case SAVE:
              SaveSample (m_GUIArgs.Num, m_GUIArgs.Name);
@@ -431,6 +427,8 @@ void PoshSamplerPlugin::ExecuteCommands() {
              m_Current = m_GUIArgs.Num;
              break;
           case GETSAMPLE:
+             // it's finished with whatever it was copying before
+             for (int n=0; n<NUM_SAMPLES; n++) m_Loads[n].Free ();
              m_AudioCH->SetupBulkTransfer ((void*)m_SampleVec[m_Current]->GetBuffer());
              m_SampleSize = m_SampleVec[m_Current]->GetLengthInBytes();
              break;
@@ -460,6 +458,8 @@ void PoshSamplerPlugin::ExecuteCommands() {
              break;
         };
      }
+
+     for (int n=0; n<NUM_SAMPLES; n++) TakeSample (n);
 }
 
 VectorProperty *PoshSamplerPlugin::NewSampleSettings (int Note)
@@ -585,17 +585,24 @@ void PoshSamplerPlugin::Apply(Spiral::Core::Description::Reader &r) {
      }
 }
 
-void PoshSamplerPlugin::LoadSample (int n, const string &Name) {
-     WavFile Wav;
-     if (Wav.Open (Name, WavFile::READ)) {
-        m_SampleVec[n]->Allocate (Wav.GetSize());
-        Wav.Load (*m_SampleVec[n]);
+void PoshSamplerPlugin::LoadSample (int n, const string &Name, bool Wait) {
+     m_Loads[n].Ask (Name.c_str());
+     if (Wait) {
+        m_Loads[n].Wait ();
+        TakeSample (n);
+     }
+}
+
+void PoshSamplerPlugin::TakeSample (int n) {
+     if (m_Loads[n].Arrived () && m_Loads[n].IsOpen ()) {
+        m_Loads[n].Swap (*m_SampleVec[n]);
+        m_Loaded++;
         // andy preston - if this is not commented out, when we load a patch this overwrites the
         //                loaded data with the defaults
         // InitializeSampleDescription (m_SampleDescVec[n], n, n);
         m_SampleDescVec[n]->Backwards = false;
-        m_SampleDescVec[n]->SampleRate = Wav.GetSamplerate();
-        m_SampleDescVec[n]->Stereo = Wav.IsStereo();
+        m_SampleDescVec[n]->SampleRate = m_Loads[n].GetSamplerate();
+        m_SampleDescVec[n]->Stereo = m_Loads[n].IsStereo();
         m_InitialPitch[n] = 1.0f;
         m_SampleDescVec[n]->Pitch = m_InitialPitch[n] * m_SampleDescVec[n]->SampleRate / (float)m_HostInfo->SAMPLERATE;
         SampleSigned (n, SLOT_LOOPEND) = m_SampleVec[n]->GetLength()-1;

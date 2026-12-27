@@ -2,10 +2,10 @@
 //
 // A backend moves three-byte MIDI packets between the synth and some
 // transport (ALSA sequencer, JACK MIDI, CoreMIDI, RtMidi...). It lives
-// either in a module exporting SpiralPlugin_GetMidiBackend(), or
-// compiled in and registered at startup; the registry hands out
-// backends by name either way. The descriptor is the one in
-// BackendModule.h, with Kind "midi".
+// either in a module exporting SpiralPlugin_GetHostABI() and
+// SpiralPlugin_GetMidiBackend(), or compiled in and registered at
+// startup; the registry hands out backends by name either way. The
+// descriptor is the one in BackendModule.h, with Kind "midi".
 #ifndef SSM_MIDI_BACKEND_H
 #define SSM_MIDI_BACKEND_H
 #include <string>
@@ -60,9 +60,6 @@ namespace Core
 		std::string Status() { return "Dummy MIDI (no hardware)"; }
 	};
 
-	// Bumped when MidiBackend or the descriptor changes shape; the registry
-	// refuses backends built against another version.
-#define SPIRAL_MIDI_PLUGIN_ABI 1
 	// The midi kind: modules are <plugins>/midi/<Backend>/<Backend>_Midi<ext>.
 	// Compiled-in backends register their descriptor directly; modules
 	// arrive through Accept. The first registration of a name wins.
@@ -72,7 +69,7 @@ namespace Core
 		static MidiBackendRegistry *Get();
 		static void PackUpAndGoHome();
 		void Register(const BackendDescriptor *);
-		unsigned LoadModules(const std::string &root);
+		unsigned LoadModules(const SearchPaths &roots);
 		const BackendDescriptor *Find(const std::string &) const;
 		// Registration order, which is the preference when no backend is
 		// named, except that the dummy always comes last.
@@ -85,6 +82,7 @@ namespace Core
 		virtual const char *Subdirectory() const { return "midi"; }
 		virtual const char *Suffix() const { return "_Midi"; }
 		virtual const char *EntrySymbol() const { return "SpiralPlugin_GetMidiBackend"; }
+		virtual const char *HostABI() const;
 		virtual bool Accept(void *entry, const std::string &path);
 		virtual bool CanUnload() const { return backends.empty(); }
 		virtual void Release(void *entry, const std::string &path);
@@ -104,7 +102,7 @@ namespace Core
 } // namespace Spiral
 extern "C"
 {
-	// The one symbol a midi backend module exports.
+	// What a midi backend module exports beside SpiralPlugin_GetHostABI.
 	typedef const Spiral::Core::BackendDescriptor *(*SpiralPlugin_GetMidiBackendFn)();
 }
 #ifdef SSM_MIDI_RESTORE_STATUS

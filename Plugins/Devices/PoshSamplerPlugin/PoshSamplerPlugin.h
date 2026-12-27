@@ -19,6 +19,7 @@
 #ifndef PoshSamplerPLUGIN
 #define PoshSamplerPLUGIN
 
+#include "AsyncSampleLoader.h"
 #include "Device.h"
 
 static const int NUM_SAMPLES = 8;
@@ -57,7 +58,8 @@ class PoshSamplerPlugin : public Spiral::Core::Device {
          long Start, End, LoopStart;
          char Name[256];
       };
-      void LoadSample (int n, const std::string &Name);
+      // asks for it, and waits for it if there's no audio running
+      void LoadSample (int n, const std::string &Name, bool Wait=true);
       void SaveSample (int n, const std::string &Name);
       Sample* GetSample (int n) { return m_SampleVec[n]; }
       float GetVolume(int n)
@@ -159,6 +161,7 @@ private:
 	void InitializeSampleDescription (SampleDesc* NewDesc, int num, int Note);
 	bool ClampRange (int n, long &s, long &e) const;
 	void LengthChanged (int n, long previous);
+	void TakeSample (int n);
 	void Cut (int n, long s, long e);
 	void Copy (int n, long s, long e);
 	void Paste (int n, long s, long e);
@@ -172,6 +175,8 @@ private:
 	bool m_Recording, m_LastRecording;
 	char m_SampleBuffer[TRANSBUF_SIZE];
 	long m_SampleSize, m_CurrentPlayPos;
+	Spiral::Core::SampleLoad m_Loads[NUM_SAMPLES];
+	int m_Loaded;
 	float m_InitialPitch[NUM_SAMPLES];
 };
 

@@ -8,6 +8,7 @@
 
 #include "PortAudioClient.h"
 #include "AudioBackend.h"
+#include <config.h>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -290,6 +291,11 @@ void PortAudioClient::Finished(void *context)
 
 static void *CreatePortAudio(void *) { return static_cast<AudioClient *>(new PortAudioClient); }
 static void DestroyPortAudio(void *client) { delete static_cast<AudioClient *>(client); }
-static const BackendDescriptor PortAudioBackend = { SPIRAL_AUDIO_PLUGIN_ABI, "audio", "portaudio", CreatePortAudio, DestroyPortAudio };
+static const BackendDescriptor PortAudioBackend = { "audio", "portaudio", CreatePortAudio, DestroyPortAudio };
+
+extern "C" const char *SpiralPlugin_GetHostABI()
+{
+	return SSM_HOST_ABI;
+}
 
 extern "C" const BackendDescriptor *SpiralPlugin_GetAudioBackend() { return &PortAudioBackend; }

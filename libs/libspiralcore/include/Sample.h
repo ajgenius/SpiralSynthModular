@@ -57,6 +57,8 @@ public:
 	bool Allocate(int Size);
 	void Clear();
 	void Zero();
+	// what's in the buffers changes hands, nothing is copied
+	void Swap(Sample &S);
 	void Set(AudioType Val);
 	void Insert(const Sample &S, int Pos);
 	void Add(const Sample &S);

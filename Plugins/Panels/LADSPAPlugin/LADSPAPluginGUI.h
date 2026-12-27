@@ -40,7 +40,6 @@
 #include <string>
 #include <cstdio>
 #include <cmath>
-#include <dlfcn.h>
 
 #include "LADSPAPlugin.h"
 #include "LADSPAInfo.h"

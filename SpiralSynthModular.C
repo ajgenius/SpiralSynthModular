@@ -17,6 +17,8 @@
 */
 
 #include "SpumoniOwner.h"
+#include "File.h"
+#include "Folder.h"
 #include <unistd.h>
 #ifdef __APPLE__
 #include <mach/mach.h>
@@ -25,14 +27,12 @@
 #endif
 #include <string>
 #include <iostream>
-#include <fstream>
 #include <sstream>
 #include <set>
 #include <algorithm>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <dirent.h>
-#include <dlfcn.h>
 #include <string.h>
 #include <FL/Fl.H>
 #include <FL/Enumerations.H>
@@ -42,7 +42,8 @@
 #include "SpiralSynthModular.h"
 #include "AudioTransportHub.h"
 #include "AudioBackend.h"
-#include "BackendPath.h"
+#include "MidiBackend.h"
+#include "ApplicationPaths.h"
 #include "Midi.h"
 #include "DeviceClassRegistry.h"
 #include "EditorClassRegistry.h"
@@ -73,10 +74,6 @@
 #include "GUI/options.xpm"
 #include "GUI/comment.xpm"
 #include "PawfalYesNo.h"
-#include "MacBundle.h"
-#ifndef SSM_EXAMPLES_DIR
-#define SSM_EXAMPLES_DIR ""
-#endif
 
 //#define DEBUG_PLUGINS
 //#define DEBUG_STREAM
@@ -86,85 +83,31 @@ static string TITLEBAR;
 
 static const int FILE_VERSION = 4;
 
-// Explicit overrides never silently fall back. Packaged resources precede
-// the Unix installation, and a source checkout is only the development fallback.
-static string ContractDirectory()
-{
-	const char *override = getenv("SSM_SCHEMA_DIR");
-	if (override)
-		return override;
-
-	string bundle = SSMBundleResourceDirectory("schemas");
-	if (!bundle.empty())
-		return bundle;
-
-	const string installed = SSM_INSTALLED_SCHEMA_DIR;
-	if (access((installed + "/SpiralPositionalText-0.2.x.json").c_str(), R_OK) == 0
-	    && access((installed + "/SpiralPositionalText.history.json").c_str(), R_OK) == 0)
-		return installed;
-
-	return SPIRALCORE_SCHEMA_DIR;
-}
-
-// The user's own icons come first, then those of the bundle or the install the
-// plugins were found in, then the places this build and the system keep them.
-static void AddIconDirectories(string pluginRoot)
-{
-	Spiral::Core::DeviceClassRegistry *devices = Spiral::Core::DeviceClassRegistry::Get();
-	const string icons = "/" PACKAGE "/icons";
-
-	const char *user = getenv("XDG_DATA_HOME");
-	const char *home = getenv("HOME");
-	if (user && *user)
-		devices->AddIconDirectory(user + icons);
-	else if (home && *home)
-		devices->AddIconDirectory(home + ("/.local/share" + icons));
-
-	devices->AddIconDirectory(SSMBundleResourceDirectory("icons"));
-
-	// An install that was moved, or named with a plugin path, still has its
-	// share folder beside one of the folders above its plugins.
-	for (string::size_type slash; (slash = pluginRoot.rfind('/')) != string::npos;)
-	{
-		pluginRoot.erase(slash);
-		const string beside = pluginRoot + "/share" + icons;
-		if (access(beside.c_str(), R_OK) == 0)
-		{
-			devices->AddIconDirectory(beside);
-			break;
-		}
-	}
-
-	devices->AddIconDirectory(SSM_ICON_DIR);
-
-	const char *system = getenv("XDG_DATA_DIRS");
-	istringstream shares(system && *system ? system : "/usr/local/share:/usr/share");
-	for (string share; getline(shares, share, ':');)
-		if (!share.empty())
-			devices->AddIconDirectory(share + icons);
-}
-
 static Spiral::Core::PositionalReader *ContractReader()
 {
 	static bool tried = false;
 	static Spumoni::Owner<Spumoni::JSON>::Ptr contract;
-	static Spumoni::Owner<Spumoni::JSON>::Ptr history;
 	static Spumoni::Owner<Spiral::Core::PositionalReader>::Ptr reader;
 	if (!tried)
 	{
 		tried = true;
-		string dir = ContractDirectory();
-		string error;
-		contract.reset(Spumoni::ParseJSON((dir + "/SpiralPositionalText-0.2.x.json").c_str(), &error));
-		if (contract.get())
-			history.reset(Spumoni::ParseJSON((dir + "/SpiralPositionalText.history.json").c_str(), &error));
+		const Spiral::Core::SearchPaths schemas =
+			Spiral::Core::ApplicationPaths::Get()->For(Spiral::Core::ApplicationPaths::Schemas);
+		const string path = schemas.GetFullPath("SpiralPositionalText.json");
+		string error = "not found";
 
-		// Historical layouts are required too: accepting only the main schema
-		// would silently lose the Controller and other versioned layouts.
-		if (contract.get() && history.get())
-			reader.reset(new Spiral::Core::PositionalReader(*contract, history.get()));
+		if (!path.empty())
+			contract.reset(Spumoni::ParseJSON(path.c_str(), &error));
+
+		if (contract.get())
+			reader.reset(new Spiral::Core::PositionalReader(*contract));
 		else
-			cerr << "SpiralSynthModular: no file contract in " << dir << ": " << error << endl;
+		{
+			cerr << "SpiralSynthModular: no file contract: " << error << " in";
+			for (size_t n = 0; n < schemas.Paths().size(); ++n)
+				cerr << " " << schemas.Paths()[n];
+			cerr << endl;
+		}
 	}
 
 	return reader.get();
@@ -988,15 +931,17 @@ void SynthModular::LoadPlugins (string pluginPath) {
      }
      if (Splash)
      Splash->show();
-     string PluginRoot = pluginPath.empty() ? SpiralInfo::PLUGIN_PATH : pluginPath;
-     if (!PluginRoot.empty() && PluginRoot[PluginRoot.size()-1] != '/') PluginRoot += '/';
+     Spiral::Core::ApplicationPaths *paths = Spiral::Core::ApplicationPaths::Get();
+     if (!pluginPath.empty()) paths->UsePlugins(pluginPath);
+     const Spiral::Core::SearchPaths plugins = paths->For(Spiral::Core::ApplicationPaths::Plugins);
+     const Spiral::Core::SearchPaths backends = paths->For(Spiral::Core::ApplicationPaths::Backends);
      // Audio backend modules sit beside the device plugins under audio/;
      // compiled-in backends are already registered and a module of the
-     // same name yields. SSM_BACKEND_PATH, a colon list, overrides the root.
-     Spiral::Core::LoadAudioBackends(PluginRoot);
+     // same name yields.
+     Spiral::Core::AudioBackendRegistry::Get()->LoadModules(backends);
      // MIDI backends under midi/; the preference names one, else the
      // first that is not the dummy. MidiPlugin opens the device itself.
-     Spiral::Core::LoadMidiBackends(PluginRoot);
+     Spiral::Core::MidiBackendRegistry::Get()->LoadModules(backends);
      Spiral::Core::MidiDevice::SetBackendName(SpiralInfo::MIDIBACKEND);
      // Built-in devices first: a module of the same ID is not loaded.
      Spiral::Core::DeviceClassRegistry::Get()->Register(OutputPlugin::Class());
@@ -1004,12 +949,11 @@ void SynthModular::LoadPlugins (string pluginPath) {
 #ifdef HAVE_LADSPA
      Spiral::Core::DeviceClassRegistry::Get()->Register(LADSPAPlugin::Class());
 #endif
-	AddIconDirectories(PluginRoot);
 
      // Devices under dsp/, panels under panels/; a panel needs no device
      // module to load, it pairs by ID when a device is made.
-     Spiral::Core::DeviceClassRegistry::Get()->LoadModules(PluginRoot);
-     Spiral::Core::EditorClassRegistry::Get()->LoadModules(PluginRoot);
+     Spiral::Core::DeviceClassRegistry::Get()->LoadModules(plugins);
+     Spiral::Core::EditorClassRegistry::Get()->LoadModules(plugins);
      const vector<Spiral::Core::DeviceClass*> &Devices = Spiral::Core::DeviceClassRegistry::Get()->Classes();
      for (vector<Spiral::Core::DeviceClass*>::const_iterator i=Devices.begin(); i!=Devices.end(); i++) {
          const Spiral::Core::DeviceClass *info = *i;
@@ -1689,7 +1633,8 @@ bool SynthModular::InsertGainAmp(int sourceID, int port, float gain, bool select
 
 //////////////////////////////////////////////////////////
 
-iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars, bool batch)
+iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars, bool batch,
+                                    const Spiral::Core::PositionalReader *preflight)
 {
 	// Paste and merge also publish devices into the live map before Apply
 	// finishes. Keep channel updates out until loaded INPUT buffers agree.
@@ -1732,10 +1677,10 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 	{
 		string name, type;
 		s >> name >> type >> dummy >> ver;
-		if (batch && (name != "SpiralSynthModular" || type != "File" || dummy != "Ver"))
+		if (name != "SpiralSynthModular" || type != "File" || dummy != "Ver")
 			s.setstate(std::ios::failbit);
 
-		if (!s || ver>FILE_VERSION)
+		if (!s || ver < 1 || ver>FILE_VERSION)
 		{
 			SpiralInfo::Alert("Bad file, or more recent version.");
 			s.setstate(std::ios::failbit);
@@ -1761,10 +1706,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 	const string files = sidecars.empty() ?
 		((paste || merge) ? m_FromFilePath : m_FilePath) + "_files/" : sidecars;
-	Spiral::Core::PositionalReader *layout = ContractReader();
-	string unread;
-	const bool sharedSampler = !paste && ver == 4 && layout &&
-		layout->PrepareForLoad(text, unread) && LegacySamplerFiles(*layout, files);
+	const bool sharedSampler = !paste && ver == 4 && preflight && LegacySamplerFiles(*preflight, files);
 
 	//wether pasting or merging we need to clear the current 
 	//selection so we can replace it with the new devices
@@ -1810,15 +1752,10 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		}
 
 		s>>ID;
-		if (ID == INT_MAX)
-		{
-			s.setstate(std::ios::failbit);
-			break;
-		}
 		s>>dummy2; // "Plugin"
 		s>>PluginID;
 		s>>x>>y;
-		if (batch && (dummy != "Device" || dummy2 != "Plugin"))
+		if (!s || ID == INT_MAX || (batch && (dummy != "Device" || dummy2 != "Plugin")))
 			s.setstate(std::ios::failbit);
 		if (!s)
 			break;
@@ -1827,27 +1764,20 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 		if (paste || ver>3)
 		{
-			// load the device name
-			int size;
-			char Buf[1024];
-			s>>size;
-			if (!s || size < 0 || size >= (int)sizeof(Buf))
+			long length;
+			char separator;
+			if (!(s >> length) || length < 0 || !s.get(separator) ||
+			    !isspace(static_cast<unsigned char>(separator)) || s.tellg() < 0 ||
+			    static_cast<size_t>(s.tellg()) > text.size() ||
+			    static_cast<unsigned long>(length) > text.size() - static_cast<size_t>(s.tellg()))
 			{
 				s.setstate(std::ios::failbit);
 				break;
 			}
-			s.ignore(1);
-			if (size > 0) {
-				s.get(Buf,size+1);
-				if (s.gcount() != size)
-				{
-					s.setstate(std::ios::failbit);
-					break;
-				}
-				Name=Buf;
-			} else {
-				Name = "";
-			}
+
+			Name.resize(length);
+			if (length)
+				s.read(&Name[0], length);
 		}
 
 		#ifdef DEBUG_STREAM
@@ -2057,6 +1987,7 @@ Spiral::Core::Description &Describe(Spiral::Core::Description &d, SynthModular &
 
 Spiral::Core::Description &Describe(Spiral::Core::Description &d, SynthModular &o, const string &sidecars)
 {
+	o.FinishLoading();
 	o.FreezeAll();
 
 	d.Value("SpiralSynthModular File Ver").Separator(" ").Value(FILE_VERSION).Line();
@@ -2193,16 +2124,9 @@ inline void SynthModular::cb_Load_i (Fl_Widget *o, void *v) {
      ChooseAndLoadPatch(NULL);
 }
 
-static std::string ExamplesDirectory()
-{
-	struct stat info;
-	if (SSM_EXAMPLES_DIR[0] && stat(SSM_EXAMPLES_DIR, &info) == 0 && S_ISDIR(info.st_mode))
-		return SSM_EXAMPLES_DIR;
-	return SSMBundleResourceDirectory("Examples");
-}
-
 void SynthModular::cb_Examples(Fl_Widget *o, void *v) {
-     std::string directory = ExamplesDirectory();
+     Spiral::Core::ApplicationPaths *paths = Spiral::Core::ApplicationPaths::Get();
+     std::string directory = paths->For(Spiral::Core::ApplicationPaths::Examples).GetFullPath("");
      if (directory.empty()) {
           fl_message("Examples were not found under the install prefix or the application bundle.");
           return;
@@ -2237,8 +2161,7 @@ inline void SynthModular::cb_SaveAs_i (Fl_Widget *o, void *v) {
        char *fn=fl_file_chooser("Save a patch",
           "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
        if (fn && *fn!='\0') {
-          ifstream ifl (fn);
-          if (ifl) {
+          if (Spumoni::Path::IsFile(fn)) {
              if (!Pawfal_YesNo ("File [%s] exists, overwrite?", fn))
                 return;
           }
@@ -2262,10 +2185,8 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
        char *fn = fl_file_chooser ("Merge a patch",
           "SSM Patches (*.{ssm,ssmp})\tSSM Project (*.ssmp)\tLegacy SSM (*.ssm)", NULL);
        if (fn && *fn!='\0') {
-          iostream *stream = NULL;
-          ifstream in;
-          fstream inf;
           std::stringstream packaged;
+          std::string source;
           Spumoni::Owner<Spiral::File::Project>::Ptr project;
           std::string sidecars;
           if (Spiral::File::Project::PathLooksLikePackage(fn)) {
@@ -2279,19 +2200,15 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
                 fl_message("This SSM Project has no patch in it.");
                 return;
              }
-             packaged.str(project->Source().Bytes());
-             stream = &packaged;
+             source = project->Source().Bytes();
              sidecars = project->SidecarDirectory();
           }
           else {
-             in.open(fn);
-             if (!in)
+             std::string error;
+             if (!Spumoni::Path::ReadFile(fn, source, error))
                 return;
-             inf.open(fn, ios::in);
-             stream = &inf;
           }
 
-          std::string source((std::istreambuf_iterator<char>(*stream)), std::istreambuf_iterator<char>());
           Spiral::Core::PositionalReader *reader = ContractReader();
           std::string error;
 
@@ -2301,13 +2218,9 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
              return;
           }
 
-          packaged.clear();
           packaged.str(source);
-          stream = &packaged;
           m_MergeFilePath = fn;
-          StreamPatchIn(*stream, false, true, sidecars);
-          if (stream == &inf)
-             inf.close();
+          StreamPatchIn(packaged, false, true, sidecars, false, reader);
        }
 }
 
@@ -2751,9 +2664,8 @@ static bool PatchError(const string &message, bool batch)
 
 bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 {
-	iostream *stream = NULL;
-	fstream inf;
 	std::stringstream packaged;
+	std::string source, readError;
 	std::string branch;
 	Spumoni::Owner<Spiral::File::Project>::Ptr project;
 	std::string sidecars;
@@ -2774,8 +2686,7 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 		{
 			return PatchError("This SSM Project has no patch in it.", batch);
 		}
-		packaged.str(project->Source().Bytes());
-		stream = &packaged;
+		source = project->Source().Bytes();
 		branch = project->GetIdentity().ActiveBranchID;
 		m_SavePointCount = project->GetIdentity().Branches.size();
 		sidecars = project->SidecarDirectory();
@@ -2783,13 +2694,31 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 	}
 	else
 	{
-		inf.open(fn, std::ios::in);
-		if (!inf)
+		if (!Spumoni::Path::ReadFile(fn, source, readError))
 			return false;
 
-		stream = &inf;
 		m_SavePointCount = 0;
 	}
+
+	Spiral::Core::PositionalReader *reader = ContractReader();
+
+	if (!reader || !reader->PrepareForLoad(source, readError))
+		return PatchError(readError.empty() ? "Cannot read the positional file contract" : readError, batch);
+
+	std::string partial;
+	if (!reader->Complete())
+	{
+		ostringstream message;
+		message << "Incomplete positional patch at byte " << reader->Remainder();
+		if (!reader->Diagnostics().empty())
+			message << ": " << reader->Diagnostics().back().message;
+		if (batch)
+			return PatchError(message.str(), batch);
+
+		partial = message.str();
+	}
+
+	packaged.str(source);
 
 	PatchReplacement replacing(m_CycleLock);
 
@@ -2798,13 +2727,14 @@ bool SynthModular::LoadPatch(const char *fn, const char *branchId, bool batch)
 	ClearUp();
 	m_Document = document;
 	if (m_Drawer) m_Drawer->Refresh();
-	StreamPatchIn(*stream, false, false, sidecars, batch);
-	if (stream->good())
-		*stream >> std::ws;
-	const bool complete = !stream->fail() && stream->eof();
+	StreamPatchIn(packaged, false, false, sidecars, batch, reader);
+	const bool complete = !packaged.fail() && partial.empty();
 
 	TITLEBAR=LABEL+" "+fn;
 	m_TopWindow->label(TITLEBAR.c_str());
+	if (!complete && !batch)
+		fl_message("Only part of this patch could be read; what was read is loaded.%s%s",
+			partial.empty() ? "" : "\n", partial.c_str());
 	return complete;
 }
 
@@ -2833,15 +2763,16 @@ bool SynthModular::SavePatch(const char *fn, bool batch)
 	}
 	else
 	{
-		ofstream of(fn);
-		if (!of)
+		Spumoni::Owner<Spumoni::File>::Ptr of(Spumoni::File::OpenWrite(fn));
+		if (!of.get())
 		{
 			return PatchError(string("Error saving " + string(fn)), batch);
 		}
+		std::ostringstream bytes;
 		Spiral::Core::Description description;
-		Describe(description, *this, string(fn) + "_files/").Write(of);
-		of.close();
-		if (!of)
+		Describe(description, *this, string(fn) + "_files/").Write(bytes);
+		const std::string text = bytes.str();
+		if (of->Write(text.data(), text.size()) != text.size() || !of->Close())
 			return PatchError(string("Error saving ") + fn, batch);
 	}
 
@@ -2971,16 +2902,11 @@ inline void SynthModular::cb_ImportBranch_i (Fl_Widget *o, void *v)
 	}
 	else
 	{
-		ifstream in(fn);
-		if (!in)
+		if (!Spumoni::Path::ReadFile(fn, imported, error))
 		{
 			fl_message("Cannot read %s", fn);
 			return;
 		}
-
-		std::ostringstream bytes;
-		bytes << in.rdbuf();
-		imported = bytes.str();
 	}
 
 	Spiral::File::Project project(m_FilePath);

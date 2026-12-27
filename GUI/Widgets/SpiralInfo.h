@@ -95,6 +95,9 @@ class SpiralInfo {
       void StreamOutAudioSettingsPrefs (ostream &s);
       bool StreamInAudioSettingsPrefs (istream &s, string &section, string &ident);
 
+      void StreamOutPathPrefs (ostream &s);
+      bool StreamInPathPrefs (istream &s, string &section, string &ident);
+
       void StreamInPrefs (istream &s);
       void StreamOutPrefs (ostream &s);
 };

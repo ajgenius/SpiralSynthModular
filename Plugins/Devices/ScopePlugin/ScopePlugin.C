@@ -23,36 +23,23 @@ using namespace Spiral::Core;
 
 #include <config.h>
 
-extern "C"
-{
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-SpiralPlugin* SpiralPlugin_CreateInstance() { return new ScopePlugin; }
-
-int SpiralPlugin_GetType()
+static SpiralPlugin *CreateInstance()
 {
-	return SPIRAL_PLUGIN_TYPE_DEVICE;
+	return new ScopePlugin;
 }
 
+static const DeviceDescriptor Descriptor = {
+	0x0001, "Scope", "InputOutput", SpiralIcon_xpm, CreateInstance
+};
 
-const char** SpiralPlugin_GetIcon() { return SpiralIcon_xpm; }
-
-int SpiralPlugin_GetID() { return 0x0001; }
-
-string SpiralPlugin_GetName()
+extern "C" const DeviceDescriptor *SpiralPlugin_GetDevice()
 {
-	return "Scope";
-}
-
-string SpiralPlugin_GetGroupName() { return "InputOutput"; }
+	return &Descriptor;
 }
 
 ///////////////////////////////////////////////////////

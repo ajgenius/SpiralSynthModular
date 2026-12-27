@@ -43,6 +43,7 @@
 #include "Fl_BoundaryDrawer.h"
 #include "SpiralPlugin.h"
 #include "ChannelHandler.h"
+#include "AsyncSampleLoader.h"
 using Spiral::Core::ChannelHandler;
 namespace Spiral
 {
@@ -160,6 +161,17 @@ public:
 			m_CH.Set("Frozen",false);
 	}
 
+	// Files still loading are in, and the devices have them.
+	void FinishLoading()
+	{
+		if (m_Offline)
+			return;
+
+		m_CH.Wait();
+		Spiral::Core::AsyncSampleLoader::Get()->Wait();
+		m_CH.Wait();
+	}
+
 	void PauseAudio()
 	{
 		pthread_mutex_lock(&m_CycleLock);
@@ -189,7 +201,8 @@ public:
 	// only for audio thread
 	bool IsFrozen() { return m_Frozen; }
 
-	iostream &StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars = string(), bool batch = false);
+	iostream &StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars = string(), bool batch = false,
+	                        const Spiral::Core::PositionalReader *preflight = 0);
 	// Menu items that are only worth offering when there is something for
 	// them to act on. Called from the GUI loop on the main thread, and it
 	// compares against what it last set rather than rewriting the menus

@@ -128,38 +128,14 @@ const string TrigPluginGUI::GetHelpText(const string &loc){
     + "Calculates the sin/cos/tan of the input value, 1.0=360 degrees.";
 }
 
-#include "SpiralIcon.xpm"
-
 #include <config.h>
 
-extern "C" {
-const char *SpiralPlugin_GetHostVersion()
-{
-	return PACKAGE_VERSION;
-}
-
-const char *SpiralPlugin_GetHostABI()
+extern "C" const char *SpiralPlugin_GetHostABI()
 {
 	return SSM_HOST_ABI;
 }
 
-
-int SpiralPlugin_GetType()
-{
-	return SPIRAL_PLUGIN_TYPE_EDITOR;
-}
-
-int SpiralPlugin_GetID()
-{
-	return 53;
-}
-
-const char **SpiralPlugin_GetIcon()
-{
-	return SpiralIcon_xpm;
-}
-
-SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
+static SpiralGUIType *CreateGUI(SpiralPlugin *plugin)
 {
 	TrigPlugin *p = (TrigPlugin *)plugin;
 	if (!p) return 0;
@@ -168,4 +144,11 @@ SpiralGUIType *SpiralPlugin_CreateGUI(SpiralPlugin *plugin)
 	p,p->GetChannelHandler(),p->GetHostInfo());
 }
 
+static const EditorDescriptor Descriptor = {
+	53, CreateGUI
+};
+
+extern "C" const EditorDescriptor *SpiralPlugin_GetEditor()
+{
+	return &Descriptor;
 }

@@ -99,6 +99,11 @@ namespace Spumoni
 		//   which is not the same as being set to nothing.
 		static bool Environment(const char *name, std::string &value);
 
+		// * What the program was started with, made UTF-8 where main isn't
+		//   given that. To be called with what main was given, before it is
+		//   looked at.
+		static void Arguments(int &count, char **&arguments);
+
 		// * The program that is running, as one true path; empty where the
 		//   system can't say, as OpenBSD can't.
 		static std::string ProgramPath();
