@@ -71,7 +71,7 @@ void FilterPluginGUI::UpdateValues(SpiralPlugin *o)
 {
 	FilterPlugin *Plugin = (FilterPlugin*)o;
 
-	Cutoff->value(100.0f-sqrt(Plugin->GetCutoff())-10.0f);
+	Cutoff->value(100.0f-sqrt(Plugin->GetCutoff()-10.0f));
 	Resonance->value(Plugin->GetResonance()-1.0f);
 
 	RevCutoff->value(0);
