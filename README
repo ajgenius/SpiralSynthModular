@@ -12,8 +12,9 @@ This branch WILL BREAK later.
 I AM MERGING UNRELATED HISTORIES OUT OF ORDER.
 
 Once I am done with the historical merges, I will be fixing the out of order,
-so there is a seamless (lying) chronology. I have done it 4 times already,
-I see at least 3 more in the future. Forks/Clones will not update cleanly.
+so there is a seamless (lying) chronology. I have done it at least 6 times
+already, I see at least 2 more in the future. Forks/Clones will not update
+cleanly.
 
 Until I am done any clones should be fresh every time.
 
@@ -53,10 +54,6 @@ This past week cost $100 on Grok, $100 and three resets on Astra,
 and still left me untangling a reconstructed git history
 that bounced from 2026 to 2006 to 2026 to 2008 etc. Argh.
 
-(Oct 8 2026: those dates are repaired. Commits that replayed old work now
-carry the date they were replayed, with the original kept in an Original-Date
-trailer, so the log reads forwards. Clones from before that need a fresh one.)
-
 
 *** Currently included ***
 
@@ -65,21 +62,36 @@ trailer, so the log reads forwards. Clones from before that need a fresh one.)
 - community patches not already incorporated
 - 2007 + 2026 plugin splitting partial work
 - a new audio callback output model
-- more audio backends (coreaudio, jack, pipewire, portaudio, alsa, oss, dummy)
+- more audio backends (coreaudio, jack, pipewire, portaudio, alsa, oss, sndio,
+  wasapi, dummy)
 - more midi backends (coreaudio, alsa, jack(?), rtmidi, dummy)
 - an atomic clock and a presentation clock
 - more 2026 plugin splitting
+- my 2007 property system, used by most devices now
+- Complex Envelope, Sequencer and Joystick, restored from broken
+- PoshSampler, SpiralLoop and Stream load their files in the background
+- new device icons, svg or png, builtin xpm as fallback
 - FLTK fixes
-- load format fixes using a contract reader (incomplete, but covers all the
-  old patches I have left)
+- load format fixes using a contract reader (back to 0.0.8 now, but 0.0.9
+  untested)
 - an unsupported device that preserves missing plugins/ladspa through a save,
   when ladspa is missing on load
 - better support for ladspa loads where port numbers have changed
 - a new bundled project format, supporting save points (each a new copy/assets)
 - ???
-- FreeBSD, OpenBSD, linux x86_64 / arm, glibc/musl, and macOS fixes
+- Windows, FreeBSD, OpenBSD, linux x86_64 / arm, glibc/musl, and macOS fixes
 
-- Bundles swh ladspa plugins by default, including mac.
+The new icons were made with a lot of work back and forth with various gemini,
+chatgpt, and claude models, and the keyboard spiral was mostly the work of
+gemini and chatgpt helping build me a one off html js app thing to create this
+one SVG from sliders.. I still don't like the main spiral as it curls down,
+but it is recognizably the spiral icon, so I roll with it. Real artists could
+probably do much better. In the few cases I genuinely could not tell what the
+original icon was supposed to be I guessed the best I could, and tried to make
+something up.
+
+- Bundles swh, cmt and blop ladspa plugins by default, including on mac and
+  windows.
 
 The install path is the spiral plugins folder.
 
@@ -109,93 +121,56 @@ Still very much a work in progress.
 If someone finds this before I finish, here is what is coming - as soon as I
 get AI to do it properly, or do it myself:
 
-- Complex Envelope (restored from broken and working, unsure if it
-  is RIGHT but it does things)
-- JSON-only UI definitions, already functional for 30 plugins
-- JSON definitions for external plugins such as LADSPA. Straightforward
-  enough, but on hold
+- JSON-only UI definitions (all plugins done-ish, not merged yet)
+- JSON definitions for external plugins such as LADSPA (mostly done)
 - More Audio and MIDI backend fixes
-- More platforms (windows support in progress, don't have a full dev box, but
-  most things compile)
-- GTK2, GTK3, Qt4, Qt5, and Cocoa hosts alongside the old FLTK host. Already
-  work (a lot to do for this migration)
+- More platforms (windows runs now, but only tested in a VM so far)
+- GTK2, GTK3, Qt4, Qt5, and Cocoa hosts alongside the old FLTK host (not merged
+  yet, a lot to do for this migration)
 - Upgrading the old positional text format to JSON, with automatic
-  differential checkpoints per save point branch (implemented)
-- SubPatches / Instruments (virtual groups already working, full
-  isolation planned)
+  differential checkpoints per save point branch (not merged yet)
+- SubPatches / Instruments (virtual groups work, not merged yet, full isolation
+  planned)
 - Eventually, undo/redo
 
 Undo/redo is on hold. The plan is patch-based history; my unpublished
 2006-2008 implementation used darcs, but only the notes survived. Checkpoints
 may help solve this eventually.
 
-- ajgenius (Oct 8 2026)
+- ajgenius (Dec 26 2026)
+
+
+SpiralSynthModular is open source software, distributed under the General
+Public License (GPL). See the file COPYING.
 
 
 *** Building ***
 
-Three steps, as it has always been: configure, make, make install. What has
-changed is how little is required and how much is optional.
+You need a C++ compiler, zlib, and FLTK 1.3 or 1.4 (www.fltk.org).
+If you build FLTK from source make sure you use "./configure --enable-shared"
 
-Needed: a C++ compiler and FLTK (1.3 or 1.4; if you build FLTK from source
-use --enable-shared). That is the whole list. Everything else is detected,
-and configure prints what it found and what it skipped when it finishes.
+./configure
+make
+make install
+SpiralSynthModular
 
-Found if present, skipped with a reason if not:
+From git, run ./autogen.sh first (needs autoconf, automake, libtool and
+pkg-config).
+On a mac, "make bundle" builds SpiralSynthModular.app.
 
-  audio out     JACK, ALSA, OSS, PortAudio, PipeWire, ESD, and on macOS a
-                native CoreAudio client built from the system frameworks
-  midi          ALSA sequencer, JACK MIDI, RtMidi, CoreMIDI
-  files         libsndfile, for everything that loads or writes audio:
-                PoshSampler, Streamer and SpiralLoop read any format it does
-  LADSPA        the plugin host needs only ladspa.h, and a copy is in the
-                tree, so it builds whether or not the system has one
-  liblrdf       LADSPA plugin metadata, if you have it
-  FFTW          single precision, for four of the bundled LADSPA plugins
+Optional, used if you have them installed:
 
-Turn any of them off with --disable-NAME: --disable-jack, --disable-ladspa,
---disable-sndfile, --disable-lrdf, --disable-portaudio, --disable-pipewire,
---disable-alsa-output, --disable-oss-output, --disable-coreaudio,
---disable-rtmidi, --disable-alsa-midi, --disable-jack-midi, --disable-esd.
+audio : JACK, ALSA, OSS, sndio, PipeWire, PortAudio
+midi : ALSA, JACK, RtMidi
+libsndfile : load any audio format it can, instead of just wav
+liblrdf : categories for LADSPA plugins
+fftw : 4 of the swh plugins need it (single precision)
+perl : builds the swh plugins from git (with XML::Parser and List::MoreUtils)
 
---disable-bundled-ladspa leaves out the vendored swh-plugins, for packagers
-who would rather depend on their distribution's copy. With them in, they are
-found ahead of any system copy of the same plugin, and the system LADSPA
-directories stay on the search path behind them.
+To leave something out use --disable-jack, --disable-sndfile etc, or
+--disable-bundled-ladspa for the bundled plugins. See ./configure --help
 
---with-plugindir=DIR puts the plugins somewhere other than
-$libdir/SpiralPlugins/$VERSION. They install as dsp/, panels/, audio/, midi/
-and ladspa/ under it, and the application looks for them there.
-
---enable-debug for a debugging build.
-
-There is no flag for choosing the GUI toolkit. The macOS build uses Cocoa
-through FLTK because that is what FLTK does there; there are no Qt or
-GTK hosts in this tree yet.
-
-From a release tarball:
-
-  ./configure
-  make
-  make install
-  SpiralSynthModular
-
-From a git checkout, run ./autogen.sh first; a tarball is already configured.
-Out of tree builds work and are the easier way to keep several configurations
-around:
-
-  ./autogen.sh
-  mkdir build && cd build
-  ../configure && make
-
-On macOS, make bundle wraps the build as SpiralSynthModular.app with its
-libraries and plugins inside, from MacPorts or any prefix given to configure
-through CPPFLAGS and LDFLAGS.
-
-Then try the designs in Examples: File / Examples lists them. Looking Backward
-into the Future.ssmp is an SSM Project with three save points and the credits
-and licence of the track it came from; About Patch on the canvas menu shows
-them.
+Check out the designs in the Examples directory.
 
 usage:
 SpiralSynthModular options [patch.ssm | project.ssmp]
@@ -206,6 +181,7 @@ options list:
 --NoGUI : run without GUI (only useful when loading patch from command line)
 --Realtime : spawn audio thread with FIFO scheduling (run as root)
 --PluginPath <PATH> : look for plugins in the specified directory
+--SaveAs <FILE> : save the loaded patch to FILE and exit
 
 
 *** Setting up your .spiralmodular file ***
@@ -233,4 +209,4 @@ or implied warranty.
 
 ajgenius - https://github.com/ajgenius/SpiralSynthModular
 
-The original: Dave Griffiths and Andy Preston, www.pawfal.org
+Original by Dave Griffiths and Andy Preston - www.pawfal.org
