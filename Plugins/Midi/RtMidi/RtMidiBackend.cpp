@@ -85,7 +85,7 @@ class RtMidiBackend: public MidiBackend
 				const bool numbered= in.getCurrentApi() == RtMidi::WINDOWS_MM;
 				unsigned active= ~0u;
 				std::string oldSource, oldDestination;
-				unsigned ticks= 0;
+				double nextScan= 0;
 
 				while(!stop.load())
 				{
@@ -99,9 +99,8 @@ class RtMidiBackend: public MidiBackend
 						desired= epoch.load();
 					}
 
-					if(active != desired || ++ticks >= 500)
+					if(active != desired || SSMCompat::MonotonicMilliseconds() >= nextScan)
 					{
-						ticks= 0;
 						std::vector<std::string> ins, outs;
 
 						for(unsigned i= 0; i < in.getPortCount(); ++i)
@@ -158,6 +157,7 @@ class RtMidiBackend: public MidiBackend
 						outputs= outs;
 						status= (!src.empty() && !in.isPortOpen()) ? "MIDI source unavailable" : (!dst.empty() && !out.isPortOpen()) ? "MIDI destination unavailable" :
 																			       "MIDI ready";
+						nextScan= SSMCompat::MonotonicMilliseconds() + 1000;
 					}
 
 					if(outputOverflow.exchange(false))
