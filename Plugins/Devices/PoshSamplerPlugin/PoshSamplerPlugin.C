@@ -19,6 +19,7 @@
 #include "SpiralIcon.xpm"
 #include "NoteTable.h"
 #include "RiffWav.h"
+#include "Folder.h"
 #include <algorithm>
 #include <cmath>
 #include <stdio.h>
@@ -718,6 +719,8 @@ void PoshSamplerPlugin::LoadExternalFiles(const string &Dir, int withID) {
          ostringstream temp;
          temp << Dir << "PoshSampler" << UseID << "_" << n << ".wav";
          const long loopEnd = SampleSigned (n, SLOT_LOOPEND);
+         if (loopEnd == INT_MAX && !Spumoni::Path::IsFile(temp.str()))
+            continue;
          LoadSample (n, temp.str());
          if (loopEnd > 0 && loopEnd < m_SampleVec[n]->GetLength())
             SampleSigned (n, SLOT_LOOPEND) = loopEnd;
