@@ -123,6 +123,26 @@ public:
 	void StreamSelectionWiresOut(ostream &s);
 
 	void StreamWiresIn(istream &s, bool merge, bool paste);
+	void ReadWires(istream &s, bool merge, bool paste);
+
+	void ClearLoadedOutputPorts()
+	{
+		m_LoadedOutputPorts.clear();
+		m_LoadedAmps.clear();
+	}
+
+	void NoteLoadedAmp(int id, int port, int amp)
+	{
+		m_LoadedAmps[make_pair(id, port)] = amp;
+	}
+
+	void NoteLoadedOutputPorts(int fileID, const std::vector<long> &ports)
+	{
+		if (!ports.empty())
+			m_LoadedOutputPorts[fileID] = ports;
+	}
+
+	static int LoadedOutputPort(int fileID, int port);
 
 	static void AppendSelection(int DeviceId, Fl_Canvas *data)
 	{
@@ -182,6 +202,11 @@ private:
 	void (*cb_MergePatch)(Fl_Widget*, void*);
 	void (*cb_AboutPatch)(Fl_Widget*, void*);
         map<int,int> MapNewDeviceIds;
+	bool HasBothPorts(const CanvasWire &wire);
+	bool LaterWireTakes(const std::vector<CanvasWire> &wires, size_t n);
+	void ConnectLoadedWire(CanvasWire wire, int &lost);
+	std::map<pair<int, int>, int> m_LoadedAmps;
+	static std::map<int, std::vector<long> > m_LoadedOutputPorts;
 	vector<CanvasWire> m_WireVec;
 	CanvasWire m_IncompleteWire;
 	GraphSort m_Graph;

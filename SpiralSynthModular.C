@@ -62,6 +62,9 @@
 #include "JSON.h"
 #include "PositionalReader.h"
 #include <iterator>
+#include <iomanip>
+#include <climits>
+#include <cerrno>
 #include "GUI/SSM.xpm"
 #include "GUI/SpiralIcon.xpm"
 #include "GUI/load.xpm"
@@ -167,6 +170,73 @@ static Spiral::Core::PositionalReader *ContractReader()
 	return reader.get();
 }
 
+static int LoadAs(int PluginID)
+{
+	Spiral::Core::PositionalReader *reader = ContractReader();
+	return reader ? (int)reader->LoadAs(PluginID) : PluginID;
+}
+
+static bool LegacySamplerFiles(const Spiral::Core::PositionalReader &reader, const string &dir)
+{
+	if (!reader.Complete())
+		return false;
+
+	typedef Spiral::Core::PositionalReader::Device Device;
+	const vector<Device> &devices = reader.Devices();
+	bool sampler = false;
+
+	for (size_t i = 0; i < devices.size(); ++i)
+	{
+		if (devices[i].id == 32 && reader.LoadAs(devices[i].pluginID) == 32)
+			return false;
+
+		if (devices[i].pluginID == 32)
+			sampler = true;
+	}
+
+	if (!sampler)
+		return false;
+
+	DIR *files = opendir(dir.c_str());
+	if (!files)
+		return false;
+
+	const string prefix = "PoshSampler";
+	bool found = false;
+	for (;;)
+	{
+		errno = 0;
+		const dirent *entry = readdir(files);
+		if (!entry)
+		{
+			if (errno)
+				found = false;
+			break;
+		}
+		const string name = entry->d_name;
+
+		if (name.compare(0, prefix.size(), prefix))
+			continue;
+
+		const size_t end = name.find_first_not_of("0123456789", prefix.size());
+		if (end == string::npos || end == prefix.size() || name.size() != end + 6 ||
+		    name[end] != '_' || name[end + 1] < '0' || name[end + 1] > '7' ||
+		    name.compare(end + 2, 4, ".wav"))
+			continue;
+
+		found = name.compare(0, end, "PoshSampler32") == 0;
+		if (!found)
+			break;
+	}
+
+	closedir(files);
+	return found;
+}
+
+// What the last device state read says of the layout it was saved in.
+static std::vector<long> SavedOutputPorts;
+static int SavedVersion;
+
 // The device line of a patch: the device's state, as the contract finds it
 // in the file's text, applied to the plugin; the stream carries on after
 // the state. False when the state cannot be told apart from what follows
@@ -179,8 +249,11 @@ static bool ApplyDeviceState(iostream &s, const string &text, int PluginID, Spir
 		Spiral::Core::Description state;
 		size_t at = s.tellg(), consumed = 0;
 		string error;
-		if (reader->ReadState(PluginID, text, at, state, consumed, error))
+
+		if (reader->ReadState(PluginID, text, at, state, consumed, error, SavedOutputPorts))
 		{
+			SavedVersion = state.Version();
+			plugin->Migrate(state);
 			Spiral::Core::Description::Reader values(state);
 			plugin->Apply(values);
 			s.seekg(at + consumed);
@@ -223,6 +296,7 @@ m_Frozen(offline),
 m_NextID(0),
 m_MainMenu(NULL),
 m_SysMenu(NULL),
+m_WantChrome(false),
 m_Topbar(NULL),
 m_Canvas(NULL),
 m_CanvasScroll(NULL),
@@ -633,8 +707,11 @@ SpiralWindowType *SynthModular::CreateWindow()
         // two keep their own items: FLTK inserts its own Window menu into the
         // system bar's array, so neither can be handed the other's.
 #ifdef __APPLE__
-        m_SysMenu = new Fl_Sys_Menu_Bar (0, 0, MAIN_WIDTH, 1, "");
-        m_SysMenu->user_data((void*)(this));
+        if (m_WantChrome)
+        {
+                m_SysMenu = new Fl_Sys_Menu_Bar (0, 0, MAIN_WIDTH, 1, "");
+                m_SysMenu->user_data((void*)(this));
+        }
 #endif
         MenuAdd ("File/New", cb_New, (void*)(this), FL_MENU_DIVIDER);
         MenuAdd ("File/Load", cb_Load, (void*)(this), 0);
@@ -881,13 +958,18 @@ void SynthModular::LoadPlugins (string pluginPath) {
      int SWidth  = 256;
      int SHeight = 256;
      Fl_Pixmap pic (SSM_xpm);
-     Fl_Double_Window* Splash = new Fl_Double_Window ((Fl::w()/2) - (SWidth/2), (Fl::h()/2) - (SHeight/2),
+     Fl_Double_Window* Splash = NULL;
+     Fl_Box *splashtext = NULL;
+
+     if (m_WantChrome)
+     {
+     Splash = new Fl_Double_Window ((Fl::w()/2) - (SWidth/2), (Fl::h()/2) - (SHeight/2),
                                                        SWidth, SHeight, "SSM");
      Splash->border(0);
      Fl_Box* pbut = new Fl_Box (0, 8, SWidth, SHeight, "");
      pbut->box (FL_NO_BOX);
      pic.label (pbut);
-     Fl_Box *splashtext = new Fl_Box (5, SHeight-20, 200, 20, "Loading...");
+     splashtext = new Fl_Box (5, SHeight-20, 200, 20, "Loading...");
      splashtext->labelsize (10);
      splashtext->box (FL_NO_BOX);
      splashtext->align (FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
@@ -901,6 +983,8 @@ void SynthModular::LoadPlugins (string pluginPath) {
      Splash->add (pbut);
      Splash->add (splashtext);
      Splash->add (splashversion);
+     }
+     if (Splash)
      Splash->show();
      string PluginRoot = pluginPath.empty() ? SpiralInfo::PLUGIN_PATH : pluginPath;
      if (!PluginRoot.empty() && PluginRoot[PluginRoot.size()-1] != '/') PluginRoot += '/';
@@ -1001,8 +1085,10 @@ void SynthModular::LoadPlugins (string pluginPath) {
             the_group->redraw();
             // m_NextPluginButton++;
             Fl::check();
-            splashtext->label (PluginName->c_str());
-            Splash->redraw();
+            if (splashtext)
+				splashtext->label(PluginName->c_str());
+            if (Splash)
+				Splash->redraw();
          }
      }
      map<string,Fl_Pack*>::iterator PlugGrp;
@@ -1020,8 +1106,11 @@ void SynthModular::LoadPlugins (string pluginPath) {
      m_GroupTab->value(PlugGrp->second);
      MenuDropPlaceholders();
      m_Canvas->AddAboutPatch();
-     Splash->hide();
-     delete Splash;
+     if (Splash)
+     {
+            Splash->hide();
+            delete Splash;
+     }
 }
 
 //////////////////////////////////////////////////////////
@@ -1085,31 +1174,20 @@ static int RemapLoadedId(bool remap, map<int,int> &ids, int id)
 
 static void NoteUnavailablePort(map<int,DeviceWin*> &devs, int id, bool input, int port)
 {
-	map<int,DeviceWin*>::iterator found;
-	UnavailablePlugin *missing;
-	int inputs;
-	int outputs;
-
 	if (port < 0)
 		return;
-	found = devs.find(id);
+
+	map<int,DeviceWin*>::iterator found = devs.find(id);
+
 	if (found == devs.end() || !found->second->m_Device)
 		return;
-	missing = dynamic_cast<UnavailablePlugin*>(found->second->m_Device);
-	if (!missing)
-		return;
 
-	inputs = missing->InputCount();
-	outputs = missing->OutputCount();
-	if (input)
-	{
-		if (port + 1 > inputs)
-			inputs = port + 1;
-	}
-	else if (port + 1 > outputs)
-		outputs = port + 1;
-	missing->EnsurePorts(inputs, outputs);
+	found->second->m_Device->RestoreUnavailablePorts(input ? port + 1 : 0, input ? 0 : port + 1);
 }
+
+// The outputs of older LADSPA effects that need their saved gain, and are wired.
+typedef map<int, set<int> > GainOutputs;
+static GainOutputs Gains;
 
 static void GrowUnavailablePorts(iostream &s, bool paste, bool merge, map<int,DeviceWin*> &devs, map<int,int> &remap)
 {
@@ -1129,8 +1207,8 @@ static void GrowUnavailablePorts(iostream &s, bool paste, bool merge, map<int,De
 		return;
 	}
 
-	eight = paste || num == -1;
-	if (eight && !paste)
+	eight = num == -1;
+	if (eight)
 	{
 		int version = 0;
 		s >> version >> num;
@@ -1152,10 +1230,15 @@ static void GrowUnavailablePorts(iostream &s, bool paste, bool merge, map<int,De
 		if (!s)
 			break;
 
+		outPort = Fl_Canvas::LoadedOutputPort(outId, outPort);
 		outId = RemapLoadedId(paste || merge, remap, outId);
 		inId = RemapLoadedId(paste || merge, remap, inId);
 		NoteUnavailablePort(devs, outId, false, outPort);
 		NoteUnavailablePort(devs, inId, true, inPort);
+		GainOutputs::iterator gain = Gains.find(outId);
+		if (gain != Gains.end() && outPort >= 0 &&
+		    outPort < devs.find(outId)->second->m_Device->GetPluginInfo().NumOutputs)
+			gain->second.insert(outPort);
 	}
 
 	s.clear();
@@ -1536,6 +1619,57 @@ void SynthModular::cb_Update(void* o, bool mode)
 	((SynthModular*)o)->Update();
 }
 
+bool SynthModular::InsertGainAmp(int sourceID, int port, float gain, bool select)
+{
+	if (m_NextID == INT_MAX)
+		return false;
+
+	Fl_DeviceGUI *source = m_DeviceWinMap[sourceID]->m_DeviceGUI;
+	int x = source->x() + source->w() + 24;
+	int y = source->y();
+	DeviceWin *amp = NewDeviceWin(9, x, y);
+
+	if (!amp || dynamic_cast<UnavailablePlugin *>(amp->m_Device))
+		return false;
+
+	const int id = m_NextID++;
+	Fl_DeviceGUI *gui = amp->m_DeviceGUI;
+	gui->SetID(id);
+	amp->m_Device->SetUpdateInfoCallback(id, cb_UpdatePluginInfo);
+	m_DeviceWinMap[id] = amp;
+	Spiral::Core::Description state;
+	ostringstream value;
+	value << setprecision(9) << gain;
+	state.Value(1).Value(value.str()).Value(0);
+	Spiral::Core::Description::Reader values(state);
+	amp->m_Device->Apply(values);
+	if (values.Failed())
+		return false;
+
+	amp->m_Device->GetChannelHandler()->FlushChannels();
+	if (gui->GetPluginWindow())
+		static_cast<SpiralPluginGUI*>(gui->GetPluginWindow())->UpdateValues(amp->m_Device);
+	gui->Minimise();
+
+	vector<pair<int, int> > occupied;
+	for (map<int, DeviceWin*>::const_iterator it = m_DeviceWinMap.begin(); it != m_DeviceWinMap.end(); ++it)
+	{
+		Fl_DeviceGUI *other = it->second->m_DeviceGUI;
+		if (other != gui && x + gui->w() + 8 > other->x() && x < other->x() + other->w() + 8)
+			occupied.push_back(make_pair(other->y(), other->y() + other->h() + 8));
+	}
+
+	sort(occupied.begin(), occupied.end());
+	for (size_t i = 0; i < occupied.size() && y + gui->h() + 8 > occupied[i].first; ++i)
+		y = std::max(y, occupied[i].second);
+	gui->position(x, y);
+	if (select)
+		Fl_Canvas::AppendSelection(id, m_Canvas);
+	m_Canvas->NoteLoadedAmp(sourceID, port, id);
+
+	return true;
+}
+
 //////////////////////////////////////////////////////////
 
 iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const string &sidecars, bool batch)
@@ -1608,11 +1742,20 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 			m_FromFilePath = m_MergeFilePath;
 	}
 
+	const string files = sidecars.empty() ?
+		((paste || merge) ? m_FromFilePath : m_FilePath) + "_files/" : sidecars;
+	Spiral::Core::PositionalReader *layout = ContractReader();
+	string unread;
+	const bool sharedSampler = !paste && ver == 4 && layout &&
+		layout->PrepareForLoad(text, unread) && LegacySamplerFiles(*layout, files);
+
 	//wether pasting or merging we need to clear the current 
 	//selection so we can replace it with the new devices
 	if (paste || merge)
 		Fl_Canvas::ClearSelection(m_Canvas);
+	m_Canvas->ClearLoadedOutputPorts();
 	
+	Gains.clear();
 	int Num, ID, PluginID, x,y,ps,px,py;
 	
 	if (paste)
@@ -1636,8 +1779,25 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		cerr<<"Loading Device "<<n<<endl;
 		#endif
 
+		const std::streampos here = s.tellg();
+
 		s>>dummy; // "Device"
+
+		if (dummy != "Device")
+		{
+			cerr << "SSM: The file counts " << Num << " devices and holds " << n << ".\n";
+			s.clear();
+			s.seekg(here);
+
+			break;
+		}
+
 		s>>ID;
+		if (ID == INT_MAX)
+		{
+			s.setstate(std::ios::failbit);
+			break;
+		}
 		s>>dummy2; // "Plugin"
 		s>>PluginID;
 		s>>x>>y;
@@ -1702,6 +1862,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 				if (paste || merge)
 				{
 					m_Copied.m_DeviceIds[ID] = m_NextID++;
+
 					ID = m_Copied.m_DeviceIds[ID];
 				}	
 
@@ -1718,7 +1879,7 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 		}
 		else
 		{
-			DeviceWin* temp = NewDeviceWin(PluginID, x, y);
+			DeviceWin* temp = NewDeviceWin(LoadAs(PluginID), x, y);
 			if (temp)
 			{
 				int oldID=ID;
@@ -1731,12 +1892,6 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 
 				temp->m_DeviceGUI->SetID(ID);
 
-				if (paste || ver>3)
-				{
-					// set the titlebars
-					temp->m_DeviceGUI->SetName(Name);
-				}
-
 				if (UnavailablePlugin *missingDevice = dynamic_cast<UnavailablePlugin*>(temp->m_Device))
 				{
 					missingDevice->SetSavedName(Name);
@@ -1744,6 +1899,12 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 					temp->m_DeviceGUI->SetName(label + " (unavailable)");
 					cerr << "SSM: Missing plugin " << label << " (" << PluginID
 						<< "); preserving its state and wires.\n";
+				}
+				else if (paste || ver > 3)
+				{
+					const bool placeholder = Name == "Unavailable" && ps == 0 && px == 0 && py == 0;
+					if (!placeholder)
+						temp->m_DeviceGUI->SetName(Name);
 				}
 
 				temp->m_Device->SetUpdateInfoCallback(ID,cb_UpdatePluginInfo);
@@ -1754,14 +1915,25 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 					ThawAll();
 					return s;
 				}
+#ifdef HAVE_LADSPA
+				LADSPAPlugin *effect = dynamic_cast<LADSPAPlugin*>(temp->m_Device);
 
-				// load external files
-				if (!sidecars.empty())
-					m_DeviceWinMap[ID]->m_Device->LoadExternalFiles(sidecars, (paste || merge) ? oldID : -1);
-				else if (paste || merge)
-					m_DeviceWinMap[ID]->m_Device->LoadExternalFiles(m_FromFilePath+"_files/", oldID);
-				else
-					m_DeviceWinMap[ID]->m_Device->LoadExternalFiles(m_FilePath+"_files/");
+				if (effect && effect->HasEffect() && effect->LegacyGain() != 1.0f)
+					Gains.insert(make_pair(ID, set<int>()));
+#endif
+				if (!paste && ver < 4 && PluginID == 2 && SavedOutputPorts.empty())
+				{
+					const int outputs = temp->m_Device->GetPluginInfo().NumOutputs;
+					if (outputs > 6)
+						for (int port = 0; port < outputs - 1; ++port)
+							SavedOutputPorts.push_back(port < 5 ? port : port + 1);
+				}
+
+				m_Canvas->NoteLoadedOutputPorts((paste || merge) ? oldID : ID, SavedOutputPorts);
+
+				const bool legacyFiles = sharedSampler && PluginID == 32 && SavedVersion == 3;
+				const int filesID = legacyFiles ? 32 : ((paste || merge) ? oldID : -1);
+				temp->m_Device->LoadExternalFiles(files, filesID);
 
 				// Loaded INPUT values must survive the first tick even without an editor.
 				m_DeviceWinMap[ID]->m_Device->GetChannelHandler()->FlushChannels();
@@ -1812,6 +1984,32 @@ iostream &SynthModular::StreamPatchIn(iostream &s, bool paste, bool merge, const
 	}
 
 	GrowUnavailablePorts(s, paste, merge, m_DeviceWinMap, m_Copied.m_DeviceIds);
+
+#ifdef HAVE_LADSPA
+	for (GainOutputs::const_iterator g = Gains.begin(); g != Gains.end(); ++g)
+	{
+		if (g->second.empty())
+			continue;
+
+		DeviceWin *source = m_DeviceWinMap[g->first];
+		long amp = ContractReader()->LoadGainAs(source->m_PluginID);
+		if (amp != 9 || !Spiral::Core::DeviceClassRegistry::Get()->Find(amp))
+			continue;
+
+		LADSPAPlugin *effect = static_cast<LADSPAPlugin*>(source->m_Device);
+		for (set<int>::const_iterator port = g->second.begin(); port != g->second.end(); ++port)
+		{
+			if (!InsertGainAmp(g->first, *port, effect->LegacyGain(), paste || merge))
+			{
+				s.setstate(std::ios::failbit);
+				ThawAll();
+				return s;
+			}
+		}
+
+		effect->GainTransferred();
+	}
+#endif
 
 	if (!paste && !merge)
 	{
@@ -1902,6 +2100,7 @@ Spiral::Core::Description &Describe(Spiral::Core::Description &d, SynthModular &
 				// save the plugin
 				i->second->m_Device->Describe(d);
 			}
+
 			d.Line();
 
 			// save external files
@@ -2074,6 +2273,20 @@ inline void SynthModular::cb_Merge_i (Fl_Widget *o, void *v) {
              inf.open(fn, ios::in);
              stream = &inf;
           }
+
+          std::string source((std::istreambuf_iterator<char>(*stream)), std::istreambuf_iterator<char>());
+          Spiral::Core::PositionalReader *reader = ContractReader();
+          std::string error;
+
+          if (!reader || !reader->PrepareForLoad(source, error) || !reader->Complete())
+		  {
+             fl_message("%s", error.empty() ? "Cannot merge an incomplete positional patch" : error.c_str());
+             return;
+          }
+
+          packaged.clear();
+          packaged.str(source);
+          stream = &packaged;
           m_MergeFilePath = fn;
           StreamPatchIn(*stream, false, true, sidecars);
           if (stream == &inf)
@@ -2435,6 +2648,12 @@ inline void SynthModular::cb_Connection_i(Fl_Canvas* o, void* v)
 		return;
 	}
 
+#ifdef HAVE_LADSPA
+	LADSPAPlugin *effect = dynamic_cast<LADSPAPlugin*>(si->second->m_Device);
+	if (effect && !effect->HasEffect())
+		sample = NULL;
+#endif
+
 	if (!di->second->m_Device->SetInput(Wire->InputPort,(const Sample*)sample))
 	{
 		char num[32];
@@ -2741,6 +2960,7 @@ inline void SynthModular::cb_ImportBranch_i (Fl_Widget *o, void *v)
 			fl_message("Cannot read %s", fn);
 			return;
 		}
+
 		std::ostringstream bytes;
 		bytes << in.rdbuf();
 		imported = bytes.str();

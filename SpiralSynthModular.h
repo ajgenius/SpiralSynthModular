@@ -44,6 +44,13 @@
 #include "SpiralPlugin.h"
 #include "ChannelHandler.h"
 using Spiral::Core::ChannelHandler;
+namespace Spiral
+{
+	namespace Core
+	{
+		class PositionalReader;
+	}
+}
 #include "SettingsWindow.h"
 #include "config.h"
 
@@ -116,6 +123,10 @@ public:
 	SpiralWindowType * CreateWindow();
 	void LoadPlugins(string pluginPath);
 	void Update();
+	void WantChrome(bool want)
+	{
+		m_WantChrome = want;
+	}
 	void AddDevice(int n, int x, int y);
 	void AddComment(int n);
 	void ClearUp(bool synchronize = true);
@@ -188,6 +199,7 @@ private:
 
 
 	DeviceWin* NewDeviceWin(int n, int x, int y);
+	bool InsertGainAmp(int sourceID, int port, float gain, bool select);
 	DeviceWin* NewComment(int n, int x, int y);
 
 	void RenderAudio();
@@ -234,6 +246,7 @@ private:
         // Created on macOS only: elsewhere Fl_Sys_Menu_Bar is another in-window
         // bar, and a second strip is not what it is for.
         Fl_Sys_Menu_Bar *m_SysMenu;
+        bool             m_WantChrome;
         Fl_Pack *m_Topbar, *m_ToolbarPanel, *m_Toolbar;
         Fl_Group *m_GroupFiller;
 	Fl_Button *m_Load, *m_Save, *m_New, *m_Options, *m_NewComment;

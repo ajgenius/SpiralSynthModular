@@ -183,6 +183,7 @@ int main(int argc, char **argv)
 	const bool batch = !cmd_saveAs.empty();
 	synth = new SynthModular(batch);
 
+	synth->WantChrome(GUI);
 	// setup the synth
 	Fl_Window* win = synth->CreateWindow();
 	
