@@ -16,14 +16,14 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 
 #ifndef ControllerPLUGIN
 #define ControllerPLUGIN
 
 static const int MAX_CHANNELS = 99;
 
-class ControllerPlugin : public SpiralPlugin
+class ControllerPlugin : public Spiral::Core::Device
 {
 public:
  	ControllerPlugin();
@@ -35,13 +35,32 @@ public:
 	virtual void Describe(Spiral::Core::Description &d);
 	virtual void Apply(Spiral::Core::Description::Reader &r);
 
-	std::string GetName(int n) { return m_Names[n]; }
-	int    GetNum()       { return m_Num; }
-	float  GetVal(int n)  { return m_ChannelVal[n]; }
-	float  GetMin(int n)  { return m_MinVal[n]; }
-	float  GetMax(int n)  { return m_MaxVal[n]; }
+	std::string GetName(int n)
+	{
+		return ((Spiral::Core::StringProperty *)m_Names[n])->Value;
+	}
 
-	enum GUICommands{NONE,SETNUM,SETALL,SETNAME,SETMAX,SETCHANNEL,SETMIN};
+	int GetNum()
+	{
+		return AsUnsigned(m_NumChannels);
+	}
+
+	float GetVal(int n)
+	{
+		return ((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat;
+	}
+
+	float GetMin(int n)
+	{
+		return ((Spiral::Core::FloatProperty *)m_MinVal[n])->Value.AsFloat;
+	}
+
+	float GetMax(int n)
+	{
+		return ((Spiral::Core::FloatProperty *)m_MaxVal[n])->Value.AsFloat;
+	}
+
+	enum GUICommands{NONE,SETALL,SETNAME,SETMAX,SETCHANNEL,SETMIN};
 	struct GUIArgs
 	{
 		int Number;
@@ -55,23 +74,36 @@ private:
 	GUIArgs m_GUIArgs;
 
 	void SetNum(int n);
+	void SetName(int n, char *name)
+	{
+		((Spiral::Core::StringProperty *)m_Names[n])->Value = name;
+	};
+	void SetChannel(int n, float value)
+	{
+		((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat = value;
+	};
+	void SetMax(int n, float max)
+	{
+		((Spiral::Core::FloatProperty *)m_MaxVal[n])->Value.AsFloat = max;
+	};
+	void SetMin(int n, float min)
+	{
+		((Spiral::Core::FloatProperty *)m_MinVal[n])->Value.AsFloat = min;
+	};
+
 	void SetAll(int n, char *name, float max, float value, float min)
-		{ m_Names[n]      = name;
-		  m_MaxVal[n]     = max;
-		  m_ChannelVal[n] = value;
-		  m_MinVal[n]     = min;
+		{ SetName(n, name);
+		  SetMax(n, max);
+		  SetChannel(n, value);
+		  SetMin(n, min);
 		};
-	void SetName(int n, char* name)     { m_Names[n]      = name;  };
-	void SetChannel(int n, float value) { m_ChannelVal[n] = value; };
-	void SetMax(int n, float max)       { m_MaxVal[n]     = max;   };
-	void SetMin(int n, float min)       { m_MinVal[n]     = min;   };
 	void Clear();
 
-	int m_Num;
-	float  m_ChannelVal[MAX_CHANNELS];
-	std::string m_Names[MAX_CHANNELS];
-	float  m_MinVal[MAX_CHANNELS];
-	float  m_MaxVal[MAX_CHANNELS];
+	Spiral::Core::UnsignedProperty m_NumChannels;
+    Spiral::Core::VectorProperty m_ChannelVal;
+    Spiral::Core::VectorProperty m_Names;
+    Spiral::Core::VectorProperty m_MinVal;
+    Spiral::Core::VectorProperty m_MaxVal;
 };
 
 #endif

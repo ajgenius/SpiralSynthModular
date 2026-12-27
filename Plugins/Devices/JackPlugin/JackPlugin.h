@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
+#include "AudioDriver.h"
 #include "SpiralPlugin.h"
 #include "RoutedAudioClient.h"
 #include "AudioStream.h"
@@ -71,9 +72,6 @@ public:
 	{
 		int PortIndex;
 
-		int NumInputs;
-
-		int NumOutputs;
 		char Port[256];
 	};
 
@@ -85,6 +83,8 @@ public:
 	virtual void	Apply(Spiral::Core::Description::Reader &r);			
 private:
 	GUIArgs m_GUIArgs;	
+
+	Spiral::Core::SignedProperty m_NumInputs, m_NumOutputs;
 	
 	int m_Version;
 	

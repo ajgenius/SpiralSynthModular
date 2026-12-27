@@ -191,8 +191,7 @@ void MeterPluginGUI::cb_Reset (Fl_Button* o, void* v) {
 
 void MeterPluginGUI::cb_Mode_i (Fl_Button* o, void* v) {
   DoReset ();
-  if (o==VUMode) m_GUICH->SetCommand (MeterPlugin::SETVU);
-  else m_GUICH->SetCommand (MeterPlugin::SETMM);
+  m_GUICH->Set ("VUMode", o==VUMode);
   Meter->vu_mode (o==VUMode);
 }
 

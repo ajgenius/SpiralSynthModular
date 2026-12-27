@@ -16,12 +16,12 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 
-#include "SpiralPlugin.h"
+#include "Device.h"
 
 #ifndef MixSwitchPLUGIN
 #define MixSwitchPLUGIN
 
-class MixSwitchPlugin : public SpiralPlugin {
+class MixSwitchPlugin : public Spiral::Core::Device {
   public:
     MixSwitchPlugin ();
     virtual ~MixSwitchPlugin ();
@@ -31,17 +31,22 @@ class MixSwitchPlugin : public SpiralPlugin {
     virtual void ExecuteCommands();
     virtual void Describe(Spiral::Core::Description &d);
     virtual void Apply(Spiral::Core::Description::Reader &r);
-    int GetSwitch (void) { return m_SwitchPos; }
+    int GetSwitch(void)
+	{
+		return AsSigned(m_SwitchPos);
+	}
+
     int GetChans (void) { return m_PluginInfo.NumInputs - 2; }
     enum GUICommands { NONE, SETCHANS };
     struct GUIArgs {
-      int Chans, Switch, Echo;
+      int Switch, Echo;
       bool Auto;
     };
   private:
     GUIArgs m_GUIArgs;
     void SetChans (int n);
-    int m_SwitchPos;
+  Spiral::Core::SignedProperty m_Chans;
+    Spiral::Core::SignedProperty m_SwitchPos;
     bool m_Triggered;
     void CreatePorts (int n = 2, bool AddPorts = false);
     friend Spiral::Core::Description::Reader &Apply(Spiral::Core::Description::Reader &r, MixSwitchPlugin &o);

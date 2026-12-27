@@ -31,6 +31,7 @@
 #include "LADSPAInfo.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 LADSPAInfo * LADSPAPlugin::m_LADSPAInfo= NULL;
 int LADSPAPlugin::InstanceCount=0;
@@ -67,6 +68,9 @@ const Spiral::Core::DeviceClass &LADSPAPlugin::Class()
 
 ///////////////////////////////////////////////////////
 
+
+static const unsigned long MaxInputPorts = 4096;
+
 LADSPAPlugin::LADSPAPlugin()
 {
 	InstanceCount++;
@@ -77,11 +81,24 @@ LADSPAPlugin::LADSPAPlugin()
 	m_SSMPluginReset = false;
 	m_PluginIndex = 0;
 	m_UniqueID = 0;
-	m_Page = 2;
-	m_UpdateInputs = true;
 	m_InputPortCount = 0;
-	m_UnconnectedInputs = 0;
 	m_Version = 9;
+	SetUnsigned(DeviceVersion, 9);
+
+	m_Page = SignedProperty(DefaultLinearFlags, 2, 0, 16, 1, 1);
+	m_UpdateInputs = ToggleProperty(Property::WriteOnly, true);
+	m_UnconnectedInputs = UnsignedProperty(DefaultLinearFlags, 0, 0, 0, 0, 0);
+	RegisterSharedProperty(m_Page, "Page", "Panel page");
+	RegisterSharedProperty(m_UpdateInputs, "UpdateInputs", "Update inputs");
+	RegisterSharedProperty(m_UnconnectedInputs, "UnconnectedInputs", "Unconnected inputs");
+	m_InputPortMin.List = VectorProperty(Property::WriteOnly);
+	m_InputPortMax.List = VectorProperty(Property::WriteOnly);
+	m_InputPortClamp.List = VectorProperty(Property::WriteOnly);
+	m_InputPortDefault.List = VectorProperty(Property::WriteOnly);
+	RegisterSharedProperty(m_InputPortMin.List, "Min", "Port minimums");
+	RegisterSharedProperty(m_InputPortMax.List, "Max", "Port maximums");
+	RegisterSharedProperty(m_InputPortClamp.List, "Clamp", "Port clamping");
+	RegisterSharedProperty(m_InputPortDefault.List, "Default", "Port defaults");
 
 	m_OutData.InputPortNames = NULL;
 	m_OutData.InputPortSettings = NULL;
@@ -103,8 +120,8 @@ LADSPAPlugin::LADSPAPlugin()
 	m_MaxInputPortCount = m_LADSPAInfo->GetMaxInputPortCount();
 	if (m_MaxInputPortCount < 1)
 		m_MaxInputPortCount = 1;
-	if (m_MaxInputPortCount > 4096)
-		m_MaxInputPortCount = 4096;
+	if (m_MaxInputPortCount > MaxInputPorts)
+		m_MaxInputPortCount = MaxInputPorts;
 
 	m_AudioCH->RegisterData("SetUniqueID", ChannelHandler::INPUT,&(m_InData.UniqueID), sizeof(m_InData.UniqueID));
 	m_AudioCH->RegisterData("SetPage", ChannelHandler::INPUT,&(m_InData.Page), sizeof(m_InData.Page));
@@ -264,7 +281,7 @@ void LADSPAPlugin::ExecuteCommands()
 		{
 			case (SETPAGE):
 			{
-				m_Page = m_InData.Page;
+				AsSigned(m_Page) = m_InData.Page;
 			}
 			break;
 			case (SELECTPLUGIN):
@@ -280,7 +297,7 @@ void LADSPAPlugin::ExecuteCommands()
 			break;
 			case (SETUPDATEINPUTS):
 			{
-				m_UpdateInputs = m_InData.UpdateInputs;
+				AsBoolean(m_UpdateInputs) = m_InData.UpdateInputs;
 			}
 			break;
 			case (SETDEFAULT):
@@ -342,6 +359,8 @@ void LADSPAPlugin::ExecuteCommands()
 
 void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 {
+	UnsignedType &m_UnconnectedInputs = AsUnsigned(this->m_UnconnectedInputs);
+
 	d.Value(m_Version).Separator(" ");
 
 	switch (m_Version)
@@ -353,36 +372,41 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 				if (!GetInput(p))
 					m_UnconnectedInputs++;
 
-			d.Value(m_Page).Separator(" ");
-			d.Value(m_UpdateInputs).Separator(" ");
+			d.Value(AsSigned(m_Page)).Separator(" ");
+			d.Value(AsBoolean(m_UpdateInputs)).Separator(" ");
 			d.Value(m_UniqueID).Separator(" ");
 			d.Value(m_InputPortMin.size()).Separator(" ");
 			d.Value(m_UnconnectedInputs).Separator(" ");
 			assert(m_InputPortMin.size()==m_InputPortMax.size());
 			assert(m_InputPortMin.size()==m_InputPortClamp.size());
 			assert(m_InputPortMin.size()==m_InputPortDefault.size());
-			for (vector<float>::iterator i=m_InputPortMin.begin();
-			     i!=m_InputPortMin.end(); i++)
+			for (size_t i=0; i<m_InputPortMin.size(); i++)
 			{
-				float f = ssm_finite(*i)?(*i):0.0f;
-				d.Value(f).Separator(" ");
+				FloatProperty value = m_InputPortMin.At(i);
+				if (!ssm_finite(value.Value.AsFloat))
+					value.Value.AsFloat = 0.0f;
+				d.Value(AsFloat(value)).Separator(" ");
 			}
-			for (vector<float>::iterator i=m_InputPortMax.begin();
-			     i!=m_InputPortMax.end(); i++)
+
+			for (size_t i=0; i<m_InputPortMax.size(); i++)
 			{
-				float f = ssm_finite(*i)?(*i):0.0f;
-				d.Value(f).Separator(" ");
+				FloatProperty value = m_InputPortMax.At(i);
+				if (!ssm_finite(value.Value.AsFloat))
+					value.Value.AsFloat = 0.0f;
+				d.Value(AsFloat(value)).Separator(" ");
 			}
-			for (vector<char>::iterator i=m_InputPortClamp.begin();
-			     i!=m_InputPortClamp.end(); i++)
+
+			for (size_t i=0; i<m_InputPortClamp.size(); i++)
 			{
-				d.Value((int)(*i)).Separator(" ");
+				d.Value(m_InputPortClamp[i]).Separator(" ");
 			}
-			for (vector<float>::iterator i=m_InputPortDefault.begin();
-			     i!=m_InputPortDefault.end(); i++)
+
+			for (size_t i=0; i<m_InputPortDefault.size(); i++)
 			{
-				float f = ssm_finite(*i)?(*i):0.0f;
-				d.Value(f).Separator(" ");
+				FloatProperty value = m_InputPortDefault.At(i);
+				if (!ssm_finite(value.Value.AsFloat))
+					value.Value.AsFloat = 0.0f;
+				d.Value(AsFloat(value)).Separator(" ");
 			}
 		}
 		break;
@@ -397,9 +421,9 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 	float Gain = 0.0f;
 	unsigned long UniqueID = 0;
 	int PortCount = 0;
-	float Min, Max;
-	bool Clamp;
-	float Default;
+	float Min = 0.0f, Max = 0.0f;
+	bool Clamp = false;
+	float Default = 0.0f;
 
 	ClearPlugin();
 
@@ -409,41 +433,47 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 	{
 		case 9:
 		{
-			r.Value(m_Page);
-			r.Value(m_UpdateInputs);
+			r.Value(AsSigned(m_Page));
+			r.Value(AsBoolean(m_UpdateInputs));
 			r.Value(UniqueID);
 			r.Value(PortCount);
-			r.Value(m_UnconnectedInputs);
+			if (PortCount > (int)MaxInputPorts)
+				PortCount = MaxInputPorts;
+			r.Value(AsUnsigned(m_UnconnectedInputs));
 
-			for (int n=0; n<PortCount; n++)
+			for (int n = 0; n < PortCount; n++)
 			{
-				r.Value(Min);
-				m_InputPortMin.push_back(Min);
+				m_InputPortMin.push_back(n ? m_InputPortMin[n - 1] : 0);
+				r.Value(m_InputPortMin[n]);
 			}
 
-			for (int n=0; n<PortCount; n++)
+			for (int n = 0; n < PortCount; n++)
 			{
-				r.Value(Max);
-				m_InputPortMax.push_back(Max);
+				m_InputPortMax.push_back(n ? m_InputPortMax[n - 1] : 0);
+				r.Value(m_InputPortMax[n]);
 			}
-			for (int n=0; n<PortCount; n++)
+
+			for (int n = 0; n < PortCount; n++)
 			{
-				r.Value(Clamp);
-				m_InputPortClamp.push_back(Clamp);
+				m_InputPortClamp.push_back(n ? m_InputPortClamp[n - 1] : false);
+				r.Value(m_InputPortClamp[n]);
 			}
-			for (int n=0; n<PortCount; n++)
+
+			for (int n = 0; n < PortCount; n++)
 			{
-				r.Value(Default);
-				m_InputPortDefault.push_back(Default);
+				m_InputPortDefault.push_back(n ? m_InputPortDefault[n - 1] : 0);
+				r.Value(m_InputPortDefault[n]);
 			}
 		}
 		break;
 		case 8:
 		{
-			r.Value(m_Page);
-			r.Value(m_UpdateInputs);
+			r.Value(AsSigned(m_Page));
+			r.Value(AsBoolean(m_UpdateInputs));
 			r.Value(UniqueID);
 			r.Value(PortCount);
+			if (PortCount > (int)MaxInputPorts)
+				PortCount = MaxInputPorts;
 
 			for (int n=0; n<PortCount; n++)
 			{
@@ -456,11 +486,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				m_InputPortMax.push_back(Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				m_InputPortClamp.push_back(Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Default);
@@ -470,9 +502,11 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 		break;
 		case 7:
 		{
-			r.Value(m_Page);
+			r.Value(AsSigned(m_Page));
 			r.Value(UniqueID);
 			r.Value(PortCount);
+			if (PortCount > (int)MaxInputPorts)
+				PortCount = MaxInputPorts;
 
 			for (int n=0; n<PortCount; n++)
 			{
@@ -485,11 +519,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				m_InputPortMax.push_back(Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				m_InputPortClamp.push_back(Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Default);
@@ -501,6 +537,8 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 		{
 			r.Value(UniqueID);
 			r.Value(PortCount);
+			if (PortCount > (int)MaxInputPorts)
+				PortCount = MaxInputPorts;
 
 			for (int n=0; n<PortCount; n++)
 			{
@@ -513,11 +551,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				m_InputPortMax.push_back(Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				m_InputPortClamp.push_back(Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Default);
@@ -530,6 +570,8 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 			r.Value(Gain);
 			r.Value(UniqueID);
 			r.Value(PortCount);
+			if (PortCount > (int)MaxInputPorts)
+				PortCount = MaxInputPorts;
 
 			for (int n=0; n<PortCount; n++)
 			{
@@ -542,11 +584,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				m_InputPortMax.push_back(Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				m_InputPortClamp.push_back(Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Default);
@@ -559,6 +603,8 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 			r.Value(Gain);
 			r.Value(UniqueID);
 			r.Value(PortCount);
+			if (PortCount > (int)MaxInputPorts)
+				PortCount = MaxInputPorts;
 
 			for (int n=0; n<PortCount; n++)
 			{
@@ -571,11 +617,13 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				m_InputPortMax.push_back(Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
 				m_InputPortClamp.push_back(Clamp);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				m_InputPortDefault.push_back(0.0f);
@@ -591,6 +639,8 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 			r.Value(Filename);
 			r.Value(Label);
 			r.Value(PortCount);
+			if (PortCount > (int)MaxInputPorts)
+				PortCount = MaxInputPorts;
 
 			for (int n=0; n<PortCount; n++)
 			{
@@ -603,6 +653,7 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 				r.Value(Max);
 				m_InputPortMax.push_back(Max);
 			}
+
 			for (int n=0; n<PortCount; n++)
 			{
 				r.Value(Clamp);
@@ -629,6 +680,8 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 			r.Value(Filename);
 			r.Value(Label);
 			r.Value(PortCount);
+			if (PortCount > (int)MaxInputPorts)
+				PortCount = MaxInputPorts;
 
 			for (int n=0; n<PortCount; n++)
 			{
@@ -678,13 +731,16 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 	if (Version == 1) {
 		UpdatePlugin(UniqueID);
 	} else {
-		if (Version < 9 && m_Page == 1) m_Page = 2;
+		if (Version < 9 && AsSigned(m_Page) == 1)
+			AsSigned(m_Page) = 2;
 
 		if (SelectPlugin(UniqueID)) {
-			if (Version < 9) m_UnconnectedInputs = m_InputPortCount;
+			if (Version < 9)
+				AsUnsigned(m_UnconnectedInputs) = m_InputPortCount;
 			SetGUIExports();
 		} else {
 			m_UniqueID = UniqueID;
+
 			if (UniqueID)
 				cerr << "Error loading LADSPA Plugin " << UniqueID << ".\n";
 			strncpy(m_Name, "Missing LADSPA plugin", 255);
@@ -699,6 +755,12 @@ bool LADSPAPlugin::UpdatePlugin(unsigned long UniqueID)
 {
 	ClearPlugin();
 	if (SelectPlugin(UniqueID)) {
+		if (m_SSMPluginReset)
+		{
+			m_InputPortMin.clear();
+			m_InputPortMax.clear();
+			m_InputPortClamp.clear();
+		}
 		ResetPortSettings();
 		SetGUIExports();
 		return true;
@@ -794,6 +856,7 @@ bool LADSPAPlugin::SelectPlugin(unsigned long UniqueID)
 						? m_PlugDesc->PortNames[i] : "in";
 					desc = string(pname) +
 						(LADSPA_IS_PORT_CONTROL(m_PlugDesc->PortDescriptors[i]) ? " (CV)" : " (AU)");
+
 					m_PluginInfo.PortTips.push_back(desc.c_str());
 
 					c++;
@@ -837,6 +900,7 @@ bool LADSPAPlugin::SelectPlugin(unsigned long UniqueID)
 
 		return true;
 	}
+
 	return false;
 }
 
@@ -853,11 +917,11 @@ void LADSPAPlugin::ClearPlugin(void)
 
 	if (! m_SSMPluginReset)
 	{
-		m_Page = 2;
-		m_UpdateInputs = true;
+		AsSigned(m_Page) = 2;
+		AsBoolean(m_UpdateInputs) = true;
 		m_UniqueID = 0;
 		m_InputPortCount = 0;
-		m_UnconnectedInputs = 0;
+		AsUnsigned(m_UnconnectedInputs) = 0;
 		strncpy(m_Name, "None", 5);
 		strncpy(m_Maker, "None", 5);
 		m_Name[4] = '\0';
@@ -883,12 +947,12 @@ void LADSPAPlugin::ClearPlugin(void)
 	}
 
 	m_PortID.clear();
-	m_InputPortMin.clear();
-	m_InputPortMax.clear();
-	m_InputPortClamp.clear();
 
 	if (! m_SSMPluginReset)
 	{
+		m_InputPortMin.clear();
+		m_InputPortMax.clear();
+		m_InputPortClamp.clear();
 		m_InputPortDefault.clear();
 	}
 }
@@ -922,6 +986,7 @@ void LADSPAPlugin::ResetPortSettings(void)
 			m_InputPortMin.push_back(Min);
 			m_InputPortMax.push_back(Max);
 			m_InputPortClamp.push_back(true);
+
 			if (!m_SSMPluginReset || (size_t)n >= m_InputPortDefault.size())
 				m_InputPortDefault.push_back(Default);
 			continue;

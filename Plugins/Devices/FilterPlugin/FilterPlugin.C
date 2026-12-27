@@ -19,6 +19,7 @@
 #include "SpiralIcon.xpm"
 
 using namespace std;
+using namespace Spiral::Core;
 
 static const float MAX_RES = 10;
 static const float MIN_RES = 1;
@@ -75,13 +76,9 @@ string SpiralPlugin_GetGroupName()
 
 FilterPlugin::FilterPlugin() :
 fs(0),     			// Sampling frequency
-fc(100),             // Filter cutoff
-Q(1),               // Resonance
 m_LastFC(0),
 m_LastQ(1),
-k(1.0),              // Set overall filter gain
-m_RevCutoffMod(false),
-m_RevResonanceMod(false)
+k(1.0)               // Set overall filter gain
 {
 	m_PluginInfo.Name="Filter";
 	m_PluginInfo.Width=120;
@@ -93,10 +90,20 @@ m_RevResonanceMod(false)
 	m_PluginInfo.PortTips.push_back("Emphasis CV");	
 	m_PluginInfo.PortTips.push_back("Output");
 	
-	m_AudioCH->Register("Cutoff",&fc);
-	m_AudioCH->Register("Resonance",&Q);
-	m_AudioCH->Register("RevC",&m_RevCutoffMod);
-	m_AudioCH->Register("RevR",&m_RevResonanceMod);
+	SetString(DeviceName, "Filter");
+	SetUnsigned(DeviceVersion, 1);
+
+	fc = FloatProperty(DefaultLinearFlags, 100, 10, 10010, 0.01,  1);
+	Q = FloatProperty(DefaultLinearFlags, 1, 1, 11, 0.01, 0.1);
+
+	RegisterSharedProperty(fc, "Cutoff", "Cutoff");
+	RegisterSharedProperty(Q, "Resonance", "Resonance");
+
+
+	m_RevCutoffMod = ToggleProperty(Property::WriteOnly, false);
+	m_RevResonanceMod = ToggleProperty(Property::WriteOnly, false);
+	RegisterSharedProperty(m_RevCutoffMod, "RevC", "Reverse cutoff CV");
+	RegisterSharedProperty(m_RevResonanceMod, "RevR", "Reverse resonance CV");
 	
 }
 
@@ -131,6 +138,7 @@ void FilterPlugin::Reset()
 	ResetPorts();
 
 	fs=m_HostInfo->SAMPLERATE;
+
 	SetupCoeffs();
 }
 
@@ -140,7 +148,8 @@ void FilterPlugin::Execute()
 	float Resonance;
 	float out, in;
 
-	if (fc<0) return;
+	if (AsFloat(fc) < 0)
+		return;
    
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
@@ -164,8 +173,8 @@ void FilterPlugin::Execute()
 			coef = iir.coef + 1;     /* Skip k, or gain */ 
 			k=0.25;
 	
-			Cutoff = fc + (GetInput(1,n) * 1000);
-			Resonance = Q + GetInput(2,n);  
+			Cutoff = AsFloat(fc) + (GetInput(1,n) * 1000);
+			Resonance = AsFloat(Q) + GetInput(2,n);
 	 	
 			Cutoff/=2;
 	 
@@ -191,8 +200,8 @@ void FilterPlugin::Execute()
 
 					iir.coef[0] = k; 
 				
-					m_LastQ=Q;
-					m_LastFC=fc;			
+					m_LastQ=AsFloat(Q);
+					m_LastFC=AsFloat(fc);
 				}
 			}		  
 		 		 
@@ -205,14 +214,23 @@ void FilterPlugin::Execute()
 	
 void FilterPlugin::Describe(Spiral::Core::Description &d)
 {
-	d.Value(m_Version).Separator(" ").Value(fc).Separator(" ").Value(Q).Separator(" ").Value(m_RevCutoffMod).Separator(" ").Value(m_RevResonanceMod).Separator(" ");
+	d.Value(m_Version)
+		.Separator(" ")
+		.Value(AsFloat(fc))
+		.Separator(" ")
+		.Value(AsFloat(Q))
+		.Separator(" ")
+		.Value(AsBoolean(m_RevCutoffMod))
+		.Separator(" ")
+		.Value(AsBoolean(m_RevResonanceMod))
+		.Separator(" ");
 }
 
 void FilterPlugin::Apply(Spiral::Core::Description::Reader &r)
 {	
 	int version;
 	r.Value(version);
-	r.Value(fc).Value(Q).Value(m_RevCutoffMod).Value(m_RevResonanceMod);
+	r.Value(AsFloat(fc)).Value(AsFloat(Q)).Value(AsBoolean(m_RevCutoffMod)).Value(AsBoolean(m_RevResonanceMod));
 }
 
 void FilterPlugin::SetupCoeffs()

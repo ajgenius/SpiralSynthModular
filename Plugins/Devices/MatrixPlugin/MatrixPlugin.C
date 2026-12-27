@@ -20,6 +20,7 @@
 #include "NoteTable.h"
 
 using namespace std;
+using namespace Spiral::Core;
 
 #include <config.h>
 
@@ -71,11 +72,6 @@ string SpiralPlugin_GetGroupName()
 MatrixPlugin::MatrixPlugin() :
 m_TickTime(1.0f),
 m_StepTime(1.0f),
-m_Time(0.0f),
-m_Step(0),
-m_Loop(true),
-m_NoteCut(false),
-m_Current(0),
 m_GUICurrent(0),
 m_CurPatSeq(0),
 m_CurrentNoteCV(0),
@@ -86,6 +82,23 @@ m_CopyPattern(0),
 m_PatAdvance(false),
 m_PatReset(false)
 {
+	m_PatSeq = VectorProperty(Property::WriteOnly);
+	for (int n=0; n<NUM_PATSEQ; n++)
+		m_PatSeq.Add(new SignedProperty(DefaultLinearFlags, -1, -1, NUM_PATTERNS - 1, 1, 1));
+
+	m_Patterns = VectorProperty(Property::WriteOnly);
+	for (int n=0; n<NUM_PATTERNS; n++)
+	{
+		VectorProperty *pattern = new VectorProperty(Property::WriteOnly);
+		pattern->Add(new SignedProperty(DefaultLinearFlags, 64, 1, MATX, 1, 1));
+		pattern->Add(new FloatProperty(DefaultLinearFlags, 1.0f, 0.0f, 16.0f, 0.001f, 0.1f));
+		pattern->Add(new SignedProperty(DefaultLinearFlags, 0, -6, 6, 1, 1));
+		pattern->Add(new VectorProperty(Property::WriteOnly));
+		m_Patterns.Add(pattern);
+	}
+
+	RegisterSharedProperty(m_Patterns, "Patterns", "Patterns");
+
 	m_Version=4;
 
 	m_PluginInfo.Name="Matrix";
@@ -138,10 +151,22 @@ m_PatReset(false)
 
 	for (int n=0; n<NUM_PATSEQ; n++)
 	{
-		if (n ==0) m_PatSeq[n]=0; else  m_PatSeq[n]=-1;
+		if (n == 0)
+			SetPatSeq(n, 0);
+		else
+			SetPatSeq(n, -1);
 	}
 
-	m_AudioCH->Register("NoteCut",&m_NoteCut,ChannelHandler::INPUT);
+	SetString(DeviceName, "Matrix");
+	SetUnsigned(DeviceVersion, 4);
+
+	m_Time = FloatProperty(Property::ReadOnly, 0.0f, 0.0f, 1000.0f, 0.0001f, 0.001f);
+	m_Step = SignedProperty(Property::ReadOnly, 0, 0, MATX - 1, 1, 1);
+	m_Current = SignedProperty(Property::ReadOnly, 0, 0, NUM_PATTERNS - 1, 1, 1);
+	m_Loop = ToggleProperty(Property::WriteOnly, true);
+	m_NoteCut = ToggleProperty(Property::WriteOnly, false);
+
+	RegisterSharedProperty(m_NoteCut, "NoteCut", "Cut the note on a new step");
 	m_AudioCH->Register("Volume",&m_GUIArgs.Volume,ChannelHandler::INPUT);
 	m_AudioCH->Register("Current",&m_GUICurrent,ChannelHandler::INPUT);
 	m_AudioCH->Register("StepTime",&m_StepTime,ChannelHandler::INPUT);
@@ -151,9 +176,14 @@ m_PatReset(false)
 	m_AudioCH->Register("X",&m_GUIArgs.X,ChannelHandler::INPUT);
 	m_AudioCH->Register("Y",&m_GUIArgs.Y,ChannelHandler::INPUT);
 	m_AudioCH->Register("Octave",&m_GUIArgs.Octave,ChannelHandler::INPUT);
-	m_AudioCH->Register("Step",&m_Step,ChannelHandler::OUTPUT);
+	RegisterSharedProperty(m_Step, "Step", "Current step");
 	m_AudioCH->Register("PatSeqStep",&m_CurPatSeq,ChannelHandler::OUTPUT);
-	m_AudioCH->Register("EchoCur", &m_Current, ChannelHandler::OUTPUT);
+	RegisterSharedProperty(m_Current, "EchoCur", "Current pattern");
+
+	RegisterSharedProperty(m_Time, "Time", "Position within the step");
+	RegisterSharedProperty(m_Loop, "Loop", "Loop the pattern");
+
+	RegisterSharedProperty(m_PatSeq, "PatSeq", "Pattern sequence");
 	m_AudioCH->RegisterData("Matrix",ChannelHandler::OUTPUT_REQUEST,&m_Matrix,sizeof(m_Matrix));
 }
 
@@ -173,10 +203,10 @@ PluginInfo &MatrixPlugin::Initialise(const HostInfo *Host)
 void MatrixPlugin::Reset()
 {
 	ResetPorts();
-	m_Current = GetPatSeq(0);
+	AsSigned(m_Current) = GetPatSeq(0);
 	m_GUICurrent = 0;
-	m_Time = 0.0f;
-	m_Step = 0;
+	AsFloat(m_Time) = 0.0f;
+	AsSigned(m_Step) = 0;
 	m_TickTime = 1.0f/(float)m_HostInfo->SAMPLERATE;
 	m_StepTime = 1.0f;
 	m_CurPatSeq = 0;
@@ -196,7 +226,7 @@ void MatrixPlugin::Execute()
 		if (InputExists(1)) m_StepTime = GetInput(1,n);
 		
 		// inc time 
-		m_Time+=m_TickTime;
+		AsFloat(m_Time)+=m_TickTime;
 		
 		SetOutputPitch(0,n,m_CurrentNoteCV);
 		SetOutput(1,n,m_CurrentTriggerCV);
@@ -218,15 +248,15 @@ void MatrixPlugin::Execute()
 				{
 					if (feq(Freq,NoteTable[i],0.01f))
 					{						
-						m_Current=i;
+						AsSigned(m_Current)=i;
 						break;
 					}
 				}
 				
 				// make it so the next note to trigger
 				// will be the first one								
-				m_Time=m_StepTime*(1/m_Matrix[m_Current].Speed);
-				m_Step=-1;
+				AsFloat(m_Time)=m_StepTime*(1/m_Matrix[AsSigned(m_Current)].Speed);
+				AsSigned(m_Step)=-1;
 				ExternalClockTriggered=true;
 				m_Triggered=true;
 			}
@@ -262,33 +292,36 @@ void MatrixPlugin::Execute()
 			// reset the position on a signal from input 1
 			if (InputExists(0) && GetInput(0,n)!=0)
 			{
-				m_Step=-1;
+				AsSigned(m_Step)=-1;
 				ExternalClockTriggered=true;
 				m_CurPatSeq++;
-				if (m_PatSeq[m_CurPatSeq]==-1 || m_CurPatSeq==NUM_PATSEQ) m_CurPatSeq=0;
-				m_Current=m_PatSeq[m_CurPatSeq];
+				if (m_CurPatSeq >= NUM_PATSEQ || GetPatSeq(m_CurPatSeq) == -1)
+					m_CurPatSeq = 0;
+				AsSigned(m_Current)=GetPatSeq(m_CurPatSeq);
 			}
 		}
 
 		// An external clock pulse overrides the internal timing
-		if ((!ExternalClock && m_Time>=m_StepTime*(1/m_Matrix[m_Current].Speed)) ||
+		if ((!ExternalClock && AsFloat(m_Time)>=m_StepTime*(1/m_Matrix[AsSigned(m_Current)].Speed)) ||
 			(ExternalClock && ExternalClockTriggered))
 		{
-			m_Time=0;
-			m_Step++;
+			AsFloat(m_Time)=0;
+			AsSigned(m_Step)++;
 
-			if (m_Step >= m_Matrix[m_Current].Length)
+			if (AsSigned(m_Step) >= m_Matrix[AsSigned(m_Current)].Length || AsSigned(m_Step) >= MATX)
 			{
 				SetOutput(18, n, 1);
-				m_Step=0;
+				AsSigned(m_Step)=0;
 				m_CurPatSeq++;
-				if (m_PatSeq[m_CurPatSeq]==-1 || m_CurPatSeq==NUM_PATSEQ) m_CurPatSeq=0;
-				m_Current=m_PatSeq[m_CurPatSeq];
+				if (m_CurPatSeq >= NUM_PATSEQ || GetPatSeq(m_CurPatSeq) == -1)
+					m_CurPatSeq = 0;
+				AsSigned(m_Current)=GetPatSeq(m_CurPatSeq);
 			}
 
 			// Reset the values
 			m_CurrentTriggerCV=0;
-			if (m_NoteCut) m_CurrentNoteCV=0;
+			if (AsBoolean(m_NoteCut))
+				m_CurrentNoteCV = 0;
 			for (int t=0; t<NUM_PATTERNS; t++)
 			{
 				SetOutput(t+2,n,0);
@@ -298,11 +331,11 @@ void MatrixPlugin::Execute()
 			// Scan the matrix at current time
 			for (int i=0; i<MATY; i++)
 			{
-				if (m_Matrix[m_Current].Matrix[m_Step][i])
+				if (m_Matrix[AsSigned(m_Current)].Matrix[AsSigned(m_Step)][i])
 				{
-					m_CurrentNoteCV=NoteTable[i+m_Matrix[m_Current].Octave*12];
-					m_CurrentTriggerCV=m_Matrix[m_Current].Volume[m_Step][i];
-					m_TriggerLevel[i]=m_Matrix[m_Current].Volume[m_Step][i];
+					m_CurrentNoteCV=NoteTable[i+m_Matrix[AsSigned(m_Current)].Octave*12];
+					m_CurrentTriggerCV=m_Matrix[AsSigned(m_Current)].Volume[AsSigned(m_Step)][i];
+					m_TriggerLevel[i]=m_Matrix[AsSigned(m_Current)].Volume[AsSigned(m_Step)][i];
 				}
 			}
 
@@ -357,13 +390,65 @@ void MatrixPlugin::ExecuteCommands()
 				m_Matrix[m_GUICurrent].Volume[m_GUIArgs.X][m_GUIArgs.Y]=m_GUIArgs.Volume;
 			break;
 			case SET_CURRENT :
-				m_Current=m_GUIArgs.Num;
+				AsSigned(m_Current)=m_GUIArgs.Num;
 			break;
 			case SET_PATSEQ :
-				m_PatSeq[m_GUIArgs.Y]=m_GUIArgs.Num;
+				SetPatSeq(m_GUIArgs.Y, m_GUIArgs.Num);
 			break;
 		}
 	}
+}
+
+void MatrixPlugin::PatternsFromGrid()
+{
+	for (int n=0; n<NUM_PATTERNS; n++)
+	{
+		AsSigned(PatternLength(n)) = m_Matrix[n].Length;
+		AsFloat(PatternSpeed(n)) = m_Matrix[n].Speed;
+		AsSigned(PatternOctave(n)) = m_Matrix[n].Octave;
+		ClearNotes(n);
+		for (int y=0; y<MATY; y++)
+			for (int x=0; x<MATX; x++)
+				if (m_Matrix[n].Matrix[x][y])
+					AddNote(n, x, y, m_Matrix[n].Volume[x][y]);
+	}
+}
+
+void MatrixPlugin::GridFromPatterns()
+{
+	for (int n=0; n<NUM_PATTERNS; n++)
+	{
+		m_Matrix[n].Length = AsSigned(PatternLength(n));
+		m_Matrix[n].Speed = AsFloat(PatternSpeed(n));
+		m_Matrix[n].Octave = AsSigned(PatternOctave(n));
+		for (int x=0; x<MATX; x++)
+			for (int y=0; y<MATY; y++)
+				m_Matrix[n].Matrix[x][y] = false;
+		for (unsigned int k=0; k<Notes(n).size(); k++)
+		{
+			const int x = AsSigned(NoteX(n, k)), y = AsSigned(NoteY(n, k));
+			if (x < 0 || x >= MATX || y < 0 || y >= MATY)
+				continue;
+
+			m_Matrix[n].Matrix[x][y] = true;
+			m_Matrix[n].Volume[x][y] = AsFloat(NoteVolume(n, k));
+		}
+	}
+}
+
+void MatrixPlugin::AddNote(int pattern, int x, int y, float volume)
+{
+	VectorProperty *note = new VectorProperty(Property::WriteOnly);
+	note->Add(new SignedProperty(DefaultLinearFlags, x, 0, MATX - 1, 1, 1));
+	note->Add(new SignedProperty(DefaultLinearFlags, y, 0, MATY - 1, 1, 1));
+	note->Add(new FloatProperty(DefaultLinearFlags, volume, 0.0f, 1.0f, 0.001f, 0.1f));
+	Notes(pattern).Add(note);
+}
+
+void MatrixPlugin::ClearNotes(int pattern)
+{
+	while (Notes(pattern).size())
+		Notes(pattern).RemoveLast();
 }
 
 void MatrixPlugin::PastePattern() {
@@ -421,32 +506,53 @@ bool MatrixPlugin::CanTransposeDown()
 
 bool MatrixPlugin::CanTransposeUp()
 {
-     for (int x=0; x<MATX; x++) if (m_Matrix[m_Current].Matrix[x][MATY-1]) return false;
+     for (int x = 0; x < MATX; x++)
+		 if (m_Matrix[AsSigned(m_Current)].Matrix[x][MATY - 1])
+			 return false;
      return true;
 }
 
 void MatrixPlugin::Describe(Spiral::Core::Description &d)
 {
-	d.Value(m_Version).Separator(" ");
-	d.Value(m_Current).Separator(" ").Value(m_Time).Separator(" ").Value(m_Step).Separator(" ").Value(m_Loop).Separator(" ").Value(m_NoteCut).Separator(" ").Line();
+	PatternsFromGrid();
+
+	d.Value(AsUnsigned(DeviceVersion)).Separator(" ");
+	d.Value(AsSigned(m_Current))
+		.Separator(" ")
+		.Value(AsFloat(m_Time))
+		.Separator(" ")
+		.Value(AsSigned(m_Step))
+		.Separator(" ")
+		.Value(AsBoolean(m_Loop))
+		.Separator(" ")
+		.Value(AsBoolean(m_NoteCut))
+		.Separator(" ")
+		.Line();
 
 	for (int n=0; n<NUM_PATTERNS; n++)
 	{
-		d.Value(m_Matrix[n].Length).Separator(" ").Value(m_Matrix[n].Speed).Separator(" ").Value(m_Matrix[n].Octave).Line();
+		d.Value(AsSigned(PatternLength(n)))
+			.Separator(" ")
+			.Value(AsFloat(PatternSpeed(n)))
+			.Separator(" ")
+			.Value(AsSigned(PatternOctave(n)))
+			.Line();
 
-		for (int y=0; y<MATY; y++)
+		for (unsigned int k=0; k<Notes(n).size(); k++)
 		{
-			for (int x=0; x<MATX; x++)
-			{
-				if (m_Matrix[n].Matrix[x][y]) d.Value(x).Separator(" ").Value(y).Separator("  ").Value(m_Matrix[n].Volume[x][y]).Separator(" ");
-			}
+			d.Value(AsSigned(NoteX(n, k)))
+				.Separator(" ")
+				.Value(AsSigned(NoteY(n, k)))
+				.Separator("  ")
+				.Value(AsFloat(NoteVolume(n, k)))
+				.Separator(" ");
 		}
 		d.Value("-1").Separator(" ");
 	}
 	d.Line();
 	for (int n=0; n<NUM_PATSEQ; n++)
 	{
-		d.Value(m_PatSeq[n]).Separator(" ");
+		d.Value(AsSigned(PatSeq(n))).Separator(" ");
 	}
 
 }
@@ -454,9 +560,16 @@ void MatrixPlugin::Describe(Spiral::Core::Description &d)
 void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
      int version;
      r.Value(version);
-     r.Value(m_Current).Value(m_Time).Value(m_Step).Value(m_Loop).Value(m_NoteCut);
+     r.Value(AsSigned(m_Current))
+		 .Value(AsFloat(m_Time))
+		 .Value(AsSigned(m_Step))
+		 .Value(AsBoolean(m_Loop))
+		 .Value(AsBoolean(m_NoteCut));
      for (int n=0; n<NUM_PATTERNS; n++) {
-         r.Value(m_Matrix[n].Length).Value(m_Matrix[n].Speed).Value(m_Matrix[n].Octave);
+         r.Value(AsSigned(PatternLength(n))).Value(AsFloat(PatternSpeed(n))).Value(AsSigned(PatternOctave(n)));
+         m_Matrix[n].Length = AsSigned(PatternLength(n));
+         m_Matrix[n].Speed = AsFloat(PatternSpeed(n));
+         m_Matrix[n].Octave = AsSigned(PatternOctave(n));
          if (version == 1) {
             for (int y=0; y<MATY; y++)
                 for (int x=0; x<MATX; x++)
@@ -468,6 +581,7 @@ void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
             int x=0, y=0;
             while (x!=-1) {
                   r.Value(x);
+
                   if (x != -1) {
                      if (version == 2) {
                         r.Value(y);
@@ -485,12 +599,13 @@ void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
             }
          }
      }
+
+     PatternsFromGrid();
      if (version > 3) {
-        int ps;
         for (int n=0; n<NUM_PATSEQ; n++) {
-            r.Value(ps);
-            if (n==0 && ps<0) ps = 0;
-            m_PatSeq[n] = ps;
+            r.Value(AsSigned(PatSeq(n)));
+            if (n == 0 && GetPatSeq(0) < 0)
+				SetPatSeq(0, 0);
         }
      }
 }
