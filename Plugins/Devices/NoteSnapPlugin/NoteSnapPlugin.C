@@ -70,7 +70,9 @@ string SpiralPlugin_GetGroupName()
 ///////////////////////////////////////////////////////
 
 NoteSnapPlugin::NoteSnapPlugin() :
-m_Out(0)
+m_Out(0),
+m_LastFreq(-1),
+m_LastNote(-1)
 {
 	m_Filter = VectorProperty(Property::WriteOnly);
 	for (int n = 0; n < 12; n++)
@@ -113,6 +115,8 @@ void NoteSnapPlugin::Reset()
 {
 	ResetPorts();
 	m_Out = 0;
+	m_LastFreq = -1;
+	m_LastNote = -1;
 }
 
 void NoteSnapPlugin::Execute()

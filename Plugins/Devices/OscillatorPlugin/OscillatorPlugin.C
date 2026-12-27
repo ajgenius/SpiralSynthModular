@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 #include "OscillatorPlugin.h"
+#include "Finite.h"
 #include <limits.h>
 #include "SpiralIcon.xpm"
 #include <stdlib.h>
@@ -144,8 +145,28 @@ void OscillatorPlugin::Reset()
 	m_LastFreq=0;
 }
 
+static int BoundedCycleOffset(float value)
+{
+	if (!Spiral::Core::IsFinite(value))
+		return 0;
+
+	if (value >= static_cast<float>(INT_MAX))
+		return INT_MAX;
+
+	if (value <= static_cast<float>(INT_MIN))
+		return INT_MIN;
+	return static_cast<int>(value);
+}
+
 void OscillatorPlugin::Execute()
 {
+	const int octave=AsSigned(m_Octave);
+	if (octave < -30 || octave > 30)
+	{
+		for (int n = 0; n < m_HostInfo->BUFSIZE; ++n)
+			SetOutput(OUT_MAIN, n, 0);
+		return;
+	}
 	short noisev=0;
 	float Freq=0;
 	float CycleLen=0;
@@ -159,12 +180,12 @@ void OscillatorPlugin::Execute()
 			if (InputExists(0)) Freq=GetInputPitch(0,n);
 			else Freq=110;
 			Freq*=AsFloat(m_FineFreq);
-			if (AsSigned(m_Octave) > 0)
-				Freq *= 1 << (AsSigned(m_Octave));
-			if (AsSigned(m_Octave) < 0)
-				Freq /= 1 << (-AsSigned(m_Octave));
+			if (octave > 0)
+				Freq *= 1 << octave;
+			if (octave < 0)
+				Freq /= 1 << (-octave);
 			CycleLen = m_HostInfo->SAMPLERATE/Freq;
-			PW = (int)((AsFloat(m_PulseWidth)+GetInput(IN_PW,n)*AsFloat(m_ModAmount)) * CycleLen);
+			PW = BoundedCycleOffset((AsFloat(m_PulseWidth)+GetInput(IN_PW,n)*AsFloat(m_ModAmount)) * CycleLen);
 
 			// calculate square wave pattern
 			m_CyclePos++;
@@ -181,12 +202,12 @@ void OscillatorPlugin::Execute()
 			if (InputExists(0)) Freq=GetInputPitch(0,n);
 			else Freq=110;
 			Freq*=AsFloat(m_FineFreq);
-			if (AsSigned(m_Octave) > 0)
-				Freq *= 1 << (AsSigned(m_Octave));
-			if (AsSigned(m_Octave) < 0)
-				Freq /= 1 << (-AsSigned(m_Octave));
+			if (octave > 0)
+				Freq *= 1 << octave;
+			if (octave < 0)
+				Freq /= 1 << (-octave);
 			CycleLen = m_HostInfo->SAMPLERATE/Freq;
-			PW = (int)((AsFloat(m_PulseWidth)+GetInput(IN_PW,n)*AsFloat(m_ModAmount)) * CycleLen);
+			PW = BoundedCycleOffset((AsFloat(m_PulseWidth)+GetInput(IN_PW,n)*AsFloat(m_ModAmount)) * CycleLen);
 
 			// get normailise position between cycle
 			m_CyclePos++;
@@ -199,8 +220,7 @@ void OscillatorPlugin::Execute()
 			}
 			else
 			{
-				// after pw 1->-1
-				SetOutput(OUT_MAIN,n,Linear(PW,CycleLen,m_CyclePos,1,-1));
+				SetOutput(OUT_MAIN,n,PW==CycleLen ? -1 : Linear(PW,CycleLen,m_CyclePos,1,-1));
 			}
 		}
 		break;
@@ -211,7 +231,8 @@ void OscillatorPlugin::Execute()
 			m_CyclePos++;
 
 			//modulate the sample & hold length
-			samplelen = (int)((AsFloat(m_SHLen)+GetInput(IN_SHLEN,n)*AsFloat(m_ModAmount))*m_HostInfo->SAMPLERATE);
+			samplelen = BoundedCycleOffset(
+				(AsFloat(m_SHLen) + GetInput(IN_SHLEN, n) * AsFloat(m_ModAmount)) * m_HostInfo->SAMPLERATE);
 
 			// do sample & hold on the noise
 			if (m_CyclePos>samplelen)

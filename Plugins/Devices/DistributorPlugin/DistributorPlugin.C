@@ -124,6 +124,8 @@ void DistributorPlugin::CreatePorts (int n, bool AddPorts)
 void DistributorPlugin::SetChannelCount (int count) 
 {
 	AsSigned(m_ChannelCount) = count;
+	if (m_ChannelSelect >= count * 2)
+		m_ChannelSelect = 0;
 
 	UpdatePluginInfoWithHost();
 
@@ -178,25 +180,23 @@ void DistributorPlugin::Execute() {
 		if (! m_Triggered && (InpSwitch > 0.0)) 
 		{
 			m_Triggered = true;
-			SetOutput (m_ChannelSelect+Switch, n, 0);
-			m_ChannelSelect = m_ChannelSelect + 2;			
+			m_ChannelSelect += 2;
 			if (m_ChannelSelect >= (GetChannelCount()*2)) 
 				m_ChannelSelect = 0;
 				
 			m_TrigDelay = 0;
-	         }
-	         
-		SetOutput (m_ChannelSelect+Stream, n, InpStream);
-
-		if (m_TrigDelay < 10) 
-		{
-			m_TrigDelay++;
-			SetOutput (m_ChannelSelect+Switch, n, InpSwitch);
 		}
-		else 
+
+		// A fading voice needs its last pitch, even if the switch was mid-buffer.
+		const int previous = n == 0 ? m_HostInfo->BUFSIZE - 1 : n - 1;
+		for (int port = 0; port < m_PluginInfo.NumOutputs; port += 2)
 		{
-			SetOutput (m_ChannelSelect+Switch, n, 0);
-		}	
+			const bool active = port == m_ChannelSelect;
+			SetOutput(port + Stream, n, active ? InpStream : (*GetOutputBuf(port + Stream))[previous]);
+			SetOutput(port + Switch, n, active && m_TrigDelay < 10 ? InpSwitch : 0.0f);
+		}
+		if (m_TrigDelay < 10)
+			++m_TrigDelay;
 	}
 }
 

@@ -78,7 +78,7 @@ m_CurrentNoteCV(0),
 m_CurrentTriggerCV(0),
 m_Triggered(false),
 m_ClockHigh(false),
-m_CopyPattern(0),
+m_Copied(false),
 m_PatAdvance(false),
 m_PatReset(false)
 {
@@ -185,6 +185,7 @@ m_PatReset(false)
 
 	RegisterSharedProperty(m_PatSeq, "PatSeq", "Pattern sequence");
 	m_AudioCH->RegisterData("Matrix",ChannelHandler::OUTPUT_REQUEST,&m_Matrix,sizeof(m_Matrix));
+	m_AudioCH->RegisterData("Clipboard",ChannelHandler::OUTPUT_REQUEST,&m_Clipboard,sizeof(m_Clipboard));
 }
 
 MatrixPlugin::~MatrixPlugin()
@@ -214,7 +215,6 @@ void MatrixPlugin::Reset()
 	m_CurrentTriggerCV = 0;
 	m_Triggered = false;
 	m_ClockHigh = false;
-	m_CopyPattern = 0;
 	m_PatAdvance = false;
 	m_PatReset = false;
 }
@@ -333,8 +333,13 @@ void MatrixPlugin::Execute()
 			{
 				if (m_Matrix[AsSigned(m_Current)].Matrix[AsSigned(m_Step)][i])
 				{
-					m_CurrentNoteCV=NoteTable[i+m_Matrix[AsSigned(m_Current)].Octave*12];
-					m_CurrentTriggerCV=m_Matrix[AsSigned(m_Current)].Volume[AsSigned(m_Step)][i];
+					const long long note=i+12LL*m_Matrix[AsSigned(m_Current)].Octave;
+					if (note >= 0 && note < (long long)(sizeof NoteTable / sizeof *NoteTable))
+					{
+						m_CurrentNoteCV=NoteTable[note];
+						m_CurrentTriggerCV=m_Matrix[AsSigned(m_Current)].Volume[AsSigned(m_Step)][i];
+					}
+
 					m_TriggerLevel[i]=m_Matrix[AsSigned(m_Current)].Volume[AsSigned(m_Step)][i];
 				}
 			}
@@ -372,10 +377,14 @@ void MatrixPlugin::ExecuteCommands()
 				m_Matrix[m_GUICurrent].Octave=m_GUIArgs.Octave;
 			break;
 			case COPY :
-                                m_CopyPattern = m_GUICurrent;
+				m_Clipboard = m_Matrix[m_GUICurrent];
+				m_Copied = true;
 			break;
 			case PASTE :
-				PastePattern();
+				PastePattern(true);
+			break;
+			case PASTE_NOTES :
+				PastePattern(false);
 			break;
 			case CLEAR :
 				ClearPattern();
@@ -451,15 +460,25 @@ void MatrixPlugin::ClearNotes(int pattern)
 		Notes(pattern).RemoveLast();
 }
 
-void MatrixPlugin::PastePattern() {
-     m_Matrix[m_GUICurrent].Length = m_Matrix[m_CopyPattern].Length;
-     m_Matrix[m_GUICurrent].Speed = m_Matrix[m_CopyPattern].Speed;
-     m_Matrix[m_GUICurrent].Octave = m_Matrix[m_CopyPattern].Octave;
-     for (int y=0; y<MATY; y++) {
-         for (int x=0; x<MATX; x++) {
-             m_Matrix[m_GUICurrent].Matrix[x][y] = m_Matrix[m_CopyPattern].Matrix[x][y];
-         }
-     }
+void MatrixPlugin::PastePattern(bool settings) {
+	if (!m_Copied)
+		return;
+
+	Pattern &to = m_Matrix[m_GUICurrent];
+	if (settings)
+	{
+	to.Length = m_Clipboard.Length;
+	to.Speed = m_Clipboard.Speed;
+	to.Octave = m_Clipboard.Octave;
+	}
+
+	for (int x=0; x<MATX; x++)
+		for (int y=0; y<MATY; y++)
+			if (m_Clipboard.Matrix[x][y])
+			{
+				to.Matrix[x][y] = true;
+				to.Volume[x][y] = m_Clipboard.Volume[x][y];
+			}
 }
 
 void MatrixPlugin::ClearPattern() {
@@ -472,9 +491,11 @@ void MatrixPlugin::ClearPattern() {
 
 void MatrixPlugin::TransposeUp() {
      int x, y;
-     for (y=MATY-1; y>=0; y--) {
+     for (y = MATY - 1; y > 0; y--)
+	 {
          for (x=0; x<MATX; x++) {
              m_Matrix[m_GUICurrent].Matrix[x][y] = m_Matrix[m_GUICurrent].Matrix[x][y-1];
+             m_Matrix[m_GUICurrent].Volume[x][y] = m_Matrix[m_GUICurrent].Volume[x][y-1];
          }
      }
      for (x=0; x<MATX; x++) {
@@ -490,6 +511,7 @@ void MatrixPlugin::TransposeDown()
         for (x=0; x<MATX; x++)
 		{
             m_Matrix[m_GUICurrent].Matrix[x][y] = m_Matrix[m_GUICurrent].Matrix[x][y+1];
+             m_Matrix[m_GUICurrent].Volume[x][y] = m_Matrix[m_GUICurrent].Volume[x][y+1];
         }
     }
     for (x=0; x<MATX; x++)
@@ -507,7 +529,7 @@ bool MatrixPlugin::CanTransposeDown()
 bool MatrixPlugin::CanTransposeUp()
 {
      for (int x = 0; x < MATX; x++)
-		 if (m_Matrix[AsSigned(m_Current)].Matrix[x][MATY - 1])
+		 if (m_Matrix[m_GUICurrent].Matrix[x][MATY - 1])
 			 return false;
      return true;
 }
@@ -565,6 +587,10 @@ void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
 		 .Value(AsSigned(m_Step))
 		 .Value(AsBoolean(m_Loop))
 		 .Value(AsBoolean(m_NoteCut));
+     if (AsSigned(m_Current) < 0 || AsSigned(m_Current) >= NUM_PATTERNS)
+		 AsSigned(m_Current) = 0;
+     if (AsSigned(m_Step) < -1 || AsSigned(m_Step) >= MATX)
+		 AsSigned(m_Step) = -1;
      for (int n=0; n<NUM_PATTERNS; n++) {
          r.Value(AsSigned(PatternLength(n))).Value(AsFloat(PatternSpeed(n))).Value(AsSigned(PatternOctave(n)));
          m_Matrix[n].Length = AsSigned(PatternLength(n));
@@ -604,8 +630,8 @@ void MatrixPlugin::Apply(Spiral::Core::Description::Reader &r) {
      if (version > 3) {
         for (int n=0; n<NUM_PATSEQ; n++) {
             r.Value(AsSigned(PatSeq(n)));
-            if (n == 0 && GetPatSeq(0) < 0)
-				SetPatSeq(0, 0);
+            if (GetPatSeq(n)<(n ? -1 : 0) || GetPatSeq(n)>=NUM_PATTERNS)
+                SetPatSeq(n, n ? -1 : 0);
         }
      }
 }

@@ -42,6 +42,7 @@ int OptionsList(const vector<string> &List)
 		Browser->add(i->c_str());
 	}
 
+	Win->set_modal();
 	Win->show();
 
 	int Choice=-1;

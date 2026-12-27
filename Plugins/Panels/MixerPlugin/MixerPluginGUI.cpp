@@ -25,6 +25,10 @@ using namespace std;
 
 const float default_slider_value = 1.0f;
 
+static void cb_ClearPeak (Fl_Widget *o, void *) {
+	static_cast<Fl_LED_Button *>(o)->value (0);
+}
+
 ////////////////////////////////////////////
 
 MixerPluginGUI::ChanGUI::ChanGUI (int ChanNum, MixerPluginGUI *p, Fl_Color SelColour) {
@@ -32,6 +36,7 @@ MixerPluginGUI::ChanGUI::ChanGUI (int ChanNum, MixerPluginGUI *p, Fl_Color SelCo
     m_SliderGroup->user_data ((void *)p);
 
     m_PeakInd = new Fl_LED_Button (0, -8, 20, 20, "");
+	m_PeakInd->callback (cb_ClearPeak);
     m_SliderGroup->add (m_PeakInd);
 
     m_Chan = new Fl_Slider (0, 8, 20, 100, "");
@@ -49,7 +54,7 @@ MixerPluginGUI::ChanGUI::ChanGUI (int ChanNum, MixerPluginGUI *p, Fl_Color SelCo
 ////////////////////////////////////////////
 
 MixerPluginGUI::MixerPluginGUI (int w, int h, MixerPlugin *o, ChannelHandler *ch, const HostInfo *Info) :
-SpiralPluginGUI (w, h, o, ch)
+SpiralPluginGUI (w, h, o, ch), m_Mixer(o)
 {
         m_GUIColour = (Fl_Color)Info->GUI_COLOUR;
         for (int c=0; c<MAX_CHANNELS; c++) Numbers[c]=c;
@@ -82,6 +87,7 @@ SpiralPluginGUI (w, h, o, ch)
 	m_Buttons->add (m_Add);
 
         m_PeakInd = new Fl_LED_Button (42, 0, 20, 20, "");
+	m_PeakInd->callback (cb_ClearPeak);
         m_Buttons->add (m_PeakInd);
 }
 
@@ -102,16 +108,18 @@ void MixerPluginGUI::AddChan (bool SendData, bool ResizeIt) {
 }
 
 void MixerPluginGUI::DeleteChan (bool SendData) {
+     if (SendData) {
+        m_GUICH->SetCommand (MixerPlugin::REMOVECHAN);
+        m_GUICH->Wait ();
+        if (m_Mixer->GetChannels() >= (int)m_GUIVec.size())
+			return;
+     }
      vector<ChanGUI*>::iterator i = m_GUIVec.end();
      i--;
      m_MainPack->remove ((*i)->m_SliderGroup);
      delete *i;
      m_GUIVec.erase (i);
      int num = (int)m_GUIVec.size();
-     if (SendData) {
-        m_GUICH->SetCommand (MixerPlugin::REMOVECHAN);
-        m_GUICH->Wait ();
-     }
      if (num > 2) Resize (w()-20, h());
 }
 
@@ -173,7 +181,7 @@ const string MixerPluginGUI::GetHelpText (const string &loc){
       + "at peak level, click on them, or change appropriate\n"
       + "levels to reset them.\n"
       + "Add up to 16 channels using the '+' button.\n"
-      + "Use the '-' button to remove unwanted channels.\n";
+      + "Use '-' to remove the last channel. Disconnect its cable first.\n";
 }
 
 #include "SpiralIcon.xpm"

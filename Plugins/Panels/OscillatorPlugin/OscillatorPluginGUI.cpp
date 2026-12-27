@@ -227,7 +227,7 @@ void OscillatorPluginGUI::UpdateValues (SpiralPlugin *o) {
 
      val = 0.2f - Plugin->GetSHLen();
      m_SHLen->value (val);
-     m_NumSHLen->value (val);
+     m_NumSHLen->value (Plugin->GetSHLen());
 
      val = Plugin->GetModAmount();
      m_ModAmount->value (val);

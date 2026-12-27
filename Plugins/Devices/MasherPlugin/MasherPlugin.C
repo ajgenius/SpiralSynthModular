@@ -158,7 +158,12 @@ void MasherPlugin::Execute()
 
 	m_OverlapVec.clear();
 
-	// chop up the buffer and put the grains in the grainstore	
+	const int size = AsSigned(m_GrainStoreSize);
+	unsigned store = MAX_GRAINSTORE_SIZE;
+	if (size > -MAX_GRAINSTORE_SIZE && size < MAX_GRAINSTORE_SIZE)
+		store = size ? abs(size) : 1;
+
+	// chop up the buffer and put the grains in the grainstore
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
 		if ((s<0 && GetInput(0,n)>0) || (s>0 && GetInput(0,n)<0))
@@ -166,7 +171,7 @@ void MasherPlugin::Execute()
 			// chop the bits between zero crossings
 			if (!First) 
 			{
-				GetInput(0)->GetRegion(m_GrainStore[m_WriteGrain%AsSigned(m_GrainStoreSize)],last,n);
+				GetInput(0)->GetRegion(m_GrainStore[m_WriteGrain%store],last,n);
 				m_WriteGrain++;
 			}
 			else First=false;
@@ -184,7 +189,7 @@ void MasherPlugin::Execute()
 		
 		if(n>=NextGrain || rand()%1000<Density)
 		{
-			int GrainNum = m_ReadGrain%AsSigned(m_GrainStoreSize);
+			int GrainNum = m_ReadGrain%store;
 			float Pitch=AsFloat(m_GrainPitch);
 			if (InputExists(1)) Pitch*=fabs(GetInput(1,n));
 			MixPitch(m_GrainStore[GrainNum],*GetOutputBuf(0),n,Pitch);

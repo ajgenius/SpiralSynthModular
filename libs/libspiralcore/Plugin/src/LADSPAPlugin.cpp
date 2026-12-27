@@ -29,6 +29,7 @@
 #include "LADSPAIcon.xpm"
 #include "LADSPAPlugin.h"
 #include "LADSPAInfo.h"
+#include "Finite.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -266,9 +267,12 @@ void LADSPAPlugin::Execute()
 	{
 		if (!m_LADSPABufVec[n+nInputs])
 			continue;
+		const bool Control = n+nInputs < (int)m_PortID.size() &&
+			LADSPA_IS_PORT_CONTROL(m_PlugDesc->PortDescriptors[m_PortID[n+nInputs]]);
 		for (int i=0; i<m_HostInfo->BUFSIZE; i++)
 		{
-			SetOutput(n,i,m_LADSPABufVec[n+nInputs][i]);
+			const float sample = m_LADSPABufVec[n+nInputs][Control ? 0 : i];
+			SetOutput(n,i,IsFinite(sample) ? sample : 0.0f);
 		}
 	}
 }

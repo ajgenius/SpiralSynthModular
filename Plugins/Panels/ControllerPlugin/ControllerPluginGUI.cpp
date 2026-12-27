@@ -37,6 +37,7 @@ ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelCol
 	m_Title->textsize(10);
 	m_Title->callback((Fl_Callback*)ControllerPluginGUI::cb_Title,
 		(void*)&Numbers[n]);
+	m_Title->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_SliderGroup->add(m_Title);
 
 	m_Max = new Fl_Input(5,18,50,15,"");
@@ -46,6 +47,7 @@ ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelCol
 	m_Max->textsize(10);
 	m_Max->callback((Fl_Callback*)ControllerPluginGUI::cb_Max,
 		(void*)&Numbers[n]);
+	m_Max->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_SliderGroup->add(m_Max);
 
 	m_Chan = new Fl_Slider(20, 34, 20, 100, "");
@@ -66,6 +68,7 @@ ControllerPluginGUI::CVGUI::CVGUI(int n, ControllerPluginGUI *p, Fl_Color SelCol
 	m_Min->textsize(10);
 	m_Min->callback((Fl_Callback*)ControllerPluginGUI::cb_Min,
 		(void*)&Numbers[n]);
+	m_Min->when(FL_WHEN_ENTER_KEY | FL_WHEN_RELEASE);
 	m_SliderGroup->add(m_Min);
 }
 
@@ -244,12 +247,12 @@ inline void ControllerPluginGUI::cb_Add_i (Fl_Button* o, void* v) {
       int num = (int)m_GUIVec.size();
       float min = atof (m_GUIVec[num - 1]->m_Min->value());
       float max = atof (m_GUIVec[num - 1]->m_Max->value());
-      float val = (1.0f-o->value()) * (max-min) + min;
+      float val = (1.0f-m_GUIVec[num - 1]->m_Chan->value()) * (max-min) + min;
       char temp[256];
       sprintf (temp,"%s",m_GUIVec[num - 1]->m_Title->value());
       m_GUICH->Set ("Num", num);
       m_GUICH->Wait ();
-      m_GUICH->Set ("Number", num);
+      m_GUICH->Set ("Number", num - 1);
       m_GUICH->SetData ("Name", (void*)temp);
       m_GUICH->Set ("Max", max);
       m_GUICH->Set ("Value", val);

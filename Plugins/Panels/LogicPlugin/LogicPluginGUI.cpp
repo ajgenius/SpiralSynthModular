@@ -94,6 +94,7 @@ SpiralPluginGUI(w,h,o,ch)
         m_Inputs->box (FL_PLASTIC_UP_BOX);
         m_Inputs->color (Info->GUI_COLOUR);
         m_Inputs->step (1);
+        m_Inputs->maximum (256);
         m_Inputs->value (2);
         m_Inputs->callback ((Fl_Callback*) cb_Inputs);
 

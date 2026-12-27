@@ -215,6 +215,9 @@ m_Minimised (true)
 
 void Fl_DeviceGUI::Clear()
 {
+	if (Fl::focus() && contains(Fl::focus()))
+		Fl::focus(NULL);
+
 	end();
 }
 

@@ -17,6 +17,8 @@
 #include <string.h>
 #include "NETypes.h"
 #include "Sample.h"
+#include <algorithm>
+#include <climits>
 #include <iostream>
 
 using namespace Spiral::Core;
@@ -114,40 +116,24 @@ void Sample::Set(AudioType Val)
 
 void Sample::Insert(const Sample &S, int Pos)
 {
-	// do some checking	
-	assert(Pos<=GetLength());
+	assert(Pos >= 0 && Pos <= m_Length);
+	if (!S.m_Length || Pos < 0 || Pos > m_Length || S.m_Length > INT_MAX / (int)sizeof(AudioType) - m_Length)
+		return;
 
-	int NewLen = GetLength()+S.GetLength();
-	AudioType *NewBuf = (AudioType*) m_Allocator->New(NewLen*sizeof(AudioType));
-	int FromPos=0, ToPos=0, TempBufPos=0;
-	
-	while (FromPos<=GetLength())
-	{
-		if (FromPos==Pos)
-		{
-			for (TempBufPos=0; TempBufPos<S.GetLength(); TempBufPos++)
-			{
-				NewBuf[ToPos]=S[TempBufPos];
-				ToPos++;
-			}
-		}
-		else
-		{
-			// this test is needed so the loop can deal
-			// with samples being "inserted" on to the
-			// very end of the buffer
-			if (FromPos<GetLength())
-			{
-				NewBuf[ToPos]=m_Data[FromPos];
-			}
-		}
-		FromPos++;
-		ToPos++;
-	}
-	
+	const int length = m_Length + S.m_Length;
+	AudioType *data = (AudioType *)m_Allocator->New(length * sizeof(AudioType));
+
+	if (Pos)
+		std::copy(m_Data, m_Data + Pos, data);
+	std::copy(S.m_Data, S.m_Data + S.m_Length, data + Pos);
+
+	if (Pos < m_Length)
+		std::copy(m_Data + Pos, m_Data + m_Length, data + Pos + S.m_Length);
+
 	Clear();
-	m_Data=NewBuf;
-	m_Length=NewLen;
+	m_Data = data;
+	m_Length = length;
+	m_IsEmpty = false;
 }
 
 void Sample::Add(const Sample &S)
@@ -166,80 +152,35 @@ void Sample::Mix(const Sample &S, int Pos)
 	{
 		m_Data[ToPos]=m_Data[ToPos]+S[FromPos];
 		
-		if (ToPos>GetLength()) ToPos=0;
 		ToPos++;
+		if (ToPos >= GetLength())
+			ToPos = 0;
 	}
 }
 
 void Sample::Remove(int Start, int End)
 {
-	// do some checking
-	assert(End<GetLength() && Start<GetLength());
-	assert(Start<=End);
-	
-	// check the range
-	if (End>GetLength()) End=GetLength();
-	if (Start<0) Start=0;
-	
-	// calc lengths and allocate memory
-	int CutLen = End - Start;
-	// has to be granulated by the buffer size
-	CutLen-=CutLen % m_DataGranularity;
-	
-	int NewLen = GetLength()-CutLen;
+	assert(0 <= Start && Start <= End && End <= m_Length);
+	if (Start < 0 || End > m_Length || Start >= End)
+		return;
 
-	AudioType *TempBuf = (AudioType*) m_Allocator->New(NewLen*sizeof(AudioType));
-		
-	int ToPos=0;
-	
-	for (int FromPos=0; FromPos<GetLength(); FromPos++)
+	const int count = End - Start;
+	const int removed = count - count % m_DataGranularity;
+
+	if (removed == m_Length)
+		Clear();
+	else if (removed)
 	{
-		// copy the areas outside of the cut range
-		if (FromPos<Start || FromPos>End)
-		{
-			TempBuf[ToPos]=m_Data[FromPos];
-			ToPos++;			
-			// check the position is in range of the calculated length
-			assert(ToPos<=NewLen);
-		}
+		std::copy(m_Data + Start + removed, m_Data + m_Length, m_Data + Start);
+		m_Length -= removed;
 	}
-	
-	Clear();
-	m_Data=TempBuf;
-	m_Length=NewLen;
 }
 
 void Sample::Reverse(int Start, int End)
 {
-	// do some checking
-	assert(End<GetLength() && Start<GetLength());
-	assert(Start<=End);
-	
-	// check the range
-	if (End>GetLength()) End=GetLength();
-	
-	int NewLen = End-Start;
-	AudioType *TempBuf = (AudioType*) m_Allocator->New(NewLen*sizeof(AudioType));
-	int ToPos=0;
-	int FromPos=0;
-	
-	// get the reversed sample
-	for (FromPos=End; FromPos>Start; FromPos--)
-	{
-		TempBuf[ToPos]=m_Data[FromPos];
-		ToPos++;
-		assert(ToPos<=NewLen);
-	}
-	
-	FromPos=0;
-	
-	// overwrite back into place
-	for (ToPos=Start; ToPos<End; ToPos++)
-	{
-		m_Data[ToPos]=TempBuf[FromPos];
-		FromPos++;
-	}
-	
+	assert(0 <= Start && Start <= End && End <= m_Length);
+	if (Start >= 0 && Start < End && End <= m_Length)
+		std::reverse(m_Data + Start, m_Data + End);
 }
 
 void Sample::Move(int Dist)
@@ -267,21 +208,16 @@ void Sample::Move(int Dist)
 
 void Sample::GetRegion(Sample &S, int Start, int End) const
 {
-	// do some checking
-	assert(End<GetLength() && Start<GetLength());
-	assert(Start<=End);
-	
-	int Length=End-Start;
-	Length-=Length % m_DataGranularity;
-	S.Allocate(Length);
-	
-	int FromPos=Start;
-	
-	for (int ToPos=0; ToPos<Length; ToPos++)
-	{
-		S.Set(ToPos,m_Data[FromPos]);
-		FromPos++;
-	}
+	assert(0 <= Start && Start <= End && End <= m_Length);
+	if (Start < 0 || Start > End || End > m_Length)
+		return;
+
+	int length = End - Start;
+	length -= length % m_DataGranularity;
+	S.Allocate(length);
+
+	for (int i = 0; i < length; ++i)
+		S.Set(i, m_Data[Start + i]);
 }
 
 void Sample::CropTo(int NewLength)

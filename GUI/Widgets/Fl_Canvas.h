@@ -20,6 +20,7 @@
 #include <FL/Fl_Output.H>
 #include <FL/Fl_Image.H>
 #include <FL/Fl_Menu_Button.H>
+#include <pthread.h>
 #include <vector>
 #include <string>
 #include "GraphSort.h"
@@ -149,6 +150,11 @@ public:
 	bool CanPaste() {return m_CanPaste; }
 	CanvasGroup Selection() { return m_Selection; }
 
+	void SetGraphLock(pthread_mutex_t *lock)
+	{
+		m_GraphLock = lock;
+	}
+
 	static void SetDeviceCallbacks(Fl_DeviceGUI *device, Fl_Canvas *data)
 	{
 		device->SetOnDragCallback(Fl_Canvas::cb_OnDrag_s, data);
@@ -179,6 +185,9 @@ private:
 	vector<CanvasWire> m_WireVec;
 	CanvasWire m_IncompleteWire;
 	GraphSort m_Graph;
+	pthread_mutex_t *m_GraphLock;
+	void LockGraph();
+	void UnlockGraph();
 	CanvasGroup m_Selection;
 	bool m_CanPaste, m_HaveSelection, m_Selecting;
 	int m_x, m_y, m_UpdateTimer, m_DragX, m_DragY;

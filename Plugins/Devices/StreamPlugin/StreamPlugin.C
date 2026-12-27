@@ -16,8 +16,10 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */
 #include "StreamPlugin.h"
+#include "Finite.h"
 #include "SpiralIcon.xpm"
 #include "NoteTable.h"
+#include <algorithm>
 #include <stdio.h>
 #include "RiffWav.h"
 
@@ -86,6 +88,7 @@ m_Mode(STOPM)
 	AsFloat(m_Volume) = 1.0f;
 	AsFloat(m_PitchMod) = 1.0f;
         m_GUIArgs.PlayOut = false;
+        m_GUIArgs.Time = m_GUIArgs.TimeOut = m_GUIArgs.MaxTime = 0;
         strcpy (m_GUIArgs.FileName, "");
 	SetString(DeviceName, "Stream");
 	SetUnsigned(DeviceVersion, 1);
@@ -128,6 +131,10 @@ PluginInfo &StreamPlugin::Initialise(const HostInfo *Host)
 void StreamPlugin::Reset()
 {
 	ResetPorts();
+
+	if (m_File.IsOpen() && m_SampleSize > 0 && AsSigned(m_StreamPos) != 0)
+		ReadChunk (0);
+
 	AsSigned(m_StreamPos) = 0;
 	AsFloat(m_GlobalPos) = 0;
 	m_SamplePos = -1;
@@ -136,16 +143,22 @@ void StreamPlugin::Reset()
 
 
 void StreamPlugin::Execute() {
-     if (m_File.IsOpen()) {
+     if (m_File.IsOpen() && m_SampleSize > 0)
+	 {
         for (int n=0; n<m_HostInfo->BUFSIZE; n++) {
             bool FinTrig = false;
             float CVPitch = GetInput(0, n)*10.0f;
+
+            if (!Spiral::Core::IsFinite(CVPitch))
+				CVPitch = 0;
+            if (!Spiral::Core::IsFinite(AsFloat(m_Pos)))
+				AsFloat(m_Pos) = 0;
+            if (!Spiral::Core::IsFinite(AsFloat(m_GlobalPos)))
+				AsFloat(m_GlobalPos) = 0;
             if (GetInput (1, n) > 0) m_Mode = PLAYM;
             if (GetInput (2, n) > 0) {
                m_Mode = STOPM;
-               AsFloat(m_Pos) = 0;
-               AsFloat(m_GlobalPos) = 0;
-               AsSigned(m_StreamPos) = 0;
+               SetTime (0);
             }
 
             if (AsFloat(m_Pos) < 0)
@@ -158,14 +171,7 @@ void StreamPlugin::Execute() {
                   AsFloat(m_GlobalPos) = AsSigned(m_StreamPos);
                }
 
-               m_File.SeekToChunk (AsSigned(m_StreamPos));
-
-               if ((m_File.GetSize() - AsSigned(m_StreamPos)) < 256)
-		 m_SampleSize = m_File.GetSize() - AsSigned(m_StreamPos);
- 	       else
-		 m_SampleSize = 256;
-
-               m_File.LoadChunk (m_SampleSize, m_SampleL, m_SampleR);
+               ReadChunk (AsSigned(m_StreamPos));
             }
             else if (AsFloat(m_Pos) >= m_SampleSize)
 			{
@@ -177,22 +183,16 @@ void StreamPlugin::Execute() {
                   AsFloat(m_GlobalPos) = 0;
                }
 
-               m_File.SeekToChunk (AsSigned(m_StreamPos));
-
-               if ((m_File.GetSize() - AsSigned(m_StreamPos)) < 256)
-		 m_SampleSize = m_File.GetSize() - AsSigned(m_StreamPos);
- 	       else
-		 m_SampleSize = 256;
-
-               m_File.LoadChunk (m_SampleSize, m_SampleL, m_SampleR);
+               ReadChunk (AsSigned(m_StreamPos));
             }
             // finished trigger
             if (FinTrig) SetOutput (2, n, 1);
             else SetOutput (2, n, 0);
             if (m_Mode==PLAYM) {
               // left and right outputs
-              SetOutput (0, n, m_SampleL[AsFloat(m_Pos)] * AsFloat(m_Volume));
-              SetOutput (1, n, m_SampleR[AsFloat(m_Pos)] * AsFloat(m_Volume));
+              const float sampleIndex = std::min (AsFloat(m_Pos), float (m_SampleSize - 1));
+              SetOutput (0, n, m_SampleL[sampleIndex] * AsFloat(m_Volume));
+              SetOutput (1, n, m_SampleR[sampleIndex] * AsFloat(m_Volume));
               // play trigger
               SetOutput (3, n, 1);
               AsFloat(m_Pos) += AsFloat(m_PitchMod) + CVPitch;
@@ -217,14 +217,13 @@ void StreamPlugin::ExecuteCommands() {
      if (m_AudioCH->IsCommandWaiting()) {
         switch (m_AudioCH->GetCommand()) {
 	  case SET_TIME:
-            SetTime();
+            SetTime (m_GUIArgs.Time);
             break;
           case LOAD:
             OpenStream();
             break;
 	  case RESTART:
-            AsSigned(m_StreamPos) = 0;
-            AsFloat(m_GlobalPos) = 0;
+            SetTime (0);
             break;
 	  case STOP:
             m_Mode = STOPM;
@@ -236,18 +235,45 @@ void StreamPlugin::ExecuteCommands() {
      }
 }
 
-void StreamPlugin::SetTime (void) {
-     AsFloat(m_GlobalPos) = m_SampleRate * m_GUIArgs.Time;
-     AsSigned(m_StreamPos) = (int)(m_SampleRate * m_GUIArgs.Time);
-     AsFloat(m_Pos) = m_SampleSize;
+void StreamPlugin::ReadChunk (int start)
+{
+	AsSigned(m_StreamPos) = start;
+	m_SampleSize = std::min (256, int (m_File.GetSize() - start));
+	m_File.SeekToChunk (start);
+	m_File.LoadChunk (m_SampleSize, m_SampleL, m_SampleR);
+}
+
+void StreamPlugin::SetTime (float seconds)
+{
+	if (!m_File.IsOpen() || m_SampleSize <= 0 || !Spiral::Core::IsFinite (seconds))
+		return;
+
+	seconds = std::max (0.0f, std::min (seconds, m_GUIArgs.MaxTime));
+	AsFloat(m_GlobalPos) = m_SampleRate * seconds;
+
+	const int last = m_File.GetSize() - 1;
+	const int start = AsFloat(m_GlobalPos) >= last ? last : int (AsFloat(m_GlobalPos));
+
+	if (start != AsSigned(m_StreamPos))
+		ReadChunk (start);
+
+	AsFloat(m_Pos) = 0;
 }
 
 void StreamPlugin::OpenStream (void) {
      AsSigned(m_StreamPos) = 0;
      AsFloat(m_GlobalPos) = 0;
+     AsFloat(m_Pos) = 0;
 
      if (m_File.IsOpen ()) m_File.Close ();
-     m_File.Open (m_GUIArgs.FileName, WavFile::READ);
+     if (!m_GUIArgs.FileName[0] || !m_File.Open(m_GUIArgs.FileName, WavFile::READ) || m_File.GetSize() <= 0)
+	 {
+        m_SampleSize = 0;
+        m_GUIArgs.MaxTime = 0;
+        return;
+     }
+
+     m_SampleRate = m_File.GetSamplerate();
 
      if (m_File.GetSize() < 256)
        m_SampleSize = m_File.GetSize();
@@ -256,6 +282,7 @@ void StreamPlugin::OpenStream (void) {
 
      m_SampleL.Allocate (m_SampleSize);
      m_SampleR.Allocate (m_SampleSize);
+     ReadChunk (0);
      AsFloat(m_Pitch) = m_SampleRate / (float)m_HostInfo->SAMPLERATE;
      if (m_File.IsStereo ()) {
         AsFloat(m_Pitch) *= 2;
@@ -300,4 +327,17 @@ void StreamPlugin::Apply(Spiral::Core::Description::Reader &r) {
      r.Value(AsSigned(m_StreamPos));
      r.Value(AsFloat(m_GlobalPos));
      r.Value(AsFloat(m_Pitch));
+
+     if (m_File.IsOpen() && m_SampleSize > 0)
+     {
+        const int start = AsSigned(m_StreamPos);
+
+        if (start < 0 || start >= m_File.GetSize())
+        {
+           ReadChunk (0);
+           SetTime (0);
+        }
+        else if (start > 0)
+           ReadChunk (start);
+     }
 }

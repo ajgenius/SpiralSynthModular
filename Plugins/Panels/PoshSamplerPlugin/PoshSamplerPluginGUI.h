@@ -47,6 +47,8 @@ class Fl_WaveDisplay : public Fl_Widget {
       long GetLoopStart()       { return m_LoopStart; }
       void SetLoopEnd(long s)   { m_LoopEnd=s; }
       long GetLoopEnd()         { return m_LoopEnd; }
+      bool LoopsToEnd() const   { return m_Sample && m_LoopEnd>=m_Sample->GetLength()-1; }
+      void LoopToEnd()          { if (m_Sample) m_LoopEnd=m_Sample->GetLength()-1; }
       void SetPosMarker(bool s) { m_PosMarker=s; }
       void ZoomIn();
       void ZoomOut();
@@ -55,6 +57,8 @@ class Fl_WaveDisplay : public Fl_Widget {
            m_IndColour=(Fl_Color)i; m_MrkColour=(Fl_Color)m;
       }
    private:
+      long Edge(int col) const;
+      long SampleAt(int col) const;
       Fl_Color m_BGColour, m_FGColour, m_SelColour, m_IndColour, m_MrkColour;
       Sample *m_Sample;
       long m_StartPos, m_EndPos, m_ViewStart, m_ViewEnd;
@@ -76,6 +80,7 @@ class PoshSamplerPluginGUI : public SpiralPluginGUI {
       void UpdateSampleDisplay(int num);
       char m_TextBuf[256];
       int Numbers[NUM_SAMPLES];
+      bool m_PosMarkers[NUM_SAMPLES];
       bool m_UpdateMe;
       Fl_Knob *m_Volume, *m_Pitch, *m_Octave;
       Fl_Button *m_Load, *m_Save, *m_Record, *m_Loop, *m_PingPong, *m_PosMarker, *m_Retrig;
