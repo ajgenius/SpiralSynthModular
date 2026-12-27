@@ -393,7 +393,11 @@ unsigned long WASAPIClient::GetSampleRate() const
 
 double WASAPIClient::GetOutputLatency() const
 {
-	return m_Platform->Latency;
+	// Shared mode can report zero stream latency even with a full
+	// render buffer queued. Allow the graph at least that much lead.
+	// Process() accounts for actual padding in each timestamp.
+	const Platform &p = *m_Platform;
+	return p.Capacity ? (std::max)(p.Latency, double(p.Capacity) / p.Options.Samplerate) : 0;
 }
 
 void WASAPIClient::SetCallback(void (*run)(void *, unsigned), void *context)
