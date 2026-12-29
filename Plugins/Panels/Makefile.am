@@ -1,13 +1,18 @@
-EXTRA_DIST = FeedbackDelay/info.json \
+EXTRA_DIST = Decimator/info.json \
+	FeedbackDelay/info.json \
 	GlameBandPass/info.json \
 	GVerb/info.json \
 	LCRDelay/info.json \
 	LowPass4Pole/info.json \
 	LSFilter/info.json \
 	Parametric/info.json \
-	StateVariableFilter/info.json
+	RingModLFO/info.json \
+	StateVariableFilter/info.json \
+	ValveSaturation/info.json
 
 if BUILD_LADSPA
+decimatordir = @PLUGINDIR@/panels/Decimator
+dist_decimator_DATA = Decimator/info.json
 feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
 dist_feedbackdelay_DATA = FeedbackDelay/info.json
 glamebandpassdir = @PLUGINDIR@/panels/GlameBandPass
@@ -22,6 +27,10 @@ lsfilterdir = @PLUGINDIR@/panels/LSFilter
 dist_lsfilter_DATA = LSFilter/info.json
 parametricdir = @PLUGINDIR@/panels/Parametric
 dist_parametric_DATA = Parametric/info.json
+ringmodlfodir = @PLUGINDIR@/panels/RingModLFO
+dist_ringmodlfo_DATA = RingModLFO/info.json
 statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
 dist_statevariablefilter_DATA = StateVariableFilter/info.json
+valvesaturationdir = @PLUGINDIR@/panels/ValveSaturation
+dist_valvesaturation_DATA = ValveSaturation/info.json
 endif
