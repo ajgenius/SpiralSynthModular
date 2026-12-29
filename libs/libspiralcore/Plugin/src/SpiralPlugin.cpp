@@ -68,6 +68,7 @@ void LiveAudioFormat::Apply(SpiralPlugin &device)
 // Anchor the protocol's RTTI in libspiralcore so RTLD_LOCAL devices and
 // the host share one identity, including with libc++ on macOS.
 StablePortLayout::~StablePortLayout() {}
+OptionalInputs::~OptionalInputs() {}
 
 void SpiralPlugin::ResetPorts() 
 {

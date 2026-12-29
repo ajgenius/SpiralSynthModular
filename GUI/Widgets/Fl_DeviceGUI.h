@@ -97,6 +97,8 @@ class Fl_DeviceGUI : public Fl_Group {
       // draw the port as occupied or not.
       bool AddConnection (int n);
       void RemoveConnection (int n);
+	void OfferInput(int n, bool offered);
+	bool PortShown(int n) const { return m_PortVec[n]->visible() != 0; }
       bool GetPortValue (int n) { return m_PortVec[n]->value(); }
       const DeviceGUIInfo* GetInfo() { return &m_Info; }
       SpiralGUIType* GetPluginWindow() { return m_PluginWindow; }

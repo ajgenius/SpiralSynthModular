@@ -158,6 +158,7 @@ public:
 	void AddBoxPort(int box, bool input, const string &name, const string &type);
 	bool BindBoxPort(int box, bool input, int port, int id, int idPort);
 	void UnbindBoxPort(int box, bool input, int port);
+	bool InputBound(int id, int port) const;
 	void AddBoxPort(int box, bool input, const string &name);
 	void RemoveBoxPort(int box, bool input, int port);
 	bool MoveBoxPort(int box, bool input, int from, int to);

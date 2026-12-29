@@ -503,6 +503,24 @@ void Fl_DeviceGUI::RemoveConnection(int n)
 	}
 }
 
+void Fl_DeviceGUI::OfferInput(int n, bool offered)
+{
+	if (n < 0 || n >= m_Info.NumInputs || n >= (int)m_PortVec.size())
+		return;
+
+	const bool shown = offered || m_PortVec[n]->GetCount() > 0;
+
+	if (shown == PortShown(n))
+		return;
+
+	if (shown)
+		m_PortVec[n]->show();
+	else
+		m_PortVec[n]->hide();
+
+	redraw();
+}
+
 inline void Fl_DeviceGUI::cb_Port_i(Fl_Button* o, void* v)
 {
 	int Port=*(int*)(v);

@@ -1038,7 +1038,8 @@ bool Fl_Canvas::DropOnJack(int x, int y)
 			for (int port = 0; port < count; ++port)
 			{
 				const int index = (m_StripInput ? 0 : info->NumInputs) + port;
-				if (abs(device->GetPortX(index) - x) <= PortSize / 2 + 1 &&
+				if (device->PortShown(index) &&
+				    abs(device->GetPortX(index) - x) <= PortSize / 2 + 1 &&
 				    abs(device->GetPortY(index) - y) <= PortSize / 2 + 1)
 					return BindBoxPort(m_Page, m_StripInput, m_StripPort, device->GetID(), port);
 			}
@@ -2125,6 +2126,20 @@ bool Fl_Canvas::BindBoxPort(int box, bool input, int port, int id, int idPort)
 
 	RefreshBox(box);
 	return true;
+}
+
+bool Fl_Canvas::InputBound(int id, int port) const
+{
+	for (map<int,SubPatchDevice*>::const_iterator box = m_Boxes.begin(); box != m_Boxes.end(); ++box)
+	{
+		const vector<BoundaryPort> &inputs = box->second->Inputs;
+
+		for (size_t k = 0; k < inputs.size(); ++k)
+			if (inputs[k].InnerID == id && inputs[k].InnerPort == port)
+				return true;
+	}
+
+	return false;
 }
 
 void Fl_Canvas::UnbindBoxPort(int box, bool input, int port)

@@ -120,6 +120,13 @@ public:
 	virtual int MovedInput(int port) const { return port; }
 };
 
+class OptionalInputs
+{
+public:
+	virtual ~OptionalInputs();
+	virtual bool InputOffered(int port) = 0;
+};
+
 class SpiralPlugin
 {
 public:

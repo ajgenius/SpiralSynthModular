@@ -744,6 +744,14 @@ void SynthModular::UpdatePluginGUIs()
 				GUI->Update();
 		}
 
+		if (Fl_DeviceGUI *view = i->second->m_DeviceGUI)
+		{
+			OptionalInputs *optional = dynamic_cast<OptionalInputs *>(i->second->m_Device);
+
+			for (int n = 0; optional && n < view->GetInfo()->NumInputs; ++n)
+				view->OfferInput(n, optional->InputOffered(n) || m_Canvas->InputBound(i->first, n));
+		}
+
 		if (i->second->m_DeviceGUI && i->second->m_DeviceGUI->Killed())
 		{
 			bool erase = true;

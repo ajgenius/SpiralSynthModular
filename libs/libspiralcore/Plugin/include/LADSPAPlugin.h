@@ -104,7 +104,7 @@ typedef PortSettings<Spiral::Core::FloatProperty, Spiral::Core::FloatType,
 	PortFloats;
 typedef PortSettings<Spiral::Core::ToggleProperty, bool, &Spiral::Core::NumericPropertyValue::AsBoolean> PortFlags;
 
-class LADSPAPlugin : public Spiral::Core::Device
+class LADSPAPlugin : public Spiral::Core::Device, public OptionalInputs
 {
 public:
 	// Built into the host: registered with the device registry, no module.
@@ -136,6 +136,7 @@ public:
 	}
 
 	virtual void RestoreUnavailablePorts(int inputs, int outputs);
+	virtual bool InputOffered(int port);
 	const char    *GetName() { return (const char *)m_Name; }
 	// Virtual, and defined in the module that owns m_LADSPAInfo. An inline body
 	// here makes every caller reference that static directly, and the editor

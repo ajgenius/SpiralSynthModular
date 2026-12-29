@@ -219,6 +219,8 @@ LADSPAPlugin::LADSPAPlugin()
 	if (m_PanelData.Mins && m_PanelData.Maxs && m_PanelData.Clamps && m_PanelData.Values
 		&& m_PanelData.Connected && m_PanelData.Enabled)
 	{
+		std::fill(m_PanelData.Enabled, m_PanelData.Enabled + m_MaxInputPortCount, true);
+
 		m_AudioCH->RegisterData("Min", ChannelHandler::OUTPUT, m_PanelData.Mins, sizeof(float) * m_MaxInputPortCount);
 		m_AudioCH->RegisterData("Max", ChannelHandler::OUTPUT, m_PanelData.Maxs, sizeof(float) * m_MaxInputPortCount);
 		m_AudioCH->RegisterData("Clamp", ChannelHandler::OUTPUT, m_PanelData.Clamps,
@@ -290,6 +292,16 @@ void LADSPAPlugin::RefreshPanelData()
 		m_PanelData.Mode = AsSigned(m_PanelMode);
 		PanelChanged();
 	}
+}
+
+bool LADSPAPlugin::InputOffered(int port)
+{
+	bool offered = true;
+
+	if (port >= 0)
+		m_AudioCH->Peek("Enabled", port * (int)sizeof(offered), &offered, sizeof(offered));
+
+	return offered;
 }
 
 LADSPAPlugin::~LADSPAPlugin()
