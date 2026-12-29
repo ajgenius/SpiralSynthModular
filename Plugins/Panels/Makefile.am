@@ -1,15 +1,21 @@
-EXTRA_DIST = GlameBandPass/info.json \
+EXTRA_DIST = FeedbackDelay/info.json \
+	GlameBandPass/info.json \
 	GVerb/info.json \
+	LCRDelay/info.json \
 	LowPass4Pole/info.json \
 	LSFilter/info.json \
 	Parametric/info.json \
 	StateVariableFilter/info.json
 
 if BUILD_LADSPA
+feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
+dist_feedbackdelay_DATA = FeedbackDelay/info.json
 glamebandpassdir = @PLUGINDIR@/panels/GlameBandPass
 dist_glamebandpass_DATA = GlameBandPass/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
 dist_gverb_DATA = GVerb/info.json
+lcrdelaydir = @PLUGINDIR@/panels/LCRDelay
+dist_lcrdelay_DATA = LCRDelay/info.json
 lowpass4poledir = @PLUGINDIR@/panels/LowPass4Pole
 dist_lowpass4pole_DATA = LowPass4Pole/info.json
 lsfilterdir = @PLUGINDIR@/panels/LSFilter
