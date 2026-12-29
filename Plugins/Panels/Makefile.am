@@ -1,8 +1,10 @@
 EXTRA_DIST = Decimator/info.json \
 	FeedbackDelay/info.json \
+	Flanger/info.json \
 	GlameBandPass/info.json \
 	GVerb/info.json \
 	LCRDelay/info.json \
+	LFOPhaser/info.json \
 	LowPass4Pole/info.json \
 	LSFilter/info.json \
 	Parametric/info.json \
@@ -15,12 +17,16 @@ decimatordir = @PLUGINDIR@/panels/Decimator
 dist_decimator_DATA = Decimator/info.json
 feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
 dist_feedbackdelay_DATA = FeedbackDelay/info.json
+flangerdir = @PLUGINDIR@/panels/Flanger
+dist_flanger_DATA = Flanger/info.json
 glamebandpassdir = @PLUGINDIR@/panels/GlameBandPass
 dist_glamebandpass_DATA = GlameBandPass/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
 dist_gverb_DATA = GVerb/info.json
 lcrdelaydir = @PLUGINDIR@/panels/LCRDelay
 dist_lcrdelay_DATA = LCRDelay/info.json
+lfophaserdir = @PLUGINDIR@/panels/LFOPhaser
+dist_lfophaser_DATA = LFOPhaser/info.json
 lowpass4poledir = @PLUGINDIR@/panels/LowPass4Pole
 dist_lowpass4pole_DATA = LowPass4Pole/info.json
 lsfilterdir = @PLUGINDIR@/panels/LSFilter
