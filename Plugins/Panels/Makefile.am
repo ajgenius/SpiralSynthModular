@@ -2,6 +2,7 @@ EXTRA_DIST = Decimator/info.json \
 	DJEQ/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
+	Freeverb/info.json \
 	Gate/info.json \
 	GlameBandPass/info.json \
 	GVerb/info.json \
@@ -11,6 +12,7 @@ EXTRA_DIST = Decimator/info.json \
 	LSFilter/info.json \
 	MultibandEQ/info.json \
 	Parametric/info.json \
+	PlateReverb/info.json \
 	RingModLFO/info.json \
 	SC4/info.json \
 	StateVariableFilter/info.json \
@@ -25,6 +27,8 @@ feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
 dist_feedbackdelay_DATA = FeedbackDelay/info.json
 flangerdir = @PLUGINDIR@/panels/Flanger
 dist_flanger_DATA = Flanger/info.json
+freeverbdir = @PLUGINDIR@/panels/Freeverb
+dist_freeverb_DATA = Freeverb/info.json
 gatedir = @PLUGINDIR@/panels/Gate
 dist_gate_DATA = Gate/info.json
 glamebandpassdir = @PLUGINDIR@/panels/GlameBandPass
@@ -43,6 +47,8 @@ multibandeqdir = @PLUGINDIR@/panels/MultibandEQ
 dist_multibandeq_DATA = MultibandEQ/info.json
 parametricdir = @PLUGINDIR@/panels/Parametric
 dist_parametric_DATA = Parametric/info.json
+platereverbdir = @PLUGINDIR@/panels/PlateReverb
+dist_platereverb_DATA = PlateReverb/info.json
 ringmodlfodir = @PLUGINDIR@/panels/RingModLFO
 dist_ringmodlfo_DATA = RingModLFO/info.json
 sc4dir = @PLUGINDIR@/panels/SC4
