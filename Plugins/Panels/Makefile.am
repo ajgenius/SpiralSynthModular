@@ -1,4 +1,6 @@
-EXTRA_DIST = Decimator/info.json \
+EXTRA_DIST = ADSR/info.json \
+	AnalogueOscillator/info.json \
+	Decimator/info.json \
 	DJEQ/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
@@ -19,6 +21,10 @@ EXTRA_DIST = Decimator/info.json \
 	ValveSaturation/info.json
 
 if BUILD_LADSPA
+adsrdir = @PLUGINDIR@/panels/ADSR
+dist_adsr_DATA = ADSR/info.json
+analogueoscillatordir = @PLUGINDIR@/panels/AnalogueOscillator
+dist_analogueoscillator_DATA = AnalogueOscillator/info.json
 decimatordir = @PLUGINDIR@/panels/Decimator
 dist_decimator_DATA = Decimator/info.json
 djeqdir = @PLUGINDIR@/panels/DJEQ
