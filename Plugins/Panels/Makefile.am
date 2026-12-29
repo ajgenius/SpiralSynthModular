@@ -1,4 +1,5 @@
 EXTRA_DIST = Decimator/info.json \
+	DJEQ/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
 	Gate/info.json \
@@ -8,6 +9,7 @@ EXTRA_DIST = Decimator/info.json \
 	LFOPhaser/info.json \
 	LowPass4Pole/info.json \
 	LSFilter/info.json \
+	MultibandEQ/info.json \
 	Parametric/info.json \
 	RingModLFO/info.json \
 	SC4/info.json \
@@ -17,6 +19,8 @@ EXTRA_DIST = Decimator/info.json \
 if BUILD_LADSPA
 decimatordir = @PLUGINDIR@/panels/Decimator
 dist_decimator_DATA = Decimator/info.json
+djeqdir = @PLUGINDIR@/panels/DJEQ
+dist_djeq_DATA = DJEQ/info.json
 feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
 dist_feedbackdelay_DATA = FeedbackDelay/info.json
 flangerdir = @PLUGINDIR@/panels/Flanger
@@ -35,6 +39,8 @@ lowpass4poledir = @PLUGINDIR@/panels/LowPass4Pole
 dist_lowpass4pole_DATA = LowPass4Pole/info.json
 lsfilterdir = @PLUGINDIR@/panels/LSFilter
 dist_lsfilter_DATA = LSFilter/info.json
+multibandeqdir = @PLUGINDIR@/panels/MultibandEQ
+dist_multibandeq_DATA = MultibandEQ/info.json
 parametricdir = @PLUGINDIR@/panels/Parametric
 dist_parametric_DATA = Parametric/info.json
 ringmodlfodir = @PLUGINDIR@/panels/RingModLFO

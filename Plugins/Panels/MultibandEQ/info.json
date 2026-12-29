@@ -1,0 +1,814 @@
+{
+  "schema_version": 1,
+  "name": "Multiband EQ",
+  "type": "panel",
+  "for": {
+    "ladspa": 1197,
+    "ports": [
+      "input control 50Hz gain (low shelving)",
+      "input control 100Hz gain",
+      "input control 156Hz gain",
+      "input control 220Hz gain",
+      "input control 311Hz gain",
+      "input control 440Hz gain",
+      "input control 622Hz gain",
+      "input control 880Hz gain",
+      "input control 1250Hz gain",
+      "input control 1750Hz gain",
+      "input control 2500Hz gain",
+      "input control 3500Hz gain",
+      "input control 5000Hz gain",
+      "input control 10000Hz gain",
+      "input control 20000Hz gain",
+      "input audio Input",
+      "output audio Output",
+      "output control latency"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            400,
+            158
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    4,
+                    6,
+                    26,
+                    130
+                  ],
+                  "children": [
+                    {
+                      "bounds": [
+                        3,
+                        0,
+                        20,
+                        116
+                      ],
+                      "enabled": {
+                        "equals": 0,
+                        "property": "CONNECTED{input}"
+                      },
+                      "max": {
+                        "property": "MAX{input}"
+                      },
+                      "min": {
+                        "property": "MIN{input}"
+                      },
+                      "name": "{id}",
+                      "on": {
+                        "value_changed": [
+                          {
+                            "value": "SETDEFAULT",
+                            "with": [
+                              "{input}",
+                              "value"
+                            ],
+                            "write": "COMMAND"
+                          }
+                        ]
+                      },
+                      "property": "DEFAULT{input}",
+                      "tooltip": "{tip}",
+                      "type": "Slider",
+                      "vertical": true
+                    },
+                    {
+                      "bounds": [
+                        0,
+                        118,
+                        26,
+                        11
+                      ],
+                      "name": "{id}-label",
+                      "size": 8,
+                      "text": "{text}",
+                      "type": "Label"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "id": "band-1",
+                      "input": 0,
+                      "text": "50",
+                      "tip": "50 Hz (dB)"
+                    },
+                    {
+                      "id": "band-2",
+                      "input": 1,
+                      "text": "100",
+                      "tip": "100 Hz (dB)"
+                    },
+                    {
+                      "id": "band-3",
+                      "input": 2,
+                      "text": "156",
+                      "tip": "156 Hz (dB)"
+                    },
+                    {
+                      "id": "band-4",
+                      "input": 3,
+                      "text": "220",
+                      "tip": "220 Hz (dB)"
+                    },
+                    {
+                      "id": "band-5",
+                      "input": 4,
+                      "text": "311",
+                      "tip": "311 Hz (dB)"
+                    },
+                    {
+                      "id": "band-6",
+                      "input": 5,
+                      "text": "440",
+                      "tip": "440 Hz (dB)"
+                    },
+                    {
+                      "id": "band-7",
+                      "input": 6,
+                      "text": "622",
+                      "tip": "622 Hz (dB)"
+                    },
+                    {
+                      "id": "band-8",
+                      "input": 7,
+                      "text": "880",
+                      "tip": "880 Hz (dB)"
+                    },
+                    {
+                      "id": "band-9",
+                      "input": 8,
+                      "text": "1.25k",
+                      "tip": "1.25kHz (dB)"
+                    },
+                    {
+                      "id": "band-10",
+                      "input": 9,
+                      "text": "1.75k",
+                      "tip": "1.75kHz (dB)"
+                    },
+                    {
+                      "id": "band-11",
+                      "input": 10,
+                      "text": "2.5k",
+                      "tip": "2.5kHz (dB)"
+                    },
+                    {
+                      "id": "band-12",
+                      "input": 11,
+                      "text": "3.5k",
+                      "tip": "3.5kHz (dB)"
+                    },
+                    {
+                      "id": "band-13",
+                      "input": 12,
+                      "text": "5k",
+                      "tip": "5kHz (dB)"
+                    },
+                    {
+                      "id": "band-14",
+                      "input": 13,
+                      "text": "10k",
+                      "tip": "10kHz (dB)"
+                    },
+                    {
+                      "id": "band-15",
+                      "input": 14,
+                      "text": "20k",
+                      "tip": "20kHz (dB)"
+                    }
+                  ],
+                  "name": "bands",
+                  "step_x": 26,
+                  "type": "Repeat"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    7,
+                    10,
+                    76,
+                    32
+                  ],
+                  "children": [
+                    {
+                      "bounds": [
+                        2,
+                        0,
+                        72,
+                        20
+                      ],
+                      "enabled": {
+                        "equals": 0,
+                        "property": "CONNECTED{input}"
+                      },
+                      "max": {
+                        "property": "MAX{input}"
+                      },
+                      "min": {
+                        "property": "MIN{input}"
+                      },
+                      "name": "{id}-number",
+                      "on": {
+                        "value_changed": [
+                          {
+                            "value": "SETDEFAULT",
+                            "with": [
+                              "{input}",
+                              "value"
+                            ],
+                            "write": "COMMAND"
+                          }
+                        ]
+                      },
+                      "property": "DEFAULT{input}",
+                      "simple": true,
+                      "step": 0.1,
+                      "tooltip": "{tip}",
+                      "type": "Spinner"
+                    },
+                    {
+                      "bounds": [
+                        0,
+                        20,
+                        76,
+                        10
+                      ],
+                      "name": "{id}-number-label",
+                      "size": 8,
+                      "text": "{tip}",
+                      "type": "Label"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "id": "band-1",
+                      "input": 0,
+                      "text": "50",
+                      "tip": "50 Hz (dB)"
+                    },
+                    {
+                      "id": "band-2",
+                      "input": 1,
+                      "text": "100",
+                      "tip": "100 Hz (dB)"
+                    },
+                    {
+                      "id": "band-3",
+                      "input": 2,
+                      "text": "156",
+                      "tip": "156 Hz (dB)"
+                    },
+                    {
+                      "id": "band-4",
+                      "input": 3,
+                      "text": "220",
+                      "tip": "220 Hz (dB)"
+                    },
+                    {
+                      "id": "band-5",
+                      "input": 4,
+                      "text": "311",
+                      "tip": "311 Hz (dB)"
+                    }
+                  ],
+                  "name": "numbers-1",
+                  "step_x": 78,
+                  "type": "Repeat"
+                },
+                {
+                  "bounds": [
+                    7,
+                    54,
+                    76,
+                    32
+                  ],
+                  "children": [
+                    {
+                      "bounds": [
+                        2,
+                        0,
+                        72,
+                        20
+                      ],
+                      "enabled": {
+                        "equals": 0,
+                        "property": "CONNECTED{input}"
+                      },
+                      "max": {
+                        "property": "MAX{input}"
+                      },
+                      "min": {
+                        "property": "MIN{input}"
+                      },
+                      "name": "{id}-number",
+                      "on": {
+                        "value_changed": [
+                          {
+                            "value": "SETDEFAULT",
+                            "with": [
+                              "{input}",
+                              "value"
+                            ],
+                            "write": "COMMAND"
+                          }
+                        ]
+                      },
+                      "property": "DEFAULT{input}",
+                      "simple": true,
+                      "step": 0.1,
+                      "tooltip": "{tip}",
+                      "type": "Spinner"
+                    },
+                    {
+                      "bounds": [
+                        0,
+                        20,
+                        76,
+                        10
+                      ],
+                      "name": "{id}-number-label",
+                      "size": 8,
+                      "text": "{tip}",
+                      "type": "Label"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "id": "band-6",
+                      "input": 5,
+                      "text": "440",
+                      "tip": "440 Hz (dB)"
+                    },
+                    {
+                      "id": "band-7",
+                      "input": 6,
+                      "text": "622",
+                      "tip": "622 Hz (dB)"
+                    },
+                    {
+                      "id": "band-8",
+                      "input": 7,
+                      "text": "880",
+                      "tip": "880 Hz (dB)"
+                    },
+                    {
+                      "id": "band-9",
+                      "input": 8,
+                      "text": "1.25k",
+                      "tip": "1.25kHz (dB)"
+                    },
+                    {
+                      "id": "band-10",
+                      "input": 9,
+                      "text": "1.75k",
+                      "tip": "1.75kHz (dB)"
+                    }
+                  ],
+                  "name": "numbers-2",
+                  "step_x": 78,
+                  "type": "Repeat"
+                },
+                {
+                  "bounds": [
+                    7,
+                    98,
+                    76,
+                    32
+                  ],
+                  "children": [
+                    {
+                      "bounds": [
+                        2,
+                        0,
+                        72,
+                        20
+                      ],
+                      "enabled": {
+                        "equals": 0,
+                        "property": "CONNECTED{input}"
+                      },
+                      "max": {
+                        "property": "MAX{input}"
+                      },
+                      "min": {
+                        "property": "MIN{input}"
+                      },
+                      "name": "{id}-number",
+                      "on": {
+                        "value_changed": [
+                          {
+                            "value": "SETDEFAULT",
+                            "with": [
+                              "{input}",
+                              "value"
+                            ],
+                            "write": "COMMAND"
+                          }
+                        ]
+                      },
+                      "property": "DEFAULT{input}",
+                      "simple": true,
+                      "step": 0.1,
+                      "tooltip": "{tip}",
+                      "type": "Spinner"
+                    },
+                    {
+                      "bounds": [
+                        0,
+                        20,
+                        76,
+                        10
+                      ],
+                      "name": "{id}-number-label",
+                      "size": 8,
+                      "text": "{tip}",
+                      "type": "Label"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "id": "band-11",
+                      "input": 10,
+                      "text": "2.5k",
+                      "tip": "2.5kHz (dB)"
+                    },
+                    {
+                      "id": "band-12",
+                      "input": 11,
+                      "text": "3.5k",
+                      "tip": "3.5kHz (dB)"
+                    },
+                    {
+                      "id": "band-13",
+                      "input": 12,
+                      "text": "5k",
+                      "tip": "5kHz (dB)"
+                    },
+                    {
+                      "id": "band-14",
+                      "input": 13,
+                      "text": "10k",
+                      "tip": "10kHz (dB)"
+                    },
+                    {
+                      "id": "band-15",
+                      "input": 14,
+                      "text": "20k",
+                      "tip": "20kHz (dB)"
+                    }
+                  ],
+                  "name": "numbers-3",
+                  "step_x": 78,
+                  "type": "Repeat"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            360,
+            424
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                156,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                230,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                306,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                320,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    144,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    218,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    300,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.1f",
+                  "id": "band-1",
+                  "input": 0,
+                  "text": "50 Hz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-2",
+                  "input": 1,
+                  "text": "100 Hz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-3",
+                  "input": 2,
+                  "text": "156 Hz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-4",
+                  "input": 3,
+                  "text": "220 Hz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-5",
+                  "input": 4,
+                  "text": "311 Hz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-6",
+                  "input": 5,
+                  "text": "440 Hz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-7",
+                  "input": 6,
+                  "text": "622 Hz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-8",
+                  "input": 7,
+                  "text": "880 Hz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-9",
+                  "input": 8,
+                  "text": "1.25kHz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-10",
+                  "input": 9,
+                  "text": "1.75kHz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-11",
+                  "input": 10,
+                  "text": "2.5kHz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-12",
+                  "input": 11,
+                  "text": "3.5kHz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-13",
+                  "input": 12,
+                  "text": "5kHz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-14",
+                  "input": 13,
+                  "text": "10kHz (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "band-15",
+                  "input": 14,
+                  "text": "20kHz (dB)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Multiband EQ settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 160,
+      "help": {
+        "default": "Fifteen band equaliser.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+      },
+      "schema_version": 1,
+      "width": 400
+    }
+  }
+}
