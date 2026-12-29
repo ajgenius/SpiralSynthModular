@@ -118,6 +118,7 @@ LADSPAPlugin::LADSPAPlugin()
 	m_OutData.InputPortValues = NULL;
 	m_OutData.InputPortDefaults = NULL;
 	memset(&m_PanelData, 0, sizeof(m_PanelData));
+	m_OwnPanel = false;
 
 	memset(&m_InData, 0, sizeof(m_InData));
 	strncpy(m_Name, "None", 5);
@@ -235,6 +236,7 @@ LADSPAPlugin::LADSPAPlugin()
 
 	m_AudioCH->RegisterData("ActivePanelID", ChannelHandler::OUTPUT, &m_PanelData.PanelID, sizeof(m_PanelData.PanelID));
 	m_AudioCH->Register("GetPanelGeneration", (int *)&m_PanelData.Generation, ChannelHandler::OUTPUT);
+	m_AudioCH->Register("GetPanelWiring", (int *)&m_PanelData.Wiring, ChannelHandler::OUTPUT);
 	UsePorts();
 	RefreshPanelData();
 }
@@ -270,14 +272,14 @@ void LADSPAPlugin::RefreshPanelData()
 		if (m_PanelData.Connected[p] != m_OutData.InputPortValues[p].Connected)
 		{
 			m_PanelData.Connected[p] = m_OutData.InputPortValues[p].Connected;
-			PanelChanged();
+			m_PanelData.Wiring++;
 		}
 
 		const bool offered = p >= (int)m_InputPortEnabled.size() || m_InputPortEnabled[p];
 		if (m_PanelData.Enabled[p] != offered)
 		{
 			m_PanelData.Enabled[p] = offered;
-			PanelChanged();
+			m_PanelData.Wiring++;
 		}
 	}
 

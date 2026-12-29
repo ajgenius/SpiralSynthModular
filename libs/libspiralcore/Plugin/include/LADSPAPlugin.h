@@ -284,10 +284,12 @@ private:
 		int           Page;
 		int           Mode;
 		unsigned      Generation;
+		unsigned      Wiring;
 		unsigned long PanelID;
 	};
 
 	PanelChannelData      m_PanelData;
+	bool                  m_OwnPanel;
 	void RefreshPanelData();
 	void UsePorts();
 	void PanelChanged()
