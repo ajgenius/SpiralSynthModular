@@ -1,7 +1,21 @@
-EXTRA_DIST = GVerb/info.json LSFilter/info.json
+EXTRA_DIST = GlameBandPass/info.json \
+	GVerb/info.json \
+	LowPass4Pole/info.json \
+	LSFilter/info.json \
+	Parametric/info.json \
+	StateVariableFilter/info.json
+
 if BUILD_LADSPA
+glamebandpassdir = @PLUGINDIR@/panels/GlameBandPass
+dist_glamebandpass_DATA = GlameBandPass/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
 dist_gverb_DATA = GVerb/info.json
+lowpass4poledir = @PLUGINDIR@/panels/LowPass4Pole
+dist_lowpass4pole_DATA = LowPass4Pole/info.json
 lsfilterdir = @PLUGINDIR@/panels/LSFilter
 dist_lsfilter_DATA = LSFilter/info.json
+parametricdir = @PLUGINDIR@/panels/Parametric
+dist_parametric_DATA = Parametric/info.json
+statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
+dist_statevariablefilter_DATA = StateVariableFilter/info.json
 endif
