@@ -1,6 +1,7 @@
 EXTRA_DIST = Decimator/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
+	Gate/info.json \
 	GlameBandPass/info.json \
 	GVerb/info.json \
 	LCRDelay/info.json \
@@ -9,6 +10,7 @@ EXTRA_DIST = Decimator/info.json \
 	LSFilter/info.json \
 	Parametric/info.json \
 	RingModLFO/info.json \
+	SC4/info.json \
 	StateVariableFilter/info.json \
 	ValveSaturation/info.json
 
@@ -19,6 +21,8 @@ feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
 dist_feedbackdelay_DATA = FeedbackDelay/info.json
 flangerdir = @PLUGINDIR@/panels/Flanger
 dist_flanger_DATA = Flanger/info.json
+gatedir = @PLUGINDIR@/panels/Gate
+dist_gate_DATA = Gate/info.json
 glamebandpassdir = @PLUGINDIR@/panels/GlameBandPass
 dist_glamebandpass_DATA = GlameBandPass/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
@@ -35,6 +39,8 @@ parametricdir = @PLUGINDIR@/panels/Parametric
 dist_parametric_DATA = Parametric/info.json
 ringmodlfodir = @PLUGINDIR@/panels/RingModLFO
 dist_ringmodlfo_DATA = RingModLFO/info.json
+sc4dir = @PLUGINDIR@/panels/SC4
+dist_sc4_DATA = SC4/info.json
 statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
 dist_statevariablefilter_DATA = StateVariableFilter/info.json
 valvesaturationdir = @PLUGINDIR@/panels/ValveSaturation

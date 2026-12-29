@@ -1,0 +1,986 @@
+{
+  "schema_version": 1,
+  "name": "Gate",
+  "type": "panel",
+  "for": {
+    "ladspa": 1410,
+    "ports": [
+      "input control LF key filter (Hz)",
+      "input control HF key filter (Hz)",
+      "input control Threshold (dB)",
+      "input control Attack (ms)",
+      "input control Hold (ms)",
+      "input control Decay (ms)",
+      "input control Range (dB)",
+      "input control Output select (-1 = key listen, 0 = gate, 1 = bypass)",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            178,
+            117
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    9,
+                    6,
+                    20,
+                    66
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "threshold",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "tooltip": {
+                    "default": "Threshold (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    2,
+                    74,
+                    34,
+                    11
+                  ],
+                  "name": "threshold-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Thresh"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    43,
+                    6,
+                    20,
+                    66
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "attack",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "tooltip": {
+                    "default": "Attack (ms)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    36,
+                    74,
+                    34,
+                    11
+                  ],
+                  "name": "attack-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Attack"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    77,
+                    6,
+                    20,
+                    66
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "hold",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "tooltip": {
+                    "default": "Hold (ms)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    70,
+                    74,
+                    34,
+                    11
+                  ],
+                  "name": "hold-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Hold"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    111,
+                    6,
+                    20,
+                    66
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "decay",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "tooltip": {
+                    "default": "Decay (ms)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    104,
+                    74,
+                    34,
+                    11
+                  ],
+                  "name": "decay-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Decay"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    145,
+                    6,
+                    20,
+                    66
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "range",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "tooltip": {
+                    "default": "Range (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    138,
+                    74,
+                    34,
+                    11
+                  ],
+                  "name": "range-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Range"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    9,
+                    5,
+                    72,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "threshold-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Threshold (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    7,
+                    25,
+                    76,
+                    10
+                  ],
+                  "name": "threshold-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Threshold (dB)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    95,
+                    5,
+                    72,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Attack (ms)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    93,
+                    25,
+                    76,
+                    10
+                  ],
+                  "name": "attack-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Attack (ms)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    9,
+                    37,
+                    72,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "hold-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Hold (ms)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    7,
+                    57,
+                    76,
+                    10
+                  ],
+                  "name": "hold-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Hold (ms)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    95,
+                    37,
+                    72,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "decay-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Decay (ms)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    93,
+                    57,
+                    76,
+                    10
+                  ],
+                  "name": "decay-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Decay (ms)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    9,
+                    69,
+                    72,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "range-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Range (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    7,
+                    89,
+                    76,
+                    10
+                  ],
+                  "name": "range-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Range (dB)"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            4,
+            121,
+            168,
+            20
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED7"
+          },
+          "items": [
+            {
+              "text": "Key listen",
+              "value": -1
+            },
+            {
+              "text": "Gate",
+              "value": 0
+            },
+            {
+              "text": "Bypass",
+              "value": 1
+            }
+          ],
+          "name": "output",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  7,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT7",
+          "tooltip": {
+            "default": "Output"
+          },
+          "type": "Choice"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            444,
+            256
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                120,
+                8,
+                74,
+                16
+              ],
+              "name": "value-heading",
+              "size": 11,
+              "text": {
+                "default": "Value"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                200,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                240,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                314,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                390,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                404,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    192,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    228,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    302,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    384,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.2f",
+                  "id": "low-key",
+                  "input": 0,
+                  "text": "LF key (Hz)"
+                },
+                {
+                  "format": "%.2f",
+                  "id": "high-key",
+                  "input": 1,
+                  "text": "HF key (Hz)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "threshold",
+                  "input": 2,
+                  "text": "Threshold (dB)"
+                },
+                {
+                  "format": "%.2f",
+                  "id": "attack",
+                  "input": 3,
+                  "text": "Attack (ms)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "hold",
+                  "input": 4,
+                  "text": "Hold (ms)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "decay",
+                  "input": 5,
+                  "text": "Decay (ms)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "range",
+                  "input": 6,
+                  "text": "Range (dB)"
+                },
+                {
+                  "format": "%.0f",
+                  "id": "output",
+                  "input": 7,
+                  "text": "Output"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                120,
+                28,
+                76,
+                18
+              ],
+              "enabled": {
+                "equals": 0,
+                "property": "CONNECTED0"
+              },
+              "max": {
+                "property": "MAX0"
+              },
+              "min": {
+                "property": "MIN0"
+              },
+              "name": "low-key",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETDEFAULT",
+                    "with": [
+                      0,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "DEFAULT0",
+              "simple": true,
+              "step": 1,
+              "tooltip": {
+                "default": "LF key (Hz)"
+              },
+              "type": "Spinner"
+            },
+            {
+              "bounds": [
+                120,
+                52,
+                76,
+                18
+              ],
+              "enabled": {
+                "equals": 0,
+                "property": "CONNECTED1"
+              },
+              "max": {
+                "property": "MAX1"
+              },
+              "min": {
+                "property": "MIN1"
+              },
+              "name": "high-key",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETDEFAULT",
+                    "with": [
+                      1,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "DEFAULT1",
+              "simple": true,
+              "step": 1,
+              "tooltip": {
+                "default": "HF key (Hz)"
+              },
+              "type": "Spinner"
+            }
+          ],
+          "name": "settings",
+          "text": "Gate settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 145,
+      "help": {
+        "default": "A noise gate. The filters on the key signal are in the settings.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+      },
+      "schema_version": 1,
+      "width": 178
+    }
+  }
+}
