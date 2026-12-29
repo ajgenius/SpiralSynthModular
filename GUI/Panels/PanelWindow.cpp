@@ -39,6 +39,7 @@
 #include "PanelControl.h"
 #include <FL/Fl_Window.H>
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <sstream>
 #include <cstdlib>
@@ -47,22 +48,58 @@ namespace Spiral
 {
 	namespace Panels
 	{
-		class HeaderConfigButton: public Fl_Button
+		static void GearTeeth()
 		{
-		public:
-			HeaderConfigButton(): Fl_Button(0, 0, 12, 12) {}
-			void draw()
+			for (int i = 0; i < 32; ++i)
 			{
-				const int cx = x() + w() / 2, cy = y() + h() / 2;
-				fl_color(active_r() ? labelcolor() : fl_inactive(labelcolor()));
-				fl_line_style(FL_SOLID, 1);
-				fl_arc(cx - 3, cy - 3, 7, 7, 0, 360);
-				fl_rectf(cx, cy, 2, 2);
-				fl_line_style(FL_SOLID);
-				if (Fl::focus() == this && Fl::visible_focus())
-					draw_focus();
+				const double angle = (i - 1.5) * 3.141592653589793 / 16;
+				const double radius = i % 4 == 1 || i % 4 == 2 ? .8 : .54;
+				fl_vertex(radius * std::cos(angle), radius * std::sin(angle));
 			}
-		};
+		}
+
+		static void DrawGear(Fl_Color colour)
+		{
+			fl_color(colour);
+			fl_begin_complex_polygon();
+			GearTeeth();
+			fl_gap();
+			fl_arc(0, 0, .36, 0, 360);
+			fl_end_complex_polygon();
+
+			fl_begin_loop();
+			GearTeeth();
+			fl_end_loop();
+			fl_begin_loop();
+			fl_arc(0, 0, .36, 0, 360);
+			fl_end_loop();
+		}
+
+		static void ArrowHead(int side)
+		{
+			fl_vertex(.82 * side, -.36 * side);
+			fl_vertex(.36 * side, -.36 * side - .32);
+			fl_vertex(.36 * side, -.36 * side + .32);
+		}
+
+		static void DrawSwitch(Fl_Color colour)
+		{
+			fl_color(colour);
+			for (int side = -1; side <= 1; side += 2)
+			{
+				fl_begin_line();
+				fl_vertex(-.7 * side, -.36 * side);
+				fl_vertex(.6 * side, -.36 * side);
+				fl_end_line();
+
+				fl_begin_polygon();
+				ArrowHead(side);
+				fl_end_polygon();
+				fl_begin_loop();
+				ArrowHead(side);
+				fl_end_loop();
+			}
+		}
 
 		static const int TitleHeight = 14;
 		static const int Margin = 2;
@@ -280,7 +317,9 @@ namespace Spiral
 		{
 			if (!m_Config)
 			{
-				m_Config = new HeaderConfigButton();
+				fl_add_symbol("gear", DrawGear, 1);
+				m_Config = new Fl_Button(0, 0, 12, 12, "@gear");
+				m_Config->labelsize(10);
 				m_Config->box(FL_NO_BOX);
 				m_Config->down_box(FL_NO_BOX);
 				m_Config->callback(OpenConfig, this);
@@ -554,8 +593,8 @@ namespace Spiral
 
 			if (!m_Mode)
 			{
-				m_Mode = new Fl_Button(0, 0, 10, 10, "@square");
-				m_Mode->labeltype(FL_ENGRAVED_LABEL);
+				fl_add_symbol("switch", DrawSwitch, 1);
+				m_Mode = new Fl_Button(0, 0, 12, 12, "@switch");
 				m_Mode->labelsize(10);
 				m_Mode->box(FL_NO_BOX);
 				m_Mode->down_box(FL_NO_BOX);

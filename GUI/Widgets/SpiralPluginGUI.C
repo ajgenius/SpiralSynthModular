@@ -40,14 +40,14 @@ SpiralGUIType(0,0,w,h,"")
 	m_GUICH = ch;
 	box(FL_NO_BOX);
 
-	m_Hide = new Fl_Button(2,2,10,10,"X");
+	m_Hide = new Fl_Button(1,1,12,12,"X");
 	m_Hide->labeltype(FL_ENGRAVED_LABEL);
 	m_Hide->labelsize(10);
 	m_Hide->box(FL_NO_BOX);
 	m_Hide->callback((Fl_Callback*)cb_Hide);
 	add(m_Hide);
 
-  	m_Help = new Fl_Button(w-11,2,10,10,"?");
+  	m_Help = new Fl_Button(w-13,1,12,12,"?");
 	m_Help->labeltype(FL_ENGRAVED_LABEL);
 	m_Help->labelsize(10);
 	m_Help->box(FL_NO_BOX);
@@ -66,7 +66,7 @@ SpiralPluginGUI::~SpiralPluginGUI()
 
 void SpiralPluginGUI::Resize (int neww, int newh) {
      resize (x(), y(), neww, newh);
-     m_Help->position (x()+neww-11, y()+2);
+     m_Help->position (x()+neww-13, y()+1);
      DoResizeCallback ();
 }
 
