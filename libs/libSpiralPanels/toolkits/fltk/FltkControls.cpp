@@ -667,7 +667,7 @@ namespace Spiral
 				return new FltkLabel(box);
 			}
 
-			ControlView *MakeRadioButton(PanelControl &control, const Spumoni::JSON &node)
+			Fl_Pixmap *MakeGlyph(const Spumoni::JSON &node)
 			{
 				static const struct
 				{
@@ -677,17 +677,22 @@ namespace Spiral
 					{"saw", image_Saw},
 					{"reverse_saw", image_RevSaw}, {"pulse1", image_Pulse1}, {"pulse2", image_Pulse2},
 					{"inverse_sine", image_InvSine}, {"noise", image_Noise}};
-				Fl_LED_Button *button = new Fl_LED_Button(control.X(), control.Y(), control.W(), control.H());
-				button->type(FL_RADIO_BUTTON);
 				const std::string glyph = Text(node, "glyph");
-				Fl_Pixmap *pixmap = NULL;
 
-				for (size_t i = 0; i < sizeof glyphs / sizeof glyphs[0] && !pixmap; ++i)
+				for (size_t i = 0; i < sizeof glyphs / sizeof glyphs[0]; ++i)
 				{
 					if (glyph == glyphs[i].name)
-						pixmap = new Fl_Pixmap(glyphs[i].image);
+						return new Fl_Pixmap(glyphs[i].image);
 				}
 
+				return NULL;
+			}
+
+			ControlView *MakeRadioButton(PanelControl &control, const Spumoni::JSON &node)
+			{
+				Fl_LED_Button *button = new Fl_LED_Button(control.X(), control.Y(), control.W(), control.H());
+				button->type(FL_RADIO_BUTTON);
+				Fl_Pixmap *pixmap = MakeGlyph(node);
 				const FltkLook look = FltkTheme::For(control, "RadioButton", node, pixmap ? "glyph" : "text");
 				look.Apply(button);
 
@@ -927,11 +932,18 @@ namespace Spiral
 					button = new ConnectionButton(control.X(), control.Y(), control.W(), control.H(), look);
 				else
 					button = new Fl_Button(control.X(), control.Y(), control.W(), control.H());
-				button->copy_label(owner.Label().c_str());
+				Fl_Pixmap *pixmap = MakeGlyph(node);
+
+				if (!pixmap)
+					button->copy_label(owner.Label().c_str());
+
 				look.Apply(button);
 
 				if (Text(node, "label") == "symbol")
 					button->labeltype(FL_SYMBOL_LABEL);
+
+				if (pixmap)
+					pixmap->label(button);
 
 				if (owner.ButtonMode() == ButtonControl::Radio)
 					button->type(FL_RADIO_BUTTON);
@@ -943,7 +955,7 @@ namespace Spiral
 
 				button->callback(ButtonChanged, &owner);
 
-				return new FltkButton(button);
+				return new FltkButton(button, pixmap);
 			}
 
 			void ListClicked(Fl_Widget *, void *data)

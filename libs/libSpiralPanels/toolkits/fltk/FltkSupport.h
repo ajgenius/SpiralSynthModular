@@ -6,6 +6,7 @@
 #include "FltkView.h"
 #include "JSON.h"
 #include <FL/Fl_Button.H>
+#include <FL/Fl_Pixmap.H>
 #include <string>
 
 namespace Spiral
@@ -25,7 +26,15 @@ namespace Spiral
 		class FltkButton: public FltkView, public virtual ButtonView
 		{
 		public:
-			explicit FltkButton(Fl_Button *button): FltkView(button), m_Button(button) {}
+			explicit FltkButton(Fl_Button *button, Fl_Pixmap *glyph = NULL)
+				: FltkView(button), m_Button(button), m_Glyph(glyph)
+			{
+			}
+
+			~FltkButton()
+			{
+				delete m_Glyph;
+			}
 
 			void SetText(const std::string &text)
 			{
@@ -39,6 +48,7 @@ namespace Spiral
 
 		private:
 			Fl_Button *m_Button;
+			Fl_Pixmap *m_Glyph;
 		};
 
 		static inline void ButtonChanged(Fl_Widget *widget, void *data)

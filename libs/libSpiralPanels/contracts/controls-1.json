@@ -8,6 +8,7 @@
         "choice": ["integer"],
         "color_role": ["string"],
         "file": ["object"],
+        "glyph": ["string"],
         "label": ["string"],
         "list": ["object"],
         "max": ["integer", "object"],
