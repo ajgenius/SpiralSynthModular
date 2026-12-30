@@ -155,7 +155,7 @@ runRandom_fasa_oa (LADSPA_Handle instance,
 		smth = f_clip (smooth[s], 0.0f, 1.0f);
 		interval = (1.0f - smth) * 0.5f;
 
-		if (phase < interval)
+		if (phase <= interval)
 			result = 1.0f;
 		else if (phase > (1.0f - interval))
 			result = -1.0f;
@@ -214,7 +214,7 @@ runRandom_fasc_oa (LADSPA_Handle instance,
 	{
 		freq = f_clip (frequency[s], 0.0f, nyquist);
 
-		if (phase < interval)
+		if (phase <= interval)
 			result = 1.0f;
 		else if (phase > (1.0f - interval))
 			result = -1.0f;
@@ -274,7 +274,7 @@ runRandom_fcsa_oa (LADSPA_Handle instance,
 		smth = f_clip (smooth[s], 0.0f, 1.0f);
 		interval = (1.0f - smth) * 0.5f;
 
-		if (phase < interval)
+		if (phase <= interval)
 			result = 1.0f;
 		else if (phase > (1.0f - interval))
 			result = -1.0f;
@@ -331,7 +331,7 @@ runRandom_fcsc_oa (LADSPA_Handle instance,
 
 	for (s = 0; s < sample_count; s++)
 	{
-		if (phase < interval)
+		if (phase <= interval)
 			result = 1.0f;
 		else if (phase > (1.0f - interval))
 			result = -1.0f;
