@@ -24,7 +24,7 @@ void Fl_DragBar::DrawName()
 	fl_font(labelfont(), labelsize());
 	fl_measure(label(), width, height);
 
-	if (width <= w() - 2 * side || room <= 0)
+	if (width + 2 * spill <= w() - 2 * side || room <= 0)
 	{
 		draw_label();
 		return;
