@@ -263,7 +263,7 @@ void pitch_scale(sbuffers *buffers, const double pitchScale, const long
 			memset(gSynFreq, 0, fftFrameLength*sizeof(float));
 			for (k = 0; k <= fftFrameSize2; k++) {
 				index = k/pitchScale;
-				if (index <= fftFrameSize2) {
+				if (index >= 0 && index <= fftFrameSize2) {
 					/* new bin overrides existing if magnitude is higher */ 
 					if (gAnaMagn[index] > gSynMagn[k]) {
 						gSynMagn[k] = gAnaMagn[index];
