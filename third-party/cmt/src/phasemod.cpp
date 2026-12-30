@@ -135,12 +135,11 @@ public:
     LADSPA_Data pos;
 
     *accum += inc;
-    while (*accum >= 1.0F)
-      *accum -= 1.0F;
+    *accum -= floor (*accum);
 
     pos = *accum + phasemod;
-    while (pos < 0.0F) pos += 1.0F;
-    while (pos > 1.0F) pos -= 1.0F;
+    if (pos < 0.0F) pos -= floor (pos);
+    if (pos > 1.0F) pos -= ceil (pos) - 1.0F;
 
     /* 0 = Sine wave */
     if (waveform == 0)
@@ -177,6 +176,9 @@ public:
   static inline LADSPA_Data
   multiplier(PhaseMod *phasemod,
              LADSPA_Data value) {
+    if (!(value > 0.0F))
+      value = 0.0F;
+
     return 1.0 - pow (0.05, 1.0 / (phasemod->sample_rate * value));
   }
 
