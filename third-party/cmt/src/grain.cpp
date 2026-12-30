@@ -35,7 +35,8 @@
 #define GRAIN_MAXIMUM_BLOCK    1 /* (seconds) */
 
 #define GRAIN_MAXIMUM_SCATTER (GRAIN_MAXIMUM_HISTORY - GRAIN_MAXIMUM_BLOCK)
-#define GRAIN_MAXIMUM_LENGTH  (GRAIN_MAXIMUM_HISTORY - GRAIN_MAXIMUM_BLOCK)
+#define GRAIN_MAXIMUM_LENGTH  60
+#define GRAIN_MAXIMUM_COUNT   4096
 
 /** What quality should we require when sampling the normal
     distribution to generate grain counts? */
@@ -265,6 +266,7 @@ runGrainScatter(LADSPA_Handle Instance,
     memset(pfOutput, 0, SampleCount * sizeof(LADSPA_Data));
 
     /* Process current grains. */
+    unsigned long lGrainCount = 0;
     Grain ** ppoGrainReference = &(poGrainScatter->m_poCurrentGrains);
     while (*ppoGrainReference != NULL) {
       (*ppoGrainReference)->run(SampleCount,
@@ -278,6 +280,7 @@ runGrainScatter(LADSPA_Handle Instance,
       }
       else {
 	ppoGrainReference = &((*ppoGrainReference)->m_poNextGrain);
+	lGrainCount++;
       }
     }
 
@@ -299,6 +302,8 @@ runGrainScatter(LADSPA_Handle Instance,
     double dGrainCountRV = sampleNormalDistribution(dGrainCountRV_Mean,
 						    dGrainCountRV_SD,
 						    GRAIN_NORMAL_RV_QUALITY);
+    if (dGrainCountRV > GRAIN_MAXIMUM_COUNT - lGrainCount)
+      dGrainCountRV = GRAIN_MAXIMUM_COUNT - lGrainCount;
     unsigned long lNewGrainCount = 0;
     if (dGrainCountRV > 0)
       lNewGrainCount = (unsigned long)(0.5 + dGrainCountRV);
@@ -309,11 +314,13 @@ runGrainScatter(LADSPA_Handle Instance,
 		  0,
 		  GRAIN_MAXIMUM_SCATTER);
       LADSPA_Data fGrainLength
-	= BOUNDED_BELOW(*(poGrainScatter->m_ppfPorts[GRN_GRAIN_LENGTH]),
-			0);
+	= BOUNDED(*(poGrainScatter->m_ppfPorts[GRN_GRAIN_LENGTH]),
+		  0,
+		  GRAIN_MAXIMUM_LENGTH);
       LADSPA_Data fAttack
-	= BOUNDED_BELOW(*(poGrainScatter->m_ppfPorts[GRN_GRAIN_ATTACK]),
-			0);
+	= BOUNDED(*(poGrainScatter->m_ppfPorts[GRN_GRAIN_ATTACK]),
+		  0,
+		  GRAIN_MAXIMUM_LENGTH);
 
       long lScatterSampleWidth
 	= long(fSampleRate * fScatter) + 1;
