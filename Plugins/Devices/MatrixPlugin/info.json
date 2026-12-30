@@ -392,6 +392,7 @@
             224
           ],
           "columns": 64,
+          "fit": true,
           "length": "LENGTH",
           "name": "grid",
           "note_names": 15,
@@ -469,6 +470,9 @@
             30,
             10
           ],
+          "anchors": [
+            "right"
+          ],
           "name": "patseq-label",
           "size": 10,
           "text": "Pat Seq",
@@ -496,6 +500,7 @@
               "type": "Meters::LED"
             }
           ],
+          "count_property": "LENGTH",
           "max_count": 64,
           "name": "step",
           "step_x": 7,
@@ -552,6 +557,9 @@
               "property": "PATSEQSTEP",
               "type": "Meters::LED"
             }
+          ],
+          "anchors": [
+            "right"
           ],
           "name": "patseq",
           "source": "sequence",
@@ -1268,6 +1276,7 @@
             ]
           },
           "height": 254,
+          "min_width": 260,
           "name": "classic",
           "width": 596
         },
@@ -1977,6 +1986,7 @@
             ]
           },
           "height": 277,
+          "min_width": 298,
           "name": "middle",
           "width": 682
         },
@@ -2686,6 +2696,7 @@
             ]
           },
           "height": 300,
+          "min_width": 336,
           "name": "large",
           "width": 768
         }
@@ -2710,6 +2721,7 @@
           ]
         }
       },
+      "min_width": 260,
       "width": 596
     },
     "plugin_id": 18,

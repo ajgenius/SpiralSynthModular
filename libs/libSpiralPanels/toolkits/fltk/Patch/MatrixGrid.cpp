@@ -51,8 +51,8 @@ namespace Spiral
 					const int rows = m_Control.Rows();
 					const int gutter = (int)grid.Gutter;
 					const int x0 = x() + gutter;
-					const int w0 = w() - gutter;
-					DrawPanelFace(*this, x(), y(), gutter, h());
+					const int w0 = (int)grid.Width - gutter;
+					DrawPanelFace(*this, x(), y(), w(), h());
 
 					fl_color(m_Look.Colour("face"));
 					fl_rectf(x0, y(), w0, h());
@@ -98,7 +98,7 @@ namespace Spiral
 					if (hc >= 0 && m_Control.NoteAt(hc, hr) == hc)
 					{
 						const int left = x0 + hc * w0 / columns;
-						const int right = x0 + m_Control.EndOf(hc, hr) * w0 / columns;
+						const int right = x0 + std::min(columns, m_Control.EndOf(hc, hr)) * w0 / columns;
 						const int ry = y() + (rows - 1 - hr) * h() / rows;
 						const int rh = y() + (rows - hr) * h() / rows - ry;
 						fl_color(m_Look.Colour("hover"));
@@ -216,7 +216,7 @@ namespace Spiral
 					const int columns = m_Control.Columns();
 					const int rows = m_Control.Rows();
 					const int x0 = x() + (int)grid.Gutter;
-					const int w0 = w() - (int)grid.Gutter;
+					const int w0 = (int)(grid.Width - grid.Gutter);
 					const int cx = x0 + column * w0 / columns;
 					const int cw = std::max(12, x0 + (column + 1) * w0 / columns - cx);
 					const int top = y() + (rows - 1 - row) * h() / rows;

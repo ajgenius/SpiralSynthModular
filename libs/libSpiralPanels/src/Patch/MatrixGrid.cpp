@@ -70,12 +70,23 @@ namespace Spiral
 				Adopt(m_View);
 		}
 
+		bool MatrixGridControl::Wants(int &width, int &)
+		{
+			const double room = width - m_Grid.Gutter;
+			const int columns = m_Length ? (int)m_Panel.Read(*m_Length) : m_Grid.TotalColumns;
+			width = (int)(m_Grid.Gutter + m_Grid.FitColumns(columns, room, room / m_Grid.TotalColumns) + 0.5);
+
+			return true;
+		}
+
 		void MatrixGridControl::Fit()
 		{
 			if (!m_View)
 				return;
 
-			m_View->Size(m_Grid.Width, m_Grid.Height);
+			double width = m_Grid.Width, height = m_Grid.Height;
+			m_View->Size(width, height);
+			m_Grid.SetSize(width, height);
 
 			m_Grid.Resizable = HasResize();
 			m_Grid.VelocityDrag = HasVolume();
@@ -296,7 +307,7 @@ namespace Spiral
 
 			if ((mode == NoteGrid::Create || mode == NoteGrid::ResizeEnd) && HasResize())
 			{
-				int end = std::max(column + 1, std::min(m_Grid.TotalColumns, (int)draft.End));
+				int end = std::max(column + 1, std::min(m_Grid.ShownColumns(), (int)draft.End));
 
 				for (int next = column + 1; next < end; ++next)
 				{

@@ -24,6 +24,7 @@ namespace Spiral
 			First(0),
 			Span(1),
 			End(-1),
+			Pitch(0),
 			GridStep(0.25),
 			FrameRate(0),
 			StepFrames(0),
@@ -51,6 +52,26 @@ namespace Spiral
 		void NoteGrid::ShowRow(int lowest)
 		{
 			LowRow = std::max(0, std::min(TotalRows - Rows, lowest));
+		}
+
+		void NoteGrid::SetSize(double width, double height)
+		{
+			Width = width;
+			Height = height;
+
+			if (Pitch <= 0)
+				return;
+
+			Span = std::max(1.0, std::min((double)TotalColumns, std::floor((width - Gutter) / Pitch + 0.01)));
+			Width = Gutter + Span * Pitch;
+		}
+
+		double NoteGrid::FitColumns(int columns, double room, double widest)
+		{
+			columns = std::max(1, std::min(TotalColumns, columns));
+			Pitch = std::max(1.0, std::min(widest, room / columns));
+
+			return columns * Pitch;
 		}
 
 		double NoteGrid::RowHeight() const
@@ -82,7 +103,7 @@ namespace Spiral
 		{
 			const int column = x < Gutter ? -1 : (int)TimeAt(x);
 
-			return column < TotalColumns ? column : -1;
+			return column < ShownColumns() ? column : -1;
 		}
 
 		double NoteGrid::RowY(int row) const

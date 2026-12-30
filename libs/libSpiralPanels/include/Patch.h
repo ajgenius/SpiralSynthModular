@@ -204,10 +204,11 @@ namespace Spiral
 
 			virtual void Load();
 			virtual void Refresh();
+			virtual bool Wants(int &width, int &height);
 			void DeclareEvents(std::vector<Event> &out) const;
 
 			NoteGrid &Grid();
-			int Columns() const { return m_Grid.TotalColumns; }
+			int Columns() const { return m_Grid.ShownColumns(); }
 			int Rows() const { return m_Grid.Rows; }
 			int Step() const { return m_Step; }
 			int TriggerRow() const { return m_TriggerRow; }

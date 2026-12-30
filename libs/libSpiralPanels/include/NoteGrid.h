@@ -43,7 +43,7 @@ namespace Spiral
 
 			double Width, Height, Gutter, Header;
 			int LowRow, Rows, TotalRows, TotalColumns;
-			double First, Span, End, GridStep;
+			double First, Span, End, Pitch, GridStep;
 			double FrameRate, StepFrames, LengthFrames;
 			bool ShowPlayhead, Follow;
 			bool Snap, Editable, Toggle, ClickRemoves, Movable, Resizable, VelocityDrag;
@@ -53,6 +53,9 @@ namespace Spiral
 			int Selected;
 
 			void ShowRow(int lowest);
+			void SetSize(double width, double height);
+			double FitColumns(int columns, double room, double widest);
+			int ShownColumns() const { return Pitch > 0 ? (int)Span : TotalColumns; }
 			bool PastEnd(double time) const { return End >= 0 && time >= End; }
 			double RowHeight() const;
 			bool SetTiming(double rate, double step, double length);
