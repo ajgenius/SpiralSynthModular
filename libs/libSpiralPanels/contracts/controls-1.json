@@ -85,6 +85,7 @@
       "extends": "Controls::Control",
       "attributes": {
         "align": ["string"],
+        "format": ["string"],
         "property": ["string"],
         "size": ["integer"],
         "text": ["binding", "text"],
