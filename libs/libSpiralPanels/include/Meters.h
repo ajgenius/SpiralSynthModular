@@ -3,6 +3,8 @@
 #define SPIRAL_PANELS_METERS_H
 
 #include "Controls.h"
+#include "Formula.h"
+#include <map>
 #include <string>
 #include <vector>
 
@@ -74,6 +76,7 @@ namespace Spiral
 		{
 		public:
 			virtual void SetValues(const std::vector<float> &values) = 0;
+			virtual void SetDivisions(int divisions) = 0;
 		};
 
 		class SampleView: public virtual ControlView
@@ -223,9 +226,13 @@ namespace Spiral
 
 		protected:
 			FunctionPlotControl(Panel &panel, const Spumoni::JSON &node);
+			bool ReadSamples(const Spumoni::JSON *samples);
+			void Compute();
 
 			PlotView *m_Plot;
 			std::string m_Channel;
+			Data::Formula m_Formula;
+			std::map<std::string, double> m_Read;
 			std::vector<float> m_Values;
 		};
 

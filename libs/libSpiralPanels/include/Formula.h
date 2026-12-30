@@ -2,6 +2,7 @@
 #ifndef SPIRAL_DATA_FORMULA_H
 #define SPIRAL_DATA_FORMULA_H
 
+#include <set>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,7 @@ namespace Spiral
 
 			bool Verify(const Names &names, std::string &problem) const;
 			double Evaluate(const Names &names) const;
+			std::set<std::string> Fields() const;
 
 		private:
 			enum Operation

@@ -26,12 +26,13 @@ namespace Spiral
 			class PlotWidget: public Fl_Widget
 			{
 			public:
-				PlotWidget(int x, int y, int w, int h, const FltkLook &look): Fl_Widget(x, y, w, h), m_Look(look)
+				PlotWidget(int x, int y, int w, int h, const FltkLook &look): Fl_Widget(x, y, w, h), Divisions(10), m_Look(look)
 				{
 					look.Apply(this);
 				}
 
 				std::vector<float> Values;
+				int Divisions;
 
 				void draw()
 				{
@@ -42,16 +43,16 @@ namespace Spiral
 					draw_box();
 					fl_push_clip(ox, oy, ww, hh);
 
-					for (int i = -5; i <= 5; ++i)
+					for (int i = -Divisions / 2; i <= Divisions / 2; ++i)
 					{
 						fl_color(m_Look.Colour(i == 0 ? "indicator" : "marker"));
-						fl_line(ox, oy + hh / 2 + i * hh / 10, ox + ww, oy + hh / 2 + i * hh / 10);
+						fl_line(ox, oy + hh / 2 + i * hh / Divisions, ox + ww, oy + hh / 2 + i * hh / Divisions);
 					}
 
-					for (int i = -5; i <= 5; ++i)
+					for (int i = -Divisions / 2; i <= Divisions / 2; ++i)
 					{
 						fl_color(m_Look.Colour(i == 0 ? "indicator" : "marker"));
-						fl_line(ox + i * ww / 10 + ww / 2, oy, ox + i * ww / 10 + ww / 2, oy + hh);
+						fl_line(ox + i * ww / Divisions + ww / 2, oy, ox + i * ww / Divisions + ww / 2, oy + hh);
 					}
 
 					if (Values.size() > 1)
@@ -84,6 +85,12 @@ namespace Spiral
 				void SetValues(const std::vector<float> &values)
 				{
 					m_Plot->Values = values;
+					m_Plot->redraw();
+				}
+
+				void SetDivisions(int divisions)
+				{
+					m_Plot->Divisions = divisions;
 					m_Plot->redraw();
 				}
 

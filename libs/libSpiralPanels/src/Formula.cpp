@@ -252,6 +252,17 @@ namespace Spiral
 			return true;
 		}
 
+		std::set<std::string> Formula::Fields() const
+		{
+			std::set<std::string> fields;
+
+			for (size_t i = 0; i < m_Steps.size(); ++i)
+				if (m_Steps[i].Do == Field)
+					fields.insert(m_Steps[i].Name);
+
+			return fields;
+		}
+
 		double Formula::Evaluate(const Names &names) const
 		{
 			std::vector<double> held;
