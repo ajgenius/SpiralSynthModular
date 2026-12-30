@@ -451,7 +451,6 @@ void Fl_DeviceGUI::SetupPorts(const DeviceGUIInfo &Info, bool FirstTime, bool pr
 	int InputX=x()+2;
 	int OutputX=0;
 	int StartY=y()+TitleBarHeight;
-	int PortDist=10;
 	int PortNum=0;
 
 	m_MiniHeight=m_Info.Height+TitleBarHeight;
@@ -576,7 +575,14 @@ void Fl_DeviceGUI::OfferInput(int n, bool offered)
 	else
 		m_PortVec[n]->hide();
 
-	redraw();
+	for (int i = 0, row = 0; i < m_Info.NumInputs && i < (int)m_PortVec.size(); ++i)
+		if (PortShown(i))
+			m_PortVec[i]->position(m_PortVec[i]->x(), y() + TitleBarHeight + PortDist * row++);
+
+	if (parent())
+		parent()->redraw();
+	else
+		redraw();
 }
 
 inline void Fl_DeviceGUI::cb_Port_i(Fl_Button* o, void* v)
