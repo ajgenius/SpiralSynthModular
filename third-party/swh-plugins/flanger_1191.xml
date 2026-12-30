@@ -9,6 +9,8 @@
     <meta name="properties" value="HARD_RT_CAPABLE"/>
     <code><![CDATA[
 #include "ladspa-util.h"
+
+#define MAX_LEVEL 100.0f
     ]]></code>
   </global>
 
@@ -87,6 +89,9 @@ for (pos = 0; pos < sample_count; pos++) {
 	// Calculate position in delay table
 	d_base = LIN_INTERP(frac, old_d_base, new_d_base);
 	n_ph = (float)(law_p - labs(next_law_pos - count))/(float)law_p;
+	if (n_ph < 0.0f) {
+		n_ph -= floorf(n_ph);
+	}
 	p_ph = n_ph + 0.5f;
 	while (p_ph > 1.0f) {
 		p_ph -= 1.0f;
@@ -104,7 +109,8 @@ for (pos = 0; pos < sample_count; pos++) {
 	out = cube_interp(dp_frac, delay_tbl[(dp_idx-1) & (delay_size-1)], delay_tbl[dp_idx & (delay_size-1)], delay_tbl[(dp_idx+1) & (delay_size-1)], delay_tbl[(dp_idx+2) & (delay_size-1)]);
 
 	// Store new delayed value
-	delay_tbl[delay_pos] = flush_to_zero(input[pos] + (fb * out));
+	out = input[pos] + (fb * out);
+	delay_tbl[delay_pos] = flush_to_zero(LIMIT(out, -MAX_LEVEL, MAX_LEVEL));
 	// Sometimes the delay can pick up NaN values, I'm not sure why
 	// and this is easier than fixing it
 	if (isnan(delay_tbl[delay_pos])) {
