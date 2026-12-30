@@ -34,8 +34,8 @@
           "bounds": [
             0,
             0,
-            220,
-            146
+            270,
+            173
           ],
           "name": "pages",
           "page_padding": 0,
@@ -44,24 +44,86 @@
               "children": [
                 {
                   "bounds": [
-                    5,
-                    3,
-                    50,
+                    6,
+                    2,
+                    150,
                     11
                   ],
-                  "name": "left-title",
+                  "name": "delay-heading",
                   "size": 9,
                   "text": {
-                    "default": "Left"
+                    "default": "Delay (ms)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    12,
-                    15,
-                    36,
-                    36
+                    168,
+                    2,
+                    98,
+                    11
+                  ],
+                  "name": "level-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Level (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    162,
+                    4,
+                    2,
+                    150
+                  ],
+                  "name": "divider",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    4,
+                    77,
+                    260,
+                    2
+                  ],
+                  "name": "line",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    6,
+                    82,
+                    150,
+                    11
+                  ],
+                  "name": "echo-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Echo"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    168,
+                    82,
+                    98,
+                    11
+                  ],
+                  "name": "output-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Output"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    8,
+                    20,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -89,30 +151,30 @@
                   },
                   "property": "DEFAULT0",
                   "tooltip": {
-                    "default": "L delay (ms)"
+                    "default": "Left delay (ms)"
                   },
                   "type": "Knob"
                 },
                 {
                   "bounds": [
-                    5,
-                    52,
+                    3,
+                    61,
                     50,
                     11
                   ],
                   "name": "left-label",
                   "size": 9,
                   "text": {
-                    "default": "Time"
+                    "default": "Left"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
+                    173,
+                    15,
                     20,
-                    65,
-                    20,
-                    50
+                    44
                   ],
                   "enabled": {
                     "equals": 0,
@@ -139,45 +201,31 @@
                   },
                   "property": "DEFAULT1",
                   "tooltip": {
-                    "default": "L level"
+                    "default": "Left level (%)"
                   },
                   "type": "Slider",
                   "vertical": true
                 },
                 {
                   "bounds": [
-                    5,
-                    117,
-                    50,
+                    167,
+                    61,
+                    32,
                     11
                   ],
                   "name": "left-level-label",
                   "size": 9,
                   "text": {
-                    "default": "Level"
+                    "default": "Left"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    57,
-                    3,
-                    50,
-                    11
-                  ],
-                  "name": "centre-title",
-                  "size": 9,
-                  "text": {
-                    "default": "Centre"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    64,
-                    15,
-                    36,
-                    36
+                    60,
+                    20,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -205,30 +253,30 @@
                   },
                   "property": "DEFAULT2",
                   "tooltip": {
-                    "default": "C delay (ms)"
+                    "default": "Centre delay (ms)"
                   },
                   "type": "Knob"
                 },
                 {
                   "bounds": [
-                    57,
-                    52,
+                    55,
+                    61,
                     50,
                     11
                   ],
                   "name": "centre-label",
                   "size": 9,
                   "text": {
-                    "default": "Time"
+                    "default": "Centre"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    72,
-                    65,
+                    205,
+                    15,
                     20,
-                    50
+                    44
                   ],
                   "enabled": {
                     "equals": 0,
@@ -255,45 +303,31 @@
                   },
                   "property": "DEFAULT3",
                   "tooltip": {
-                    "default": "C level"
+                    "default": "Centre level (%)"
                   },
                   "type": "Slider",
                   "vertical": true
                 },
                 {
                   "bounds": [
-                    57,
-                    117,
-                    50,
+                    199,
+                    61,
+                    32,
                     11
                   ],
                   "name": "centre-level-label",
                   "size": 9,
                   "text": {
-                    "default": "Level"
+                    "default": "Centre"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    109,
-                    3,
-                    50,
-                    11
-                  ],
-                  "name": "right-title",
-                  "size": 9,
-                  "text": {
-                    "default": "Right"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    116,
-                    15,
-                    36,
-                    36
+                    112,
+                    20,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -321,30 +355,30 @@
                   },
                   "property": "DEFAULT4",
                   "tooltip": {
-                    "default": "R delay (ms)"
+                    "default": "Right delay (ms)"
                   },
                   "type": "Knob"
                 },
                 {
                   "bounds": [
-                    109,
-                    52,
+                    107,
+                    61,
                     50,
                     11
                   ],
                   "name": "right-label",
                   "size": 9,
                   "text": {
-                    "default": "Time"
+                    "default": "Right"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    124,
-                    65,
+                    237,
+                    15,
                     20,
-                    50
+                    44
                   ],
                   "enabled": {
                     "equals": 0,
@@ -371,31 +405,31 @@
                   },
                   "property": "DEFAULT5",
                   "tooltip": {
-                    "default": "R level"
+                    "default": "Right level (%)"
                   },
                   "type": "Slider",
                   "vertical": true
                 },
                 {
                   "bounds": [
-                    109,
-                    117,
-                    50,
+                    231,
+                    61,
+                    32,
                     11
                   ],
                   "name": "right-level-label",
                   "size": 9,
                   "text": {
-                    "default": "Level"
+                    "default": "Right"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    170,
-                    15,
-                    36,
-                    36
+                    8,
+                    100,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -423,14 +457,14 @@
                   "property": "DEFAULT6",
                   "step": 0.1,
                   "tooltip": {
-                    "default": "Feedback"
+                    "default": "Feedback (%)"
                   },
                   "type": "Knob"
                 },
                 {
                   "bounds": [
-                    163,
-                    52,
+                    3,
+                    141,
                     50,
                     11
                   ],
@@ -443,10 +477,163 @@
                 },
                 {
                   "bounds": [
-                    170,
-                    80,
-                    36,
-                    36
+                    60,
+                    100,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "low-damp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Low damp (%)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    54,
+                    141,
+                    52,
+                    11
+                  ],
+                  "name": "low-damp-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Low damp"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    112,
+                    100,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "high-damp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "step": 1,
+                  "tooltip": {
+                    "default": "High damp (%)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    106,
+                    141,
+                    53,
+                    11
+                  ],
+                  "name": "high-damp-label",
+                  "size": 9,
+                  "text": {
+                    "default": "High damp"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    171,
+                    100,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "spread",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Spread"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    169,
+                    141,
+                    44,
+                    11
+                  ],
+                  "name": "spread-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Spread"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    219,
+                    100,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -480,9 +667,9 @@
                 },
                 {
                   "bounds": [
-                    163,
-                    117,
-                    50,
+                    217,
+                    141,
+                    44,
                     11
                   ],
                   "name": "mix-label",
@@ -501,9 +688,52 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    9,
-                    63,
+                    48,
+                    2,
+                    134,
+                    11
+                  ],
+                  "name": "delay-number-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Delay (ms)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    187,
+                    2,
+                    78,
+                    11
+                  ],
+                  "name": "level-number-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Level (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    17,
+                    40,
+                    13
+                  ],
+                  "name": "left-number-title",
+                  "size": 10,
+                  "text": {
+                    "default": "Left"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    14,
+                    134,
                     20
                   ],
                   "enabled": {
@@ -529,137 +759,20 @@
                       }
                     ]
                   },
+                  "page": 100,
                   "property": "DEFAULT0",
-                  "simple": true,
+                  "simple": false,
                   "step": 1,
                   "tooltip": {
-                    "default": "L delay (ms)"
+                    "default": "Left delay (ms)"
                   },
                   "type": "Spinner"
                 },
                 {
                   "bounds": [
-                    6,
-                    29,
-                    67,
-                    11
-                  ],
-                  "name": "left-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "L delay (ms)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    77,
-                    9,
-                    63,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "centre-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "simple": true,
-                  "step": 1,
-                  "tooltip": {
-                    "default": "C delay (ms)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    75,
-                    29,
-                    67,
-                    11
-                  ],
-                  "name": "centre-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "C delay (ms)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    147,
-                    9,
-                    63,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED4"
-                  },
-                  "max": {
-                    "property": "MAX4"
-                  },
-                  "min": {
-                    "property": "MIN4"
-                  },
-                  "name": "right-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          4,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT4",
-                  "simple": true,
-                  "step": 1,
-                  "tooltip": {
-                    "default": "R delay (ms)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    145,
-                    29,
-                    67,
-                    11
-                  ],
-                  "name": "right-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "R delay (ms)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    8,
-                    50,
-                    63,
+                    187,
+                    14,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -689,29 +802,69 @@
                   "simple": true,
                   "step": 0.1,
                   "tooltip": {
-                    "default": "L level"
+                    "default": "Left level (%)"
                   },
                   "type": "Spinner"
                 },
                 {
+                  "align": "left",
                   "bounds": [
                     6,
-                    70,
-                    67,
-                    11
+                    40,
+                    40,
+                    13
                   ],
-                  "name": "left-level-number-label",
-                  "size": 8,
+                  "name": "centre-number-title",
+                  "size": 10,
                   "text": {
-                    "default": "L level"
+                    "default": "Centre"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    77,
-                    50,
-                    63,
+                    48,
+                    37,
+                    134,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "centre-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 100,
+                  "property": "DEFAULT2",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Centre delay (ms)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    187,
+                    37,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -741,29 +894,69 @@
                   "simple": true,
                   "step": 0.1,
                   "tooltip": {
-                    "default": "C level"
+                    "default": "Centre level (%)"
                   },
                   "type": "Spinner"
                 },
                 {
+                  "align": "left",
                   "bounds": [
-                    75,
-                    70,
-                    67,
-                    11
+                    6,
+                    63,
+                    40,
+                    13
                   ],
-                  "name": "centre-level-number-label",
-                  "size": 8,
+                  "name": "right-number-title",
+                  "size": 10,
                   "text": {
-                    "default": "C level"
+                    "default": "Right"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    147,
-                    50,
-                    63,
+                    48,
+                    60,
+                    134,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "right-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 100,
+                  "property": "DEFAULT4",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Right delay (ms)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    187,
+                    60,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -793,29 +986,25 @@
                   "simple": true,
                   "step": 0.1,
                   "tooltip": {
-                    "default": "R level"
+                    "default": "Right level (%)"
                   },
                   "type": "Spinner"
                 },
                 {
                   "bounds": [
-                    145,
-                    70,
-                    67,
-                    11
+                    4,
+                    85,
+                    260,
+                    2
                   ],
-                  "name": "right-level-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "R level"
-                  },
-                  "type": "Label"
+                  "name": "number-line",
+                  "type": "EtchedFrame"
                 },
                 {
                   "bounds": [
                     8,
                     90,
-                    98,
+                    80,
                     20
                   ],
                   "enabled": {
@@ -845,7 +1034,7 @@
                   "simple": true,
                   "step": 0.1,
                   "tooltip": {
-                    "default": "Feedback"
+                    "default": "Feedback (%)"
                   },
                   "type": "Spinner"
                 },
@@ -853,21 +1042,177 @@
                   "bounds": [
                     6,
                     110,
-                    102,
+                    84,
                     11
                   ],
                   "name": "feedback-number-label",
-                  "size": 9,
+                  "size": 8,
                   "text": {
-                    "default": "Feedback"
+                    "default": "Feedback (%)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    112,
+                    94,
                     90,
-                    98,
+                    80,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "low-damp-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Low damp (%)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    92,
+                    110,
+                    84,
+                    11
+                  ],
+                  "name": "low-damp-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Low damp (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    180,
+                    90,
+                    80,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "high-damp-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "High damp (%)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    178,
+                    110,
+                    84,
+                    11
+                  ],
+                  "name": "high-damp-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "High damp (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    8,
+                    124,
+                    123,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "spread-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Spread"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    144,
+                    127,
+                    11
+                  ],
+                  "name": "spread-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Spread"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    137,
+                    124,
+                    123,
                     20
                   ],
                   "enabled": {
@@ -903,9 +1248,9 @@
                 },
                 {
                   "bounds": [
-                    110,
-                    110,
-                    102,
+                    135,
+                    144,
+                    127,
                     11
                   ],
                   "name": "mix-number-label",
@@ -928,7 +1273,7 @@
           "bounds": [
             0,
             0,
-            444,
+            360,
             328
           ],
           "children": [
@@ -950,22 +1295,7 @@
             {
               "align": "left",
               "bounds": [
-                120,
-                8,
-                74,
-                16
-              ],
-              "name": "value-heading",
-              "size": 11,
-              "text": {
-                "default": "Value"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                200,
+                116,
                 8,
                 36,
                 16
@@ -980,7 +1310,7 @@
             {
               "align": "left",
               "bounds": [
-                240,
+                156,
                 8,
                 70,
                 16
@@ -995,7 +1325,7 @@
             {
               "align": "left",
               "bounds": [
-                314,
+                230,
                 8,
                 70,
                 16
@@ -1010,7 +1340,7 @@
             {
               "align": "left",
               "bounds": [
-                390,
+                306,
                 8,
                 44,
                 16
@@ -1026,7 +1356,7 @@
               "bounds": [
                 12,
                 28,
-                404,
+                320,
                 24
               ],
               "children": [
@@ -1045,7 +1375,7 @@
                 },
                 {
                   "bounds": [
-                    192,
+                    108,
                     0,
                     18,
                     18
@@ -1076,7 +1406,7 @@
                 },
                 {
                   "bounds": [
-                    228,
+                    144,
                     0,
                     70,
                     18
@@ -1100,7 +1430,7 @@
                 },
                 {
                   "bounds": [
-                    302,
+                    218,
                     0,
                     70,
                     18
@@ -1124,7 +1454,7 @@
                 },
                 {
                   "bounds": [
-                    384,
+                    300,
                     0,
                     18,
                     18
@@ -1155,43 +1485,43 @@
                   "format": "%.1f",
                   "id": "left",
                   "input": 0,
-                  "text": "L delay (ms)"
+                  "text": "Left delay (ms)"
                 },
                 {
                   "format": "%.1f",
                   "id": "left-level",
                   "input": 1,
-                  "text": "L level"
+                  "text": "Left level (%)"
                 },
                 {
                   "format": "%.1f",
                   "id": "centre",
                   "input": 2,
-                  "text": "C delay (ms)"
+                  "text": "Centre delay (ms)"
                 },
                 {
                   "format": "%.1f",
                   "id": "centre-level",
                   "input": 3,
-                  "text": "C level"
+                  "text": "Centre level (%)"
                 },
                 {
                   "format": "%.1f",
                   "id": "right",
                   "input": 4,
-                  "text": "R delay (ms)"
+                  "text": "Right delay (ms)"
                 },
                 {
                   "format": "%.1f",
                   "id": "right-level",
                   "input": 5,
-                  "text": "R level"
+                  "text": "Right level (%)"
                 },
                 {
                   "format": "%.1f",
                   "id": "feedback",
                   "input": 6,
-                  "text": "Feedback"
+                  "text": "Feedback (%)"
                 },
                 {
                   "format": "%.1f",
@@ -1221,120 +1551,6 @@
               "name": "rows",
               "step_y": 24,
               "type": "Repeat"
-            },
-            {
-              "bounds": [
-                120,
-                196,
-                76,
-                18
-              ],
-              "enabled": {
-                "equals": 0,
-                "property": "CONNECTED7"
-              },
-              "max": {
-                "property": "MAX7"
-              },
-              "min": {
-                "property": "MIN7"
-              },
-              "name": "high-damp",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETDEFAULT",
-                    "with": [
-                      7,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "DEFAULT7",
-              "simple": true,
-              "step": 1,
-              "tooltip": {
-                "default": "High damp (%)"
-              },
-              "type": "Spinner"
-            },
-            {
-              "bounds": [
-                120,
-                220,
-                76,
-                18
-              ],
-              "enabled": {
-                "equals": 0,
-                "property": "CONNECTED8"
-              },
-              "max": {
-                "property": "MAX8"
-              },
-              "min": {
-                "property": "MIN8"
-              },
-              "name": "low-damp",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETDEFAULT",
-                    "with": [
-                      8,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "DEFAULT8",
-              "simple": true,
-              "step": 1,
-              "tooltip": {
-                "default": "Low damp (%)"
-              },
-              "type": "Spinner"
-            },
-            {
-              "bounds": [
-                120,
-                244,
-                76,
-                18
-              ],
-              "enabled": {
-                "equals": 0,
-                "property": "CONNECTED9"
-              },
-              "max": {
-                "property": "MAX9"
-              },
-              "min": {
-                "property": "MIN9"
-              },
-              "name": "spread",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETDEFAULT",
-                    "with": [
-                      9,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "DEFAULT9",
-              "simple": true,
-              "step": 0.1,
-              "tooltip": {
-                "default": "Spread"
-              },
-              "type": "Spinner"
             }
           ],
           "name": "settings",
@@ -1342,12 +1558,12 @@
           "type": "Settings"
         }
       ],
-      "height": 148,
+      "height": 175,
       "help": {
-        "default": "Three delays, left, centre and right, fed back together. Damping and spread are in the settings.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "Three delays of the same sound: one on the left, one on the right, and one in the centre that both sides hear.\n\nThe centre one also echoes. Feedback sets how much of it comes round again, turned over below zero, and the damping thins its lows and highs each time. Spread sets how far apart left and right are, and Mix how much of the delays is heard.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 220
+      "width": 270
     }
   }
 }
