@@ -38,6 +38,14 @@
         "size": ["integer"]
       }
     },
+    "ChoiceGroup": {
+      "extends": "Controls::Repeat",
+      "attributes": {
+        "disable_unselected": ["boolean"],
+        "selected": ["object"]
+      },
+      "required": ["selected"]
+    },
     "Container": {
       "extends": "Controls::Control",
       "abstract": true,

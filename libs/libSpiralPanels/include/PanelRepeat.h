@@ -24,6 +24,7 @@ namespace Spiral
 			explicit Repeat(const Node &node, const Spumoni::JSON *sources = NULL);
 
 			static bool Is(const Node &node);
+			static bool Chooses(const Node &node);
 
 			bool ByItems() const
 			{

@@ -380,8 +380,12 @@ namespace Spiral
 			if (!Property())
 				return;
 
-			const double value = Physical();
-			m_Box->SetChecked(m_HasChoice ? value == m_Choice : value != 0);
+			m_Box->SetChecked(Selects(Physical()));
+		}
+
+		bool CheckBoxControl::Selects(double value) const
+		{
+			return m_HasChoice ? value == m_Choice : value != 0;
 		}
 
 		void CheckBoxControl::Refresh()
@@ -830,8 +834,12 @@ namespace Spiral
 			if (!Property())
 				return;
 
-			const double value = Physical();
-			m_Button->SetPressed(m_HasChoice ? value == m_Choice : value != 0);
+			m_Button->SetPressed(Selects(Physical()));
+		}
+
+		bool ButtonControl::Selects(double value) const
+		{
+			return m_HasChoice ? value == m_Choice : value != 0;
 		}
 
 		void ButtonControl::Tick()
@@ -845,7 +853,7 @@ namespace Spiral
 		void ButtonControl::SetAttribute(const std::string &attribute, double value)
 		{
 			if (attribute == "value" && m_Button)
-				m_Button->SetPressed(m_HasChoice ? value == m_Choice : value != 0);
+				m_Button->SetPressed(Selects(value));
 		}
 
 		void ButtonControl::Changed(bool pressed)
@@ -860,7 +868,7 @@ namespace Spiral
 		{
 			if (IsToggle() && !pressed)
 			{
-				Fired(0, m_LED ? std::string() : m_Text);
+				Commit(0);
 
 				return;
 			}
@@ -876,6 +884,14 @@ namespace Spiral
 				Commit(pressed ? 1 : 0);
 			else if (pressed)
 				Commit(m_Choice);
+		}
+
+		void ButtonControl::Store(double value)
+		{
+			if (IsToggle() && !Selects(value))
+				Fired(0, m_LED ? std::string() : m_Text);
+			else
+				PanelControl::Store(value);
 		}
 
 		void ButtonControl::DeclareEvents(std::vector<Event> &out) const

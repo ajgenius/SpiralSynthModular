@@ -130,6 +130,7 @@ namespace Spiral
 			m_Properties.clear();
 			m_Repeats.clear();
 			m_Ranges.clear();
+			m_Choices.clear();
 			for (size_t i = 0; i < m_Owned.size(); ++i)
 				delete m_Owned[i];
 			m_Owned.clear();
@@ -590,6 +591,42 @@ namespace Spiral
 			return false;
 		}
 
+		bool Panel::Select(const PanelProperty &property, double value, std::vector<PanelControl *> &released) const
+		{
+			for (size_t g = 0; g < m_Choices.size(); ++g)
+			{
+				const Choices &group = m_Choices[g];
+				std::vector<PanelControl *> others;
+				long before = 0, after = 0;
+
+				for (size_t i = 0; i < group.Buttons.size(); ++i)
+				{
+					PanelControl *button = group.Buttons[i];
+					const bool changes = button->Property() == &property;
+					const bool was = button->Selects(Read(*button->Property()));
+					const bool is = changes ? button->Selects(value) : was;
+					before += was;
+					after += is;
+
+					if (is && !changes)
+						others.push_back(button);
+				}
+
+				if (after < before && after < group.Minimum)
+					return false;
+
+				if (after <= before || after <= group.Maximum)
+					continue;
+
+				if (group.Maximum > 1)
+					return false;
+
+				released.insert(released.end(), others.begin(), others.end());
+			}
+
+			return true;
+		}
+
 		void Panel::Bind()
 		{
 			for (size_t i = 0; i < m_Controls.size(); ++i)
@@ -838,6 +875,48 @@ namespace Spiral
 			}
 
 			m_Repeats.push_back(repeat);
+
+			if (Spiral::Panels::Repeat::Chooses(node))
+				BuildChoices(node, repeat.Members);
+		}
+
+		void Panel::BuildChoices(const Spiral::Panels::Node &node,
+			const std::vector<std::vector<PanelControl *> > &choices)
+		{
+			const std::string owner = node.HasName() ? node.Name() : node.Type();
+			const Spumoni::JSON *selected = node.Attribute("selected");
+			const Spumoni::JSON *minimum = selected ? selected->Get("minimum") : NULL;
+			const Spumoni::JSON *maximum = selected ? selected->Get("maximum") : NULL;
+			Choices group;
+
+			if (!minimum || !maximum || !minimum->Integer(group.Minimum) || !maximum->Integer(group.Maximum)
+				|| group.Minimum < 0 || group.Maximum < 1 || group.Minimum > group.Maximum
+				|| group.Minimum > (long)choices.size())
+			{
+				Report(owner + ".selected: expected whole numbers, minimum up to maximum");
+				return;
+			}
+
+			for (size_t i = 0; i < choices.size(); ++i)
+			{
+				if (choices[i].empty() || !choices[i][0]->Chooses())
+				{
+					Report(owner + ".children: the first of each choice is a button with a property");
+					return;
+				}
+
+				group.Buttons.push_back(choices[i][0]);
+			}
+
+			bool disable = false;
+			node.Boolean("disable_unselected", disable);
+
+			for (size_t i = 0; disable && i < choices.size(); ++i)
+				for (size_t c = 1; c < choices[i].size(); ++c)
+					if (!choices[i][c]->m_Chooser)
+						choices[i][c]->m_Chooser = choices[i][0];
+
+			m_Choices.push_back(group);
 		}
 
 		void Panel::ReadModes(const Spumoni::JSON &panel)

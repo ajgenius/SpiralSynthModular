@@ -62,6 +62,8 @@ namespace Spiral
 			const Panel &Owner() const { return m_Panel; }
 			const std::string &RowSourceName() const { return m_RowSource; }
 			virtual void RowMoved() {}
+			virtual bool Chooses() const { return false; }
+			virtual bool Selects(double value) const { return value != 0; }
 
 			virtual void Load() {}
 			virtual void Refresh();
@@ -117,6 +119,7 @@ namespace Spiral
 			void Adopt(ControlView *view);
 			unsigned GUIColour() const;
 			void Commit(double value);
+			virtual void Store(double value);
 			void CommitText(const std::string &text);
 			double Value() const;
 			double Physical() const;
@@ -149,6 +152,7 @@ namespace Spiral
 					   Spiral::Data::ValueRule &out, const std::string &rows = std::string());
 
 		private:
+			bool ChoiceSelected() const;
 			const PanelProperty *NumberProperty(const char *attribute, const std::string &key) const;
 			const PanelProperty *ReadLimit(const char *attribute, double &limit, std::string &key);
 
@@ -181,6 +185,7 @@ namespace Spiral
 			Spiral::Data::Binding *m_Binding;
 			Spiral::Data::ControlValue m_Value;
 			bool m_DrivenOn;
+			const PanelControl *m_Chooser;
 			friend class PanelConverter;
 			friend class Panel;
 		};

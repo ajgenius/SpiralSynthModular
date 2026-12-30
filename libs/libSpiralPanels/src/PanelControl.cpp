@@ -120,7 +120,8 @@ namespace Spiral
 			m_Whole(Fractional),
 			m_Node(&node),
 			m_Binding(NULL),
-			m_DrivenOn(false)
+			m_DrivenOn(false),
+			m_Chooser(NULL)
 		{
 			m_Name = TextOf(node.Get("name"));
 			m_Tooltip = TextOf(node.Get("tooltip"));
@@ -274,11 +275,19 @@ namespace Spiral
 			const Panel::Scope scope(m_Panel, m_RowSource);
 			if (m_ValueBound)
 				SetAttribute("value", m_ValueRule.Evaluate(scope).number);
-			if (m_View && m_EnabledBound)
-				m_View->Enable(m_Enabled.Holds(scope));
+			if (m_View && (m_EnabledBound || m_Chooser))
+				m_View->Enable((!m_EnabledBound || m_Enabled.Holds(scope)) && ChoiceSelected());
 
 			if (m_View && m_VisibleBound)
 				m_View->Show(m_Visible.Holds(scope));
+		}
+
+		bool PanelControl::ChoiceSelected() const
+		{
+			for (const PanelControl *button = m_Chooser; button; button = button->m_Chooser)
+				if (!button->Selects(m_Panel.Read(*button->Property())))
+					return false;
+			return true;
 		}
 
 		PanelControl::~PanelControl()
@@ -634,6 +643,22 @@ namespace Spiral
 			if (m_Panel.Loading())
 				return;
 
+			std::vector<PanelControl *> released;
+
+			if (m_Property && !m_Panel.Select(*m_Property, Unmapped(value), released))
+			{
+				Load();
+				return;
+			}
+
+			Store(value);
+
+			for (size_t i = 0; i < released.size(); ++i)
+				released[i]->Store(0);
+		}
+
+		void PanelControl::Store(double value)
+		{
 			double physical = Unmapped(value);
 
 			if (m_Property && m_Panel.Constrain(*this, *m_Property, physical))

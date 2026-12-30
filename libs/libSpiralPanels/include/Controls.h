@@ -206,6 +206,8 @@ namespace Spiral
 			virtual void Refresh();
 			void Changed(bool checked);
 			virtual void SetAttribute(const std::string &attribute, double value);
+			virtual bool Chooses() const { return Property() != NULL; }
+			virtual bool Selects(double value) const;
 			bool RadioChoice(double &choice, std::string &glyph, std::string &text, std::string &label) const;
 
 		protected:
@@ -319,6 +321,8 @@ namespace Spiral
 			virtual void Load();
 			virtual void Tick();
 			virtual void SetAttribute(const std::string &attribute, double value);
+			virtual bool Chooses() const { return Property() != NULL; }
+			virtual bool Selects(double value) const;
 			void Changed(bool pressed);
 			Mode ButtonMode() const;
 			const std::string &Label() const { return m_Text; }
@@ -327,6 +331,7 @@ namespace Spiral
 			ButtonControl(Panel &panel, const Spumoni::JSON &node, bool led);
 			void DeclareEvents(std::vector<Event> &out) const;
 			void Press(bool pressed);
+			virtual void Store(double value);
 
 			ButtonView *m_Button;
 			bool m_LED;

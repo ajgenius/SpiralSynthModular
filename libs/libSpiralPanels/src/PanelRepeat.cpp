@@ -215,7 +215,12 @@ namespace Spiral
 
 		bool Repeat::Is(const Node &node)
 		{
-			return node.HasType() && node.ShortType() == "Repeat";
+			return node.HasType() && (node.ShortType() == "Repeat" || Chooses(node));
+		}
+
+		bool Repeat::Chooses(const Node &node)
+		{
+			return node.HasType() && node.ShortType() == "ChoiceGroup";
 		}
 
 		size_t Repeat::DefaultCount() const

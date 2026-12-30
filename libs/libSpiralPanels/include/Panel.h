@@ -77,6 +77,7 @@ namespace Spiral
 			void WriteText(const PanelProperty &property, const std::string &text);
 			bool Command(const std::string &name, const std::vector<std::string> &args = std::vector<std::string>());
 			bool Constrain(PanelControl &control, const PanelProperty &property, double value);
+			bool Select(const PanelProperty &property, double value, std::vector<PanelControl *> &released) const;
 			double Read(const PanelProperty &property) const;
 			std::string ReadText(const PanelProperty &property) const;
 			PanelSource *Source() const { return m_Source; }
@@ -163,6 +164,7 @@ namespace Spiral
 		protected:
 			void Clear();
 			void BuildRepeat(const Spiral::Panels::Node &node, int originX, int originY);
+			void BuildChoices(const Spiral::Panels::Node &node, const std::vector<std::vector<PanelControl *> > &choices);
 			void ShowRepeats();
 			void StartCopies(const PanelProperty &count, int before, int after);
 
@@ -217,6 +219,13 @@ namespace Spiral
 			void Send(PanelControl &control, const Range &range, Spiral::Data::RangeConstraint::Part part,
 				double value);
 			std::vector<Range> m_Ranges;
+
+			struct Choices
+			{
+				long Minimum, Maximum;
+				std::vector<PanelControl *> Buttons;
+			};
+			std::vector<Choices> m_Choices;
 
 			void Bind();
 			void BuildSources(const Spumoni::JSON &panel);
