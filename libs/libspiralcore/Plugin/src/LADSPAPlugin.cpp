@@ -154,6 +154,7 @@ LADSPAPlugin::LADSPAPlugin()
 
 	{
 		std::vector<std::string> none, args;
+		m_AudioCH->ReserveCommands(80);
 		m_AudioCH->RegisterCommand("CLEARPLUGIN", CLEARPLUGIN, none);
 		args.clear();
 		args.push_back("SetUniqueID");
