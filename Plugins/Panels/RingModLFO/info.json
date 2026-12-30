@@ -279,7 +279,7 @@
           "bounds": [
             0,
             0,
-            360,
+            176,
             208
           ],
           "children": [
@@ -314,55 +314,10 @@
               "type": "Label"
             },
             {
-              "align": "left",
-              "bounds": [
-                156,
-                8,
-                70,
-                16
-              ],
-              "name": "min-heading",
-              "size": 11,
-              "text": {
-                "default": "Min"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                230,
-                8,
-                70,
-                16
-              ],
-              "name": "max-heading",
-              "size": 11,
-              "text": {
-                "default": "Max"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                306,
-                8,
-                44,
-                16
-              ],
-              "name": "clamp-heading",
-              "size": 11,
-              "text": {
-                "default": "Clamp"
-              },
-              "type": "Label"
-            },
-            {
               "bounds": [
                 12,
                 28,
-                320,
+                128,
                 24
               ],
               "children": [
@@ -409,116 +364,35 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
-                },
-                {
-                  "bounds": [
-                    144,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-min",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMIN",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MIN{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    218,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-max",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMAX",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MAX{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    300,
-                    0,
-                    18,
-                    18
-                  ],
-                  "name": "{id}-clamp",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETCLAMP",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "CLAMP{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
-                  },
-                  "type": "CheckBox"
                 }
               ],
               "items": [
                 {
-                  "format": "%.3f",
                   "id": "depth",
                   "input": 0,
                   "text": "Depth"
                 },
                 {
-                  "format": "%.2f",
                   "id": "frequency",
                   "input": 1,
                   "text": "Frequency (Hz)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "sine",
                   "input": 2,
                   "text": "Sine"
                 },
                 {
-                  "format": "%.3f",
                   "id": "triangle",
                   "input": 3,
                   "text": "Triangle"
                 },
                 {
-                  "format": "%.3f",
                   "id": "saw",
                   "input": 4,
                   "text": "Sawtooth"
                 },
                 {
-                  "format": "%.3f",
                   "id": "square",
                   "input": 5,
                   "text": "Square"
@@ -536,7 +410,7 @@
       ],
       "height": 144,
       "help": {
-        "default": "Ring modulation by a built in oscillator. A depth of 1 is amplitude modulation and 2 is ring modulation.\n\nPress a wave to mix it in, and set how much with its slider. At least one stays pressed. The percentages show each wave's share of the whole, below zero for a wave that a wire has turned over, and the display draws two cycles of the mix.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "Ring modulation by a built in oscillator. A depth of 1 is amplitude modulation and 2 is ring modulation.\n\nPress a wave to mix it in, and set how much with its slider. At least one stays pressed. The percentages show each wave's share of the whole, below zero for a wave that a wire has turned over, and the display draws two cycles of the mix.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
       },
       "schema_version": 1,
       "width": 198

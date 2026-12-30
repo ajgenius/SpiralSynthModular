@@ -379,7 +379,7 @@
           "bounds": [
             0,
             0,
-            360,
+            176,
             304
           ],
           "children": [
@@ -414,55 +414,10 @@
               "type": "Label"
             },
             {
-              "align": "left",
-              "bounds": [
-                156,
-                8,
-                70,
-                16
-              ],
-              "name": "min-heading",
-              "size": 11,
-              "text": {
-                "default": "Min"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                230,
-                8,
-                70,
-                16
-              ],
-              "name": "max-heading",
-              "size": 11,
-              "text": {
-                "default": "Max"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                306,
-                8,
-                44,
-                16
-              ],
-              "name": "clamp-heading",
-              "size": 11,
-              "text": {
-                "default": "Clamp"
-              },
-              "type": "Label"
-            },
-            {
               "bounds": [
                 12,
                 28,
-                320,
+                128,
                 24
               ],
               "children": [
@@ -509,140 +464,55 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
-                },
-                {
-                  "bounds": [
-                    144,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-min",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMIN",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MIN{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    218,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-max",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMAX",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MAX{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    300,
-                    0,
-                    18,
-                    18
-                  ],
-                  "name": "{id}-clamp",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETCLAMP",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "CLAMP{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
-                  },
-                  "type": "CheckBox"
                 }
               ],
               "items": [
                 {
-                  "format": "%.3f",
                   "id": "harmonic-1",
                   "input": 0,
                   "text": "Fundamental"
                 },
                 {
-                  "format": "%.3f",
                   "id": "harmonic-2",
                   "input": 1,
                   "text": "2nd harmonic"
                 },
                 {
-                  "format": "%.3f",
                   "id": "harmonic-3",
                   "input": 2,
                   "text": "3rd harmonic"
                 },
                 {
-                  "format": "%.3f",
                   "id": "harmonic-4",
                   "input": 3,
                   "text": "4th harmonic"
                 },
                 {
-                  "format": "%.3f",
                   "id": "harmonic-5",
                   "input": 4,
                   "text": "5th harmonic"
                 },
                 {
-                  "format": "%.3f",
                   "id": "harmonic-6",
                   "input": 5,
                   "text": "6th harmonic"
                 },
                 {
-                  "format": "%.3f",
                   "id": "harmonic-7",
                   "input": 6,
                   "text": "7th harmonic"
                 },
                 {
-                  "format": "%.3f",
                   "id": "harmonic-8",
                   "input": 7,
                   "text": "8th harmonic"
                 },
                 {
-                  "format": "%.3f",
                   "id": "harmonic-9",
                   "input": 8,
                   "text": "9th harmonic"
                 },
                 {
-                  "format": "%.3f",
                   "id": "harmonic-10",
                   "input": 9,
                   "text": "10th harmonic"
@@ -660,7 +530,7 @@
       ],
       "height": 132,
       "help": {
-        "default": "Adds harmonics to a sound. The first slider is the sound itself and each one after it a higher harmonic; the middle is none, and below it is turned over.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "Adds harmonics to a sound. The first slider is the sound itself and each one after it a higher harmonic; the middle is none, and below it is turned over.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
       },
       "schema_version": 1,
       "width": 228

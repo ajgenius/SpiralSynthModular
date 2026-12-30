@@ -608,7 +608,7 @@
           "bounds": [
             0,
             0,
-            360,
+            176,
             184
           ],
           "children": [
@@ -643,55 +643,10 @@
               "type": "Label"
             },
             {
-              "align": "left",
-              "bounds": [
-                156,
-                8,
-                70,
-                16
-              ],
-              "name": "min-heading",
-              "size": 11,
-              "text": {
-                "default": "Min"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                230,
-                8,
-                70,
-                16
-              ],
-              "name": "max-heading",
-              "size": 11,
-              "text": {
-                "default": "Max"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                306,
-                8,
-                44,
-                16
-              ],
-              "name": "clamp-heading",
-              "size": 11,
-              "text": {
-                "default": "Clamp"
-              },
-              "type": "Label"
-            },
-            {
               "bounds": [
                 12,
                 28,
-                320,
+                128,
                 24
               ],
               "children": [
@@ -738,110 +693,30 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
-                },
-                {
-                  "bounds": [
-                    144,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-min",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMIN",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MIN{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    218,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-max",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMAX",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MAX{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    300,
-                    0,
-                    18,
-                    18
-                  ],
-                  "name": "{id}-clamp",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETCLAMP",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "CLAMP{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
-                  },
-                  "type": "CheckBox"
                 }
               ],
               "items": [
                 {
-                  "format": "%.3f",
                   "id": "attack",
                   "input": 0,
                   "text": "Attack (secs)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "decay",
                   "input": 1,
                   "text": "Decay (secs)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "depth",
                   "input": 2,
                   "text": "Depth"
                 },
                 {
-                  "format": "%.3f",
                   "id": "feedback",
                   "input": 3,
                   "text": "Feedback"
                 },
                 {
-                  "format": "%.3f",
                   "id": "spread",
                   "input": 4,
                   "text": "Spread (octaves)"
@@ -859,7 +734,7 @@
       ],
       "height": 152,
       "help": {
-        "default": "A phaser that follows how loud the sound is. Attack and decay set how quickly it follows, and depth how far it moves.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "A phaser that follows how loud the sound is. Attack and decay set how quickly it follows, and depth how far it moves.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
       },
       "schema_version": 1,
       "width": 138

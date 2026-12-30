@@ -656,7 +656,7 @@
               "bounds": [
                 12,
                 28,
-                320,
+                128,
                 24
               ],
               "children": [
@@ -703,10 +703,50 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "threshold",
+                  "input": 1,
+                  "text": "Threshold"
                 },
                 {
+                  "id": "attack",
+                  "input": 2,
+                  "text": "Attack (s)"
+                },
+                {
+                  "id": "decay",
+                  "input": 3,
+                  "text": "Decay (s)"
+                },
+                {
+                  "id": "sustain",
+                  "input": 4,
+                  "text": "Sustain"
+                },
+                {
+                  "id": "release",
+                  "input": 5,
+                  "text": "Release (s)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                156,
+                28,
+                176,
+                24
+              ],
+              "children": [
+                {
                   "bounds": [
-                    144,
+                    0,
                     0,
                     70,
                     18
@@ -730,7 +770,7 @@
                 },
                 {
                   "bounds": [
-                    218,
+                    74,
                     0,
                     70,
                     18
@@ -754,7 +794,7 @@
                 },
                 {
                   "bounds": [
-                    300,
+                    156,
                     0,
                     18,
                     18
@@ -784,35 +824,115 @@
                 {
                   "format": "%.3f",
                   "id": "threshold",
-                  "input": 1,
-                  "text": "Threshold"
+                  "input": 1
                 },
                 {
                   "format": "%.3f",
                   "id": "attack",
-                  "input": 2,
-                  "text": "Attack (s)"
+                  "input": 2
                 },
                 {
                   "format": "%.3f",
                   "id": "decay",
-                  "input": 3,
-                  "text": "Decay (s)"
+                  "input": 3
+                }
+              ],
+              "name": "ranges-1",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                156,
+                124,
+                176,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
                 },
                 {
-                  "format": "%.3f",
-                  "id": "sustain",
-                  "input": 4,
-                  "text": "Sustain"
+                  "bounds": [
+                    74,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
                 },
+                {
+                  "bounds": [
+                    156,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
                 {
                   "format": "%.3f",
                   "id": "release",
-                  "input": 5,
-                  "text": "Release (s)"
+                  "input": 5
                 }
               ],
-              "name": "rows",
+              "name": "ranges-2",
               "step_y": 24,
               "type": "Repeat"
             }
@@ -824,7 +944,7 @@
       ],
       "height": 116,
       "help": {
-        "default": "An envelope started when the driving signal rises over the threshold.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers. The times reach one second until Max is raised there."
+        "default": "An envelope started when the driving signal rises over the threshold.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it. The times reach one second until Max is raised there."
       },
       "schema_version": 1,
       "width": 138

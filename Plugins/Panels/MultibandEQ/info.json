@@ -496,7 +496,7 @@
           "bounds": [
             0,
             0,
-            360,
+            176,
             424
           ],
           "children": [
@@ -531,55 +531,10 @@
               "type": "Label"
             },
             {
-              "align": "left",
-              "bounds": [
-                156,
-                8,
-                70,
-                16
-              ],
-              "name": "min-heading",
-              "size": 11,
-              "text": {
-                "default": "Min"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                230,
-                8,
-                70,
-                16
-              ],
-              "name": "max-heading",
-              "size": 11,
-              "text": {
-                "default": "Max"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                306,
-                8,
-                44,
-                16
-              ],
-              "name": "clamp-heading",
-              "size": 11,
-              "text": {
-                "default": "Clamp"
-              },
-              "type": "Label"
-            },
-            {
               "bounds": [
                 12,
                 28,
-                320,
+                128,
                 24
               ],
               "children": [
@@ -626,170 +581,80 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
-                },
-                {
-                  "bounds": [
-                    144,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-min",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMIN",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MIN{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    218,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-max",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMAX",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MAX{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    300,
-                    0,
-                    18,
-                    18
-                  ],
-                  "name": "{id}-clamp",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETCLAMP",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "CLAMP{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
-                  },
-                  "type": "CheckBox"
                 }
               ],
               "items": [
                 {
-                  "format": "%.1f",
                   "id": "band-1",
                   "input": 0,
                   "text": "50 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-2",
                   "input": 1,
                   "text": "100 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-3",
                   "input": 2,
                   "text": "156 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-4",
                   "input": 3,
                   "text": "220 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-5",
                   "input": 4,
                   "text": "311 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-6",
                   "input": 5,
                   "text": "440 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-7",
                   "input": 6,
                   "text": "622 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-8",
                   "input": 7,
                   "text": "880 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-9",
                   "input": 8,
                   "text": "1250 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-10",
                   "input": 9,
                   "text": "1750 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-11",
                   "input": 10,
                   "text": "2500 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-12",
                   "input": 11,
                   "text": "3500 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-13",
                   "input": 12,
                   "text": "5000 Hz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-14",
                   "input": 13,
                   "text": "10kHz (dB)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-15",
                   "input": 14,
                   "text": "20kHz (dB)"
@@ -807,7 +672,7 @@
       ],
       "height": 162,
       "help": {
-        "default": "Fifteen band equaliser.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "Fifteen band equaliser.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
       },
       "schema_version": 1,
       "width": 340

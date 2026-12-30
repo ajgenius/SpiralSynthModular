@@ -1601,7 +1601,7 @@
           "bounds": [
             0,
             0,
-            378,
+            194,
             424
           ],
           "children": [
@@ -1636,55 +1636,10 @@
               "type": "Label"
             },
             {
-              "align": "left",
-              "bounds": [
-                174,
-                8,
-                70,
-                16
-              ],
-              "name": "min-heading",
-              "size": 11,
-              "text": {
-                "default": "Min"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                248,
-                8,
-                70,
-                16
-              ],
-              "name": "max-heading",
-              "size": 11,
-              "text": {
-                "default": "Max"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                324,
-                8,
-                44,
-                16
-              ],
-              "name": "clamp-heading",
-              "size": 11,
-              "text": {
-                "default": "Clamp"
-              },
-              "type": "Label"
-            },
-            {
               "bounds": [
                 12,
                 28,
-                338,
+                146,
                 24
               ],
               "children": [
@@ -1731,170 +1686,80 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
-                },
-                {
-                  "bounds": [
-                    162,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-min",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMIN",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MIN{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    236,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-max",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMAX",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MAX{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    318,
-                    0,
-                    18,
-                    18
-                  ],
-                  "name": "{id}-clamp",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETCLAMP",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "CLAMP{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
-                  },
-                  "type": "CheckBox"
                 }
               ],
               "items": [
                 {
-                  "format": "%.1f",
                   "id": "low-gain",
                   "input": 0,
                   "text": "Low shelf gain (dB)"
                 },
                 {
-                  "format": "%.2f",
                   "id": "low-frequency",
                   "input": 1,
                   "text": "Low shelf (Hz)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "low-width",
                   "input": 2,
                   "text": "Low shelf slope"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-1-gain",
                   "input": 3,
                   "text": "Band 1 gain (dB)"
                 },
                 {
-                  "format": "%.2f",
                   "id": "band-1-frequency",
                   "input": 4,
                   "text": "Band 1 (Hz)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "band-1-width",
                   "input": 5,
                   "text": "Band 1 width"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-2-gain",
                   "input": 6,
                   "text": "Band 2 gain (dB)"
                 },
                 {
-                  "format": "%.2f",
                   "id": "band-2-frequency",
                   "input": 7,
                   "text": "Band 2 (Hz)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "band-2-width",
                   "input": 8,
                   "text": "Band 2 width"
                 },
                 {
-                  "format": "%.1f",
                   "id": "band-3-gain",
                   "input": 9,
                   "text": "Band 3 gain (dB)"
                 },
                 {
-                  "format": "%.2f",
                   "id": "band-3-frequency",
                   "input": 10,
                   "text": "Band 3 (Hz)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "band-3-width",
                   "input": 11,
                   "text": "Band 3 width"
                 },
                 {
-                  "format": "%.1f",
                   "id": "high-gain",
                   "input": 12,
                   "text": "High shelf gain (dB)"
                 },
                 {
-                  "format": "%.2f",
                   "id": "high-frequency",
                   "input": 13,
                   "text": "High shelf (Hz)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "high-width",
                   "input": 14,
                   "text": "High shelf slope"
@@ -1912,7 +1777,7 @@
       ],
       "height": 214,
       "help": {
-        "default": "Three bands to boost or cut anywhere, with a shelf at each end for the lows and highs. The last row is how wide each band is, or how steep each shelf.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "Three bands to boost or cut anywhere, with a shelf at each end for the lows and highs. The last row is how wide each band is, or how steep each shelf.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
       },
       "schema_version": 1,
       "width": 228

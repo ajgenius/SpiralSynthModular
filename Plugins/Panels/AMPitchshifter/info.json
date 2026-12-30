@@ -298,7 +298,7 @@
           "bounds": [
             0,
             0,
-            444,
+            260,
             160
           ],
           "children": [
@@ -348,55 +348,10 @@
               "type": "Label"
             },
             {
-              "align": "left",
-              "bounds": [
-                240,
-                8,
-                70,
-                16
-              ],
-              "name": "min-heading",
-              "size": 11,
-              "text": {
-                "default": "Min"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                314,
-                8,
-                70,
-                16
-              ],
-              "name": "max-heading",
-              "size": 11,
-              "text": {
-                "default": "Max"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                390,
-                8,
-                44,
-                16
-              ],
-              "name": "clamp-heading",
-              "size": 11,
-              "text": {
-                "default": "Clamp"
-              },
-              "type": "Label"
-            },
-            {
               "bounds": [
                 12,
                 28,
-                404,
+                212,
                 24
               ],
               "children": [
@@ -443,104 +398,25 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
-                },
-                {
-                  "bounds": [
-                    228,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-min",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMIN",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MIN{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    302,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-max",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMAX",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MAX{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    384,
-                    0,
-                    18,
-                    18
-                  ],
-                  "name": "{id}-clamp",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETCLAMP",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "CLAMP{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
-                  },
-                  "type": "CheckBox"
                 }
               ],
               "items": [
                 {
-                  "format": "%.0f",
                   "id": "enabled",
                   "input": 0,
                   "text": "Enabled"
                 },
                 {
-                  "format": "%.3f",
                   "id": "pitch",
                   "input": 1,
                   "text": "Pitch (times)"
                 },
                 {
-                  "format": "%.0f",
                   "id": "cents",
                   "input": 2,
                   "text": "Cents (0 = off)"
                 },
                 {
-                  "format": "%.0f",
                   "id": "buffer",
                   "input": 3,
                   "text": "Buffer size"
@@ -596,7 +472,7 @@
       ],
       "height": 118,
       "help": {
-        "default": "Moves the pitch: 2 is an octave up and 0.5 an octave down. A small buffer flutters and a large one echoes. Cents, in the settings, takes over from pitch unless it is 0.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "Moves the pitch: 2 is an octave up and 0.5 an octave down. A small buffer flutters and a large one echoes. Cents, in the settings, takes over from pitch unless it is 0.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
       },
       "schema_version": 1,
       "width": 116

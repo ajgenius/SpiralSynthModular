@@ -1151,7 +1151,7 @@
           "bounds": [
             0,
             0,
-            378,
+            194,
             304
           ],
           "children": [
@@ -1186,55 +1186,10 @@
               "type": "Label"
             },
             {
-              "align": "left",
-              "bounds": [
-                174,
-                8,
-                70,
-                16
-              ],
-              "name": "min-heading",
-              "size": 11,
-              "text": {
-                "default": "Min"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                248,
-                8,
-                70,
-                16
-              ],
-              "name": "max-heading",
-              "size": 11,
-              "text": {
-                "default": "Max"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                324,
-                8,
-                44,
-                16
-              ],
-              "name": "clamp-heading",
-              "size": 11,
-              "text": {
-                "default": "Clamp"
-              },
-              "type": "Label"
-            },
-            {
               "bounds": [
                 12,
                 28,
-                338,
+                146,
                 24
               ],
               "children": [
@@ -1281,140 +1236,55 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
-                },
-                {
-                  "bounds": [
-                    162,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-min",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMIN",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MIN{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    236,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-max",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMAX",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MAX{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    318,
-                    0,
-                    18,
-                    18
-                  ],
-                  "name": "{id}-clamp",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETCLAMP",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "CLAMP{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
-                  },
-                  "type": "CheckBox"
                 }
               ],
               "items": [
                 {
-                  "format": "%.3f",
                   "id": "speed",
                   "input": 0,
                   "text": "Speed (inches/sec)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "dry",
                   "input": 1,
                   "text": "Dry level (dB)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "head-1",
                   "input": 2,
                   "text": "Head 1 distance"
                 },
                 {
-                  "format": "%.1f",
                   "id": "level-1",
                   "input": 3,
                   "text": "Head 1 level (dB)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "head-2",
                   "input": 4,
                   "text": "Head 2 distance"
                 },
                 {
-                  "format": "%.1f",
                   "id": "level-2",
                   "input": 5,
                   "text": "Head 2 level (dB)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "head-3",
                   "input": 6,
                   "text": "Head 3 distance"
                 },
                 {
-                  "format": "%.1f",
                   "id": "level-3",
                   "input": 7,
                   "text": "Head 3 level (dB)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "head-4",
                   "input": 8,
                   "text": "Head 4 distance"
                 },
                 {
-                  "format": "%.1f",
                   "id": "level-4",
                   "input": 9,
                   "text": "Head 4 level (dB)"
@@ -1432,7 +1302,7 @@
       ],
       "height": 166,
       "help": {
-        "default": "A tape loop with four playback heads. Distance is how far each head sits from the recording head, so how late it plays, and the level under it is how loud. A slower tape makes every head later, and changing the speed bends the pitch.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "A tape loop with four playback heads. Distance is how far each head sits from the recording head, so how late it plays, and the level under it is how loud. A slower tape makes every head later, and changing the speed bends the pitch.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
       },
       "schema_version": 1,
       "width": 218

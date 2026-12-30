@@ -768,7 +768,7 @@
           "bounds": [
             0,
             0,
-            378,
+            194,
             232
           ],
           "children": [
@@ -803,55 +803,10 @@
               "type": "Label"
             },
             {
-              "align": "left",
-              "bounds": [
-                174,
-                8,
-                70,
-                16
-              ],
-              "name": "min-heading",
-              "size": 11,
-              "text": {
-                "default": "Min"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                248,
-                8,
-                70,
-                16
-              ],
-              "name": "max-heading",
-              "size": 11,
-              "text": {
-                "default": "Max"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                324,
-                8,
-                44,
-                16
-              ],
-              "name": "clamp-heading",
-              "size": 11,
-              "text": {
-                "default": "Clamp"
-              },
-              "type": "Label"
-            },
-            {
               "bounds": [
                 12,
                 28,
-                338,
+                146,
                 24
               ],
               "children": [
@@ -898,122 +853,40 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
-                },
-                {
-                  "bounds": [
-                    162,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-min",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMIN",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MIN{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    236,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-max",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMAX",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MAX{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    318,
-                    0,
-                    18,
-                    18
-                  ],
-                  "name": "{id}-clamp",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETCLAMP",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "CLAMP{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
-                  },
-                  "type": "CheckBox"
                 }
               ],
               "items": [
                 {
-                  "format": "%.0f",
                   "id": "double",
                   "input": 0,
                   "text": "Double delay"
                 },
                 {
-                  "format": "%.2f",
                   "id": "rate-1",
                   "input": 1,
                   "text": "LFO 1 rate (Hz)"
                 },
                 {
-                  "format": "%.2f",
                   "id": "range-1",
                   "input": 2,
                   "text": "LFO 1 range (secs)"
                 },
                 {
-                  "format": "%.2f",
                   "id": "rate-2",
                   "input": 3,
                   "text": "LFO 2 rate (Hz)"
                 },
                 {
-                  "format": "%.2f",
                   "id": "range-2",
                   "input": 4,
                   "text": "LFO 2 range (secs)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "feedback",
                   "input": 5,
                   "text": "Feedback (%)"
                 },
                 {
-                  "format": "%.3f",
                   "id": "mix",
                   "input": 6,
                   "text": "Mix"
@@ -1031,7 +904,7 @@
       ],
       "height": 162,
       "help": {
-        "default": "A flanger with very long delays, swept by two oscillators at once. Double delay makes them twice as long, in rougher quality.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "A flanger with very long delays, swept by two oscillators at once. Double delay makes them twice as long, in rougher quality.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
       },
       "schema_version": 1,
       "width": 152

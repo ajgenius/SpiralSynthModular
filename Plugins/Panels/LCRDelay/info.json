@@ -1273,7 +1273,7 @@
           "bounds": [
             0,
             0,
-            360,
+            176,
             328
           ],
           "children": [
@@ -1308,55 +1308,10 @@
               "type": "Label"
             },
             {
-              "align": "left",
-              "bounds": [
-                156,
-                8,
-                70,
-                16
-              ],
-              "name": "min-heading",
-              "size": 11,
-              "text": {
-                "default": "Min"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                230,
-                8,
-                70,
-                16
-              ],
-              "name": "max-heading",
-              "size": 11,
-              "text": {
-                "default": "Max"
-              },
-              "type": "Label"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                306,
-                8,
-                44,
-                16
-              ],
-              "name": "clamp-heading",
-              "size": 11,
-              "text": {
-                "default": "Clamp"
-              },
-              "type": "Label"
-            },
-            {
               "bounds": [
                 12,
                 28,
-                320,
+                128,
                 24
               ],
               "children": [
@@ -1403,146 +1358,60 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
-                },
-                {
-                  "bounds": [
-                    144,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-min",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMIN",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MIN{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    218,
-                    0,
-                    70,
-                    18
-                  ],
-                  "format": "{format}",
-                  "name": "{id}-max",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETMAX",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "MAX{input}",
-                  "type": "TextEntry"
-                },
-                {
-                  "bounds": [
-                    300,
-                    0,
-                    18,
-                    18
-                  ],
-                  "name": "{id}-clamp",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETCLAMP",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "CLAMP{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
-                  },
-                  "type": "CheckBox"
                 }
               ],
               "items": [
                 {
-                  "format": "%.1f",
                   "id": "left",
                   "input": 0,
                   "text": "Left delay (ms)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "left-level",
                   "input": 1,
                   "text": "Left level (%)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "centre",
                   "input": 2,
                   "text": "Centre delay (ms)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "centre-level",
                   "input": 3,
                   "text": "Centre level (%)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "right",
                   "input": 4,
                   "text": "Right delay (ms)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "right-level",
                   "input": 5,
                   "text": "Right level (%)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "feedback",
                   "input": 6,
                   "text": "Feedback (%)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "high-damp",
                   "input": 7,
                   "text": "High damp (%)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "low-damp",
                   "input": 8,
                   "text": "Low damp (%)"
                 },
                 {
-                  "format": "%.1f",
                   "id": "spread",
                   "input": 9,
                   "text": "Spread"
                 },
                 {
-                  "format": "%.3f",
                   "id": "mix",
                   "input": 10,
                   "text": "Mix"
@@ -1560,7 +1429,7 @@
       ],
       "height": 175,
       "help": {
-        "default": "Three delays of the same sound: one on the left, one on the right, and one in the centre that both sides hear.\n\nThe centre one also echoes. Feedback sets how much of it comes round again, turned over below zero, and the damping thins its lows and highs each time. Spread sets how far apart left and right are, and Mix how much of the delays is heard.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "Three delays of the same sound: one on the left, one on the right, and one in the centre that both sides hear.\n\nThe centre one also echoes. Feedback sets how much of it comes round again, turned over below zero, and the damping thins its lows and highs each time. Spread sets how far apart left and right are, and Mix how much of the delays is heard.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
       },
       "schema_version": 1,
       "width": 270
