@@ -8,6 +8,7 @@ libSpiralPanels_la_SOURCES = \
 	include/Binding.h src/Binding.cpp \
 	include/MemorySource.h src/MemorySource.cpp \
 	include/RowSource.h src/RowSource.cpp \
+	include/Formula.h src/Formula.cpp \
 	include/ValueRule.h src/ValueRule.cpp \
 	include/Handlers.h src/Handlers.cpp \
 	include/RangeConstraint.h src/RangeConstraint.cpp \

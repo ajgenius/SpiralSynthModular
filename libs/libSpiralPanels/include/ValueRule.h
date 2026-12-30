@@ -3,6 +3,7 @@
 #define SPIRAL_DATA_VALUE_RULE_H
 
 #include "DataSource.h"
+#include "Formula.h"
 #include <string>
 #include <utility>
 #include <vector>
@@ -26,12 +27,9 @@ namespace Spiral
 				static bool Parse(const Spumoni::JSON *node, Text &out);
 			};
 
-			class Scope
+			class Scope: public Formula::Names
 			{
 			public:
-				virtual ~Scope() {}
-				virtual bool HasField(const std::string &name) const = 0;
-				virtual double Field(const std::string &name) const = 0;
 				virtual bool HasAttribute(const std::string &control, const std::string &attribute) const = 0;
 				virtual double Attribute(const std::string &control, const std::string &attribute) const = 0;
 				virtual std::string Localize(const Text &text) const { return text.fallback; }
@@ -47,6 +45,7 @@ namespace Spiral
 				LessThan,
 				Select,
 				Attribute,
+				Computed,
 				Any,
 				All,
 				Not
@@ -84,6 +83,7 @@ namespace Spiral
 			std::vector<double> m_Values;
 			Text m_On, m_Off;
 			std::vector<ValueRule> m_Cases;
+			Formula m_Formula;
 		};
 	}
 }

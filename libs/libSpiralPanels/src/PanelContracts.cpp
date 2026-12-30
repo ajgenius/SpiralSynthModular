@@ -111,6 +111,17 @@ namespace Spiral
 			if (keys.size() == 1 && keys[0] == "not")
 				return IsBinding(value->Get("not"));
 
+			if (keys.size() == 1 && keys[0] == "formula")
+			{
+				if (!IsString(value->Get("formula")))
+					return false;
+
+				const std::string &text = value->Get("formula")->Text();
+				Data::Formula formula;
+				std::string problem;
+				return text.find('{') != std::string::npos || Data::Formula::Parse(text, formula, problem);
+			}
+
 			if (IsString(value->Get("property")))
 			{
 				std::vector<std::string> extra;

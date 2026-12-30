@@ -65,7 +65,7 @@ namespace Spiral
 			if (!node || node->GetType() != Spumoni::JSON::Object)
 				return false;
 			return node->Get("property") || node->Get("control") || node->Get("any") || node->Get("all") ||
-				node->Get("not");
+				node->Get("not") || node->Get("formula");
 		}
 
 		bool ValueRule::Parse(const Spumoni::JSON *node, const Scope &scope, ValueRule &out, std::string &problem)
@@ -134,6 +134,15 @@ namespace Spiral
 				out.m_Control = control->Text();
 				out.m_AttributeName = attribute->Text();
 				return true;
+			}
+
+			if (const Spumoni::JSON *formula = node->Get("formula"))
+			{
+				if (keys.size() != 1 || formula->GetType() != Spumoni::JSON::String)
+					return Refuse(problem, "a formula is a text and stands alone");
+
+				out.m_Kind = Computed;
+				return Formula::Parse(formula->Text(), out.m_Formula, problem) && out.m_Formula.Verify(scope, problem);
 			}
 
 			const Spumoni::JSON *property = node->Get("property");
@@ -251,6 +260,12 @@ namespace Spiral
 				return ControlValue(scope.Localize(Compare(m_Test, scope) ? m_On : m_Off));
 			case Attribute:
 				return ControlValue(scope.Attribute(m_Control, m_AttributeName));
+			case Computed:
+			{
+				ControlValue computed(m_Formula.Evaluate(scope));
+				computed.boolean = computed.number != 0;
+				return computed;
+			}
 			case Any:
 				for (size_t i = 0; i < m_Cases.size(); ++i)
 					if (m_Cases[i].Holds(scope))
