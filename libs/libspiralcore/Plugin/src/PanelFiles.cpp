@@ -50,28 +50,40 @@ PanelFiles::PanelFiles(const SearchPaths &paths, const vector<string> *ladspaPor
 				continue;
 
 			Spumoni::JSONOwner info(Spumoni::ParseJSON(path.c_str()));
-			const JSON *target = info.get() && info->GetType() == JSON::Object ? info->Get("for") : NULL;
-			const JSON *ui = target ? info->Get("ui") : NULL;
+			const JSON *targets = info.get() && info->GetType() == JSON::Object ? info->Get("for") : NULL;
+			const JSON *ui = targets ? info->Get("ui") : NULL;
 
-			if (!target || target->GetType() != JSON::Object || !ui || ui->GetType() != JSON::Object)
+			if (!targets || !ui || ui->GetType() != JSON::Object)
 				continue;
 
-			static const char *const kinds[] = {"device", "ladspa"};
-
-			for (size_t k = 0; k < sizeof(kinds) / sizeof(kinds[0]); ++k)
-			{
-				if (ladspaPorts && string(kinds[k]) == "ladspa" &&
-					(!MatchingPorts(target->Get("ports"), *ladspaPorts) ||
-					 !ui->Get("panel") || ui->Get("panel")->GetType() != JSON::Object))
-					continue;
-
-				const JSON *what = target->Get(kinds[k]);
-				long id = 0;
-
-				if (what && what->Integer(id) && !m_Paths.count(Key(kinds[k], id)))
-					m_Paths[Key(kinds[k], id)] = path;
-			}
+			if (targets->GetType() != JSON::Array)
+				Claim(*targets, *ui, path, ladspaPorts);
+			else
+				for (size_t t = 0; t < targets->Size(); ++t)
+					Claim(*targets->At(t), *ui, path, ladspaPorts);
 		}
+	}
+}
+
+void PanelFiles::Claim(const JSON &target, const JSON &ui, const string &path, const vector<string> *ladspaPorts)
+{
+	static const char *const kinds[] = {"device", "ladspa"};
+
+	if (target.GetType() != JSON::Object)
+		return;
+
+	for (size_t k = 0; k < sizeof(kinds) / sizeof(kinds[0]); ++k)
+	{
+		if (ladspaPorts && string(kinds[k]) == "ladspa" &&
+			(!MatchingPorts(target.Get("ports"), *ladspaPorts) ||
+			 !ui.Get("panel") || ui.Get("panel")->GetType() != JSON::Object))
+			continue;
+
+		const JSON *what = target.Get(kinds[k]);
+		long id = 0;
+
+		if (what && what->Integer(id) && !m_Paths.count(Key(kinds[k], id)))
+			m_Paths[Key(kinds[k], id)] = path;
 	}
 }
 

@@ -27,6 +27,9 @@ public:
 	Spumoni::JSON *Read(const char *kind, long id, std::string *path = NULL) const;
 
 private:
+	void Claim(const Spumoni::JSON &target, const Spumoni::JSON &ui, const std::string &path,
+		const std::vector<std::string> *ladspaPorts);
+
 	std::map<std::string, std::string> m_Paths;
 };
 
