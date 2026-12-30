@@ -64,6 +64,7 @@ namespace Spiral
 			unsigned Anchors() const { return m_Anchors; }
 			bool Fits() const { return m_Fits; }
 			virtual bool Wants(int &, int &) { return false; }
+			virtual bool ColumnMiddle(int, int &) { return false; }
 			ControlView *View() const { return m_View; }
 			int X() const { return m_X; }
 			int Y() const { return m_Y; }

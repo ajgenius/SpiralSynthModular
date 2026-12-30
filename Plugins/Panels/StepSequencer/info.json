@@ -154,6 +154,7 @@
   "ui": {
     "control_contracts": {
       "Controls": 1,
+      "Meters": 1,
       "Patch": 1
     },
     "panel": {
@@ -308,7 +309,7 @@
         {
           "bounds": [
             83,
-            5,
+            13,
             468,
             123
           ],
@@ -346,6 +347,34 @@
           },
           "type": "Patch::StepLevels",
           "value": "DEFAULT{step}"
+        },
+        {
+          "along": "steps",
+          "bounds": [
+            103,
+            1,
+            15,
+            15
+          ],
+          "children": [
+            {
+              "bounds": [
+                0,
+                0,
+                15,
+                15
+              ],
+              "choice": "{index}",
+              "color_role": "matrix.status",
+              "name": "lamp-{index}",
+              "property": "STEP",
+              "type": "Meters::LED"
+            }
+          ],
+          "count_property": "VALUE2",
+          "max_count": 64,
+          "name": "lamp",
+          "type": "Repeat"
         },
         {
           "bounds": [
@@ -3349,7 +3378,7 @@
           "type": "Settings"
         }
       ],
-      "height": 133,
+      "height": 141,
       "help": {
         "default": "Sends one value for each step. It needs two wires: it only runs while the gate is open, and goes to the next step at each trigger. Closing the gate goes back to the first step.\n\nDraw across the grid to set the steps. The panel is as wide as Steps, and the lit step is the one playing. Steps past the end keep their values. With Reset on, a closed gate gives Closed value, and without it the last step is kept.\n\nFor notes, set Every step to -1 and -0.85 in the settings, and wire this into a NoteSnap.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },

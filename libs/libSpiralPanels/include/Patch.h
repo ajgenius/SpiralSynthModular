@@ -261,6 +261,7 @@ namespace Spiral
 			virtual void Load();
 			virtual void Refresh();
 			virtual bool Wants(int &width, int &height);
+			virtual bool ColumnMiddle(int column, int &x);
 			void DeclareEvents(std::vector<Event> &out) const;
 
 			LevelGrid &Grid();

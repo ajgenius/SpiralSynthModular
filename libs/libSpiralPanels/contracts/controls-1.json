@@ -114,6 +114,7 @@
     "Repeat": {
       "extends": "Controls::Container",
       "attributes": {
+        "along": ["string"],
         "children": ["template"],
         "count_property": ["string"],
         "items": ["array"],

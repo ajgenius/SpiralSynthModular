@@ -171,6 +171,7 @@ namespace Spiral
 			void BuildRepeat(const Spiral::Panels::Node &node, int originX, int originY);
 			void BuildChoices(const Spiral::Panels::Node &node, const std::vector<std::vector<PanelControl *> > &choices);
 			void ShowRepeats();
+			void AlignRepeats();
 			void StartCopies(const PanelProperty &count, int before, int after);
 
 			struct Repeat
@@ -185,6 +186,10 @@ namespace Spiral
 				int Shown;
 				bool HasCell;
 				int CellRight;
+				std::string Along;
+				PanelControl *Grid;
+				int CellMiddle;
+				std::vector<int> Shifts;
 			};
 			int RepeatCount(const Repeat &repeat) const;
 			std::vector<Repeat> m_Repeats;

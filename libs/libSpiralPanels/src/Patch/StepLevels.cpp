@@ -101,6 +101,18 @@ namespace Spiral
 			return true;
 		}
 
+		bool StepLevelsControl::ColumnMiddle(int column, int &x)
+		{
+			const LevelGrid &grid = Grid();
+
+			if (column < 0 || column >= grid.ShownColumns())
+				return false;
+
+			x = ((int)grid.X(column) + (int)grid.X(column + 1)) / 2;
+
+			return true;
+		}
+
 		void StepLevelsControl::Load()
 		{
 			Refresh();

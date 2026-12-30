@@ -293,6 +293,18 @@ namespace Spiral
 				m_Building = false;
 				for (size_t i = 0; i < m_Controls.size(); ++i)
 					m_Controls[i]->VerifyBindings();
+
+				for (size_t r = 0; r < m_Repeats.size(); ++r)
+				{
+					int middle;
+					PanelControl *grid = m_Repeats[r].Along.empty() ? NULL : FindControl(m_Repeats[r].Along);
+
+					if (grid && grid->View() && grid->ColumnMiddle(0, middle))
+						m_Repeats[r].Grid = grid;
+					else if (!m_Repeats[r].Along.empty())
+						Report("along: no grid with columns named " + m_Repeats[r].Along);
+				}
+
 				m_Host.EndBuild();
 			}
 
@@ -956,12 +968,16 @@ namespace Spiral
 			repeat.AutoWidth = !m_InSettings && (m_AutoWidth ? m_AutoWidth->AsBool() : repeat.StepX > 0);
 			repeat.HasCell = node.HasBounds();
 			repeat.CellRight = 0;
+			repeat.CellMiddle = 0;
+			repeat.Along = PanelControl::TextOf(node.Attribute("along"));
+			repeat.Grid = NULL;
 
 			if (repeat.HasCell)
 			{
 				int hostX, hostY;
 				m_Host.Origin(hostX, hostY);
 				repeat.CellRight = originX + (int)node.GetBounds().X + (int)node.GetBounds().W - hostX;
+				repeat.CellMiddle = repeat.CellRight - (int)node.GetBounds().W + (int)node.GetBounds().W / 2;
 			}
 
 			double most = repeat.Count && repeat.Count->HasRange() ? repeat.Count->Max() : 1;
@@ -1019,6 +1035,7 @@ namespace Spiral
 			for (size_t i = placed; i < m_Placed.size(); ++i)
 				m_Placed[i].Repeated = repeat.AutoWidth;
 
+			repeat.Shifts.resize(repeat.Copies.size());
 			m_Repeats.push_back(repeat);
 
 			if (Spiral::Panels::Repeat::Chooses(node))
@@ -1283,6 +1300,7 @@ namespace Spiral
 			m_Layout = index;
 			ShowRepeats();
 			Arrange();
+			AlignRepeats();
 			m_Host.Redraw();
 		}
 
@@ -1331,6 +1349,45 @@ namespace Spiral
 			m_RepeatWidth = width > 0 ? width + m_Padding : 0;
 		}
 
+		void Panel::AlignRepeats()
+		{
+			int originX, originY;
+			m_Host.Origin(originX, originY);
+			bool moved = false;
+
+			for (size_t r = 0; r < m_Repeats.size(); ++r)
+			{
+				Repeat &repeat = m_Repeats[r];
+
+				if (!repeat.Grid)
+					continue;
+
+				int gridX, y, w, h, middle;
+				repeat.Grid->View()->GetBounds(gridX, y, w, h);
+
+				for (int i = 0; i < repeat.Shown && i < (int)repeat.Copies.size() && repeat.Grid->ColumnMiddle(i, middle); ++i)
+				{
+					const int shift = gridX - originX + middle - repeat.CellMiddle;
+
+					if (shift == repeat.Shifts[i])
+						continue;
+
+					for (size_t v = 0; v < repeat.Copies[i].size(); ++v)
+					{
+						int x;
+						repeat.Copies[i][v]->GetBounds(x, y, w, h);
+						repeat.Copies[i][v]->SetBounds(x + shift - repeat.Shifts[i], y, w, h);
+					}
+
+					repeat.Shifts[i] = shift;
+					moved = true;
+				}
+			}
+
+			if (moved)
+				m_Host.Redraw();
+		}
+
 		void Panel::Load(bool patch)
 		{
 			m_Loading = true;
@@ -1349,6 +1406,7 @@ namespace Spiral
 			}
 
 			Arrange();
+			AlignRepeats();
 			m_Patch = false;
 			m_Loading = false;
 		}
@@ -1374,6 +1432,7 @@ namespace Spiral
 			}
 
 			Arrange();
+			AlignRepeats();
 			m_Loading = false;
 		}
 
