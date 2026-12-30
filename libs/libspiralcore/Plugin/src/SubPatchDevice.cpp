@@ -286,6 +286,8 @@ bool SubPatchDevice::GeneratePanel(std::string &Document)
 		return true;
 	}
 
-	Document = "{\"panel\":{\"schema_version\":1,\"width\":320,\"height\":32,\"children\":[]}}";
+	Document = "{\"panel\":{\"schema_version\":1,\"width\":320,\"height\":32,\"children\":[],"
+			   "\"help\":\"A patch inside this one. Right click the title and pick Open Subpatch to work on "
+			   "what is inside, or Ungroup to put its devices back in this patch.\"}}";
 	return true;
 }

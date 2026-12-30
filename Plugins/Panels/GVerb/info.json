@@ -646,6 +646,9 @@
         }
       ],
       "height": 190,
+      "help": {
+        "default": "A reverb with one input and two outputs. Room size and reverb time set the space and how long it rings, damping dulls the tail, and the input bandwidth dulls what goes in. Dry, early and tail set how much of each is heard."
+      },
       "schema_version": 1,
       "width": 320
     }

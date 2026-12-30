@@ -30,6 +30,9 @@
       "schema_version": 1,
       "width": 612,
       "height": 274,
+      "help": {
+        "default": "Plays and records notes, a pattern at a time. Click in the roll to add a note, and right click one to delete it or set its velocity.\n\nPattern is the one shown and Pattern to play the one heard. Length and Speed belong to the pattern. Pat Seq plays patterns one after another, and -1 goes back to the first.\n\nRecord replaces the notes in the selected pattern as playback passes. Snap and Grid keep edits to an interval. The settings button has the sequence input, live recording, zoom and the display."
+      },
       "children": [
         {
           "name": "roll",
