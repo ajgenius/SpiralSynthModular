@@ -10,6 +10,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	CanyonDelay/info.json \
 	Chebyshev/info.json \
 	CombFilter/info.json \
+	Crossfade/info.json \
 	CrossoverDistortion/info.json \
 	Decimator/info.json \
 	Diode/info.json \
@@ -19,6 +20,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
 	Foldover/info.json \
+	FractionalDelay/info.json \
 	Freeverb/info.json \
 	Gate/info.json \
 	GiantFlange/info.json \
@@ -45,6 +47,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	PlateReverb/info.json \
 	PointerCast/info.json \
 	RateShifter/info.json \
+	RetroFlanger/info.json \
 	ReverseDelay/info.json \
 	RingMod2/info.json \
 	RingModLFO/info.json \
@@ -84,6 +87,8 @@ chebyshevdir = @PLUGINDIR@/panels/Chebyshev
 dist_chebyshev_DATA = Chebyshev/info.json
 combfilterdir = @PLUGINDIR@/panels/CombFilter
 dist_combfilter_DATA = CombFilter/info.json
+crossfadedir = @PLUGINDIR@/panels/Crossfade
+dist_crossfade_DATA = Crossfade/info.json
 crossoverdistortiondir = @PLUGINDIR@/panels/CrossoverDistortion
 dist_crossoverdistortion_DATA = CrossoverDistortion/info.json
 decimatordir = @PLUGINDIR@/panels/Decimator
@@ -102,6 +107,8 @@ flangerdir = @PLUGINDIR@/panels/Flanger
 dist_flanger_DATA = Flanger/info.json
 foldoverdir = @PLUGINDIR@/panels/Foldover
 dist_foldover_DATA = Foldover/info.json
+fractionaldelaydir = @PLUGINDIR@/panels/FractionalDelay
+dist_fractionaldelay_DATA = FractionalDelay/info.json
 freeverbdir = @PLUGINDIR@/panels/Freeverb
 dist_freeverb_DATA = Freeverb/info.json
 gatedir = @PLUGINDIR@/panels/Gate
@@ -154,6 +161,8 @@ pointercastdir = @PLUGINDIR@/panels/PointerCast
 dist_pointercast_DATA = PointerCast/info.json
 rateshifterdir = @PLUGINDIR@/panels/RateShifter
 dist_rateshifter_DATA = RateShifter/info.json
+retroflangerdir = @PLUGINDIR@/panels/RetroFlanger
+dist_retroflanger_DATA = RetroFlanger/info.json
 reversedelaydir = @PLUGINDIR@/panels/ReverseDelay
 dist_reversedelay_DATA = ReverseDelay/info.json
 ringmod2dir = @PLUGINDIR@/panels/RingMod2
