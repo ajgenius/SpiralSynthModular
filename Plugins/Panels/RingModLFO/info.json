@@ -17,7 +17,8 @@
   },
   "ui": {
     "control_contracts": {
-      "Controls": 1
+      "Controls": 1,
+      "Meters": 1
     },
     "panel": {
       "children": [
@@ -26,7 +27,7 @@
             0,
             0,
             176,
-            124
+            162
           ],
           "name": "pages",
           "page_padding": 0,
@@ -283,6 +284,23 @@
                   },
                   "step_x": 29,
                   "type": "ChoiceGroup"
+                },
+                {
+                  "bounds": [
+                    6,
+                    108,
+                    164,
+                    34
+                  ],
+                  "divisions": 2,
+                  "name": "mixed",
+                  "samples": {
+                    "formula": "0.9 * (VALUE2 * sine(2 * t) + VALUE3 * triangle(2 * t) + VALUE4 * saw(2 * t) + VALUE5 * square(2 * t)) / (abs(VALUE2) + abs(VALUE3) + abs(VALUE4) + abs(VALUE5))"
+                  },
+                  "tooltip": {
+                    "default": "The mixed wave, two cycles of it"
+                  },
+                  "type": "Meters::FunctionPlot"
                 }
               ],
               "title": {
@@ -871,9 +889,9 @@
           "type": "Settings"
         }
       ],
-      "height": 126,
+      "height": 164,
       "help": {
-        "default": "Ring modulation by a built in oscillator. A depth of 1 is amplitude modulation and 2 is ring modulation.\n\nPress a wave to mix it in, and set how much with its slider. At least one stays pressed. The percentages show each wave's share of the whole, below zero for a wave that is turned over. The Numbers page takes levels below zero, which turn a wave over.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "Ring modulation by a built in oscillator. A depth of 1 is amplitude modulation and 2 is ring modulation.\n\nPress a wave to mix it in, and set how much with its slider. At least one stays pressed. The percentages show each wave's share of the whole, below zero for a wave that is turned over, and the display draws the mix itself. The Numbers page takes levels below zero, which turn a wave over.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
       "width": 176
