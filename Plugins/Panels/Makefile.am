@@ -16,6 +16,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	Diode/info.json \
 	DJEQ/info.json \
 	DJFlanger/info.json \
+	Dyson/info.json \
 	FastOverdrive/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
@@ -52,7 +53,10 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	RingMod2/info.json \
 	RingModLFO/info.json \
 	SatanMaximiser/info.json \
+	SC1/info.json \
+	SC3/info.json \
 	SC4/info.json \
+	SE4/info.json \
 	SmoothDecimator/info.json \
 	StateVariableFilter/info.json \
 	TapeDelay/info.json \
@@ -99,6 +103,8 @@ djeqdir = @PLUGINDIR@/panels/DJEQ
 dist_djeq_DATA = DJEQ/info.json
 djflangerdir = @PLUGINDIR@/panels/DJFlanger
 dist_djflanger_DATA = DJFlanger/info.json
+dysondir = @PLUGINDIR@/panels/Dyson
+dist_dyson_DATA = Dyson/info.json
 fastoverdrivedir = @PLUGINDIR@/panels/FastOverdrive
 dist_fastoverdrive_DATA = FastOverdrive/info.json
 feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
@@ -171,8 +177,14 @@ ringmodlfodir = @PLUGINDIR@/panels/RingModLFO
 dist_ringmodlfo_DATA = RingModLFO/info.json
 satanmaximiserdir = @PLUGINDIR@/panels/SatanMaximiser
 dist_satanmaximiser_DATA = SatanMaximiser/info.json
+sc1dir = @PLUGINDIR@/panels/SC1
+dist_sc1_DATA = SC1/info.json
+sc3dir = @PLUGINDIR@/panels/SC3
+dist_sc3_DATA = SC3/info.json
 sc4dir = @PLUGINDIR@/panels/SC4
 dist_sc4_DATA = SC4/info.json
+se4dir = @PLUGINDIR@/panels/SE4
+dist_se4_DATA = SE4/info.json
 smoothdecimatordir = @PLUGINDIR@/panels/SmoothDecimator
 dist_smoothdecimator_DATA = SmoothDecimator/info.json
 statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
