@@ -24,6 +24,7 @@
 
 /*****************************************************************************/
 
+#include <climits>
 #include <cstdlib>
 
 /*****************************************************************************/
@@ -145,7 +146,9 @@ namespace pink {
 		    p.data_points[p.first_point] = p.noise_source.getValue();
 		    p.first_point = (p.first_point + 1) % 4;
 		    p.multiplier = frequency/p.sample_rate;
-		    p.counter = (unsigned long)(p.sample_rate/frequency);
+
+		    LADSPA_Data period = p.sample_rate/frequency;
+		    p.counter = (period < ULONG_MAX) ? (unsigned long)period : ULONG_MAX;
 		}
 	    }
 	}

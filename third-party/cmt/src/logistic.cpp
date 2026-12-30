@@ -25,6 +25,7 @@
 
 /*****************************************************************************/
 
+#include <climits>
 #include <cstdlib>
 
 /*****************************************************************************/
@@ -104,7 +105,8 @@ namespace logistic {
 		remain -= jump_samples;
 		if (p.counter==0) {
 		    p.x = r*p.x*(1.0f - p.x);
-		    p.counter = (unsigned)(p.sample_rate/frequency);
+		    LADSPA_Data period = p.sample_rate/frequency;
+		    p.counter = (period < UINT_MAX) ? (unsigned)period : UINT_MAX;
 		}
 	    }
 	}
