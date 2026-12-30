@@ -1,0 +1,650 @@
+{
+  "schema_version": 1,
+  "name": "DJ Flanger",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1438,
+    "ports": [
+      "input control LFO sync",
+      "input control LFO period (s)",
+      "input control LFO depth (ms)",
+      "input control Feedback (%)",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            180,
+            90
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    11,
+                    9,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "period",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "tooltip": {
+                    "default": "Period (secs)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    11,
+                    55,
+                    45,
+                    11
+                  ],
+                  "name": "period-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Period"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    66,
+                    9,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "depth",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Depth (ms)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    66,
+                    55,
+                    45,
+                    11
+                  ],
+                  "name": "depth-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Depth"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    122,
+                    9,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "feedback",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Feedback (%)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    121,
+                    55,
+                    46,
+                    11
+                  ],
+                  "name": "feedback-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    8,
+                    4,
+                    162,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "period-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 0.1,
+                  "property": "DEFAULT1",
+                  "simple": false,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Period (secs)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    24,
+                    166,
+                    11
+                  ],
+                  "name": "period-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Period (secs)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    8,
+                    39,
+                    78,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "depth-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Depth (ms)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    59,
+                    82,
+                    11
+                  ],
+                  "name": "depth-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Depth (ms)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    92,
+                    39,
+                    78,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "feedback-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Feedback (%)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    90,
+                    59,
+                    82,
+                    11
+                  ],
+                  "name": "feedback-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback (%)"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            62,
+            94,
+            56,
+            20
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "hold": true,
+          "name": "sync",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "size": 11,
+          "text": "Sync",
+          "tooltip": {
+            "default": "Start the sweep again"
+          },
+          "type": "Button"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            360,
+            160
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                156,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                230,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                306,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                320,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    144,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    218,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    300,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.0f",
+                  "id": "sync",
+                  "input": 0,
+                  "text": "Sync"
+                },
+                {
+                  "format": "%.2f",
+                  "id": "period",
+                  "input": 1,
+                  "text": "Period (secs)"
+                },
+                {
+                  "format": "%.2f",
+                  "id": "depth",
+                  "input": 2,
+                  "text": "Depth (ms)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "feedback",
+                  "input": 3,
+                  "text": "Feedback (%)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "DJ Flanger settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 118,
+      "help": {
+        "default": "The flanger from a DJ mixer. Period is how long one sweep takes. Press Sync, or wire a trigger to it, to start the sweep again on the beat.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+      },
+      "schema_version": 1,
+      "width": 180
+    }
+  }
+}

@@ -1,14 +1,17 @@
 EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	ADSR/info.json \
 	AnalogueOscillator/info.json \
+	AutoPhaser/info.json \
 	CanyonDelay/info.json \
 	CombFilter/info.json \
 	Decimator/info.json \
 	DJEQ/info.json \
+	DJFlanger/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
 	Freeverb/info.json \
 	Gate/info.json \
+	GiantFlange/info.json \
 	GlameBandPass/info.json \
 	GlameHighPass/info.json \
 	GlameLowPass/info.json \
@@ -19,6 +22,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	LSFilter/info.json \
 	MagsNotch/info.json \
 	MultibandEQ/info.json \
+	MultivoiceChorus/info.json \
 	Parametric/info.json \
 	PlateReverb/info.json \
 	ReverseDelay/info.json \
@@ -33,6 +37,8 @@ adsrdir = @PLUGINDIR@/panels/ADSR
 dist_adsr_DATA = ADSR/info.json
 analogueoscillatordir = @PLUGINDIR@/panels/AnalogueOscillator
 dist_analogueoscillator_DATA = AnalogueOscillator/info.json
+autophaserdir = @PLUGINDIR@/panels/AutoPhaser
+dist_autophaser_DATA = AutoPhaser/info.json
 canyondelaydir = @PLUGINDIR@/panels/CanyonDelay
 dist_canyondelay_DATA = CanyonDelay/info.json
 combfilterdir = @PLUGINDIR@/panels/CombFilter
@@ -41,6 +47,8 @@ decimatordir = @PLUGINDIR@/panels/Decimator
 dist_decimator_DATA = Decimator/info.json
 djeqdir = @PLUGINDIR@/panels/DJEQ
 dist_djeq_DATA = DJEQ/info.json
+djflangerdir = @PLUGINDIR@/panels/DJFlanger
+dist_djflanger_DATA = DJFlanger/info.json
 feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
 dist_feedbackdelay_DATA = FeedbackDelay/info.json
 flangerdir = @PLUGINDIR@/panels/Flanger
@@ -49,6 +57,8 @@ freeverbdir = @PLUGINDIR@/panels/Freeverb
 dist_freeverb_DATA = Freeverb/info.json
 gatedir = @PLUGINDIR@/panels/Gate
 dist_gate_DATA = Gate/info.json
+giantflangedir = @PLUGINDIR@/panels/GiantFlange
+dist_giantflange_DATA = GiantFlange/info.json
 glamebandpassdir = @PLUGINDIR@/panels/GlameBandPass
 dist_glamebandpass_DATA = GlameBandPass/info.json
 glamehighpassdir = @PLUGINDIR@/panels/GlameHighPass
@@ -69,6 +79,8 @@ magsnotchdir = @PLUGINDIR@/panels/MagsNotch
 dist_magsnotch_DATA = MagsNotch/info.json
 multibandeqdir = @PLUGINDIR@/panels/MultibandEQ
 dist_multibandeq_DATA = MultibandEQ/info.json
+multivoicechorusdir = @PLUGINDIR@/panels/MultivoiceChorus
+dist_multivoicechorus_DATA = MultivoiceChorus/info.json
 parametricdir = @PLUGINDIR@/panels/Parametric
 dist_parametric_DATA = Parametric/info.json
 platereverbdir = @PLUGINDIR@/panels/PlateReverb

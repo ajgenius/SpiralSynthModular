@@ -1,0 +1,1046 @@
+{
+  "schema_version": 1,
+  "name": "Giant Flange",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1437,
+    "ports": [
+      "input control Double delay",
+      "input control LFO frequency 1 (Hz)",
+      "input control Delay 1 range (s)",
+      "input control LFO frequency 2 (Hz)",
+      "input control Delay 2 range (s)",
+      "input control Feedback",
+      "input control Dry/Wet level",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            300,
+            108
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    2,
+                    3,
+                    92,
+                    11
+                  ],
+                  "name": "lfo-1-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "LFO 1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    30,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "rate-1",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "tooltip": {
+                    "default": "LFO 1 rate (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    2,
+                    77,
+                    46,
+                    11
+                  ],
+                  "name": "rate-1-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Rate"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    49,
+                    30,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "range-1",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "tooltip": {
+                    "default": "LFO 1 range (secs)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    48,
+                    77,
+                    46,
+                    11
+                  ],
+                  "name": "range-1-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Range"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    98,
+                    3,
+                    92,
+                    11
+                  ],
+                  "name": "lfo-2-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "LFO 2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    99,
+                    30,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "rate-2",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "tooltip": {
+                    "default": "LFO 2 rate (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    98,
+                    77,
+                    46,
+                    11
+                  ],
+                  "name": "rate-2-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Rate"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    145,
+                    30,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "range-2",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "tooltip": {
+                    "default": "LFO 2 range (secs)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    144,
+                    77,
+                    46,
+                    11
+                  ],
+                  "name": "range-2-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Range"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    194,
+                    3,
+                    104,
+                    11
+                  ],
+                  "name": "output-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Output"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    198,
+                    30,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "feedback",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Feedback (%)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    194,
+                    77,
+                    52,
+                    11
+                  ],
+                  "name": "feedback-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    250,
+                    30,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "mix",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Mix"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    246,
+                    77,
+                    52,
+                    11
+                  ],
+                  "name": "mix-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Mix"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    95,
+                    5,
+                    2,
+                    82
+                  ],
+                  "name": "divider-1",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    191,
+                    5,
+                    2,
+                    82
+                  ],
+                  "name": "divider-2",
+                  "type": "EtchedFrame"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    46,
+                    4,
+                    121,
+                    11
+                  ],
+                  "name": "table-heading-1",
+                  "size": 9,
+                  "text": {
+                    "default": "Rate (Hz)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    173,
+                    4,
+                    121,
+                    11
+                  ],
+                  "name": "table-heading-2",
+                  "size": 9,
+                  "text": {
+                    "default": "Range (secs)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    19,
+                    38,
+                    13
+                  ],
+                  "name": "table-row-1",
+                  "size": 10,
+                  "text": {
+                    "default": "LFO 1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    46,
+                    16,
+                    121,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "rate-1-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 0.1,
+                  "property": "DEFAULT1",
+                  "simple": false,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "LFO 1 rate (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    173,
+                    16,
+                    121,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "range-1-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 0.1,
+                  "property": "DEFAULT2",
+                  "simple": false,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "LFO 1 range (secs)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    40,
+                    38,
+                    13
+                  ],
+                  "name": "table-row-2",
+                  "size": 10,
+                  "text": {
+                    "default": "LFO 2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    46,
+                    37,
+                    121,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "rate-2-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 0.1,
+                  "property": "DEFAULT3",
+                  "simple": false,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "LFO 2 rate (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    173,
+                    37,
+                    121,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "range-2-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 0.1,
+                  "property": "DEFAULT4",
+                  "simple": false,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "LFO 2 range (secs)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    8,
+                    60,
+                    138,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "feedback-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Feedback (%)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    80,
+                    142,
+                    11
+                  ],
+                  "name": "feedback-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    152,
+                    60,
+                    138,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "mix-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Mix"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    150,
+                    80,
+                    142,
+                    11
+                  ],
+                  "name": "mix-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Mix"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            104,
+            112,
+            92,
+            18
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "name": "double",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "size": 11,
+          "text": "Double delay",
+          "tooltip": {
+            "default": "Double delay"
+          },
+          "type": "CheckBox"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            378,
+            232
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                134,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                174,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                248,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                324,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                338,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    124,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    126,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    162,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    236,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    318,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.0f",
+                  "id": "double",
+                  "input": 0,
+                  "text": "Double delay"
+                },
+                {
+                  "format": "%.2f",
+                  "id": "rate-1",
+                  "input": 1,
+                  "text": "LFO 1 rate (Hz)"
+                },
+                {
+                  "format": "%.2f",
+                  "id": "range-1",
+                  "input": 2,
+                  "text": "LFO 1 range (secs)"
+                },
+                {
+                  "format": "%.2f",
+                  "id": "rate-2",
+                  "input": 3,
+                  "text": "LFO 2 rate (Hz)"
+                },
+                {
+                  "format": "%.2f",
+                  "id": "range-2",
+                  "input": 4,
+                  "text": "LFO 2 range (secs)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "feedback",
+                  "input": 5,
+                  "text": "Feedback (%)"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "mix",
+                  "input": 6,
+                  "text": "Mix"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Giant Flange settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 134,
+      "help": {
+        "default": "A flanger with very long delays, swept by two oscillators at once. Double delay makes them twice as long, in rougher quality.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+      },
+      "schema_version": 1,
+      "width": 300
+    }
+  }
+}
