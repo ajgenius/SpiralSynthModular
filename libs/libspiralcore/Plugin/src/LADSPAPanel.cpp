@@ -309,6 +309,49 @@ static JSON *FindPanel(unsigned long uniqueID, const vector<string> *ports)
 	return Spiral::Core::PanelFiles(paths->For(Spiral::Core::ApplicationPaths::Panels), ports).Read("ladspa", uniqueID);
 }
 
+static void SendDefaults(ChannelHandler &channels, const JSON *properties)
+{
+	static const char *const commands[][3] = {
+		{"DEFAULT", "SETDEFAULT", "if"}, {"MIN", "SETMIN", "if"}, {"MAX", "SETMAX", "if"},
+		{"CLAMP", "SETCLAMP", "ii"}, {"LIMIT", "SETLIMIT", "ii"}};
+
+	for (size_t n = 0; properties && properties->GetType() == JSON::Array && n < properties->Size(); ++n)
+	{
+		const JSON *name = properties->At(n)->Get("property"), *value = properties->At(n)->Get("default");
+		if (!name || name->GetType() != JSON::String || !value)
+			continue;
+
+		const string key = name->Text();
+		const size_t digits = key.find_first_of("0123456789");
+		if (digits == string::npos)
+			continue;
+
+		for (size_t c = 0; c < sizeof(commands) / sizeof(commands[0]); ++c)
+		{
+			if (key.compare(0, digits, commands[c][0]) != 0)
+				continue;
+
+			struct
+			{
+				int Port;
+				union
+				{
+					int Flag;
+					float Number;
+				};
+			} args;
+			args.Port = atoi(key.c_str() + digits);
+
+			if (commands[c][2][1] == 'i')
+				args.Flag = value->GetType() == JSON::Boolean && value->AsBool();
+			else if (!(istringstream(value->Text()) >> args.Number))
+				continue;
+
+			channels.SendCommand(CommandRingBuffer::Command(commands[c][1], commands[c][2], (const char *)&args, sizeof(args)));
+		}
+	}
+}
+
 bool LADSPAPlugin::GeneratePanel(string &Document)
 {
 	unsigned long count = 0;
@@ -338,6 +381,8 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 	{
 		const int offered = !custom.get();
 		m_AudioCH->SendCommand(CommandRingBuffer::Command("OFFERCONTROLS", "i", (const char *)&offered, sizeof(offered)));
+		if (custom.get())
+			SendDefaults(*m_AudioCH, custom->Get("properties"));
 	}
 
 	if (page < 0 || page >= Pages)
