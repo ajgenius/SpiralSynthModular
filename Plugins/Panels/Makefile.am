@@ -3,6 +3,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	AMPitchshifter/info.json \
 	AnalogueOscillator/info.json \
 	AutoPhaser/info.json \
+	BodeShifter/info.json \
 	ButterworthCrossover/info.json \
 	ButterworthHighPass/info.json \
 	ButterworthLowPass/info.json \
@@ -38,7 +39,9 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	MultibandEQ/info.json \
 	MultivoiceChorus/info.json \
 	Parametric/info.json \
+	PitchScaler/info.json \
 	PlateReverb/info.json \
+	RateShifter/info.json \
 	ReverseDelay/info.json \
 	RingMod2/info.json \
 	RingModLFO/info.json \
@@ -62,6 +65,8 @@ analogueoscillatordir = @PLUGINDIR@/panels/AnalogueOscillator
 dist_analogueoscillator_DATA = AnalogueOscillator/info.json
 autophaserdir = @PLUGINDIR@/panels/AutoPhaser
 dist_autophaser_DATA = AutoPhaser/info.json
+bodeshifterdir = @PLUGINDIR@/panels/BodeShifter
+dist_bodeshifter_DATA = BodeShifter/info.json
 butterworthcrossoverdir = @PLUGINDIR@/panels/ButterworthCrossover
 dist_butterworthcrossover_DATA = ButterworthCrossover/info.json
 butterworthhighpassdir = @PLUGINDIR@/panels/ButterworthHighPass
@@ -132,8 +137,12 @@ multivoicechorusdir = @PLUGINDIR@/panels/MultivoiceChorus
 dist_multivoicechorus_DATA = MultivoiceChorus/info.json
 parametricdir = @PLUGINDIR@/panels/Parametric
 dist_parametric_DATA = Parametric/info.json
+pitchscalerdir = @PLUGINDIR@/panels/PitchScaler
+dist_pitchscaler_DATA = PitchScaler/info.json
 platereverbdir = @PLUGINDIR@/panels/PlateReverb
 dist_platereverb_DATA = PlateReverb/info.json
+rateshifterdir = @PLUGINDIR@/panels/RateShifter
+dist_rateshifter_DATA = RateShifter/info.json
 reversedelaydir = @PLUGINDIR@/panels/ReverseDelay
 dist_reversedelay_DATA = ReverseDelay/info.json
 ringmod2dir = @PLUGINDIR@/panels/RingMod2
