@@ -390,12 +390,13 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 		properties->AppendOwned(PortProperty("VALUE", p, "number", true));
 		properties->AppendOwned(PortProperty("CONNECTED", p, "boolean", true));
 		properties->AppendOwned(PortProperty("ENABLED", p, "boolean", true));
+		properties->AppendOwned(PortProperty("LIMIT", p, "boolean", true));
 	}
 
 	root->SetOwned("properties", properties);
 
 	JSON *children = JSON::MakeArray();
-	int width = 500, height = 320;
+	int width = 540, height = 320;
 	unsigned long unconnected = 0;
 
 	for (unsigned long p = 0; p < count; p++)
@@ -503,17 +504,17 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 	}
 	else if (page == SetupPage)
 	{
-		children->AppendOwned(Label("name", 10, 45, 480, 15, panelID ? name : "", 12, "left"));
+		children->AppendOwned(Label("name", 10, 45, 520, 15, panelID ? name : "", 12, "left"));
 		string makerLabel(panelID ? maker : "");
 
 		for (size_t i = 0; i < makerLabel.size(); ++i)
 			if (makerLabel[i] == '@')
 				makerLabel.insert(i++, 1, '@');
-		JSON *author = Label("maker", 10, 65, 480, 15, makerLabel, 12, "left");
+		JSON *author = Label("maker", 10, 65, 520, 15, makerLabel, 12, "left");
 		author->SetOwned("clip", JSON::MakeBoolean(true));
 		children->AppendOwned(author);
 		children->AppendOwned(Label("plugin-label", 10, 90, 40, 22, "Plugin:", 12, "right"));
-		JSON *chooser = Node("Choice", "plugin", 50, 90, 440, 22);
+		JSON *chooser = Node("Choice", "plugin", 50, 90, 480, 22);
 		chooser->SetOwned("property", Text("UNIQUEID"));
 		Writes(chooser, "SELECTPLUGIN");
 		chooser->SetOwned("size", Number(12));
@@ -543,8 +544,9 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 		children->AppendOwned(Label("min-label", 139, 120, 60, 15, "Min", 12, "left"));
 		children->AppendOwned(Label("max-label", 201, 120, 60, 15, "Max", 12, "left"));
 		children->AppendOwned(Label("clamp-label", 275, 120, 60, 15, "Clamp?", 12, "left"));
-		children->AppendOwned(Label("port-label", 335, 120, 60, 15, "Port Name", 12, "left"));
-		children->AppendOwned(Label("wire-label", 445, 120, 40, 15, "Wire?", 10, "left"));
+		children->AppendOwned(Label("limit-label", 325, 120, 45, 15, "Limit?", 12, "left"));
+		children->AppendOwned(Label("port-label", 375, 120, 60, 15, "Port Name", 12, "left"));
+		children->AppendOwned(Label("wire-label", 485, 120, 40, 15, "Wire?", 10, "left"));
 
 		JSON *rows = JSON::MakeArray();
 		for (unsigned long p = 0; p < count; p++)
@@ -580,11 +582,16 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 			Writes(clamp, "SETCLAMP", (long)p);
 			clamp->SetOwned("size", Number(14));
 			rows->AppendOwned(clamp);
-			JSON *portName = Label(Indexed("port-name-", p), 288, y, 146, 18, &names[p * 256], 10, "left", true);
+			JSON *limit = Node("CheckBox", Indexed("limit-", p), 306, y, 18, 18, true);
+			limit->SetOwned("property", Text(Indexed("LIMIT", p)));
+			Writes(limit, "SETLIMIT", (long)p);
+			limit->SetOwned("size", Number(14));
+			rows->AppendOwned(limit);
+			JSON *portName = Label(Indexed("port-name-", p), 328, y, 146, 18, &names[p * 256], 10, "left", true);
 			portName->SetOwned("clip", JSON::MakeBoolean(true));
 			portName->SetOwned("tooltip", Text(&names[p * 256]));
 			rows->AppendOwned(portName);
-			JSON *wire = Node("CheckBox", Indexed("wire-", p), 437, y, 18, 18, true);
+			JSON *wire = Node("CheckBox", Indexed("wire-", p), 477, y, 18, 18, true);
 			wire->SetOwned("property", Text(Indexed("ENABLED", p)));
 			Writes(wire, "SETPORTENABLED", (long)p);
 			Locked(wire, p);
@@ -592,13 +599,13 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 			rows->AppendOwned(wire);
 		}
 
-		JSON *scroll = Node("VirtualScrollArea", "inputs", 10, 135, 480, 145);
+		JSON *scroll = Node("VirtualScrollArea", "inputs", 10, 135, 520, 145);
 		scroll->SetOwned("children", rows);
 		scroll->SetOwned("horizontal", JSON::MakeBoolean(false));
 		scroll->SetOwned("vertical", JSON::MakeBoolean(true));
 		scroll->SetOwned("always", JSON::MakeBoolean(true));
 		JSON *content = JSON::MakeArray();
-		content->AppendOwned(Number(455));
+		content->AppendOwned(Number(495));
 		content->AppendOwned(Number(5 + (int)count * 24));
 		scroll->SetOwned("content_size", content);
 		children->AppendOwned(scroll);
@@ -627,8 +634,8 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 		panel->SetOwned("title", title->Duplicate());
 	panel->SetOwned("help", help ? help->Duplicate() :
 		Text("A LADSPA plugin: pick one on the Setup page, where each input has its "
-		"default (used while no wire feeds it), its range and whether a wire's "
-		"signal is clamped to that range. Knobs and Sliders show the unwired "
+		"default (used while no wire feeds it), its range, whether a wire's "
+		"signal is clamped to that range, and whether it is limited to never leave it. Knobs and Sliders show the unwired "
 		"inputs' defaults to turn. A plugin with a panel written for it has a switch between that and these pages."));
 	root->SetOwned("panel", panel);
 

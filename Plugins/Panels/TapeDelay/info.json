@@ -1151,7 +1151,7 @@
           "bounds": [
             0,
             0,
-            194,
+            220,
             304
           ],
           "children": [
@@ -1186,10 +1186,25 @@
               "type": "Label"
             },
             {
+              "align": "left",
+              "bounds": [
+                170,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
               "bounds": [
                 12,
                 28,
-                146,
+                183,
                 24
               ],
               "children": [
@@ -1234,6 +1249,33 @@
                   "size": 14,
                   "tooltip": {
                     "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    163,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
                   },
                   "type": "CheckBox"
                 }
@@ -1302,7 +1344,7 @@
       ],
       "height": 166,
       "help": {
-        "default": "A tape loop with four playback heads. Distance is how far each head sits from the recording head, so how late it plays, and the level under it is how loud. A slower tape makes every head later, and changing the speed bends the pitch.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
+        "default": "A tape loop with four playback heads. Distance is how far each head sits from the recording head, so how late it plays, and the level under it is how loud. A slower tape makes every head later, and changing the speed bends the pitch.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 218

@@ -395,7 +395,7 @@
           "bounds": [
             0,
             0,
-            176,
+            202,
             160
           ],
           "children": [
@@ -430,10 +430,25 @@
               "type": "Label"
             },
             {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
               "bounds": [
                 12,
                 28,
-                128,
+                165,
                 24
               ],
               "children": [
@@ -480,6 +495,33 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
                 }
               ],
               "items": [
@@ -516,7 +558,7 @@
       ],
       "height": 124,
       "help": {
-        "default": "The flanger from a DJ mixer. Period is how long one sweep takes. Press Sync, or wire a trigger to it, to start the sweep again on the beat.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
+        "default": "The flanger from a DJ mixer. Period is how long one sweep takes. Press Sync, or wire a trigger to it, to start the sweep again on the beat.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 116

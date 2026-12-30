@@ -105,6 +105,7 @@ LADSPAPlugin::LADSPAPlugin()
 	m_InputPortMin.List = VectorProperty(Property::WriteOnly);
 	m_InputPortMax.List = VectorProperty(Property::WriteOnly);
 	m_InputPortClamp.List = VectorProperty(Property::WriteOnly);
+	m_InputPortLimit.List = VectorProperty(Property::WriteOnly);
 	m_InputPortDefault.List = VectorProperty(Property::WriteOnly);
 	m_InputPortEnabled.List = VectorProperty(Property::WriteOnly);
 	RegisterSharedProperty(m_InputPortMin.List, "Min", "Port minimums");
@@ -112,6 +113,7 @@ LADSPAPlugin::LADSPAPlugin()
 	RegisterSharedProperty(m_InputPortClamp.List, "Clamp", "Port clamping");
 	RegisterSharedProperty(m_InputPortDefault.List, "Default", "Port defaults");
 	RegisterSharedProperty(m_InputPortEnabled.List, "Enabled", "Ports offered for wiring");
+	RegisterSharedProperty(m_InputPortLimit.List, "Limit", "Ports held to their range");
 
 	m_OutData.InputPortNames = NULL;
 	m_OutData.InputPortSettings = NULL;
@@ -127,7 +129,7 @@ LADSPAPlugin::LADSPAPlugin()
 	ClearPlugin();
 
 	m_PluginInfo.Name="LADSPA";
-	m_PluginInfo.Width=500;
+	m_PluginInfo.Width=540;
 	m_PluginInfo.Height=320;
 	m_PluginInfo.NumInputs=0;
 	m_PluginInfo.NumOutputs=0;
@@ -146,6 +148,7 @@ LADSPAPlugin::LADSPAPlugin()
 	m_AudioCH->RegisterData("SetInputPortMin", ChannelHandler::INPUT, &(m_InData.InputPortMin), sizeof(m_InData.InputPortMin));
 	m_AudioCH->RegisterData("SetInputPortMax", ChannelHandler::INPUT, &(m_InData.InputPortMax), sizeof(m_InData.InputPortMax));
 	m_AudioCH->RegisterData("SetInputPortClamp", ChannelHandler::INPUT, &(m_InData.InputPortClamp), sizeof(m_InData.InputPortClamp));
+	m_AudioCH->RegisterData("SetInputPortLimit", ChannelHandler::INPUT, &(m_InData.InputPortLimit), sizeof(m_InData.InputPortLimit));
 	m_AudioCH->RegisterData("SetInputPortEnabled", ChannelHandler::INPUT, &(m_InData.InputPortEnabled),
 		sizeof(m_InData.InputPortEnabled));
 
@@ -177,6 +180,10 @@ LADSPAPlugin::LADSPAPlugin()
 		args.push_back("SetInputPortIndex");
 		args.push_back("SetInputPortClamp");
 		m_AudioCH->RegisterCommand("SETCLAMP", SETCLAMP, args, "ii");
+		args.clear();
+		args.push_back("SetInputPortIndex");
+		args.push_back("SetInputPortLimit");
+		m_AudioCH->RegisterCommand("SETLIMIT", SETLIMIT, args, "ii");
 		args.clear();
 		args.push_back("SetInputPortIndex");
 		args.push_back("SetInputPortEnabled");
@@ -216,18 +223,21 @@ LADSPAPlugin::LADSPAPlugin()
 	m_PanelData.Mins = (float *)calloc(m_MaxInputPortCount, sizeof(float));
 	m_PanelData.Maxs = (float *)calloc(m_MaxInputPortCount, sizeof(float));
 	m_PanelData.Clamps = (bool *)calloc(m_MaxInputPortCount, sizeof(bool));
+	m_PanelData.Limits = (bool *)calloc(m_MaxInputPortCount, sizeof(bool));
 	m_PanelData.Values = (float *)calloc(m_MaxInputPortCount, sizeof(float));
 	m_PanelData.Connected = (bool *)calloc(m_MaxInputPortCount, sizeof(bool));
 	m_PanelData.Enabled = (bool *)calloc(m_MaxInputPortCount, sizeof(bool));
 
 	if (m_PanelData.Mins && m_PanelData.Maxs && m_PanelData.Clamps && m_PanelData.Values
-		&& m_PanelData.Connected && m_PanelData.Enabled)
+		&& m_PanelData.Limits && m_PanelData.Connected && m_PanelData.Enabled)
 	{
 		std::fill(m_PanelData.Enabled, m_PanelData.Enabled + m_MaxInputPortCount, true);
 
 		m_AudioCH->RegisterData("Min", ChannelHandler::OUTPUT, m_PanelData.Mins, sizeof(float) * m_MaxInputPortCount);
 		m_AudioCH->RegisterData("Max", ChannelHandler::OUTPUT, m_PanelData.Maxs, sizeof(float) * m_MaxInputPortCount);
 		m_AudioCH->RegisterData("Clamp", ChannelHandler::OUTPUT, m_PanelData.Clamps,
+			sizeof(bool) * m_MaxInputPortCount);
+		m_AudioCH->RegisterData("Limit", ChannelHandler::OUTPUT, m_PanelData.Limits,
 			sizeof(bool) * m_MaxInputPortCount);
 		m_AudioCH->RegisterData("Value", ChannelHandler::OUTPUT, m_PanelData.Values,
 			sizeof(float) * m_MaxInputPortCount);
@@ -255,6 +265,7 @@ void LADSPAPlugin::UsePorts()
 	m_AudioCH->SetUsed("Min", (int)(sizeof(float) * n));
 	m_AudioCH->SetUsed("Max", (int)(sizeof(float) * n));
 	m_AudioCH->SetUsed("Clamp", (int)(sizeof(bool) * n));
+	m_AudioCH->SetUsed("Limit", (int)(sizeof(bool) * n));
 	m_AudioCH->SetUsed("Value", (int)(sizeof(float) * n));
 	m_AudioCH->SetUsed("Connected", (int)(sizeof(bool) * n));
 	m_AudioCH->SetUsed("Enabled", (int)(sizeof(bool) * n));
@@ -271,6 +282,7 @@ void LADSPAPlugin::RefreshPanelData()
 		m_PanelData.Mins[p] = m_OutData.InputPortSettings[p].Min;
 		m_PanelData.Maxs[p] = m_OutData.InputPortSettings[p].Max;
 		m_PanelData.Clamps[p] = m_OutData.InputPortSettings[p].Clamp;
+		m_PanelData.Limits[p] = p < m_InputPortLimit.size() && m_InputPortLimit[p];
 		m_PanelData.Values[p] = m_OutData.InputPortValues[p].Connected
 			? m_OutData.InputPortValues[p].Value : m_OutData.InputPortDefaults[p];
 		if (m_PanelData.Connected[p] != m_OutData.InputPortValues[p].Connected)
@@ -387,6 +399,14 @@ void LADSPAPlugin::Execute()
 					m_LADSPABufVec[n][i]=ssm_sanitize(GetInput(n,i), 0.0f);
 				}
 			}
+			if (n < (int)m_InputPortLimit.size() && m_InputPortLimit[n])
+			{
+				const float Low = std::min(m_InputPortMin[n], m_InputPortMax[n]);
+				const float High = std::max(m_InputPortMin[n], m_InputPortMax[n]);
+
+				for (int i=0; i<m_HostInfo->BUFSIZE; i++)
+					m_LADSPABufVec[n][i] = std::max(Low, std::min(High, m_LADSPABufVec[n][i]));
+			}
 			if (m_OutData.InputPortValues && n < (int)m_MaxInputPortCount) {
 				m_OutData.InputPortValues[n].Connected = true;
 			}
@@ -499,6 +519,12 @@ void LADSPAPlugin::ExecuteCommands()
 				}
 			}
 			break;
+			case (SETLIMIT):
+			{
+				if (m_InData.InputPortIndex < m_InputPortLimit.size())
+					m_InputPortLimit[m_InData.InputPortIndex] = m_InData.InputPortLimit;
+			}
+			break;
 			case (SETPORTENABLED):
 			{
 				if (m_InData.InputPortIndex < m_InputPortEnabled.size())
@@ -533,8 +559,8 @@ void LADSPAPlugin::ExecuteCommands()
 	RefreshPanelData();
 }
 
-enum PortField { Minimum, Maximum, ClampFlag, DefaultValue, EnabledFlag };
-static const char *const PortFields[] = { "MIN", "MAX", "CLAMP", "DEFAULT", "ENABLED" };
+enum PortField { Minimum, Maximum, ClampFlag, DefaultValue, EnabledFlag, LimitFlag };
+static const char *const PortFields[] = { "MIN", "MAX", "CLAMP", "DEFAULT", "ENABLED", "LIMIT" };
 
 static Property *SavedPortValue(FloatProperty &property)
 {
@@ -613,7 +639,10 @@ void LADSPAPlugin::Describe(Spiral::Core::Description &d)
 			WritePortList(d, m_InputPortClamp, ClampFlag, m_MissingFields);
 			WritePortList(d, m_InputPortDefault, DefaultValue, m_MissingFields);
 			if (m_Version > 9)
+			{
 				WritePortList(d, m_InputPortEnabled, EnabledFlag, m_MissingFields);
+				WritePortList(d, m_InputPortLimit, LimitFlag, m_MissingFields);
+			}
 		}
 		break;
 		default:
@@ -677,7 +706,7 @@ bool LADSPAPlugin::IsSavedSetting(const string &key)
 void LADSPAPlugin::ReadNamedPorts(Description::Reader &r)
 {
 	ResetPortSettings();
-	SyncPortEnabled();
+	SyncPortFlags();
 	Description saved;
 	r.Rest(saved);
 	Description::Reader values(saved);
@@ -696,7 +725,7 @@ void LADSPAPlugin::ReadNamedPorts(Description::Reader &r)
 				continue;
 
 			float value;
-			if (field == ClampFlag || field == EnabledFlag)
+			if (field == ClampFlag || field == EnabledFlag || field == LimitFlag)
 			{
 				const string &flag = saved.Values()[i];
 				if (flag == "1" || flag == "on" || flag == "true")
@@ -716,6 +745,7 @@ void LADSPAPlugin::ReadNamedPorts(Description::Reader &r)
 				m_InputPortClamp.push_back(true);
 				m_InputPortDefault.push_back(0);
 				m_InputPortEnabled.push_back(true);
+				m_InputPortLimit.push_back(false);
 				m_MissingFields.push_back(0);
 			}
 
@@ -737,6 +767,9 @@ void LADSPAPlugin::ReadNamedPorts(Description::Reader &r)
 					break;
 				case EnabledFlag:
 					m_InputPortEnabled[port] = value != 0;
+					break;
+				case LimitFlag:
+					m_InputPortLimit[port] = value != 0;
 					break;
 			}
 		}
@@ -840,6 +873,12 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 					m_InputPortEnabled.push_back(n ? m_InputPortEnabled[n - 1] : true);
 					r.Value(m_InputPortEnabled.At(n));
 				}
+
+			for (int n = 0; Version > 9 && n < PortCount && r.More(); n++)
+			{
+				m_InputPortLimit.push_back(false);
+				r.Value(m_InputPortLimit.At(n));
+			}
 		}
 		break;
 		case 8:
@@ -1116,6 +1155,8 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 	if (Version == 1) {
 		UpdatePlugin(UniqueID);
 		m_PanelData.Picked = false;
+		m_InputPortLimit.clear();
+		SyncPortFlags();
 	} else {
 		if (Version < 9 && AsSigned(m_Page) == 1)
 			AsSigned(m_Page) = 2;
@@ -1129,10 +1170,10 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 		{
 			if (Version < 9)
 				AsUnsigned(m_UnconnectedInputs) = m_InputPortCount;
-			SyncPortEnabled();
+			SyncPortFlags();
 			SetGUIExports();
 		} else {
-			SyncPortEnabled();
+			SyncPortFlags();
 			m_UniqueID = UniqueID;
 
 			if (UniqueID)
@@ -1166,12 +1207,15 @@ bool LADSPAPlugin::UpdatePlugin(unsigned long UniqueID)
 		}
 		else
 			ResetPortSettings();
-		SyncPortEnabled();
+		SyncPortFlags();
 		SetGUIExports();
 		RefreshPanelData();
 
 		if (!retry && !m_SSMPluginReset)
+		{
+			LimitFixedRanges();
 			m_PanelData.Picked = true;
+		}
 
 		return true;
 	}
@@ -1417,15 +1461,29 @@ void LADSPAPlugin::ClearPortSettings()
 	m_InputPortMax.clear();
 	m_InputPortClamp.clear();
 	m_InputPortEnabled.clear();
+	m_InputPortLimit.clear();
 	m_InputPortDefault.clear();
 	m_MissingFields.clear();
 }
 
-void LADSPAPlugin::SyncPortEnabled(void)
+void LADSPAPlugin::SyncPortFlags(void)
 {
 	while (m_InputPortEnabled.size() < m_InputPortMin.size())
 		m_InputPortEnabled.push_back(true);
 	m_InputPortEnabled.resize(m_InputPortMin.size());
+	m_InputPortLimit.resize(m_InputPortMin.size());
+}
+
+void LADSPAPlugin::LimitFixedRanges()
+{
+	for (size_t p = 0; p < m_InputPortLimit.size() && p < m_PortID.size(); ++p)
+	{
+		const LADSPA_PortRangeHint *hint = m_PlugDesc->PortRangeHints ? m_PlugDesc->PortRangeHints + m_PortID[p] : NULL;
+
+		m_InputPortLimit[p] = LADSPA_IS_PORT_CONTROL(m_PlugDesc->PortDescriptors[m_PortID[p]]) && hint &&
+			(LADSPA_IS_HINT_TOGGLED(hint->HintDescriptor) ||
+			 (LADSPA_IS_HINT_BOUNDED_BELOW(hint->HintDescriptor) && LADSPA_IS_HINT_BOUNDED_ABOVE(hint->HintDescriptor)));
+	}
 }
 
 void LADSPAPlugin::SyncPortTypes(void)

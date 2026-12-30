@@ -466,7 +466,7 @@
           "bounds": [
             0,
             0,
-            278,
+            304,
             184
           ],
           "children": [
@@ -516,10 +516,25 @@
               "type": "Label"
             },
             {
+              "align": "left",
+              "bounds": [
+                254,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
               "bounds": [
                 12,
                 28,
-                230,
+                267,
                 24
               ],
               "children": [
@@ -564,6 +579,33 @@
                   "size": 14,
                   "tooltip": {
                     "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    247,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
                   },
                   "type": "CheckBox"
                 }
@@ -645,7 +687,7 @@
       ],
       "height": 124,
       "help": {
-        "default": "Plays each stretch of sound back to front. The crossfade in the settings hides the joins: raise it if they click.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
+        "default": "Plays each stretch of sound back to front. The crossfade in the settings hides the joins: raise it if they click.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 126

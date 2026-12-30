@@ -198,6 +198,7 @@ public:
 		SETMIN,
 		SETMAX,
 		SETCLAMP,
+		SETLIMIT,
 		SETPORTENABLED,
 		OFFERCONTROLS
 	};
@@ -212,7 +213,8 @@ private:
 	void ClearPlugin(void);
 	void ResetPortSettings(void);
 	void ClearPortSettings();
-	void SyncPortEnabled(void);
+	void SyncPortFlags(void);
+	void LimitFixedRanges();
 	void ReadNamedPorts(Spiral::Core::Description::Reader &r);
 	void SetGUIExports(void);
 	void SyncPortTypes(void);
@@ -227,6 +229,7 @@ private:
 	PortFloats              m_InputPortMin;
 	PortFloats              m_InputPortMax;
 	PortFlags               m_InputPortClamp;
+	PortFlags               m_InputPortLimit;
 	PortFlags               m_InputPortEnabled;
 	std::vector<unsigned>   m_MissingFields;
 	PortFloats              m_InputPortDefault;
@@ -270,6 +273,7 @@ private:
 		float         InputPortMin;
 		float         InputPortMax;
 		bool          InputPortClamp;
+		bool          InputPortLimit;
 		bool          InputPortEnabled;
 	};
 
@@ -280,6 +284,7 @@ private:
 		float        *Mins;
 		float        *Maxs;
 		bool         *Clamps;
+		bool         *Limits;
 		float        *Values;
 		bool         *Connected;
 		bool         *Enabled;

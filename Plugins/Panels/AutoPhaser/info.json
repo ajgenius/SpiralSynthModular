@@ -608,7 +608,7 @@
           "bounds": [
             0,
             0,
-            176,
+            202,
             184
           ],
           "children": [
@@ -643,10 +643,25 @@
               "type": "Label"
             },
             {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
               "bounds": [
                 12,
                 28,
-                128,
+                165,
                 24
               ],
               "children": [
@@ -693,6 +708,33 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
                 }
               ],
               "items": [
@@ -734,7 +776,7 @@
       ],
       "height": 152,
       "help": {
-        "default": "A phaser that follows how loud the sound is. Attack and decay set how quickly it follows, and depth how far it moves.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
+        "default": "A phaser that follows how loud the sound is. Attack and decay set how quickly it follows, and depth how far it moves.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 138

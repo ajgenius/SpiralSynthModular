@@ -1601,7 +1601,7 @@
           "bounds": [
             0,
             0,
-            194,
+            220,
             424
           ],
           "children": [
@@ -1636,10 +1636,25 @@
               "type": "Label"
             },
             {
+              "align": "left",
+              "bounds": [
+                170,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
               "bounds": [
                 12,
                 28,
-                146,
+                183,
                 24
               ],
               "children": [
@@ -1684,6 +1699,33 @@
                   "size": 14,
                   "tooltip": {
                     "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    163,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
                   },
                   "type": "CheckBox"
                 }
@@ -1777,7 +1819,7 @@
       ],
       "height": 214,
       "help": {
-        "default": "Three bands to boost or cut anywhere, with a shelf at each end for the lows and highs. The last row is how wide each band is, or how steep each shelf.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
+        "default": "Three bands to boost or cut anywhere, with a shelf at each end for the lows and highs. The last row is how wide each band is, or how steep each shelf.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 228

@@ -1273,7 +1273,7 @@
           "bounds": [
             0,
             0,
-            176,
+            202,
             328
           ],
           "children": [
@@ -1308,10 +1308,25 @@
               "type": "Label"
             },
             {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
               "bounds": [
                 12,
                 28,
-                128,
+                165,
                 24
               ],
               "children": [
@@ -1356,6 +1371,33 @@
                   "size": 14,
                   "tooltip": {
                     "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
                   },
                   "type": "CheckBox"
                 }
@@ -1429,7 +1471,7 @@
       ],
       "height": 175,
       "help": {
-        "default": "Three delays of the same sound: one on the left, one on the right, and one in the centre that both sides hear.\n\nThe centre one also echoes. Feedback sets how much of it comes round again, turned over below zero, and the damping thins its lows and highs each time. Spread sets how far apart left and right are, and Mix how much of the delays is heard.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
+        "default": "Three delays of the same sound: one on the left, one on the right, and one in the centre that both sides hear.\n\nThe centre one also echoes. Feedback sets how much of it comes round again, turned over below zero, and the damping thins its lows and highs each time. Spread sets how far apart left and right are, and Mix how much of the delays is heard.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 270

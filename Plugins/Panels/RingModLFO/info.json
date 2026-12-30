@@ -279,7 +279,7 @@
           "bounds": [
             0,
             0,
-            176,
+            202,
             208
           ],
           "children": [
@@ -314,10 +314,25 @@
               "type": "Label"
             },
             {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
               "bounds": [
                 12,
                 28,
-                128,
+                165,
                 24
               ],
               "children": [
@@ -362,6 +377,33 @@
                   "size": 14,
                   "tooltip": {
                     "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
                   },
                   "type": "CheckBox"
                 }
@@ -410,7 +452,7 @@
       ],
       "height": 144,
       "help": {
-        "default": "Ring modulation by a built in oscillator. A depth of 1 is amplitude modulation and 2 is ring modulation.\n\nPress a wave to mix it in, and set how much with its slider. At least one stays pressed. The percentages show each wave's share of the whole, below zero for a wave that a wire has turned over, and the display draws two cycles of the mix.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
+        "default": "Ring modulation by a built in oscillator. A depth of 1 is amplitude modulation and 2 is ring modulation.\n\nPress a wave to mix it in, and set how much with its slider. At least one stays pressed. The percentages show each wave's share of the whole, below zero for a wave that a wire has turned over, and the display draws two cycles of the mix.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 198

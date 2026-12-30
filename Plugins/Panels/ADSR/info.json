@@ -573,7 +573,7 @@
           "bounds": [
             0,
             0,
-            360,
+            400,
             184
           ],
           "children": [
@@ -610,7 +610,22 @@
             {
               "align": "left",
               "bounds": [
-                156,
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                196,
                 8,
                 70,
                 16
@@ -625,7 +640,7 @@
             {
               "align": "left",
               "bounds": [
-                230,
+                270,
                 8,
                 70,
                 16
@@ -640,7 +655,7 @@
             {
               "align": "left",
               "bounds": [
-                306,
+                346,
                 8,
                 44,
                 16
@@ -656,7 +671,7 @@
               "bounds": [
                 12,
                 28,
-                128,
+                165,
                 24
               ],
               "children": [
@@ -703,6 +718,33 @@
                     "default": "Offer this input as a port"
                   },
                   "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
                 }
               ],
               "items": [
@@ -738,7 +780,7 @@
             },
             {
               "bounds": [
-                156,
+                196,
                 28,
                 176,
                 24
@@ -815,7 +857,7 @@
                   "property": "CLAMP{input}",
                   "size": 14,
                   "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
+                    "default": "Stretch a wire's -1 to 1 over Min to Max"
                   },
                   "type": "CheckBox"
                 }
@@ -843,7 +885,7 @@
             },
             {
               "bounds": [
-                156,
+                196,
                 124,
                 176,
                 24
@@ -920,7 +962,7 @@
                   "property": "CLAMP{input}",
                   "size": 14,
                   "tooltip": {
-                    "default": "Keep a wire's signal within Min and Max"
+                    "default": "Stretch a wire's -1 to 1 over Min to Max"
                   },
                   "type": "CheckBox"
                 }
@@ -944,7 +986,7 @@
       ],
       "height": 116,
       "help": {
-        "default": "An envelope started when the driving signal rises over the threshold.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it. The times reach one second until Max is raised there."
+        "default": "An envelope started when the driving signal rises over the threshold.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range. The times reach one second until Max is raised there."
       },
       "schema_version": 1,
       "width": 138

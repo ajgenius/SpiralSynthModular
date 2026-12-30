@@ -778,7 +778,7 @@
           "bounds": [
             0,
             0,
-            176,
+            202,
             232
           ],
           "children": [
@@ -813,10 +813,25 @@
               "type": "Label"
             },
             {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
               "bounds": [
                 12,
                 28,
-                128,
+                165,
                 24
               ],
               "children": [
@@ -861,6 +876,33 @@
                   "size": 14,
                   "tooltip": {
                     "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
                   },
                   "type": "CheckBox"
                 }
@@ -914,7 +956,7 @@
       ],
       "height": 124,
       "help": {
-        "default": "A reverb with one input and two outputs. Room size and reverb time set the space and how long it rings, damping dulls the tail, and the input bandwidth dulls what goes in. Dry, early and tail set how much of each is heard.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
+        "default": "A reverb with one input and two outputs. Room size and reverb time set the space and how long it rings, damping dulls the tail, and the input bandwidth dulls what goes in. Dry, early and tail set how much of each is heard.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 190

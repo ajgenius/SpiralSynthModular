@@ -678,7 +678,7 @@
           "bounds": [
             0,
             0,
-            260,
+            286,
             232
           ],
           "children": [
@@ -728,10 +728,25 @@
               "type": "Label"
             },
             {
+              "align": "left",
+              "bounds": [
+                236,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
               "bounds": [
                 12,
                 28,
-                212,
+                249,
                 24
               ],
               "children": [
@@ -776,6 +791,33 @@
                   "size": 14,
                   "tooltip": {
                     "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    229,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
                   },
                   "type": "CheckBox"
                 }
@@ -867,7 +909,7 @@
       ],
       "height": 124,
       "help": {
-        "default": "A stereo compressor. RMS or peak detection is in the settings.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it."
+        "default": "A stereo compressor. RMS or peak detection is in the settings.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 176
