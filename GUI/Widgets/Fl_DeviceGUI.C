@@ -261,7 +261,13 @@ void Fl_DeviceGUI::Clear()
 
 inline void Fl_DeviceGUI::cb_Resize_i (void) {
      if (m_PluginWindow && m_PluginWindow->visible() && !m_DelMe && !m_Minimised)
+     {
+        const int left = x(), top = y();
+        int viewLeft, viewTop;
+        ViewCorner (viewLeft, viewTop);
         ResizeToPluginWindow();
+        position (left < viewLeft ? x() : left, top < viewTop ? y() : top);
+     }
 }
 
 void Fl_DeviceGUI::cb_Resize (Fl_DeviceGUI *o) {
@@ -366,6 +372,15 @@ void Fl_DeviceGUI::draw () {
 
 	m_DragBar->Margins(left, right);
      Fl_Group::draw ();
+}
+
+void Fl_DeviceGUI::ViewCorner (int &left, int &top) const {
+     left = top = 0;
+
+     for (const Fl_Group *group = parent(); group && group->type() < FL_WINDOW; group = group->parent()) {
+         left = std::max (left, group->x());
+         top = std::max (top, group->y());
+     }
 }
 
 void Fl_DeviceGUI::ResizeToPluginWindow (void) {

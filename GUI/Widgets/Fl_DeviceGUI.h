@@ -151,6 +151,7 @@ class Fl_DeviceGUI : public Fl_Group {
       void PositionIcon();
       static void cb_Alert (Fl_Widget *o, void *v);
       void ResizeToPluginWindow (void);
+      void ViewCorner (int &left, int &top) const;
       void Resize (int width, int height);
       inline void cb_Resize_i (void);
       static void cb_Resize (Fl_DeviceGUI *o);
