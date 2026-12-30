@@ -45,16 +45,14 @@ namespace Spiral
 			m_StepChannel(TextOf(node.Get("step"))),
 			m_TriggerChannel(TextOf(node.Get("triggers"))),
 			m_Octave(panel.FindProperty(TextOf(node.Get("octave")))),
-			m_Columns(std::max(1, (int)NumberOf(node.Get("columns"), 16))),
-			m_Rows(std::max(1, (int)NumberOf(node.Get("rows"), 8))),
 			m_Step(-1),
 			m_TriggerRow(INT_MIN),
 			m_Marking(false)
 		{
 			m_Grid.LowRow = 0;
-			m_Grid.Rows = m_Rows;
+			m_Grid.Rows = m_Grid.TotalRows = std::max(1, (int)NumberOf(node.Get("rows"), 8));
 			m_Grid.First = 0;
-			m_Grid.Span = m_Columns;
+			m_Grid.Span = m_Grid.TotalColumns = std::max(1, (int)NumberOf(node.Get("columns"), 16));
 			m_Grid.GridStep = 1;
 			m_Grid.Snap = false;
 			m_Grid.Toggle = true;
@@ -91,15 +89,15 @@ namespace Spiral
 
 		bool MatrixGridControl::On(int column, int row) const
 		{
-			const size_t i = (size_t)column * m_Rows + row;
+			const size_t i = (size_t)column * m_Grid.Rows + row;
 
-			return column >= 0 && row >= 0 && row < m_Rows && i < m_Cells.size() && m_Cells[i];
+			return column >= 0 && row >= 0 && row < m_Grid.Rows && i < m_Cells.size() && m_Cells[i];
 		}
 
 		int MatrixGridControl::EndOf(int column, int row) const
 		{
-			const size_t i = (size_t)column * m_Rows + row;
-			const int end = i < m_Ends.size() ? std::max(column + 1, std::min(m_Columns, (int)m_Ends[i])) : column + 1;
+			const size_t i = (size_t)column * m_Grid.Rows + row;
+			const int end = i < m_Ends.size() ? std::max(column + 1, std::min(m_Grid.TotalColumns, (int)m_Ends[i])) : column + 1;
 
 			for (int next = column + 1; next < end; ++next)
 			{
@@ -123,7 +121,7 @@ namespace Spiral
 
 		float MatrixGridControl::VolumeAt(int column, int row) const
 		{
-			const size_t i = ((size_t)column * m_Rows + row) * sizeof(float);
+			const size_t i = ((size_t)column * m_Grid.Rows + row) * sizeof(float);
 			float volume = 1.0f;
 
 			if (i + sizeof(float) <= m_Volumes.size())
@@ -134,7 +132,7 @@ namespace Spiral
 
 		void MatrixGridControl::SetCell(int column, int row, bool on)
 		{
-			const size_t i = (size_t)column * m_Rows + row;
+			const size_t i = (size_t)column * m_Grid.Rows + row;
 
 			if (i < m_Cells.size())
 				m_Cells[i] = on;
@@ -145,7 +143,7 @@ namespace Spiral
 
 		void MatrixGridControl::SetEnd(int column, int row, int end)
 		{
-			const size_t i = (size_t)column * m_Rows + row;
+			const size_t i = (size_t)column * m_Grid.Rows + row;
 
 			if (i < m_Ends.size())
 				m_Ends[i] = (unsigned char)end;
@@ -153,7 +151,7 @@ namespace Spiral
 
 		void MatrixGridControl::SetVolume(int column, int row, float volume)
 		{
-			const size_t i = ((size_t)column * m_Rows + row) * sizeof(float);
+			const size_t i = ((size_t)column * m_Grid.Rows + row) * sizeof(float);
 
 			if (i + sizeof(float) <= m_Volumes.size())
 				std::memcpy(&m_Volumes[i], &volume, sizeof(volume));
@@ -163,15 +161,15 @@ namespace Spiral
 		{
 			m_Grid.Notes.clear();
 
-			for (int row = 0; row < m_Rows; ++row)
+			for (int row = 0; row < m_Grid.Rows; ++row)
 			{
-				for (int column = 0; column < m_Columns; ++column)
+				for (int column = 0; column < m_Grid.TotalColumns; ++column)
 				{
 					if (!On(column, row))
 						continue;
 
 					GridNote note;
-					note.Id = column * m_Rows + row;
+					note.Id = column * m_Grid.Rows + row;
 					note.Index = note.Id;
 					note.Row = row;
 					note.Start = column;
@@ -192,7 +190,7 @@ namespace Spiral
 			const int start = notes->FindField("start"), end = notes->FindField("end");
 			const int key = notes->FindField("key"), velocity = notes->FindField("velocity");
 			const int low = m_Octave ? (int)m_Panel.Read(*m_Octave) * 12 : 0;
-			const size_t size = (size_t)m_Columns * m_Rows;
+			const size_t size = (size_t)m_Grid.TotalColumns * m_Grid.Rows;
 			const float full = 1.0f;
 			std::vector<unsigned char> cells(size, 0), ends(size, 0), volumes(size * sizeof(float));
 
@@ -208,10 +206,10 @@ namespace Spiral
 
 				const int column = (int)at.number, row = (int)pitch.number - low;
 
-				if (column < 0 || column >= m_Columns || row < 0 || row >= m_Rows)
+				if (column < 0 || column >= m_Grid.TotalColumns || row < 0 || row >= m_Grid.Rows)
 					continue;
 
-				const size_t i = (size_t)column * m_Rows + row;
+				const size_t i = (size_t)column * m_Grid.Rows + row;
 				const float volume = notes->GetAt(n, velocity, level) ? (float)level.number : full;
 
 				cells[i] = 1;
@@ -289,7 +287,7 @@ namespace Spiral
 
 			if ((mode == NoteGrid::Create || mode == NoteGrid::ResizeEnd) && HasResize())
 			{
-				int end = std::max(column + 1, std::min(m_Columns, (int)draft.End));
+				int end = std::max(column + 1, std::min(m_Grid.TotalColumns, (int)draft.End));
 
 				for (int next = column + 1; next < end; ++next)
 				{
@@ -367,7 +365,7 @@ namespace Spiral
 
 		void MatrixGridControl::MarkTo(int row)
 		{
-			row = std::max(0, std::min(m_Rows - 1, row));
+			row = std::max(0, std::min(m_Grid.Rows - 1, row));
 
 			if (row == m_TriggerRow)
 				return;

@@ -42,8 +42,8 @@ namespace Spiral
 			NoteGrid();
 
 			double Width, Height, Gutter, Header;
-			int LowRow, Rows;
-			double First, Span, GridStep;
+			int LowRow, Rows, TotalRows, TotalColumns;
+			double First, Span, End, GridStep;
 			double FrameRate, StepFrames, LengthFrames;
 			bool ShowPlayhead, Follow;
 			bool Snap, Editable, Toggle, ClickRemoves, Movable, Resizable, VelocityDrag;
@@ -52,11 +52,14 @@ namespace Spiral
 			std::vector<bool> KeysDown;
 			int Selected;
 
+			void ShowRow(int lowest);
+			bool PastEnd(double time) const { return End >= 0 && time >= End; }
 			double RowHeight() const;
 			bool SetTiming(double rate, double step, double length);
 			double X(double time) const;
 			double TimeAt(double x) const;
 			int RowAt(double y) const;
+			int ColumnAt(double x) const;
 			double RowY(int row) const;
 			double Snapped(double time) const;
 			int HitNote(double x, double y) const;

@@ -147,7 +147,7 @@ namespace Spiral
 						case FL_PUSH:
 							if (Fl::event_button() == FL_RIGHT_MOUSE && !names)
 							{
-								const int column = Column(lx, grid);
+								const int column = grid.ColumnAt(lx);
 								const int row = grid.RowAt(ly);
 								const int start = column >= 0 ? m_Control.NoteAt(column, row) : -1;
 								const bool same = m_Slider && start == m_SliderC && row == m_SliderR;
@@ -190,7 +190,7 @@ namespace Spiral
 							return 1;
 						case FL_ENTER:
 						case FL_MOVE:
-							Hover(names ? -1 : Column(lx, grid), grid.RowAt(ly));
+							Hover(names ? -1 : grid.ColumnAt(lx), grid.RowAt(ly));
 
 							return 1;
 						case FL_LEAVE:
@@ -262,13 +262,6 @@ namespace Spiral
 					m_Slider = NULL;
 					m_SliderC = -1;
 					Fl::delete_widget(gone);
-				}
-
-				int Column(double lx, const NoteGrid &grid) const
-				{
-					const int column = (int)grid.TimeAt(lx);
-
-					return column >= 0 && column < m_Control.Columns() ? column : -1;
 				}
 
 				void Hover(int column, int row)

@@ -19,8 +19,11 @@ namespace Spiral
 			Header(20),
 			LowRow(48),
 			Rows(24),
+			TotalRows(128),
+			TotalColumns(0),
 			First(0),
 			Span(1),
+			End(-1),
 			GridStep(0.25),
 			FrameRate(0),
 			StepFrames(0),
@@ -43,6 +46,11 @@ namespace Spiral
 			m_PressRow(-1),
 			m_Moved(false)
 		{
+		}
+
+		void NoteGrid::ShowRow(int lowest)
+		{
+			LowRow = std::max(0, std::min(TotalRows - Rows, lowest));
 		}
 
 		double NoteGrid::RowHeight() const
@@ -68,6 +76,13 @@ namespace Spiral
 				return -1;
 
 			return LowRow + Rows - 1 - (int)((y - Header) / RowHeight());
+		}
+
+		int NoteGrid::ColumnAt(double x) const
+		{
+			const int column = x < Gutter ? -1 : (int)TimeAt(x);
+
+			return column < TotalColumns ? column : -1;
 		}
 
 		double NoteGrid::RowY(int row) const
@@ -261,7 +276,7 @@ namespace Spiral
 				const int row = RowAt(y);
 
 				if (row >= 0)
-					m_Draft.Row = std::max(0, std::min(127, m_Original.Row + row - m_PressRow));
+					m_Draft.Row = std::max(0, std::min(TotalRows - 1, m_Original.Row + row - m_PressRow));
 			}
 			else if (m_Drag == ResizeStart)
 				m_Draft.Start = std::min(m_Draft.End, Snapped(time));

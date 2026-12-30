@@ -71,7 +71,7 @@ namespace Spiral
 			bool Ruler() const { return m_Ruler; }
 			bool FullGrid() const { return m_FullGrid; }
 			bool CursorShown() const { return m_CursorShown; }
-			double End() const { return m_EndTime; }
+			double End() const { return m_Grid.End; }
 			double Tick() const { return m_Tick; }
 			bool FixedExtent() const { return m_Extent > 0; }
 			bool EditVelocity() const { return m_EditVelocity; }
@@ -93,7 +93,7 @@ namespace Spiral
 			double m_Header;
 			bool m_Held, m_Marks, m_Marking;
 			const PanelProperty *m_End, *m_Cursor, *m_Scale;
-			double m_RowHeight, m_EndTime, m_Tick, m_Extent;
+			double m_RowHeight, m_Tick, m_Extent;
 			bool m_EditVelocity, m_ShowGrid;
 			double m_AutoStep;
 			bool m_Ruler, m_FullGrid, m_CursorShown, m_AutoGrid, m_Centre, m_Centred;
@@ -206,8 +206,8 @@ namespace Spiral
 			void DeclareEvents(std::vector<Event> &out) const;
 
 			NoteGrid &Grid();
-			int Columns() const { return m_Columns; }
-			int Rows() const { return m_Rows; }
+			int Columns() const { return m_Grid.TotalColumns; }
+			int Rows() const { return m_Grid.Rows; }
 			int Step() const { return m_Step; }
 			int TriggerRow() const { return m_TriggerRow; }
 			bool Marking() const { return m_Marking; }
@@ -244,7 +244,7 @@ namespace Spiral
 			NoteGrid m_Grid;
 			std::string m_Notes, m_StepChannel, m_TriggerChannel;
 			const PanelProperty *m_Octave;
-			int m_Columns, m_Rows, m_Step, m_TriggerRow;
+			int m_Step, m_TriggerRow;
 			double m_NoteNames;
 			bool m_Marking;
 			std::vector<unsigned char> m_Cells, m_Volumes, m_Ends;

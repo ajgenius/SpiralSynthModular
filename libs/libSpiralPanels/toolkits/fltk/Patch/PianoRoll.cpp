@@ -48,8 +48,7 @@ namespace Spiral
 			public:
 				enum
 				{
-					Bar = 16,
-					Keys = 128
+					Bar = 16
 				};
 
 				PianoRollWidget(int x, int y, int w, int h, PianoRollControl &control, const FltkLook &look,
@@ -415,7 +414,7 @@ namespace Spiral
 				{
 					PianoRollWidget *self = static_cast<PianoRollWidget *>(data);
 					NoteGrid &grid = self->m_Control.Grid();
-					self->m_Control.ShowFrom(Keys - grid.Rows - static_cast<Fl_Scrollbar *>(bar)->value(), grid.First);
+					self->m_Control.ShowFrom(grid.TotalRows - grid.Rows - static_cast<Fl_Scrollbar *>(bar)->value(), grid.First);
 				}
 
 				void PlaceBars()
@@ -436,7 +435,7 @@ namespace Spiral
 					}
 
 					if (Fl::pushed() != m_Keys)
-						m_Keys->value(Keys - grid.Rows - grid.LowRow, grid.Rows, 0, Keys);
+						m_Keys->value(grid.TotalRows - grid.Rows - grid.LowRow, grid.Rows, 0, grid.TotalRows);
 				}
 
 				void DrawKeys(const NoteGrid &grid) const
@@ -444,7 +443,7 @@ namespace Spiral
 					const int gutter = int(grid.Gutter);
 					const int blackWidth = PianoKeyboard::BlackLength(gutter);
 					const int first = std::max(0, grid.LowRow - 1);
-					const int last = std::min(int(Keys), grid.LowRow + grid.Rows + 1);
+					const int last = std::min(grid.TotalRows, grid.LowRow + grid.Rows + 1);
 					const Fl_Boxtype box = m_KeyLook.Box("key_box");
 					fl_font(FL_HELVETICA, m_KeyLook.Size("key_label_size"));
 

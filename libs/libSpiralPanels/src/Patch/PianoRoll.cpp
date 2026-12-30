@@ -74,7 +74,6 @@ namespace Spiral
 			m_Cursor = panel.FindProperty(TextOf(node.Get("cursor")));
 			m_Scale = panel.FindProperty(TextOf(node.Get("pixels_per_second")));
 			m_RowHeight = NumberOf(node.Get("row_height"), 0);
-			m_EndTime = -1;
 			m_Tick = 0;
 			m_Extent = 0;
 			m_EditVelocity = node.Get("edit_velocity") && node.Get("edit_velocity")->AsBool();
@@ -109,17 +108,17 @@ namespace Spiral
 
 			if (m_RowHeight > 0)
 			{
-				m_Grid.Rows = std::max(1, std::min(128, (int)std::ceil(space / m_RowHeight)));
+				m_Grid.Rows = std::max(1, std::min(m_Grid.TotalRows, (int)std::ceil(space / m_RowHeight)));
 				m_Grid.Header = m_Header;
 				m_Grid.Height = m_Header + m_Grid.Rows * m_RowHeight;
-				m_Grid.LowRow = std::max(0, std::min(128 - m_Grid.Rows, m_Grid.LowRow));
+				m_Grid.ShowRow(m_Grid.LowRow);
 				return;
 			}
 
 			const int row = std::max(2, (int)(space / std::max(1, m_Rows)) / 2 * 2);
-			m_Grid.Rows = std::max(1, std::min(128, (int)(space / row)));
+			m_Grid.Rows = std::max(1, std::min(m_Grid.TotalRows, (int)(space / row)));
 			m_Grid.Header = m_Grid.Height - m_Grid.Rows * row;
-			m_Grid.LowRow = std::max(0, std::min(128 - m_Grid.Rows, m_Grid.LowRow));
+			m_Grid.ShowRow(m_Grid.LowRow);
 		}
 
 		void PianoRollControl::Load()
@@ -177,9 +176,9 @@ namespace Spiral
 			const double end = m_End ? m_Panel.Read(*m_End) : -1;
 			const bool cursor = !m_Cursor || m_Panel.Read(*m_Cursor) != 0;
 
-			if (end != m_EndTime || cursor != m_CursorShown)
+			if (end != m_Grid.End || cursor != m_CursorShown)
 			{
-				m_EndTime = end;
+				m_Grid.End = end;
 				m_CursorShown = cursor;
 				changed = true;
 			}
@@ -293,7 +292,7 @@ namespace Spiral
 
 					Fit();
 					const int middle = m_Grid.Notes.empty() ? 60 : (low + high) / 2;
-					m_Grid.LowRow = std::max(0, std::min(128 - m_Grid.Rows, middle - m_Grid.Rows / 2));
+					m_Grid.ShowRow(middle - m_Grid.Rows / 2);
 					m_Centred = !m_Grid.Notes.empty();
 				}
 
@@ -307,7 +306,7 @@ namespace Spiral
 					|| keys->Count() != m_KeysCount))
 			{
 				const int key = keys->FindField("key");
-				std::vector<bool> down(128, false);
+				std::vector<bool> down(m_Grid.TotalRows, false);
 				m_KeysCount = keys->Count();
 				m_KeysRevision = keys->TableRevision();
 
@@ -315,7 +314,7 @@ namespace Spiral
 				{
 					Spiral::Data::ControlValue cell;
 
-					if (keys->GetAt(n, key, cell) && cell.number >= 0 && cell.number < 128)
+					if (keys->GetAt(n, key, cell) && cell.number >= 0 && cell.number < m_Grid.TotalRows)
 						down[(int)cell.number] = true;
 				}
 
@@ -486,7 +485,7 @@ namespace Spiral
 
 		void PianoRollControl::ShowFrom(int lowRow, double first)
 		{
-			m_Grid.LowRow = std::max(0, std::min(128 - m_Grid.Rows, lowRow));
+			m_Grid.ShowRow(lowRow);
 			m_Grid.First = std::max(0.0, first);
 			m_Roll->Redraw();
 		}
@@ -494,7 +493,7 @@ namespace Spiral
 		double PianoRollControl::TimeEnd() const
 		{
 			if (m_Extent > 0)
-				return std::max(std::max(m_Extent, m_EndTime), m_Grid.First + m_Grid.Span);
+				return std::max(std::max(m_Extent, m_Grid.End), m_Grid.First + m_Grid.Span);
 
 			double last = std::max(0.0, m_Grid.Playhead);
 
@@ -507,7 +506,7 @@ namespace Spiral
 		void PianoRollControl::Scroll(int rows, double time)
 		{
 			m_Centred = true;
-			m_Grid.LowRow = std::max(0, std::min(128 - m_Grid.Rows, m_Grid.LowRow + rows));
+			m_Grid.ShowRow(m_Grid.LowRow + rows);
 			m_Grid.First = std::max(0.0, m_Grid.First + time * m_Grid.Span);
 			m_Roll->Redraw();
 		}
