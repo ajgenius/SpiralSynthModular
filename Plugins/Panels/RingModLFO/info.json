@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "name": "Ring Mod with LFO",
+  "icon": "SWH",
   "type": "panel",
   "for": {
     "ladspa": 1189,

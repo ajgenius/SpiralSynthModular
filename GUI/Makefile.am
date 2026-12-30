@@ -27,8 +27,9 @@ icondir = $(pkgdatadir)/icons/hicolor
 
 # Each device's drawing and its icon's name: the plugin folder's, or
 # <Name>Plugin for a device built into libspiralcore.
-device_icons = (cd "$(top_srcdir)" && find Plugins/Devices libs/libspiralcore -name '*Icon.svg' -print) | \
-	sed -e 's|.*/\([^/]*\)/SpiralIcon\.svg$$|& \1|' -e 's|.*/\([^/]*\)Icon\.svg$$|& \1Plugin|'
+device_icons = (cd "$(top_srcdir)" && find Plugins/Devices Plugins/Panels libs/libspiralcore -name '*Icon.svg' -print) | \
+	sed -e 's|^Plugins/Panels/\([^/]*\)Icon\.svg$$|& \1|' \
+		-e 's|.*/\([^/]*\)/SpiralIcon\.svg$$|& \1|' -e 's|.*/\([^/]*\)Icon\.svg$$|& \1Plugin|'
 
 install-data-local:
 	$(MKDIR_P) "$(DESTDIR)$(icondir)/scalable/devices"

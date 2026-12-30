@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "name": "Multiband EQ",
+  "icon": "SWH",
   "type": "panel",
   "for": {
     "ladspa": 1197,

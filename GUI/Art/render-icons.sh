@@ -96,6 +96,15 @@ while read -r id name icon; do
 	xpm < "$tmp/icon.rgba" > "${icon%.svg}.xpm"
 done < "$tmp/icons"
 
+for icon in "$root"/Plugins/Panels/*Icon.svg; do
+	[ -f "$icon" ] || continue
+	name=$(basename "$icon" Icon.svg)
+	for px in 44 36; do
+		pixels "$icon" $px
+		cp "$tmp/icon.png" "$art/icons/${px}x$px/devices/$name.png"
+	done
+done
+
 {
 	echo "// Generated from the device icons' SVGs by GUI/Art/render-icons.sh"
 	echo "static const int iconIDs[] = {"

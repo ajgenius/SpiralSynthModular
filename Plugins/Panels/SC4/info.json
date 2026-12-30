@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "name": "SC4",
+  "icon": "SWH",
   "type": "panel",
   "for": {
     "ladspa": 1882,

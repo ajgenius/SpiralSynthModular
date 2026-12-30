@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "name": "Plate Reverb",
+  "icon": "SWH",
   "type": "panel",
   "for": {
     "ladspa": 1423,

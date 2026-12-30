@@ -1,4 +1,5 @@
-EXTRA_DIST = ADSR/info.json \
+EXTRA_DIST = SWHIcon.svg \
+	ADSR/info.json \
 	AnalogueOscillator/info.json \
 	Decimator/info.json \
 	DJEQ/info.json \

@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "name": "LS Filter",
+  "icon": "SWH",
   "type": "panel",
   "for": {
     "ladspa": 1908,
