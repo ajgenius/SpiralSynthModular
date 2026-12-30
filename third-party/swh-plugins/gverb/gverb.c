@@ -145,7 +145,7 @@ ty_gverb *gverb_new(int srate, float maxroomsize, float roomsize,
 
   /* Tapped delay section */
 
-  p->tapdelay = fixeddelay_make(44000);
+  p->tapdelay = fixeddelay_make((int)p->maxdelay+1000);
   p->taps = (int *)calloc(FDNORDER, sizeof(int));
   p->tapgains = (float *)calloc(FDNORDER, sizeof(float));
 

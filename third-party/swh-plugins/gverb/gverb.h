@@ -160,6 +160,8 @@ static inline void gverb_set_roomsize(ty_gverb *p, const float a)
 
   if (a <= 1.0 || isnan(a)) {
     p->roomsize = 1.0;
+  } else if (a >= p->maxroomsize) {
+    p->roomsize = p->maxroomsize;
   } else {
     p->roomsize = a;
   }
