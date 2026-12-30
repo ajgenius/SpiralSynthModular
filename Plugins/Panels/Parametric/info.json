@@ -24,7 +24,7 @@
           "bounds": [
             0,
             0,
-            164,
+            180,
             90
           ],
           "name": "pages",
@@ -34,58 +34,7 @@
               "children": [
                 {
                   "bounds": [
-                    14,
-                    4,
-                    20,
-                    56
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "gain",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT0",
-                  "tooltip": {
-                    "default": "Gain (dB)"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    4,
-                    62,
-                    40,
-                    11
-                  ],
-                  "name": "gain-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Gain"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    66,
+                    28,
                     4,
                     20,
                     56
@@ -126,9 +75,9 @@
                 },
                 {
                   "bounds": [
-                    51,
+                    12,
                     62,
-                    50,
+                    52,
                     11
                   ],
                   "name": "frequency-label",
@@ -140,10 +89,61 @@
                 },
                 {
                   "bounds": [
-                    112,
-                    12,
-                    40,
-                    40
+                    82,
+                    4,
+                    20,
+                    56
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "gain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "tooltip": {
+                    "default": "Gain (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    75,
+                    62,
+                    34,
+                    11
+                  ],
+                  "name": "gain-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Gain"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    122,
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -177,9 +177,9 @@
                 },
                 {
                   "bounds": [
-                    105,
-                    53,
-                    54,
+                    122,
+                    62,
+                    45,
                     11
                   ],
                   "name": "bandwidth-label",
@@ -198,9 +198,62 @@
               "children": [
                 {
                   "bounds": [
-                    5,
-                    5,
-                    72,
+                    8,
+                    4,
+                    162,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "frequency-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 100,
+                  "property": "DEFAULT1",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Frequency (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    24,
+                    166,
+                    11
+                  ],
+                  "name": "frequency-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Frequency (Hz)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    8,
+                    39,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -236,13 +289,13 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    25,
-                    76,
-                    10
+                    6,
+                    59,
+                    82,
+                    11
                   ],
                   "name": "gain-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Gain (dB)"
                   },
@@ -250,61 +303,9 @@
                 },
                 {
                   "bounds": [
-                    84,
-                    5,
-                    72,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "frequency-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT1",
-                  "simple": true,
-                  "step": 1,
-                  "tooltip": {
-                    "default": "Frequency (Hz)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    82,
-                    25,
-                    76,
-                    10
-                  ],
-                  "name": "frequency-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Frequency (Hz)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    5,
-                    37,
-                    72,
+                    92,
+                    39,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -340,13 +341,13 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    57,
-                    76,
-                    10
+                    90,
+                    59,
+                    82,
+                    11
                   ],
                   "name": "bandwidth-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Width (octaves)"
                   },
@@ -607,7 +608,7 @@
         "default": "Boosts or cuts one band.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 164
+      "width": 180
     }
   }
 }

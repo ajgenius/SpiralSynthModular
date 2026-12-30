@@ -35,8 +35,59 @@
               "children": [
                 {
                   "bounds": [
-                    16,
-                    4,
+                    17,
+                    3,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "rate",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "tooltip": {
+                    "default": "Rate (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    17,
+                    44,
+                    40,
+                    11
+                  ],
+                  "name": "rate-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Rate"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    17,
+                    59,
                     40,
                     40
                   ],
@@ -72,9 +123,9 @@
                 },
                 {
                   "bounds": [
-                    9,
-                    45,
-                    54,
+                    17,
+                    100,
+                    40,
                     11
                   ],
                   "name": "delay-label",
@@ -86,8 +137,8 @@
                 },
                 {
                   "bounds": [
-                    82,
-                    4,
+                    78,
+                    3,
                     40,
                     40
                   ],
@@ -124,8 +175,8 @@
                 {
                   "bounds": [
                     75,
-                    45,
-                    54,
+                    44,
+                    46,
                     11
                   ],
                   "name": "depth-label",
@@ -137,59 +188,8 @@
                 },
                 {
                   "bounds": [
-                    16,
-                    58,
-                    40,
-                    40
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "mapping": "sqrt",
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "rate",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "tooltip": {
-                    "default": "Rate (Hz)"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    9,
-                    99,
-                    54,
-                    11
-                  ],
-                  "name": "rate-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Rate"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    82,
-                    58,
+                    78,
+                    59,
                     40,
                     40
                   ],
@@ -226,8 +226,8 @@
                 {
                   "bounds": [
                     75,
-                    99,
-                    54,
+                    100,
+                    46,
                     11
                   ],
                   "name": "feedback-label",
@@ -246,113 +246,9 @@
               "children": [
                 {
                   "bounds": [
-                    4,
-                    5,
-                    63,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "delay-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT0",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Delay (ms)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    2,
-                    25,
-                    67,
-                    10
-                  ],
-                  "name": "delay-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Delay (ms)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    71,
-                    5,
-                    63,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "depth-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT1",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Depth (ms)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    69,
-                    25,
-                    67,
-                    10
-                  ],
-                  "name": "depth-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Depth (ms)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    4,
-                    37,
-                    63,
+                    8,
+                    17,
+                    58,
                     20
                   ],
                   "enabled": {
@@ -388,13 +284,13 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    57,
-                    67,
-                    10
+                    6,
+                    37,
+                    62,
+                    11
                   ],
                   "name": "rate-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Rate (Hz)"
                   },
@@ -402,9 +298,113 @@
                 },
                 {
                   "bounds": [
-                    71,
+                    72,
+                    17,
+                    58,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "depth-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Depth (ms)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    70,
                     37,
-                    63,
+                    62,
+                    11
+                  ],
+                  "name": "depth-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Depth (ms)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    8,
+                    64,
+                    58,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "delay-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Delay (ms)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    84,
+                    62,
+                    11
+                  ],
+                  "name": "delay-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Delay (ms)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    72,
+                    64,
+                    58,
                     20
                   ],
                   "enabled": {
@@ -440,13 +440,13 @@
                 },
                 {
                   "bounds": [
-                    69,
-                    57,
-                    67,
-                    10
+                    70,
+                    84,
+                    62,
+                    11
                   ],
                   "name": "feedback-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Feedback"
                   },

@@ -34,8 +34,8 @@
           "bounds": [
             0,
             0,
-            242,
-            117
+            220,
+            146
           ],
           "name": "pages",
           "page_padding": 0,
@@ -44,9 +44,9 @@
               "children": [
                 {
                   "bounds": [
-                    4,
-                    2,
-                    56,
+                    5,
+                    3,
+                    50,
                     11
                   ],
                   "name": "left-title",
@@ -58,10 +58,10 @@
                 },
                 {
                   "bounds": [
-                    8,
+                    12,
                     15,
-                    20,
-                    58
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -91,14 +91,13 @@
                   "tooltip": {
                     "default": "L delay (ms)"
                   },
-                  "type": "Slider",
-                  "vertical": true
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    4,
-                    75,
-                    28,
+                    5,
+                    52,
+                    50,
                     11
                   ],
                   "name": "left-label",
@@ -110,10 +109,10 @@
                 },
                 {
                   "bounds": [
-                    36,
-                    15,
                     20,
-                    58
+                    65,
+                    20,
+                    50
                   ],
                   "enabled": {
                     "equals": 0,
@@ -147,9 +146,9 @@
                 },
                 {
                   "bounds": [
-                    32,
-                    75,
-                    28,
+                    5,
+                    117,
+                    50,
                     11
                   ],
                   "name": "left-level-label",
@@ -161,9 +160,9 @@
                 },
                 {
                   "bounds": [
-                    64,
-                    2,
-                    56,
+                    57,
+                    3,
+                    50,
                     11
                   ],
                   "name": "centre-title",
@@ -175,10 +174,10 @@
                 },
                 {
                   "bounds": [
-                    68,
+                    64,
                     15,
-                    20,
-                    58
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -208,14 +207,13 @@
                   "tooltip": {
                     "default": "C delay (ms)"
                   },
-                  "type": "Slider",
-                  "vertical": true
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    64,
-                    75,
-                    28,
+                    57,
+                    52,
+                    50,
                     11
                   ],
                   "name": "centre-label",
@@ -227,10 +225,10 @@
                 },
                 {
                   "bounds": [
-                    96,
-                    15,
+                    72,
+                    65,
                     20,
-                    58
+                    50
                   ],
                   "enabled": {
                     "equals": 0,
@@ -264,9 +262,9 @@
                 },
                 {
                   "bounds": [
-                    92,
-                    75,
-                    28,
+                    57,
+                    117,
+                    50,
                     11
                   ],
                   "name": "centre-level-label",
@@ -278,9 +276,9 @@
                 },
                 {
                   "bounds": [
-                    124,
-                    2,
-                    56,
+                    109,
+                    3,
+                    50,
                     11
                   ],
                   "name": "right-title",
@@ -292,10 +290,10 @@
                 },
                 {
                   "bounds": [
-                    128,
+                    116,
                     15,
-                    20,
-                    58
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -325,14 +323,13 @@
                   "tooltip": {
                     "default": "R delay (ms)"
                   },
-                  "type": "Slider",
-                  "vertical": true
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    124,
-                    75,
-                    28,
+                    109,
+                    52,
+                    50,
                     11
                   ],
                   "name": "right-label",
@@ -344,10 +341,10 @@
                 },
                 {
                   "bounds": [
-                    156,
-                    15,
+                    124,
+                    65,
                     20,
-                    58
+                    50
                   ],
                   "enabled": {
                     "equals": 0,
@@ -381,9 +378,9 @@
                 },
                 {
                   "bounds": [
-                    152,
-                    75,
-                    28,
+                    109,
+                    117,
+                    50,
                     11
                   ],
                   "name": "right-level-label",
@@ -395,10 +392,10 @@
                 },
                 {
                   "bounds": [
-                    195,
-                    2,
-                    34,
-                    34
+                    170,
+                    15,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -432,8 +429,8 @@
                 },
                 {
                   "bounds": [
-                    187,
-                    37,
+                    163,
+                    52,
                     50,
                     11
                   ],
@@ -446,10 +443,10 @@
                 },
                 {
                   "bounds": [
-                    195,
-                    50,
-                    34,
-                    34
+                    170,
+                    80,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -483,8 +480,8 @@
                 },
                 {
                   "bounds": [
-                    187,
-                    85,
+                    163,
+                    117,
                     50,
                     11
                   ],
@@ -504,9 +501,9 @@
               "children": [
                 {
                   "bounds": [
-                    5,
-                    5,
-                    72,
+                    8,
+                    9,
+                    63,
                     20
                   ],
                   "enabled": {
@@ -542,10 +539,10 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    25,
-                    76,
-                    10
+                    6,
+                    29,
+                    67,
+                    11
                   ],
                   "name": "left-number-label",
                   "size": 8,
@@ -556,9 +553,9 @@
                 },
                 {
                   "bounds": [
-                    83,
-                    5,
-                    72,
+                    77,
+                    9,
+                    63,
                     20
                   ],
                   "enabled": {
@@ -594,10 +591,10 @@
                 },
                 {
                   "bounds": [
-                    81,
-                    25,
-                    76,
-                    10
+                    75,
+                    29,
+                    67,
+                    11
                   ],
                   "name": "centre-number-label",
                   "size": 8,
@@ -608,9 +605,9 @@
                 },
                 {
                   "bounds": [
-                    161,
-                    5,
-                    72,
+                    147,
+                    9,
+                    63,
                     20
                   ],
                   "enabled": {
@@ -646,10 +643,10 @@
                 },
                 {
                   "bounds": [
-                    159,
-                    25,
-                    76,
-                    10
+                    145,
+                    29,
+                    67,
+                    11
                   ],
                   "name": "right-number-label",
                   "size": 8,
@@ -660,9 +657,9 @@
                 },
                 {
                   "bounds": [
-                    5,
-                    37,
-                    72,
+                    8,
+                    50,
+                    63,
                     20
                   ],
                   "enabled": {
@@ -698,10 +695,10 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    57,
-                    76,
-                    10
+                    6,
+                    70,
+                    67,
+                    11
                   ],
                   "name": "left-level-number-label",
                   "size": 8,
@@ -712,9 +709,9 @@
                 },
                 {
                   "bounds": [
-                    83,
-                    37,
-                    72,
+                    77,
+                    50,
+                    63,
                     20
                   ],
                   "enabled": {
@@ -750,10 +747,10 @@
                 },
                 {
                   "bounds": [
-                    81,
-                    57,
-                    76,
-                    10
+                    75,
+                    70,
+                    67,
+                    11
                   ],
                   "name": "centre-level-number-label",
                   "size": 8,
@@ -764,9 +761,9 @@
                 },
                 {
                   "bounds": [
-                    161,
-                    37,
-                    72,
+                    147,
+                    50,
+                    63,
                     20
                   ],
                   "enabled": {
@@ -802,10 +799,10 @@
                 },
                 {
                   "bounds": [
-                    159,
-                    57,
-                    76,
-                    10
+                    145,
+                    70,
+                    67,
+                    11
                   ],
                   "name": "right-level-number-label",
                   "size": 8,
@@ -816,9 +813,9 @@
                 },
                 {
                   "bounds": [
-                    5,
-                    69,
-                    72,
+                    8,
+                    90,
+                    98,
                     20
                   ],
                   "enabled": {
@@ -854,13 +851,13 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    89,
-                    76,
-                    10
+                    6,
+                    110,
+                    102,
+                    11
                   ],
                   "name": "feedback-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Feedback"
                   },
@@ -868,9 +865,9 @@
                 },
                 {
                   "bounds": [
-                    83,
-                    69,
-                    72,
+                    112,
+                    90,
+                    98,
                     20
                   ],
                   "enabled": {
@@ -906,13 +903,13 @@
                 },
                 {
                   "bounds": [
-                    81,
-                    89,
-                    76,
-                    10
+                    110,
+                    110,
+                    102,
+                    11
                   ],
                   "name": "mix-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Mix"
                   },
@@ -1345,12 +1342,12 @@
           "type": "Settings"
         }
       ],
-      "height": 119,
+      "height": 148,
       "help": {
         "default": "Three delays, left, centre and right, fed back together. Damping and spread are in the settings.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 242
+      "width": 220
     }
   }
 }

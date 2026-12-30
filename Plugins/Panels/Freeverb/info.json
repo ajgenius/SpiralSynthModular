@@ -29,7 +29,7 @@
           "bounds": [
             0,
             0,
-            218,
+            248,
             90
           ],
           "name": "pages",
@@ -40,9 +40,9 @@
                 {
                   "bounds": [
                     8,
-                    10,
-                    40,
-                    40
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -76,9 +76,9 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    51,
-                    50,
+                    8,
+                    62,
+                    45,
                     11
                   ],
                   "name": "room-label",
@@ -91,9 +91,9 @@
                 {
                   "bounds": [
                     60,
-                    10,
-                    40,
-                    40
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -127,9 +127,9 @@
                 },
                 {
                   "bounds": [
-                    55,
-                    51,
-                    50,
+                    60,
+                    62,
+                    45,
                     11
                   ],
                   "name": "damping-label",
@@ -142,9 +142,9 @@
                 {
                   "bounds": [
                     112,
-                    10,
-                    40,
-                    40
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -178,9 +178,9 @@
                 },
                 {
                   "bounds": [
-                    107,
-                    51,
-                    50,
+                    112,
+                    62,
+                    45,
                     11
                   ],
                   "name": "width-label",
@@ -192,7 +192,7 @@
                 },
                 {
                   "bounds": [
-                    162,
+                    171,
                     4,
                     20,
                     56
@@ -229,9 +229,9 @@
                 },
                 {
                   "bounds": [
-                    158,
+                    164,
                     62,
-                    28,
+                    34,
                     11
                   ],
                   "name": "wet-label",
@@ -243,7 +243,7 @@
                 },
                 {
                   "bounds": [
-                    190,
+                    212,
                     4,
                     20,
                     56
@@ -280,9 +280,9 @@
                 },
                 {
                   "bounds": [
-                    186,
+                    205,
                     62,
-                    28,
+                    34,
                     11
                   ],
                   "name": "dry-label",
@@ -301,9 +301,9 @@
               "children": [
                 {
                   "bounds": [
+                    8,
                     4,
-                    5,
-                    66,
+                    72,
                     20
                   ],
                   "enabled": {
@@ -339,10 +339,10 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    25,
-                    70,
-                    10
+                    6,
+                    24,
+                    76,
+                    11
                   ],
                   "name": "room-number-label",
                   "size": 8,
@@ -353,9 +353,9 @@
                 },
                 {
                   "bounds": [
-                    74,
-                    5,
-                    66,
+                    86,
+                    4,
+                    72,
                     20
                   ],
                   "enabled": {
@@ -391,10 +391,10 @@
                 },
                 {
                   "bounds": [
-                    72,
-                    25,
-                    70,
-                    10
+                    84,
+                    24,
+                    76,
+                    11
                   ],
                   "name": "damping-number-label",
                   "size": 8,
@@ -405,9 +405,9 @@
                 },
                 {
                   "bounds": [
-                    144,
-                    5,
-                    66,
+                    166,
+                    4,
+                    72,
                     20
                   ],
                   "enabled": {
@@ -443,10 +443,10 @@
                 },
                 {
                   "bounds": [
-                    142,
-                    25,
-                    70,
-                    10
+                    164,
+                    24,
+                    76,
+                    11
                   ],
                   "name": "width-number-label",
                   "size": 8,
@@ -457,9 +457,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    37,
-                    66,
+                    8,
+                    39,
+                    112,
                     20
                   ],
                   "enabled": {
@@ -495,13 +495,13 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    57,
-                    70,
-                    10
+                    6,
+                    59,
+                    116,
+                    11
                   ],
                   "name": "wet-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Wet"
                   },
@@ -509,9 +509,9 @@
                 },
                 {
                   "bounds": [
-                    74,
-                    37,
-                    66,
+                    126,
+                    39,
+                    112,
                     20
                   ],
                   "enabled": {
@@ -547,13 +547,13 @@
                 },
                 {
                   "bounds": [
-                    72,
-                    57,
-                    70,
-                    10
+                    124,
+                    59,
+                    116,
+                    11
                   ],
                   "name": "dry-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Dry"
                   },
@@ -570,7 +570,7 @@
         },
         {
           "bounds": [
-            75,
+            90,
             94,
             68,
             18
@@ -864,7 +864,7 @@
         "default": "A stereo reverb. Freeze holds the tail for ever.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 218
+      "width": 248
     }
   }
 }

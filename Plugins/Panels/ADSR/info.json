@@ -26,8 +26,8 @@
           "bounds": [
             0,
             0,
-            132,
-            117
+            160,
+            122
           ],
           "name": "pages",
           "page_padding": 0,
@@ -36,10 +36,10 @@
               "children": [
                 {
                   "bounds": [
-                    7,
-                    8,
+                    13,
+                    4,
                     20,
-                    76
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -73,9 +73,9 @@
                 },
                 {
                   "bounds": [
-                    7,
-                    86,
-                    20,
+                    9,
+                    94,
+                    28,
                     11
                   ],
                   "name": "threshold-label",
@@ -87,10 +87,10 @@
                 },
                 {
                   "bounds": [
-                    31,
-                    8,
+                    41,
+                    4,
                     20,
-                    76
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -125,9 +125,9 @@
                 },
                 {
                   "bounds": [
-                    31,
-                    86,
-                    20,
+                    37,
+                    94,
+                    28,
                     11
                   ],
                   "name": "attack-label",
@@ -139,10 +139,10 @@
                 },
                 {
                   "bounds": [
-                    55,
-                    8,
+                    69,
+                    4,
                     20,
-                    76
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -177,9 +177,9 @@
                 },
                 {
                   "bounds": [
-                    55,
-                    86,
-                    20,
+                    65,
+                    94,
+                    28,
                     11
                   ],
                   "name": "decay-label",
@@ -191,10 +191,10 @@
                 },
                 {
                   "bounds": [
-                    79,
-                    8,
+                    97,
+                    4,
                     20,
-                    76
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -228,9 +228,9 @@
                 },
                 {
                   "bounds": [
-                    79,
-                    86,
-                    20,
+                    93,
+                    94,
+                    28,
                     11
                   ],
                   "name": "sustain-label",
@@ -242,10 +242,10 @@
                 },
                 {
                   "bounds": [
-                    103,
-                    8,
+                    125,
+                    4,
                     20,
-                    76
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -280,9 +280,9 @@
                 },
                 {
                   "bounds": [
-                    103,
-                    86,
-                    20,
+                    121,
+                    94,
+                    28,
                     11
                   ],
                   "name": "release-label",
@@ -301,9 +301,9 @@
               "children": [
                 {
                   "bounds": [
-                    4,
-                    5,
-                    59,
+                    8,
+                    3,
+                    142,
                     20
                   ],
                   "enabled": {
@@ -329,8 +329,9 @@
                       }
                     ]
                   },
+                  "page": 0.1,
                   "property": "DEFAULT1",
-                  "simple": true,
+                  "simple": false,
                   "step": 0.01,
                   "tooltip": {
                     "default": "Threshold"
@@ -339,13 +340,13 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    25,
-                    63,
-                    10
+                    6,
+                    23,
+                    146,
+                    11
                   ],
                   "name": "threshold-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Threshold"
                   },
@@ -353,9 +354,9 @@
                 },
                 {
                   "bounds": [
-                    67,
-                    5,
-                    59,
+                    8,
+                    38,
+                    68,
                     20
                   ],
                   "enabled": {
@@ -391,13 +392,13 @@
                 },
                 {
                   "bounds": [
-                    65,
-                    25,
-                    63,
-                    10
+                    6,
+                    58,
+                    72,
+                    11
                   ],
                   "name": "attack-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Attack (s)"
                   },
@@ -405,9 +406,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    37,
-                    59,
+                    82,
+                    38,
+                    68,
                     20
                   ],
                   "enabled": {
@@ -443,13 +444,13 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    57,
-                    63,
-                    10
+                    80,
+                    58,
+                    72,
+                    11
                   ],
                   "name": "decay-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Decay (s)"
                   },
@@ -457,9 +458,9 @@
                 },
                 {
                   "bounds": [
-                    67,
-                    37,
-                    59,
+                    8,
+                    72,
+                    68,
                     20
                   ],
                   "enabled": {
@@ -495,13 +496,13 @@
                 },
                 {
                   "bounds": [
-                    65,
-                    57,
-                    63,
-                    10
+                    6,
+                    92,
+                    72,
+                    11
                   ],
                   "name": "sustain-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Sustain"
                   },
@@ -509,9 +510,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    69,
-                    59,
+                    82,
+                    72,
+                    68,
                     20
                   ],
                   "enabled": {
@@ -547,13 +548,13 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    89,
-                    63,
-                    10
+                    80,
+                    92,
+                    72,
+                    11
                   ],
                   "name": "release-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Release (s)"
                   },
@@ -821,12 +822,12 @@
           "type": "Settings"
         }
       ],
-      "height": 119,
+      "height": 124,
       "help": {
         "default": "An envelope started when the driving signal rises over the threshold.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers. The times reach one second until Max is raised there."
       },
       "schema_version": 1,
-      "width": 132
+      "width": 160
     }
   }
 }

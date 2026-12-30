@@ -25,7 +25,7 @@
           "bounds": [
             0,
             0,
-            164,
+            180,
             90
           ],
           "name": "pages",
@@ -35,8 +35,8 @@
               "children": [
                 {
                   "bounds": [
-                    6,
-                    10,
+                    11,
+                    9,
                     45,
                     45
                   ],
@@ -72,9 +72,9 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    56,
-                    50,
+                    11,
+                    55,
+                    45,
                     11
                   ],
                   "name": "time-label",
@@ -86,8 +86,8 @@
                 },
                 {
                   "bounds": [
-                    59,
-                    10,
+                    67,
+                    9,
                     45,
                     45
                   ],
@@ -123,9 +123,9 @@
                 },
                 {
                   "bounds": [
-                    56,
-                    56,
-                    50,
+                    67,
+                    55,
+                    45,
                     11
                   ],
                   "name": "damping-label",
@@ -137,8 +137,8 @@
                 },
                 {
                   "bounds": [
-                    112,
-                    10,
+                    123,
+                    9,
                     45,
                     45
                   ],
@@ -174,9 +174,9 @@
                 },
                 {
                   "bounds": [
-                    109,
-                    56,
-                    50,
+                    123,
+                    55,
+                    45,
                     11
                   ],
                   "name": "mix-label",
@@ -195,9 +195,9 @@
               "children": [
                 {
                   "bounds": [
-                    5,
-                    5,
-                    72,
+                    8,
+                    4,
+                    162,
                     20
                   ],
                   "enabled": {
@@ -223,8 +223,9 @@
                       }
                     ]
                   },
+                  "page": 0.1,
                   "property": "DEFAULT0",
-                  "simple": true,
+                  "simple": false,
                   "step": 0.01,
                   "tooltip": {
                     "default": "Time (secs)"
@@ -233,13 +234,13 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    25,
-                    76,
-                    10
+                    6,
+                    24,
+                    166,
+                    11
                   ],
                   "name": "time-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Time (secs)"
                   },
@@ -247,9 +248,9 @@
                 },
                 {
                   "bounds": [
-                    84,
-                    5,
-                    72,
+                    8,
+                    39,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -285,13 +286,13 @@
                 },
                 {
                   "bounds": [
+                    6,
+                    59,
                     82,
-                    25,
-                    76,
-                    10
+                    11
                   ],
                   "name": "damping-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Damping"
                   },
@@ -299,9 +300,9 @@
                 },
                 {
                   "bounds": [
-                    5,
-                    37,
-                    72,
+                    92,
+                    39,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -337,13 +338,13 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    57,
-                    76,
-                    10
+                    90,
+                    59,
+                    82,
+                    11
                   ],
                   "name": "mix-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Mix"
                   },
@@ -604,7 +605,7 @@
         "default": "A plate reverb, mono in and stereo out.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 164
+      "width": 180
     }
   }
 }

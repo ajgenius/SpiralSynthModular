@@ -25,7 +25,7 @@
           "bounds": [
             0,
             0,
-            164,
+            180,
             90
           ],
           "name": "pages",
@@ -35,7 +35,7 @@
               "children": [
                 {
                   "bounds": [
-                    16,
+                    23,
                     4,
                     20,
                     56
@@ -73,9 +73,9 @@
                 },
                 {
                   "bounds": [
-                    2,
+                    7,
                     62,
-                    48,
+                    52,
                     11
                   ],
                   "name": "frequency-label",
@@ -87,10 +87,10 @@
                 },
                 {
                   "bounds": [
-                    60,
-                    12,
-                    40,
-                    40
+                    67,
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -124,9 +124,9 @@
                 },
                 {
                   "bounds": [
-                    53,
-                    53,
-                    54,
+                    67,
+                    62,
+                    45,
                     11
                   ],
                   "name": "q-label",
@@ -138,10 +138,10 @@
                 },
                 {
                   "bounds": [
-                    114,
-                    12,
-                    40,
-                    40
+                    123,
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -175,9 +175,9 @@
                 },
                 {
                   "bounds": [
-                    107,
-                    53,
-                    54,
+                    119,
+                    62,
+                    52,
                     11
                   ],
                   "name": "resonance-label",
@@ -196,9 +196,9 @@
               "children": [
                 {
                   "bounds": [
-                    5,
-                    5,
-                    72,
+                    8,
+                    4,
+                    162,
                     20
                   ],
                   "enabled": {
@@ -224,8 +224,9 @@
                       }
                     ]
                   },
+                  "page": 100,
                   "property": "DEFAULT2",
-                  "simple": true,
+                  "simple": false,
                   "step": 1,
                   "tooltip": {
                     "default": "Frequency (Hz)"
@@ -234,13 +235,13 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    25,
-                    76,
-                    10
+                    6,
+                    24,
+                    166,
+                    11
                   ],
                   "name": "frequency-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Frequency (Hz)"
                   },
@@ -248,9 +249,9 @@
                 },
                 {
                   "bounds": [
-                    84,
-                    5,
-                    72,
+                    8,
+                    39,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -286,13 +287,13 @@
                 },
                 {
                   "bounds": [
+                    6,
+                    59,
                     82,
-                    25,
-                    76,
-                    10
+                    11
                   ],
                   "name": "q-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Q"
                   },
@@ -300,9 +301,9 @@
                 },
                 {
                   "bounds": [
-                    5,
-                    37,
-                    72,
+                    92,
+                    39,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -338,13 +339,13 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    57,
-                    76,
-                    10
+                    90,
+                    59,
+                    82,
+                    11
                   ],
                   "name": "resonance-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Resonance"
                   },
@@ -363,7 +364,7 @@
           "bounds": [
             4,
             94,
-            154,
+            172,
             20
           ],
           "enabled": {
@@ -649,7 +650,7 @@
         "default": "Low, high and band pass, band reject and all pass in one filter.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 164
+      "width": 180
     }
   }
 }

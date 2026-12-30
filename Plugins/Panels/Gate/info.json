@@ -29,8 +29,8 @@
           "bounds": [
             0,
             0,
-            178,
-            117
+            248,
+            90
           ],
           "name": "pages",
           "page_padding": 0,
@@ -39,10 +39,10 @@
               "children": [
                 {
                   "bounds": [
-                    9,
-                    6,
                     20,
-                    66
+                    4,
+                    20,
+                    56
                   ],
                   "enabled": {
                     "equals": 0,
@@ -76,24 +76,24 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    74,
-                    34,
+                    4,
+                    62,
+                    52,
                     11
                   ],
                   "name": "threshold-label",
                   "size": 9,
                   "text": {
-                    "default": "Thresh"
+                    "default": "Threshold"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    43,
-                    6,
-                    20,
-                    66
+                    61,
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -123,14 +123,13 @@
                   "tooltip": {
                     "default": "Attack (ms)"
                   },
-                  "type": "Slider",
-                  "vertical": true
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    36,
-                    74,
-                    34,
+                    61,
+                    62,
+                    45,
                     11
                   ],
                   "name": "attack-label",
@@ -142,10 +141,10 @@
                 },
                 {
                   "bounds": [
-                    77,
-                    6,
-                    20,
-                    66
+                    110,
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -175,14 +174,13 @@
                   "tooltip": {
                     "default": "Hold (ms)"
                   },
-                  "type": "Slider",
-                  "vertical": true
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    70,
-                    74,
-                    34,
+                    110,
+                    62,
+                    45,
                     11
                   ],
                   "name": "hold-label",
@@ -194,10 +192,10 @@
                 },
                 {
                   "bounds": [
-                    111,
-                    6,
-                    20,
-                    66
+                    159,
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -227,14 +225,13 @@
                   "tooltip": {
                     "default": "Decay (ms)"
                   },
-                  "type": "Slider",
-                  "vertical": true
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    104,
-                    74,
-                    34,
+                    159,
+                    62,
+                    45,
                     11
                   ],
                   "name": "decay-label",
@@ -246,10 +243,10 @@
                 },
                 {
                   "bounds": [
-                    145,
-                    6,
+                    215,
+                    4,
                     20,
-                    66
+                    56
                   ],
                   "enabled": {
                     "equals": 0,
@@ -283,8 +280,8 @@
                 },
                 {
                   "bounds": [
-                    138,
-                    74,
+                    208,
+                    62,
                     34,
                     11
                   ],
@@ -304,9 +301,9 @@
               "children": [
                 {
                   "bounds": [
-                    9,
-                    5,
-                    72,
+                    8,
+                    4,
+                    112,
                     20
                   ],
                   "enabled": {
@@ -342,13 +339,13 @@
                 },
                 {
                   "bounds": [
-                    7,
-                    25,
-                    76,
-                    10
+                    6,
+                    24,
+                    116,
+                    11
                   ],
                   "name": "threshold-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Threshold (dB)"
                   },
@@ -356,8 +353,60 @@
                 },
                 {
                   "bounds": [
-                    95,
-                    5,
+                    126,
+                    4,
+                    112,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "range-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Range (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    124,
+                    24,
+                    116,
+                    11
+                  ],
+                  "name": "range-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Range (dB)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    8,
+                    39,
                     72,
                     20
                   ],
@@ -394,10 +443,10 @@
                 },
                 {
                   "bounds": [
-                    93,
-                    25,
+                    6,
+                    59,
                     76,
-                    10
+                    11
                   ],
                   "name": "attack-number-label",
                   "size": 8,
@@ -408,8 +457,8 @@
                 },
                 {
                   "bounds": [
-                    9,
-                    37,
+                    86,
+                    39,
                     72,
                     20
                   ],
@@ -446,10 +495,10 @@
                 },
                 {
                   "bounds": [
-                    7,
-                    57,
+                    84,
+                    59,
                     76,
-                    10
+                    11
                   ],
                   "name": "hold-number-label",
                   "size": 8,
@@ -460,8 +509,8 @@
                 },
                 {
                   "bounds": [
-                    95,
-                    37,
+                    166,
+                    39,
                     72,
                     20
                   ],
@@ -498,67 +547,15 @@
                 },
                 {
                   "bounds": [
-                    93,
-                    57,
+                    164,
+                    59,
                     76,
-                    10
+                    11
                   ],
                   "name": "decay-number-label",
                   "size": 8,
                   "text": {
                     "default": "Decay (ms)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    9,
-                    69,
-                    72,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED6"
-                  },
-                  "max": {
-                    "property": "MAX6"
-                  },
-                  "min": {
-                    "property": "MIN6"
-                  },
-                  "name": "range-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          6,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT6",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Range (dB)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    7,
-                    89,
-                    76,
-                    10
-                  ],
-                  "name": "range-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Range (dB)"
                   },
                   "type": "Label"
                 }
@@ -574,8 +571,8 @@
         {
           "bounds": [
             4,
-            121,
-            168,
+            94,
+            240,
             20
           ],
           "enabled": {
@@ -977,12 +974,12 @@
           "type": "Settings"
         }
       ],
-      "height": 145,
+      "height": 118,
       "help": {
         "default": "A noise gate. The filters on the key signal are in the settings.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 178
+      "width": 248
     }
   }
 }

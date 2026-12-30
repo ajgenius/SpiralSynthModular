@@ -24,8 +24,8 @@
           "bounds": [
             0,
             0,
-            140,
-            92
+            166,
+            90
           ],
           "name": "pages",
           "page_padding": 0,
@@ -34,7 +34,7 @@
               "children": [
                 {
                   "bounds": [
-                    30,
+                    36,
                     4,
                     20,
                     56
@@ -75,9 +75,9 @@
                 },
                 {
                   "bounds": [
-                    20,
+                    29,
                     62,
-                    40,
+                    35,
                     11
                   ],
                   "name": "centre-label",
@@ -89,10 +89,10 @@
                 },
                 {
                   "bounds": [
-                    88,
-                    4,
-                    20,
-                    56
+                    92,
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -123,16 +123,15 @@
                   },
                   "property": "DEFAULT1",
                   "tooltip": {
-                    "default": "Bandwidth (Hz)"
+                    "default": "Width (Hz)"
                   },
-                  "type": "Slider",
-                  "vertical": true
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    78,
+                    92,
                     62,
-                    40,
+                    45,
                     11
                   ],
                   "name": "bandwidth-label",
@@ -151,9 +150,9 @@
               "children": [
                 {
                   "bounds": [
-                    4,
                     8,
-                    132,
+                    4,
+                    148,
                     20
                   ],
                   "enabled": {
@@ -190,9 +189,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    28,
-                    132,
+                    6,
+                    24,
+                    152,
                     11
                   ],
                   "name": "centre-number-label",
@@ -204,9 +203,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    42,
-                    132,
+                    8,
+                    39,
+                    148,
                     20
                   ],
                   "enabled": {
@@ -237,21 +236,21 @@
                   "simple": false,
                   "step": 1,
                   "tooltip": {
-                    "default": "Bandwidth (Hz)"
+                    "default": "Width (Hz)"
                   },
                   "type": "Spinner"
                 },
                 {
                   "bounds": [
-                    4,
-                    62,
-                    132,
+                    6,
+                    59,
+                    152,
                     11
                   ],
                   "name": "bandwidth-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Bandwidth (Hz)"
+                    "default": "Width (Hz)"
                   },
                   "type": "Label"
                 }
@@ -501,7 +500,7 @@
                   "format": "%.2f",
                   "id": "bandwidth",
                   "input": 1,
-                  "text": "Bandwidth (Hz)"
+                  "text": "Width (Hz)"
                 },
                 {
                   "format": "%.0f",
@@ -558,12 +557,12 @@
           "type": "Settings"
         }
       ],
-      "height": 94,
+      "height": 92,
       "help": {
         "default": "A band pass filter. More stages make steeper sides.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 140
+      "width": 166
     }
   }
 }

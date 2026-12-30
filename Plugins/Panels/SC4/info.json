@@ -32,7 +32,7 @@
           "bounds": [
             0,
             0,
-            166,
+            204,
             128
           ],
           "name": "pages",
@@ -42,10 +42,10 @@
               "children": [
                 {
                   "bounds": [
-                    8,
+                    23,
                     4,
-                    40,
-                    40
+                    20,
+                    94
                   ],
                   "enabled": {
                     "equals": 0,
@@ -71,16 +71,16 @@
                     ]
                   },
                   "property": "DEFAULT3",
-                  "step": 0.1,
                   "tooltip": {
                     "default": "Threshold (dB)"
                   },
-                  "type": "Knob"
+                  "type": "Slider",
+                  "vertical": true
                 },
                 {
                   "bounds": [
-                    2,
-                    45,
+                    7,
+                    100,
                     52,
                     11
                   ],
@@ -93,8 +93,8 @@
                 },
                 {
                   "bounds": [
-                    62,
-                    4,
+                    66,
+                    3,
                     40,
                     40
                   ],
@@ -130,9 +130,9 @@
                 },
                 {
                   "bounds": [
-                    56,
-                    45,
-                    52,
+                    66,
+                    44,
+                    40,
                     11
                   ],
                   "name": "ratio-label",
@@ -144,59 +144,8 @@
                 },
                 {
                   "bounds": [
-                    116,
-                    4,
-                    40,
-                    40
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED6"
-                  },
-                  "max": {
-                    "property": "MAX6"
-                  },
-                  "min": {
-                    "property": "MIN6"
-                  },
-                  "name": "makeup",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          6,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT6",
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Makeup (dB)"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    110,
-                    45,
-                    52,
-                    11
-                  ],
-                  "name": "makeup-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Makeup"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    8,
-                    58,
+                    66,
+                    59,
                     40,
                     40
                   ],
@@ -232,9 +181,9 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    99,
-                    52,
+                    66,
+                    100,
+                    40,
                     11
                   ],
                   "name": "attack-label",
@@ -246,59 +195,8 @@
                 },
                 {
                   "bounds": [
-                    62,
-                    58,
-                    40,
-                    40
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "mapping": "sqrt",
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "release",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "tooltip": {
-                    "default": "Release (ms)"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    56,
-                    99,
-                    52,
-                    11
-                  ],
-                  "name": "release-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Release"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    116,
-                    58,
+                    113,
+                    3,
                     40,
                     40
                   ],
@@ -334,15 +232,117 @@
                 },
                 {
                   "bounds": [
-                    110,
-                    99,
-                    52,
+                    113,
+                    44,
+                    41,
                     11
                   ],
                   "name": "knee-label",
                   "size": 9,
                   "text": {
                     "default": "Knee"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    113,
+                    59,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "release",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "tooltip": {
+                    "default": "Release (ms)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    113,
+                    100,
+                    41,
+                    11
+                  ],
+                  "name": "release-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Release"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    168,
+                    4,
+                    20,
+                    94
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "makeup",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "tooltip": {
+                    "default": "Makeup (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    161,
+                    100,
+                    35,
+                    11
+                  ],
+                  "name": "makeup-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Makeup"
                   },
                   "type": "Label"
                 }
@@ -355,9 +355,9 @@
               "children": [
                 {
                   "bounds": [
-                    6,
+                    8,
                     5,
-                    72,
+                    90,
                     20
                   ],
                   "enabled": {
@@ -393,13 +393,13 @@
                 },
                 {
                   "bounds": [
-                    4,
+                    6,
                     25,
-                    76,
-                    10
+                    94,
+                    11
                   ],
                   "name": "threshold-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Threshold (dB)"
                   },
@@ -407,61 +407,9 @@
                 },
                 {
                   "bounds": [
-                    86,
+                    104,
                     5,
-                    72,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED4"
-                  },
-                  "max": {
-                    "property": "MAX4"
-                  },
-                  "min": {
-                    "property": "MIN4"
-                  },
-                  "name": "ratio-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          4,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT4",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Ratio (1:n)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    84,
-                    25,
-                    76,
-                    10
-                  ],
-                  "name": "ratio-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Ratio (1:n)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    6,
-                    37,
-                    72,
+                    90,
                     20
                   ],
                   "enabled": {
@@ -497,13 +445,13 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    57,
-                    76,
-                    10
+                    102,
+                    25,
+                    94,
+                    11
                   ],
                   "name": "makeup-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Makeup (dB)"
                   },
@@ -511,113 +459,61 @@
                 },
                 {
                   "bounds": [
-                    86,
-                    37,
-                    72,
+                    8,
+                    40,
+                    90,
                     20
                   ],
                   "enabled": {
                     "equals": 0,
-                    "property": "CONNECTED1"
+                    "property": "CONNECTED4"
                   },
                   "max": {
-                    "property": "MAX1"
+                    "property": "MAX4"
                   },
                   "min": {
-                    "property": "MIN1"
+                    "property": "MIN4"
                   },
-                  "name": "attack-number",
+                  "name": "ratio-number",
                   "on": {
                     "value_changed": [
                       {
                         "value": "SETDEFAULT",
                         "with": [
-                          1,
+                          4,
                           "value"
                         ],
                         "write": "COMMAND"
                       }
                     ]
                   },
-                  "property": "DEFAULT1",
+                  "property": "DEFAULT4",
                   "simple": true,
                   "step": 0.1,
                   "tooltip": {
-                    "default": "Attack (ms)"
+                    "default": "Ratio (1:n)"
                   },
                   "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    84,
-                    57,
-                    76,
-                    10
-                  ],
-                  "name": "attack-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Attack (ms)"
-                  },
-                  "type": "Label"
                 },
                 {
                   "bounds": [
                     6,
-                    69,
-                    72,
-                    20
+                    60,
+                    94,
+                    11
                   ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "release-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Release (ms)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    4,
-                    89,
-                    76,
-                    10
-                  ],
-                  "name": "release-number-label",
-                  "size": 8,
+                  "name": "ratio-number-label",
+                  "size": 9,
                   "text": {
-                    "default": "Release (ms)"
+                    "default": "Ratio (1:n)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    86,
-                    69,
-                    72,
+                    104,
+                    40,
+                    90,
                     20
                   ],
                   "enabled": {
@@ -653,15 +549,119 @@
                 },
                 {
                   "bounds": [
-                    84,
-                    89,
-                    76,
-                    10
+                    102,
+                    60,
+                    94,
+                    11
                   ],
                   "name": "knee-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Knee (dB)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    8,
+                    76,
+                    90,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Attack (ms)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    96,
+                    94,
+                    11
+                  ],
+                  "name": "attack-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Attack (ms)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    104,
+                    76,
+                    90,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "release-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Release (ms)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    102,
+                    96,
+                    94,
+                    11
+                  ],
+                  "name": "release-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Release (ms)"
                   },
                   "type": "Label"
                 }
@@ -997,7 +997,7 @@
         "default": "A stereo compressor. RMS or peak detection is in the settings.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 166
+      "width": 204
     }
   }
 }

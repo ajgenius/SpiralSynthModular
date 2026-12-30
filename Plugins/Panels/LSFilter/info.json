@@ -24,7 +24,7 @@
           "bounds": [
             0,
             0,
-            118,
+            136,
             90
           ],
           "name": "pages",
@@ -34,7 +34,7 @@
               "children": [
                 {
                   "bounds": [
-                    13,
+                    23,
                     4,
                     20,
                     56
@@ -68,16 +68,16 @@
                   },
                   "property": "DEFAULT1",
                   "tooltip": {
-                    "default": "Cutoff frequency (Hz)"
+                    "default": "Cutoff (Hz)"
                   },
                   "type": "Slider",
                   "vertical": true
                 },
                 {
                   "bounds": [
-                    3,
+                    16,
                     62,
-                    40,
+                    35,
                     11
                   ],
                   "name": "cutoff-label",
@@ -89,8 +89,8 @@
                 },
                 {
                   "bounds": [
-                    62,
-                    8,
+                    70,
+                    16,
                     45,
                     45
                   ],
@@ -126,9 +126,9 @@
                 },
                 {
                   "bounds": [
-                    55,
-                    55,
-                    59,
+                    66,
+                    62,
+                    52,
                     11
                   ],
                   "name": "resonance-label",
@@ -147,9 +147,9 @@
               "children": [
                 {
                   "bounds": [
-                    4,
                     8,
-                    110,
+                    4,
+                    118,
                     20
                   ],
                   "enabled": {
@@ -180,15 +180,15 @@
                   "simple": false,
                   "step": 1,
                   "tooltip": {
-                    "default": "Cutoff frequency (Hz)"
+                    "default": "Cutoff (Hz)"
                   },
                   "type": "Spinner"
                 },
                 {
                   "bounds": [
-                    4,
-                    28,
-                    110,
+                    6,
+                    24,
+                    122,
                     11
                   ],
                   "name": "cutoff-number-label",
@@ -200,9 +200,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    42,
-                    110,
+                    8,
+                    39,
+                    118,
                     20
                   ],
                   "enabled": {
@@ -239,9 +239,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    62,
-                    110,
+                    6,
+                    59,
+                    122,
                     11
                   ],
                   "name": "resonance-number-label",
@@ -264,7 +264,7 @@
           "bounds": [
             4,
             94,
-            108,
+            128,
             20
           ],
           "enabled": {
@@ -379,367 +379,156 @@
               "type": "Label"
             },
             {
-              "align": "left",
               "bounds": [
                 12,
                 28,
-                100,
-                18
+                320,
+                24
               ],
-              "name": "type-row",
-              "size": 11,
-              "text": {
-                "default": "Filter type"
-              },
-              "type": "Label"
-            },
-            {
-              "bounds": [
-                120,
-                28,
-                18,
-                18
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    144,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    218,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    300,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
               ],
-              "enabled": {
-                "equals": 0,
-                "property": "CONNECTED0"
-              },
-              "name": "type-port",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETPORTENABLED",
-                    "with": [
-                      0,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "ENABLED0",
-              "size": 14,
-              "tooltip": {
-                "default": "Offer this input as a port"
-              },
-              "type": "CheckBox"
-            },
-            {
-              "bounds": [
-                156,
-                28,
-                70,
-                18
+              "items": [
+                {
+                  "format": "%.0f",
+                  "id": "type",
+                  "input": 0,
+                  "text": "Filter type"
+                },
+                {
+                  "format": "%.2f",
+                  "id": "cutoff",
+                  "input": 1,
+                  "text": "Cutoff (Hz)"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "resonance",
+                  "input": 2,
+                  "text": "Resonance"
+                }
               ],
-              "format": "%.0f",
-              "name": "type-min",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETMIN",
-                    "with": [
-                      0,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "MIN0",
-              "type": "TextEntry"
-            },
-            {
-              "bounds": [
-                230,
-                28,
-                70,
-                18
-              ],
-              "format": "%.0f",
-              "name": "type-max",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETMAX",
-                    "with": [
-                      0,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "MAX0",
-              "type": "TextEntry"
-            },
-            {
-              "bounds": [
-                312,
-                28,
-                18,
-                18
-              ],
-              "name": "type-clamp",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETCLAMP",
-                    "with": [
-                      0,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "CLAMP0",
-              "size": 14,
-              "tooltip": {
-                "default": "Keep a wire's signal within Min and Max"
-              },
-              "type": "CheckBox"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                12,
-                52,
-                100,
-                18
-              ],
-              "name": "cutoff-row",
-              "size": 11,
-              "text": {
-                "default": "Cutoff (Hz)"
-              },
-              "type": "Label"
-            },
-            {
-              "bounds": [
-                120,
-                52,
-                18,
-                18
-              ],
-              "enabled": {
-                "equals": 0,
-                "property": "CONNECTED1"
-              },
-              "name": "cutoff-port",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETPORTENABLED",
-                    "with": [
-                      1,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "ENABLED1",
-              "size": 14,
-              "tooltip": {
-                "default": "Offer this input as a port"
-              },
-              "type": "CheckBox"
-            },
-            {
-              "bounds": [
-                156,
-                52,
-                70,
-                18
-              ],
-              "format": "%.2f",
-              "name": "cutoff-min",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETMIN",
-                    "with": [
-                      1,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "MIN1",
-              "type": "TextEntry"
-            },
-            {
-              "bounds": [
-                230,
-                52,
-                70,
-                18
-              ],
-              "format": "%.2f",
-              "name": "cutoff-max",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETMAX",
-                    "with": [
-                      1,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "MAX1",
-              "type": "TextEntry"
-            },
-            {
-              "bounds": [
-                312,
-                52,
-                18,
-                18
-              ],
-              "name": "cutoff-clamp",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETCLAMP",
-                    "with": [
-                      1,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "CLAMP1",
-              "size": 14,
-              "tooltip": {
-                "default": "Keep a wire's signal within Min and Max"
-              },
-              "type": "CheckBox"
-            },
-            {
-              "align": "left",
-              "bounds": [
-                12,
-                76,
-                100,
-                18
-              ],
-              "name": "resonance-row",
-              "size": 11,
-              "text": {
-                "default": "Resonance"
-              },
-              "type": "Label"
-            },
-            {
-              "bounds": [
-                120,
-                76,
-                18,
-                18
-              ],
-              "enabled": {
-                "equals": 0,
-                "property": "CONNECTED2"
-              },
-              "name": "resonance-port",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETPORTENABLED",
-                    "with": [
-                      2,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "ENABLED2",
-              "size": 14,
-              "tooltip": {
-                "default": "Offer this input as a port"
-              },
-              "type": "CheckBox"
-            },
-            {
-              "bounds": [
-                156,
-                76,
-                70,
-                18
-              ],
-              "format": "%.4f",
-              "name": "resonance-min",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETMIN",
-                    "with": [
-                      2,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "MIN2",
-              "type": "TextEntry"
-            },
-            {
-              "bounds": [
-                230,
-                76,
-                70,
-                18
-              ],
-              "format": "%.4f",
-              "name": "resonance-max",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETMAX",
-                    "with": [
-                      2,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "MAX2",
-              "type": "TextEntry"
-            },
-            {
-              "bounds": [
-                312,
-                76,
-                18,
-                18
-              ],
-              "name": "resonance-clamp",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETCLAMP",
-                    "with": [
-                      2,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "CLAMP2",
-              "size": 14,
-              "tooltip": {
-                "default": "Keep a wire's signal within Min and Max"
-              },
-              "type": "CheckBox"
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
             }
           ],
           "name": "settings",
@@ -749,10 +538,10 @@
       ],
       "height": 118,
       "help": {
-        "default": "A low pass, band pass or high pass filter. A control locks while a wire feeds it.\n\nThe settings button chooses which inputs are ports, and the range each covers."
+        "default": "A low pass, band pass or high pass filter.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 116
+      "width": 136
     }
   }
 }

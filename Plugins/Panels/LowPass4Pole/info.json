@@ -23,8 +23,8 @@
           "bounds": [
             0,
             0,
-            140,
-            92
+            166,
+            90
           ],
           "name": "pages",
           "page_padding": 0,
@@ -33,7 +33,7 @@
               "children": [
                 {
                   "bounds": [
-                    22,
+                    33,
                     4,
                     20,
                     56
@@ -74,9 +74,9 @@
                 },
                 {
                   "bounds": [
-                    12,
+                    26,
                     62,
-                    40,
+                    35,
                     11
                   ],
                   "name": "cutoff-label",
@@ -88,8 +88,8 @@
                 },
                 {
                   "bounds": [
-                    78,
-                    8,
+                    90,
+                    16,
                     45,
                     45
                   ],
@@ -125,9 +125,9 @@
                 },
                 {
                   "bounds": [
-                    73,
-                    54,
-                    54,
+                    86,
+                    62,
+                    52,
                     11
                   ],
                   "name": "resonance-label",
@@ -146,9 +146,9 @@
               "children": [
                 {
                   "bounds": [
-                    4,
                     8,
-                    132,
+                    4,
+                    148,
                     20
                   ],
                   "enabled": {
@@ -185,9 +185,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    28,
-                    132,
+                    6,
+                    24,
+                    152,
                     11
                   ],
                   "name": "cutoff-number-label",
@@ -199,9 +199,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    42,
-                    132,
+                    8,
+                    39,
+                    148,
                     20
                   ],
                   "enabled": {
@@ -227,7 +227,7 @@
                       }
                     ]
                   },
-                  "page": 1.0,
+                  "page": 0.1,
                   "property": "DEFAULT1",
                   "simple": false,
                   "step": 0.01,
@@ -238,9 +238,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    62,
-                    132,
+                    6,
+                    59,
+                    152,
                     11
                   ],
                   "name": "resonance-number-label",
@@ -494,12 +494,12 @@
           "type": "Settings"
         }
       ],
-      "height": 94,
+      "height": 92,
       "help": {
         "default": "A four pole low pass filter with resonance.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 140
+      "width": 166
     }
   }
 }
