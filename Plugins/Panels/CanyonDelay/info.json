@@ -1,0 +1,900 @@
+{
+  "schema_version": 1,
+  "name": "Canyon Delay",
+  "icon": "CMT",
+  "collection": "CMT (Computer Music Toolkit)",
+  "type": "panel",
+  "for": {
+    "ladspa": 1225,
+    "ports": [
+      "input audio In (Left)",
+      "input audio In (Right)",
+      "output audio Out (Left)",
+      "output audio Out (Right)",
+      "input control Left to Right Time (Seconds)",
+      "input control Left to Right Feedback (Percent)",
+      "input control Right to Left Time (Seconds)",
+      "input control Right to Left Feedback (Percent)",
+      "input control Low-Pass Cutoff (Hz)"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            268,
+            108
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    2,
+                    3,
+                    104,
+                    11
+                  ],
+                  "name": "left-to-right-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Left to right"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    6,
+                    30,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "left-time",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Left to right (secs)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    2,
+                    77,
+                    52,
+                    11
+                  ],
+                  "name": "left-time-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Time"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    58,
+                    30,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "left-feedback",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Left feedback"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    54,
+                    77,
+                    52,
+                    11
+                  ],
+                  "name": "left-feedback-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    110,
+                    3,
+                    104,
+                    11
+                  ],
+                  "name": "right-to-left-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Right to left"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    114,
+                    30,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "right-time",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Right to left (secs)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    110,
+                    77,
+                    52,
+                    11
+                  ],
+                  "name": "right-time-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Time"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    166,
+                    30,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "right-feedback",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Right feedback"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    162,
+                    77,
+                    52,
+                    11
+                  ],
+                  "name": "right-feedback-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    218,
+                    3,
+                    46,
+                    11
+                  ],
+                  "name": "tone-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Tone"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    231,
+                    16,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "cutoff",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "tooltip": {
+                    "default": "Cutoff (Hz)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    218,
+                    77,
+                    46,
+                    11
+                  ],
+                  "name": "cutoff-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Cutoff"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    107,
+                    5,
+                    2,
+                    82
+                  ],
+                  "name": "divider-1",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    215,
+                    5,
+                    2,
+                    82
+                  ],
+                  "name": "divider-2",
+                  "type": "EtchedFrame"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    74,
+                    4,
+                    91,
+                    11
+                  ],
+                  "name": "table-heading-1",
+                  "size": 9,
+                  "text": {
+                    "default": "Time (secs)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    171,
+                    4,
+                    91,
+                    11
+                  ],
+                  "name": "table-heading-2",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    19,
+                    66,
+                    13
+                  ],
+                  "name": "table-row-1",
+                  "size": 10,
+                  "text": {
+                    "default": "Left to right"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    74,
+                    16,
+                    91,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "left-time-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Left to right (secs)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    171,
+                    16,
+                    91,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "left-feedback-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Left feedback"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    40,
+                    66,
+                    13
+                  ],
+                  "name": "table-row-2",
+                  "size": 10,
+                  "text": {
+                    "default": "Right to left"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    74,
+                    37,
+                    91,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "right-time-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Right to left (secs)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    171,
+                    37,
+                    91,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "right-feedback-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Right feedback"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    8,
+                    60,
+                    250,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "cutoff-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 100,
+                  "property": "DEFAULT6",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Cutoff (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    80,
+                    254,
+                    11
+                  ],
+                  "name": "cutoff-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Cutoff (Hz)"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            378,
+            184
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                134,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                174,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                248,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                324,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                338,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    124,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    126,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    162,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    236,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    318,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.3f",
+                  "id": "left-time",
+                  "input": 2,
+                  "text": "Left to right (secs)"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "left-feedback",
+                  "input": 3,
+                  "text": "Left feedback"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "right-time",
+                  "input": 4,
+                  "text": "Right to left (secs)"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "right-feedback",
+                  "input": 5,
+                  "text": "Right feedback"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "cutoff",
+                  "input": 6,
+                  "text": "Cutoff (Hz)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Canyon Delay settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 110,
+      "help": {
+        "default": "Echoes that bounce from side to side. Each side repeats what it heard from the other, with its own time and feedback, and the tone dulls every bounce. Feedback below zero turns the repeat over. Nothing is heard until Cutoff is raised.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+      },
+      "schema_version": 1,
+      "width": 268
+    }
+  }
+}

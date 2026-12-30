@@ -1,6 +1,7 @@
 EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	ADSR/info.json \
 	AnalogueOscillator/info.json \
+	CanyonDelay/info.json \
 	CombFilter/info.json \
 	Decimator/info.json \
 	DJEQ/info.json \
@@ -20,9 +21,11 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	MultibandEQ/info.json \
 	Parametric/info.json \
 	PlateReverb/info.json \
+	ReverseDelay/info.json \
 	RingModLFO/info.json \
 	SC4/info.json \
 	StateVariableFilter/info.json \
+	TapeDelay/info.json \
 	ValveSaturation/info.json
 
 if BUILD_LADSPA
@@ -30,6 +33,8 @@ adsrdir = @PLUGINDIR@/panels/ADSR
 dist_adsr_DATA = ADSR/info.json
 analogueoscillatordir = @PLUGINDIR@/panels/AnalogueOscillator
 dist_analogueoscillator_DATA = AnalogueOscillator/info.json
+canyondelaydir = @PLUGINDIR@/panels/CanyonDelay
+dist_canyondelay_DATA = CanyonDelay/info.json
 combfilterdir = @PLUGINDIR@/panels/CombFilter
 dist_combfilter_DATA = CombFilter/info.json
 decimatordir = @PLUGINDIR@/panels/Decimator
@@ -68,12 +73,16 @@ parametricdir = @PLUGINDIR@/panels/Parametric
 dist_parametric_DATA = Parametric/info.json
 platereverbdir = @PLUGINDIR@/panels/PlateReverb
 dist_platereverb_DATA = PlateReverb/info.json
+reversedelaydir = @PLUGINDIR@/panels/ReverseDelay
+dist_reversedelay_DATA = ReverseDelay/info.json
 ringmodlfodir = @PLUGINDIR@/panels/RingModLFO
 dist_ringmodlfo_DATA = RingModLFO/info.json
 sc4dir = @PLUGINDIR@/panels/SC4
 dist_sc4_DATA = SC4/info.json
 statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
 dist_statevariablefilter_DATA = StateVariableFilter/info.json
+tapedelaydir = @PLUGINDIR@/panels/TapeDelay
+dist_tapedelay_DATA = TapeDelay/info.json
 valvesaturationdir = @PLUGINDIR@/panels/ValveSaturation
 dist_valvesaturation_DATA = ValveSaturation/info.json
 endif

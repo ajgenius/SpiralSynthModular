@@ -1,0 +1,1441 @@
+{
+  "schema_version": 1,
+  "name": "Tape Delay",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1211,
+    "ports": [
+      "input control Tape speed (inches/sec, 1=normal)",
+      "input control Dry level (dB)",
+      "input control Tap 1 distance (inches)",
+      "input control Tap 1 level (dB)",
+      "input control Tap 2 distance (inches)",
+      "input control Tap 2 level (dB)",
+      "input control Tap 3 distance (inches)",
+      "input control Tap 3 level (dB)",
+      "input control Tap 4 distance (inches)",
+      "input control Tap 4 level (dB)",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            236,
+            162
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    2,
+                    2,
+                    44,
+                    11
+                  ],
+                  "name": "tape-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Tape"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    5,
+                    16,
+                    38,
+                    38
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "speed",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Speed (inches/sec)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    2,
+                    56,
+                    44,
+                    11
+                  ],
+                  "name": "speed-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Speed"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    50,
+                    2,
+                    182,
+                    11
+                  ],
+                  "name": "distance-inches-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Distance (inches)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    54,
+                    16,
+                    38,
+                    38
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "head-1",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Head 1 distance"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    51,
+                    56,
+                    45,
+                    11
+                  ],
+                  "name": "head-1-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Head 1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    99,
+                    16,
+                    38,
+                    38
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "head-2",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Head 2 distance"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    96,
+                    56,
+                    45,
+                    11
+                  ],
+                  "name": "head-2-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Head 2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    145,
+                    16,
+                    38,
+                    38
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "head-3",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Head 3 distance"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    142,
+                    56,
+                    45,
+                    11
+                  ],
+                  "name": "head-3-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Head 3"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    190,
+                    16,
+                    38,
+                    38
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "head-4",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Head 4 distance"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    187,
+                    56,
+                    45,
+                    11
+                  ],
+                  "name": "head-4-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Head 4"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    4,
+                    71,
+                    226,
+                    2
+                  ],
+                  "name": "line",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    47,
+                    4,
+                    2,
+                    138
+                  ],
+                  "name": "divider",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    2,
+                    76,
+                    44,
+                    11
+                  ],
+                  "name": "input-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Input"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    14,
+                    89,
+                    20,
+                    41
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "dry",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "tooltip": {
+                    "default": "Dry level (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    2,
+                    132,
+                    44,
+                    11
+                  ],
+                  "name": "dry-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Dry"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    50,
+                    76,
+                    182,
+                    11
+                  ],
+                  "name": "level-db-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Level (dB)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    63,
+                    89,
+                    20,
+                    41
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "level-1",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "tooltip": {
+                    "default": "Head 1 level (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    51,
+                    132,
+                    45,
+                    11
+                  ],
+                  "name": "level-1-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Head 1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    89,
+                    20,
+                    41
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "level-2",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "tooltip": {
+                    "default": "Head 2 level (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    96,
+                    132,
+                    45,
+                    11
+                  ],
+                  "name": "level-2-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Head 2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    154,
+                    89,
+                    20,
+                    41
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "level-3",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "tooltip": {
+                    "default": "Head 3 level (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    142,
+                    132,
+                    45,
+                    11
+                  ],
+                  "name": "level-3-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Head 3"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    199,
+                    89,
+                    20,
+                    41
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "level-4",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "tooltip": {
+                    "default": "Head 4 level (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    187,
+                    132,
+                    45,
+                    11
+                  ],
+                  "name": "level-4-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Head 4"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    48,
+                    4,
+                    88,
+                    11
+                  ],
+                  "name": "table-heading-1",
+                  "size": 9,
+                  "text": {
+                    "default": "Distance (inches)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    142,
+                    4,
+                    88,
+                    11
+                  ],
+                  "name": "table-heading-2",
+                  "size": 9,
+                  "text": {
+                    "default": "Level (dB)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    19,
+                    40,
+                    13
+                  ],
+                  "name": "table-row-1",
+                  "size": 10,
+                  "text": {
+                    "default": "Head 1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    16,
+                    88,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "head-1-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Head 1 distance"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    142,
+                    16,
+                    88,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "level-1-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Head 1 level (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    41,
+                    40,
+                    13
+                  ],
+                  "name": "table-row-2",
+                  "size": 10,
+                  "text": {
+                    "default": "Head 2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    38,
+                    88,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "head-2-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Head 2 distance"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    142,
+                    38,
+                    88,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "level-2-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Head 2 level (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    63,
+                    40,
+                    13
+                  ],
+                  "name": "table-row-3",
+                  "size": 10,
+                  "text": {
+                    "default": "Head 3"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    60,
+                    88,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "head-3-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Head 3 distance"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    142,
+                    60,
+                    88,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "level-3-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Head 3 level (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    85,
+                    40,
+                    13
+                  ],
+                  "name": "table-row-4",
+                  "size": 10,
+                  "text": {
+                    "default": "Head 4"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    82,
+                    88,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "head-4-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Head 4 distance"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    142,
+                    82,
+                    88,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "level-4-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Head 4 level (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    4,
+                    106,
+                    226,
+                    2
+                  ],
+                  "name": "number-line",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    8,
+                    110,
+                    106,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "speed-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Speed (inches/sec)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    130,
+                    110,
+                    11
+                  ],
+                  "name": "speed-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Speed (inches/sec)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    120,
+                    110,
+                    106,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "dry-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Dry level (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    118,
+                    130,
+                    110,
+                    11
+                  ],
+                  "name": "dry-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Dry level (dB)"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            378,
+            304
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                134,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                174,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                248,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                324,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                338,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    124,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    126,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    162,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    236,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    318,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.3f",
+                  "id": "speed",
+                  "input": 0,
+                  "text": "Speed (inches/sec)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "dry",
+                  "input": 1,
+                  "text": "Dry level (dB)"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "head-1",
+                  "input": 2,
+                  "text": "Head 1 distance"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "level-1",
+                  "input": 3,
+                  "text": "Head 1 level (dB)"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "head-2",
+                  "input": 4,
+                  "text": "Head 2 distance"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "level-2",
+                  "input": 5,
+                  "text": "Head 2 level (dB)"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "head-3",
+                  "input": 6,
+                  "text": "Head 3 distance"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "level-3",
+                  "input": 7,
+                  "text": "Head 3 level (dB)"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "head-4",
+                  "input": 8,
+                  "text": "Head 4 distance"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "level-4",
+                  "input": 9,
+                  "text": "Head 4 level (dB)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Tape Delay settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 164,
+      "help": {
+        "default": "A tape loop with four playback heads. Distance is how far each head sits from the recording head, so how late it plays, and the level under it is how loud. A slower tape makes every head later, and changing the speed bends the pitch.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+      },
+      "schema_version": 1,
+      "width": 236
+    }
+  }
+}
