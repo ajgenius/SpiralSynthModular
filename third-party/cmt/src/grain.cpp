@@ -299,9 +299,13 @@ runGrainScatter(LADSPA_Handle Instance,
        discard negative samples from the RV. */
     double dGrainCountRV_Mean = fDensity * SampleCount / fSampleRate;
     double dGrainCountRV_SD   = dGrainCountRV_Mean;
-    double dGrainCountRV = sampleNormalDistribution(dGrainCountRV_Mean,
-						    dGrainCountRV_SD,
-						    GRAIN_NORMAL_RV_QUALITY);
+    double dGrainCountRV;
+    if (dGrainCountRV_Mean < 0.5)
+      dGrainCountRV = (rand() < dGrainCountRV_Mean * RAND_MAX) ? 1 : 0;
+    else
+      dGrainCountRV = sampleNormalDistribution(dGrainCountRV_Mean,
+					       dGrainCountRV_SD,
+					       GRAIN_NORMAL_RV_QUALITY);
     if (dGrainCountRV > GRAIN_MAXIMUM_COUNT - lGrainCount)
       dGrainCountRV = GRAIN_MAXIMUM_COUNT - lGrainCount;
     unsigned long lNewGrainCount = 0;
