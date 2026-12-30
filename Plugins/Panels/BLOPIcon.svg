@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 36 36" width="36" height="36">
+<title>BLOP</title>
+<use href="../../GUI/Art/spiral-base.svg#base" xlink:href="../../GUI/Art/spiral-base.svg#base"/>
+<g id="glyph" fill="#fff200">
+<path d="M16 14.15A4.32 4.32 0 1 1 16 19.85" fill="none" stroke="#fff200" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M18.75 16.2L20 15.65Q23.4 17 20 18.35L18.75 17.8Z"/><path d="M12 17H17.15" fill="none" stroke="#fff200" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M13.5 16V18" fill="none" stroke="#fff200" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M23.45 17H24.95" fill="none" stroke="#fff200" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round" opacity="1"/><path d="M12.5 17C9.9 17 10.9 20.7 14.65 21.6" fill="none" stroke="#fff200" stroke-width="1.12" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+<rect x="5.63" y="24.4" width="24.90" height="10.2" rx="2" fill="#0c0c0f" stroke="#8a8e9a" stroke-width="0.6"/>
+<path d="M7.83 26.7H10.13Q11.53 26.7 11.53 28.1Q11.53 29.5 10.13 29.5Q11.53 29.5 11.53 30.9Q11.53 32.3 10.13 32.3H7.83ZM7.83 29.5H10.13M13.53 26.7V32.3H16.73M20.13 26.7H21.23Q22.63 26.7 22.63 28.1V30.9Q22.63 32.3 21.23 32.3H20.13Q18.73 32.3 18.73 30.9V28.1Q18.73 26.7 20.13 26.7ZM24.63 32.3V26.7H26.93Q28.33 26.7 28.33 28.1Q28.33 29.5 26.93 29.5H24.63" fill="none" stroke="#fff200" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

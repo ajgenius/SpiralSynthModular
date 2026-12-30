@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "name": "Feedback Delay 1s",
+  "icon": "CMT",
   "type": "panel",
   "for": {
     "ladspa": 1060,

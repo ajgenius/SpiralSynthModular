@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "name": "ADSR Envelope",
+  "icon": "BLOP",
   "type": "panel",
   "for": {
     "ladspa": 1653,

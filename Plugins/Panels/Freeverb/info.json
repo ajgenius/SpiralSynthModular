@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "name": "Freeverb",
+  "icon": "CMT",
   "type": "panel",
   "for": {
     "ladspa": 1123,

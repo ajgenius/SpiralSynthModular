@@ -1,4 +1,4 @@
-EXTRA_DIST = SWHIcon.svg \
+EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	ADSR/info.json \
 	AnalogueOscillator/info.json \
 	Decimator/info.json \
