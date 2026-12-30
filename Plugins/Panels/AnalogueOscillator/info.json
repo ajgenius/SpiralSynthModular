@@ -22,9 +22,9 @@
       "children": [
         {
           "bounds": [
+            46,
             0,
-            0,
-            164,
+            180,
             90
           ],
           "name": "pages",
@@ -34,7 +34,7 @@
               "children": [
                 {
                   "bounds": [
-                    16,
+                    20,
                     4,
                     20,
                     56
@@ -75,9 +75,9 @@
                 },
                 {
                   "bounds": [
-                    2,
+                    4,
                     62,
-                    48,
+                    52,
                     11
                   ],
                   "name": "frequency-label",
@@ -89,10 +89,10 @@
                 },
                 {
                   "bounds": [
-                    60,
-                    12,
-                    40,
-                    40
+                    62,
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -126,9 +126,9 @@
                 },
                 {
                   "bounds": [
-                    53,
-                    53,
-                    54,
+                    62,
+                    62,
+                    45,
                     11
                   ],
                   "name": "warmth-label",
@@ -140,10 +140,10 @@
                 },
                 {
                   "bounds": [
-                    114,
-                    12,
-                    40,
-                    40
+                    120,
+                    16,
+                    45,
+                    45
                   ],
                   "enabled": {
                     "equals": 0,
@@ -177,9 +177,9 @@
                 },
                 {
                   "bounds": [
-                    107,
-                    53,
-                    54,
+                    111,
+                    62,
+                    63,
                     11
                   ],
                   "name": "instability-label",
@@ -198,9 +198,9 @@
               "children": [
                 {
                   "bounds": [
-                    5,
-                    5,
-                    72,
+                    8,
+                    4,
+                    162,
                     20
                   ],
                   "enabled": {
@@ -226,8 +226,9 @@
                       }
                     ]
                   },
+                  "page": 100,
                   "property": "DEFAULT1",
-                  "simple": true,
+                  "simple": false,
                   "step": 1,
                   "tooltip": {
                     "default": "Frequency (Hz)"
@@ -236,13 +237,13 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    25,
-                    76,
-                    10
+                    6,
+                    24,
+                    166,
+                    11
                   ],
                   "name": "frequency-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Frequency (Hz)"
                   },
@@ -250,9 +251,9 @@
                 },
                 {
                   "bounds": [
-                    84,
-                    5,
-                    72,
+                    8,
+                    39,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -288,13 +289,13 @@
                 },
                 {
                   "bounds": [
+                    6,
+                    59,
                     82,
-                    25,
-                    76,
-                    10
+                    11
                   ],
                   "name": "warmth-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Warmth"
                   },
@@ -302,9 +303,9 @@
                 },
                 {
                   "bounds": [
-                    5,
-                    37,
-                    72,
+                    92,
+                    39,
+                    78,
                     20
                   ],
                   "enabled": {
@@ -340,13 +341,13 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    57,
-                    76,
-                    10
+                    90,
+                    59,
+                    82,
+                    11
                   ],
                   "name": "instability-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Instability"
                   },
@@ -363,51 +364,74 @@
         },
         {
           "bounds": [
-            4,
-            94,
-            154,
-            20
+            2,
+            3,
+            23,
+            21
           ],
-          "enabled": {
-            "equals": 0,
-            "property": "CONNECTED0"
-          },
+          "children": [
+            {
+              "bounds": [
+                0,
+                0,
+                23,
+                21
+              ],
+              "choice": "{choice}",
+              "enabled": {
+                "equals": 0,
+                "property": "CONNECTED0"
+              },
+              "glyph": "{glyph}",
+              "name": "wave-{glyph}",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETDEFAULT",
+                    "with": [
+                      0,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "DEFAULT0",
+              "tooltip": {
+                "default": "{tip}"
+              },
+              "type": "RadioButton"
+            }
+          ],
           "items": [
             {
-              "text": "Sine",
-              "value": 1
+              "choice": 1,
+              "glyph": "sine",
+              "tip": "Sine"
             },
             {
-              "text": "Triangle",
-              "value": 2
+              "choice": 2,
+              "glyph": "triangle",
+              "tip": "Triangle"
             },
             {
-              "text": "Square",
-              "value": 3
+              "choice": 3,
+              "glyph": "square",
+              "tip": "Square"
             },
             {
-              "text": "Saw",
-              "value": 4
+              "choice": 4,
+              "glyph": "saw",
+              "tip": "Saw"
             }
           ],
           "name": "wave",
-          "on": {
-            "value_changed": [
-              {
-                "value": "SETDEFAULT",
-                "with": [
-                  0,
-                  "value"
-                ],
-                "write": "COMMAND"
-              }
-            ]
+          "selected": {
+            "maximum": 1,
+            "minimum": 1
           },
-          "property": "DEFAULT0",
-          "tooltip": {
-            "default": "Waveform"
-          },
-          "type": "Choice"
+          "step_y": 21,
+          "type": "ChoiceGroup"
         },
         {
           "bounds": [
@@ -656,12 +680,12 @@
           "type": "Settings"
         }
       ],
-      "height": 118,
+      "height": 92,
       "help": {
         "default": "An oscillator with the drift and warmth of an old one.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 164
+      "width": 226
     }
   }
 }
