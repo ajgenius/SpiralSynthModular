@@ -77,7 +77,11 @@ namespace Spiral
 							const int rh = y() + (rows - r) * h() / rows - ry;
 							const int start = m_Control.NoteAt(c, r);
 							const bool joined = start >= 0 && start < c;
-							const Fl_Color colour = CellColour(c, r, start);
+							Fl_Color colour = CellColour(c, r, start);
+
+							if (grid.PastEnd(c))
+								colour = fl_color_average(colour, m_Look.Colour("past_end"), 0.7f);
+
 							fl_color(colour);
 
 							if (m_Classic)

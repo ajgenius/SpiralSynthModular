@@ -7,6 +7,7 @@
       "attributes": {
         "click_removes": ["boolean"],
         "columns": ["integer"],
+        "length": ["string"],
         "note_names": ["integer"],
         "notes": ["string"],
         "octave": ["string"],

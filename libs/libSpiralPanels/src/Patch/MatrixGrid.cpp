@@ -45,6 +45,7 @@ namespace Spiral
 			m_StepChannel(TextOf(node.Get("step"))),
 			m_TriggerChannel(TextOf(node.Get("triggers"))),
 			m_Octave(panel.FindProperty(TextOf(node.Get("octave")))),
+			m_Length(panel.FindProperty(TextOf(node.Get("length")))),
 			m_Step(-1),
 			m_TriggerRow(INT_MIN),
 			m_Marking(false)
@@ -230,6 +231,14 @@ namespace Spiral
 		void MatrixGridControl::Refresh()
 		{
 			Load();
+			const double length = m_Length ? m_Panel.Read(*m_Length) : -1;
+
+			if (length != m_Grid.End)
+			{
+				m_Grid.End = length;
+				m_View->Redraw();
+			}
+
 			PanelSource *source = m_Panel.Source();
 
 			if (!source)

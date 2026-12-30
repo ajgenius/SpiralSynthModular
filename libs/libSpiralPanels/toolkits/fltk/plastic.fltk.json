@@ -286,6 +286,7 @@
       "hover": "selection",
       "trigger": "selection",
       "gutter": "background",
+      "past_end": "black",
       "text": "foreground",
       "variants": {
         "classic": {

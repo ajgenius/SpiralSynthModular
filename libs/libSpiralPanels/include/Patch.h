@@ -243,7 +243,7 @@ namespace Spiral
 			RollView *m_View;
 			NoteGrid m_Grid;
 			std::string m_Notes, m_StepChannel, m_TriggerChannel;
-			const PanelProperty *m_Octave;
+			const PanelProperty *m_Octave, *m_Length;
 			int m_Step, m_TriggerRow;
 			double m_NoteNames;
 			bool m_Marking;

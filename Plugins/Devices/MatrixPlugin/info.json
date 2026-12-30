@@ -392,6 +392,7 @@
             224
           ],
           "columns": 64,
+          "length": "LENGTH",
           "name": "grid",
           "note_names": 15,
           "notes": "notes",
