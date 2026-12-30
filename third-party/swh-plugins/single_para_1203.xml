@@ -33,7 +33,7 @@
     <callback event="run"><![CDATA[
       unsigned long pos;
 
-      eq_set_params(filter, fc, gain, bw, fs);
+      eq_set_params(filter, fc > fs * 0.0001f ? fc : fs * 0.0001f, gain, bw, fs);
 
       for (pos = 0; pos < sample_count; pos++) {
 	buffer_write(output[pos], biquad_run(filter, input[pos]));
