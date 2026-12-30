@@ -727,10 +727,23 @@ void SynthModular::cb_ClearDevice(Fl_Widget *o, void *v)
 	synth->Request(synth->m_ClearRequests, (Fl_DeviceGUI *)v);
 }
 
+void SynthModular::cb_ResetDevice(Fl_Widget *o, void *v)
+{
+	SynthModular *synth = (SynthModular *)o->user_data();
+	synth->Request(synth->m_ResetRequests, (Fl_DeviceGUI *)v);
+}
+
 void SynthModular::RunRequests()
 {
 	if (m_ResetingAudioThread)
 		return;
+
+	for (size_t n = 0; n < m_ResetRequests.size(); ++n)
+	{
+		m_ResetingAudioThread = true;
+		RunDevice(m_ResetRequests[n]);
+		m_ResetingAudioThread = false;
+	}
 
 	for (size_t n = 0; n < m_ClearRequests.size(); ++n)
 		for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
@@ -747,6 +760,7 @@ void SynthModular::RunRequests()
 				pool->second->ClearSound(i->first);
 		}
 
+	m_ResetRequests.clear();
 	m_ClearRequests.clear();
 }
 
@@ -1293,6 +1307,7 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	m_Canvas->SetAboutDeviceCallback((Fl_Callback*)cb_AboutDevice);
 	m_Canvas->SetGroupCallback((Fl_Callback*)cb_Group);
 	m_Canvas->SetUngroupCallback((Fl_Callback*)cb_Ungroup);
+	m_Canvas->SetResetDeviceCallback((Fl_Callback*)cb_ResetDevice);
 	m_Canvas->SetClearDeviceCallback((Fl_Callback*)cb_ClearDevice);
 	m_Canvas->SetPageCallback((Fl_Callback*)cb_PageShown);
 	m_Canvas->SetDropFileCallback((Fl_Callback*)cb_DropFile);

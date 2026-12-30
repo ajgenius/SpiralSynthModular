@@ -299,6 +299,7 @@ private:
         int m_NextID;
 	map<int, VoicePool *> m_VoicePools;
 	vector<int> m_ClearRequests;
+	vector<int> m_ResetRequests;
 	void Request(vector<int> &list, Fl_DeviceGUI *device);
 	void RunRequests();
 	void MendDevice(int id, DeviceWin *win);
@@ -437,6 +438,7 @@ private:
 	static void cb_ControlPicked (Fl_Canvas *canvas, const Fl_Canvas::Pick &pick, void *v);
 	static void cb_Group (Fl_Widget *o, void *v);
 	static void cb_Ungroup (Fl_Widget *o, void *v);
+	static void cb_ResetDevice (Fl_Widget *o, void *v);
 	static void cb_ClearDevice (Fl_Widget *o, void *v);
 	static void cb_OutputSettings(Fl_Widget *, void *);
 	static void cb_MidiSettings(Fl_Widget *, void *);

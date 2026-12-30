@@ -93,6 +93,7 @@ public:
 	void SetUnconnectCallback(Fl_Callback* s) { cb_Unconnect=s; }
 	void SetAddDeviceCallback(Fl_Callback* s) { cb_AddDevice=s; }
 	void SetRenameCallback(Fl_Callback* s) { cb_Rename=s; }
+	void SetResetDeviceCallback(Fl_Callback* s) { cb_ResetDevice=s; }
 	void SetClearDeviceCallback(Fl_Callback* s) { cb_ClearDevice=s; }
 	void ClearDevice(Fl_DeviceGUI *device);
 	void SetCutDeviceGroupCallback(Fl_Callback* s) { cb_CutDeviceGroup=s; }
@@ -322,6 +323,7 @@ private:
 	void (*cb_Unconnect)(Fl_Widget*, void*);
 	void (*cb_AddDevice)(Fl_Widget*, void*);
 	void (*cb_Rename)(Fl_Widget*, void*);
+	void (*cb_ResetDevice)(Fl_Widget*, void*);
 	void (*cb_ClearDevice)(Fl_Widget*, void*);
 	void (*cb_CutDeviceGroup)(Fl_Widget*, void*);
 	void (*cb_CopyDeviceGroup)(Fl_Widget*, void*);

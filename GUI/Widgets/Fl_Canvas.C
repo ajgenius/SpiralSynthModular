@@ -26,6 +26,7 @@
 #include <cctype>
 #include <cstdio>
 #include "Fl_DeviceGUI.h"
+#include "Fl_CommentGUI.h"
 #include "SpiralPluginGUI.h"
 #include <algorithm>
 #include <set>
@@ -57,6 +58,7 @@ cb_Connection(NULL),
 cb_Unconnect(NULL),
 cb_AddDevice(NULL),
 cb_Rename(NULL),
+cb_ResetDevice(NULL),
 cb_ClearDevice(NULL),
 cb_CutDeviceGroup(NULL),
 cb_CopyDeviceGroup(NULL),
@@ -1671,7 +1673,7 @@ void Fl_Canvas::DeviceMenu(Fl_DeviceGUI *device)
 	SpiralPluginGUI *gui = dynamic_cast<SpiralPluginGUI *>(device->GetPluginWindow());
 	const bool about = cb_AboutDevice && !dynamic_cast<Fl_CommentGUI *>(device);
 
-	enum { Front = 1, Back, RenameIt, DeleteIt, GroupIt, Open, UngroupIt, Info, About };
+	enum { Front = 1, Back, RenameIt, ResetIt, DeleteIt, GroupIt, Open, UngroupIt, Info, About };
 	Fl_Group *current = Fl_Group::current();
 	Fl_Group::current(NULL);
 	Fl_Menu_Button menu(0, 0, 0, 0);
@@ -1679,7 +1681,10 @@ void Fl_Canvas::DeviceMenu(Fl_DeviceGUI *device)
 	menu.textsize(10);
 	menu.add("Bring to Front", 0, NULL, (void *)Front);
 	menu.add("Send to Back", 0, NULL, (void *)Back, FL_MENU_DIVIDER);
-	menu.add("Rename Device", 0, NULL, (void *)RenameIt, FL_MENU_DIVIDER);
+	const bool comment = selected == 1 && dynamic_cast<Fl_CommentGUI *>(device);
+	menu.add("Rename Device", 0, NULL, (void *)RenameIt, comment ? FL_MENU_DIVIDER : 0);
+	if (!comment)
+		menu.add("Reset Device", 0, NULL, (void *)ResetIt, FL_MENU_DIVIDER);
 	menu.add("Delete", 0, NULL, (void *)DeleteIt, FL_MENU_DIVIDER);
 	int last = -1;
 
@@ -1714,6 +1719,11 @@ void Fl_Canvas::DeviceMenu(Fl_DeviceGUI *device)
 			break;
 		case RenameIt:
 			device->Rename();
+			break;
+		case ResetIt:
+			for (size_t n = 0; cb_ResetDevice && n < selected; ++n)
+				if (Fl_DeviceGUI *picked = FindDevice(m_Selection.m_DeviceIds[n]))
+					cb_ResetDevice(this, picked);
 			break;
 		case DeleteIt:
 			if (selected > 1)
