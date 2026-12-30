@@ -61,8 +61,8 @@ int partition(LADSPA_Data array[], int left, int right) {
       float scla = (float)MAX_BSIZE * 0.5f;
       float sclb = (float)MAX_BSIZE;
 
-      b1 = (LADSPA_Data *)calloc(MAX_BSIZE, sizeof(LADSPA_Data));
-      b2 = (LADSPA_Data *)calloc(MAX_BSIZE, sizeof(LADSPA_Data));
+      b1 = (LADSPA_Data *)calloc(MAX_BSIZE + 1, sizeof(LADSPA_Data));
+      b2 = (LADSPA_Data *)calloc(MAX_BSIZE + 1, sizeof(LADSPA_Data));
       ob = (LADSPA_Data *)calloc(MAX_BSIZE, sizeof(LADSPA_Data));
       rc = (LADSPA_Data *)calloc(MAX_BSIZE, sizeof(LADSPA_Data));
 
@@ -83,8 +83,8 @@ int partition(LADSPA_Data array[], int left, int right) {
     <callback event="activate"><![CDATA[
       b1ptr = 0;
       b2ptr = 0;
-      memset(b1, 0, MAX_BSIZE * sizeof(LADSPA_Data));
-      memset(b2, 0, MAX_BSIZE * sizeof(LADSPA_Data));
+      memset(b1, 0, (MAX_BSIZE + 1) * sizeof(LADSPA_Data));
+      memset(b2, 0, (MAX_BSIZE + 1) * sizeof(LADSPA_Data));
       memset(ob, 0, MAX_BSIZE * sizeof(LADSPA_Data));
     ]]></callback>
 
