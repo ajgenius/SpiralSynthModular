@@ -225,7 +225,6 @@ namespace Spiral
 			static PanelControl *Create(Panel &panel, const Spumoni::JSON &node);
 
 			virtual void Load();
-			virtual void SetAttribute(const std::string &attribute, double value);
 			bool Indexed() const
 			{
 				return !m_Texts.empty();
@@ -241,7 +240,6 @@ namespace Spiral
 
 			LabelView *m_Label;
 			std::vector<std::string> m_Texts;
-			std::string m_Format, m_Shown;
 		};
 
 		class SpinnerControl: public PanelControl

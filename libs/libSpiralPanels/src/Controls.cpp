@@ -9,7 +9,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <limits>
 #include <sstream>
 
@@ -414,43 +413,10 @@ namespace Spiral
 			return Viewed(new LabelControl(panel, node));
 		}
 
-		static bool FormatsOneNumber(const std::string &format)
-		{
-			int numbers = 0;
-
-			for (size_t i = 0; i < format.size(); ++i)
-			{
-				if (format[i] != '%')
-					continue;
-
-				if (i + 1 < format.size() && format[i + 1] == '%')
-				{
-					++i;
-					continue;
-				}
-
-				i = format.find_first_not_of("+-. 0123456789", i + 1);
-
-				if (i == std::string::npos || !std::strchr("fgeFGE", format[i]))
-					return false;
-
-				++numbers;
-			}
-
-			return numbers == 1;
-		}
-
 		LabelControl::LabelControl(Panel &panel, const Spumoni::JSON &node):
 			PanelControl(panel, node),
-			m_Label(NULL),
-			m_Format(node.Get("format") ? TextOf(node.Get("format")) : "%g")
+			m_Label(NULL)
 		{
-			if (!FormatsOneNumber(m_Format))
-			{
-				panel.Report(Name() + ".format: expected one number, such as %.0f");
-				m_Format = "%g";
-			}
-
 			const Spumoni::JSON *texts = node.Get("texts");
 
 			if (texts && texts->GetType() == Spumoni::JSON::Array)
@@ -487,21 +453,6 @@ namespace Spiral
 				index = (int)m_Texts.size() - 1;
 
 			m_Label->SetText(m_Texts[index]);
-		}
-
-		void LabelControl::SetAttribute(const std::string &attribute, double value)
-		{
-			if (attribute != "value" || !m_Label)
-				return;
-
-			char text[64];
-			std::snprintf(text, sizeof(text), m_Format.c_str(), value);
-
-			if (m_Shown == text)
-				return;
-
-			m_Shown = text;
-			m_Label->SetText(m_Shown);
 		}
 
 		PanelControl *SpinnerControl::Create(Panel &panel, const Spumoni::JSON &node)
