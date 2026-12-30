@@ -340,6 +340,11 @@ namespace Core
 		return false;
 	}
 
+	static bool EarlierFrame(const Event &left, const Event &right)
+	{
+		return left.TimeStamp.Frame < right.TimeStamp.Frame;
+	}
+
 	bool EventClip::AddNote(uint64_t start, uint64_t end, unsigned channel, unsigned key, float velocity)
 	{
 		Event added;
@@ -367,15 +372,28 @@ namespace Core
 		first.Volume = velocity;
 		Event last = first;
 		last.Type = Event::NoteOff;
+		if (!first.Valid() || m_Count + 2 > MaxEvents || end >= Limit(m_Rate))
+			return false;
+
+		first.TimeStamp.Frame = start;
+		last.TimeStamp.Frame = end;
 		added = first;
-		added.TimeStamp.Frame = start;
 
-		return Rewrite(~0u, ~0u, &first, start, &last, end);
-	}
+		Event *const stop = m_Events + m_Count;
+		Event *const on = std::upper_bound(m_Events, stop, first, EarlierFrame);
+		Event *const off = std::upper_bound(on, stop, last, EarlierFrame);
+		for (const Event *event = on; event != off; ++event)
+			if (event->Type == Event::Reset)
+				return false;
 
-	static bool EarlierFrame(const Event &left, const Event &right)
-	{
-		return left.TimeStamp.Frame < right.TimeStamp.Frame;
+		std::copy_backward(off, stop, stop + 2);
+		std::copy_backward(on, off, off + 1);
+		*on = first;
+		off[1] = last;
+		m_Count += 2;
+		Extend(m_Events[m_Count - 1].TimeStamp.Frame + uint64_t(1));
+
+		return true;
 	}
 
 	uint64_t EventClip::QuantizedStart(uint64_t frame, double step, uint64_t loopEnd)
