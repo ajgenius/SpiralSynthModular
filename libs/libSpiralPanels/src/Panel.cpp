@@ -129,6 +129,7 @@ namespace Spiral
 				delete i->second;
 			m_Properties.clear();
 			m_Repeats.clear();
+			m_Inputs.clear();
 			m_Ranges.clear();
 			m_Choices.clear();
 			for (size_t i = 0; i < m_Owned.size(); ++i)
@@ -274,6 +275,7 @@ namespace Spiral
 
 			ReadLayouts(*panel);
 			ReadModes(*panel);
+			ReadInputs(*panel);
 			Bind();
 			return true;
 		}
@@ -943,6 +945,72 @@ namespace Spiral
 				if (property && Read(*property) == mode.Value)
 					m_Mode = m_Modes.size() - 1;
 			}
+		}
+
+		void Panel::ReadInputs(const Spumoni::JSON &panel)
+		{
+			const Spumoni::JSON *inputs = panel.Get("inputs");
+			if (!inputs || inputs->GetType() != Spumoni::JSON::Array)
+				return;
+
+			for (size_t i = 0; i < inputs->Size(); ++i)
+			{
+				const Spumoni::JSON *node = inputs->At(i);
+				if (!node || node->GetType() != Spumoni::JSON::Object)
+					continue;
+
+				const std::string port = PanelControl::TextOf(node->Get("port"));
+				const int number = (int)PanelControl::NumberOf(node->Get("input"), -1);
+				if (number < 0 || (port != "always" && port != "optional"))
+				{
+					Report("input " + PanelControl::TextOf(node->Get("input")) + " has no port rule");
+					continue;
+				}
+
+				const Spumoni::JSON *starts = node->Get("default");
+				PanelInput input;
+				input.Required = port == "always";
+				input.Starts = starts && starts->GetType() == Spumoni::JSON::Boolean;
+				input.Offered = input.Starts && starts->AsBool();
+				input.Property = PanelControl::TextOf(node->Get("property"));
+
+				if (!input.Property.empty() && !FindProperty(input.Property))
+				{
+					Report("input " + PanelControl::TextOf(node->Get("input")) + " names no property " + input.Property);
+					input.Property.clear();
+				}
+
+				m_Inputs[number] = input;
+			}
+		}
+
+		bool Panel::InputOffered(int port, bool offered) const
+		{
+			const std::map<int, PanelInput>::const_iterator input = m_Inputs.find(port);
+			if (input == m_Inputs.end())
+				return offered;
+
+			if (input->second.Required)
+				return true;
+
+			const PanelProperty *property = input->second.Property.empty() ? NULL : FindProperty(input->second.Property);
+			return property ? Read(*property) != 0 : offered;
+		}
+
+		bool Panel::OfferInput(int port, bool offered)
+		{
+			const std::map<int, PanelInput>::const_iterator input = m_Inputs.find(port);
+			const PanelProperty *property =
+				input == m_Inputs.end() || input->second.Property.empty() ? NULL : FindProperty(input->second.Property);
+
+			return property && Write(*property, offered);
+		}
+
+		void Panel::StartInputs(std::map<int, bool> &device)
+		{
+			for (std::map<int, PanelInput>::const_iterator i = m_Inputs.begin(); i != m_Inputs.end(); ++i)
+				if (i->second.Starts && !OfferInput(i->first, i->second.Offered))
+					device[i->first] = i->second.Offered;
 		}
 
 		void Panel::SelectMode(size_t index)

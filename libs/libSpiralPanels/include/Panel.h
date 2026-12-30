@@ -111,6 +111,9 @@ namespace Spiral
 
 			size_t Mode() const { return m_Mode; }
 			void SelectMode(size_t index);
+			bool InputOffered(int port, bool offered) const;
+			bool OfferInput(int port, bool offered);
+			void StartInputs(std::map<int, bool> &device);
 			const std::vector<std::string> &Unsupported() const { return m_Unsupported; }
 			void Report(const std::string &problem)
 			{
@@ -210,6 +213,14 @@ namespace Spiral
 			void ReadModes(const Spumoni::JSON &panel);
 			std::vector<PanelMode> m_Modes;
 			size_t m_Mode;
+
+			struct PanelInput
+			{
+				bool Required, Starts, Offered;
+				std::string Property;
+			};
+			void ReadInputs(const Spumoni::JSON &panel);
+			std::map<int, PanelInput> m_Inputs;
 
 			struct Range
 			{

@@ -309,6 +309,46 @@ static JSON *FindPanel(unsigned long uniqueID, const vector<string> *ports)
 	return Spiral::Core::PanelFiles(paths->For(Spiral::Core::ApplicationPaths::Panels), ports).Read("ladspa", uniqueID);
 }
 
+static const JSON *InputRules(const JSON *document)
+{
+	const JSON *panel = document ? document->Get("panel") : NULL;
+	const JSON *rules = panel && panel->GetType() == JSON::Object ? panel->Get("inputs") : NULL;
+
+	return rules && rules->GetType() == JSON::Array ? rules : NULL;
+}
+
+static bool AlwaysOffered(const JSON &rule)
+{
+	const JSON *port = rule.Get("port");
+	return port && port->GetType() == JSON::String && port->Text() == "always";
+}
+
+static bool AlwaysOffered(const JSON *rules, unsigned long port)
+{
+	for (size_t n = 0; rules && n < rules->Size(); ++n)
+	{
+		const JSON *input = rules->At(n)->Get("input");
+		if (input && input->GetType() == JSON::Number && (unsigned long)atoi(input->Text().c_str()) == port)
+			return AlwaysOffered(*rules->At(n));
+	}
+
+	return false;
+}
+
+static void SendOffered(ChannelHandler &channels, const JSON *rules)
+{
+	for (size_t n = 0; rules && n < rules->Size(); ++n)
+	{
+		const JSON *input = rules->At(n)->Get("input"), *starts = rules->At(n)->Get("default");
+		if (!input || input->GetType() != JSON::Number ||
+		    (!AlwaysOffered(*rules->At(n)) && !(starts && starts->GetType() == JSON::Boolean && starts->AsBool())))
+			continue;
+
+		const int args[] = {atoi(input->Text().c_str()), 1};
+		channels.SendCommand(CommandRingBuffer::Command("SETPORTENABLED", "ii", (const char *)args, sizeof(args)));
+	}
+}
+
 static void SendDefaults(ChannelHandler &channels, const JSON *properties)
 {
 	static const char *const commands[][3] = {
@@ -383,6 +423,7 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 		m_AudioCH->SendCommand(CommandRingBuffer::Command("OFFERCONTROLS", "i", (const char *)&offered, sizeof(offered)));
 		if (custom.get())
 			SendDefaults(*m_AudioCH, custom->Get("properties"));
+		SendOffered(*m_AudioCH, InputRules(custom.get()));
 	}
 
 	if (page < 0 || page >= Pages)
@@ -636,6 +677,9 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 			portName->SetOwned("clip", JSON::MakeBoolean(true));
 			portName->SetOwned("tooltip", Text(&names[p * 256]));
 			rows->AppendOwned(portName);
+			if (AlwaysOffered(InputRules(custom.get()), p))
+				continue;
+
 			JSON *wire = Node("CheckBox", Indexed("wire-", p), 477, y, 18, 18, true);
 			wire->SetOwned("property", Text(Indexed("ENABLED", p)));
 			Writes(wire, "SETPORTENABLED", (long)p);
@@ -673,6 +717,8 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 	panel->SetOwned("children", children);
 	if (custom.get())
 		panel->SetOwned("modes", Modes());
+	if (InputRules(custom.get()))
+		panel->SetOwned("inputs", InputRules(custom.get())->Duplicate());
 	const JSON *title = own ? custom->Get("panel")->Get("title") : NULL;
 	const JSON *help = own ? custom->Get("panel")->Get("help") : NULL;
 	if (title)

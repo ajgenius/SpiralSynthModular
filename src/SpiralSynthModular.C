@@ -751,12 +751,16 @@ void SynthModular::UpdatePluginGUIs()
 		if (Fl_DeviceGUI *view = i->second->m_DeviceGUI)
 		{
 			OptionalInputs *optional = dynamic_cast<OptionalInputs *>(i->second->m_Device);
+			Spiral::Panels::PanelWindow *window = dynamic_cast<Spiral::Panels::PanelWindow *>(view->GetPluginWindow());
+			Spiral::Panels::Panel *panel = window ? window->GetPanel() : NULL;
 
-			for (int n = 0; optional && n < view->GetInfo()->NumInputs; ++n)
+			for (int n = 0; (optional || panel) && n < view->GetInfo()->NumInputs; ++n)
 			{
-				const bool offered = optional->InputOffered(n);
+				bool offered = !optional || optional->InputOffered(n);
+				if (panel)
+					offered = panel->InputOffered(n, offered);
 
-				if (!offered && view->InputWired(n))
+				if (!offered && view->InputWired(n) && !(panel && panel->OfferInput(n, true)) && optional)
 					optional->OfferInput(n, true);
 				view->OfferInput(n, offered || m_Canvas->InputBound(i->first, n));
 			}
@@ -1691,6 +1695,15 @@ void SynthModular::AddDevice(int n, int x=-1, int y=-1)
 		temp->m_Device->SetUpdateInfoCallback(ID,cb_UpdatePluginInfo);
 		m_DeviceWinMap[ID]=temp;
 		m_Canvas->SetPageOf(ID, m_Canvas->Page());
+
+		Spiral::Panels::PanelWindow *window = dynamic_cast<Spiral::Panels::PanelWindow *>(temp->m_DeviceGUI->GetPluginWindow());
+		OptionalInputs *optional = dynamic_cast<OptionalInputs *>(temp->m_Device);
+		std::map<int, bool> inputs;
+
+		if (window && window->GetPanel())
+			window->GetPanel()->StartInputs(inputs);
+		for (std::map<int, bool>::const_iterator i = inputs.begin(); optional && i != inputs.end(); ++i)
+			optional->OfferInput(i->first, i->second);
 	}
 }
 
