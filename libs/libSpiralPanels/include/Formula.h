@@ -32,6 +32,10 @@ namespace Spiral
 				Field,
 				Negate,
 				Absolute,
+				Sine,
+				Triangle,
+				Saw,
+				Square,
 				Add,
 				Subtract,
 				Multiply,
@@ -46,6 +50,8 @@ namespace Spiral
 			};
 
 			class Reader;
+			static bool Function(const std::string &name, Operation &out);
+			static double Apply(Operation operation, double value);
 			std::vector<Step> m_Steps;
 		};
 	}

@@ -165,13 +165,15 @@ namespace Spiral
 				if (Peek() != '(')
 					return Push(Field, 0, name);
 
-				if (name != "abs")
+				Operation function;
+
+				if (!Function(name, function))
 				{
 					m_At = from;
 					return Refuse("a known function");
 				}
 
-				return Bracketed() && Push(Absolute);
+				return Bracketed() && Push(function);
 			}
 
 			static const int MostNested = 64;
@@ -181,6 +183,54 @@ namespace Spiral
 			size_t m_At;
 			int m_Depth;
 		};
+
+		bool Formula::Function(const std::string &name, Operation &out)
+		{
+			static const struct
+			{
+				const char *Name;
+				Operation Do;
+			} known[] = {
+				{"abs", Absolute},
+				{"sine", Sine},
+				{"triangle", Triangle},
+				{"saw", Saw},
+				{"square", Square},
+			};
+
+			for (size_t i = 0; i < sizeof known / sizeof known[0]; ++i)
+			{
+				if (name == known[i].Name)
+				{
+					out = known[i].Do;
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		double Formula::Apply(Operation operation, double value)
+		{
+			if (operation == Negate)
+				return -value;
+
+			if (operation == Absolute)
+				return std::fabs(value);
+
+			const double cycle = value - std::floor(value);
+
+			if (operation == Sine)
+				return std::sin(cycle * 2 * 3.14159265358979323846);
+
+			if (operation == Triangle)
+				return cycle < 0.5 ? 4 * cycle - 1 : 3 - 4 * cycle;
+
+			if (operation == Saw)
+				return 2 * cycle - 1;
+
+			return cycle < 0.5 ? 1 : -1;
+		}
 
 		bool Formula::Parse(const std::string &text, Formula &out, std::string &problem)
 		{
@@ -218,9 +268,9 @@ namespace Spiral
 
 				const double last = held.back();
 
-				if (step.Do == Negate || step.Do == Absolute)
+				if (step.Do < Add)
 				{
-					held.back() = step.Do == Negate ? -last : std::fabs(last);
+					held.back() = Apply(step.Do, last);
 					continue;
 				}
 
