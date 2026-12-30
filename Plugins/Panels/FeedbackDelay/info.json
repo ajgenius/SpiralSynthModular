@@ -34,7 +34,7 @@
               "children": [
                 {
                   "bounds": [
-                    4,
+                    3,
                     17,
                     60,
                     60
@@ -63,6 +63,7 @@
                     ]
                   },
                   "property": "DEFAULT0",
+                  "scale_ticks": 20,
                   "step": 0.001,
                   "tooltip": {
                     "default": "Delay (secs)"
@@ -71,13 +72,12 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    78,
+                    3,
+                    77,
                     60,
                     11
                   ],
                   "name": "delay-label",
-                  "size": 9,
                   "text": {
                     "default": "Delay"
                   },
@@ -85,10 +85,10 @@
                 },
                 {
                   "bounds": [
-                    72,
-                    4,
-                    36,
-                    36
+                    70,
+                    1,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -122,13 +122,12 @@
                 },
                 {
                   "bounds": [
-                    68,
+                    66,
                     41,
-                    45,
+                    48,
                     11
                   ],
                   "name": "feedback-label",
-                  "size": 9,
                   "text": {
                     "default": "Feedback"
                   },
@@ -136,10 +135,10 @@
                 },
                 {
                   "bounds": [
-                    72,
-                    57,
-                    36,
-                    36
+                    70,
+                    52,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -173,13 +172,12 @@
                 },
                 {
                   "bounds": [
-                    68,
-                    94,
-                    45,
+                    62,
+                    92,
+                    56,
                     11
                   ],
                   "name": "mix-label",
-                  "size": 9,
                   "text": {
                     "default": "Mix"
                   },

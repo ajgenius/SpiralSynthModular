@@ -35,7 +35,7 @@
               "children": [
                 {
                   "bounds": [
-                    4,
+                    3,
                     6,
                     60,
                     60
@@ -65,6 +65,7 @@
                     ]
                   },
                   "property": "DEFAULT1",
+                  "scale_ticks": 20,
                   "tooltip": {
                     "default": "Period (secs)"
                   },
@@ -72,13 +73,12 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    67,
+                    3,
+                    66,
                     60,
                     11
                   ],
                   "name": "period-label",
-                  "size": 9,
                   "text": {
                     "default": "Period"
                   },
@@ -86,43 +86,10 @@
                 },
                 {
                   "bounds": [
-                    12,
-                    82,
-                    44,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "hold": true,
-                  "name": "sync",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT0",
-                  "size": 10,
-                  "text": "Sync",
-                  "tooltip": {
-                    "default": "Start the sweep again"
-                  },
-                  "type": "Button"
-                },
-                {
-                  "bounds": [
-                    72,
-                    4,
-                    36,
-                    36
+                    70,
+                    1,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -156,13 +123,12 @@
                 },
                 {
                   "bounds": [
-                    68,
+                    66,
                     41,
-                    45,
+                    48,
                     11
                   ],
                   "name": "depth-label",
-                  "size": 9,
                   "text": {
                     "default": "Depth"
                   },
@@ -170,10 +136,10 @@
                 },
                 {
                   "bounds": [
-                    72,
-                    57,
-                    36,
-                    36
+                    70,
+                    52,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -207,17 +173,48 @@
                 },
                 {
                   "bounds": [
-                    68,
-                    94,
-                    45,
+                    62,
+                    92,
+                    56,
                     11
                   ],
                   "name": "feedback-label",
-                  "size": 9,
                   "text": {
                     "default": "Feedback"
                   },
                   "type": "Label"
+                },
+                {
+                  "bounds": [
+                    13,
+                    80,
+                    40,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "hold": true,
+                  "name": "sync",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "text": "Sync",
+                  "tooltip": {
+                    "default": "Start the sweep again"
+                  },
+                  "type": "Button"
                 }
               ],
               "title": {
