@@ -70,7 +70,7 @@ public:
       m_bFinished(false) {
     if (lAttackTime <= 0) {
       m_fAttackSlope = 0;
-      m_fDecaySlope = LADSPA_Data(1.0 / lGrainLength);
+      m_fDecaySlope = (lGrainLength > 0) ? LADSPA_Data(1.0 / lGrainLength) : 0;
     }
     else {
       m_fAttackSlope = LADSPA_Data(1.0 / lAttackTime);
@@ -96,6 +96,10 @@ public:
     LADSPA_Data fAmp;
     if (m_lRunTime < m_lAttackTime)
       fAmp = m_fAttackSlope * m_lRunTime;
+    else if (m_fDecaySlope == 0) {
+      m_bFinished = true;
+      return;
+    }
     else
       fAmp = m_fDecaySlope * (m_lGrainLength - m_lRunTime);
 
@@ -169,6 +173,12 @@ public:
   }
 
   ~GrainScatter() {
+    while (m_poCurrentGrains != NULL) {
+      Grain * poNextGrain = m_poCurrentGrains->m_poNextGrain;
+      delete m_poCurrentGrains;
+      m_poCurrentGrains = poNextGrain;
+    }
+
     delete [] m_pfBuffer;
   }
 
