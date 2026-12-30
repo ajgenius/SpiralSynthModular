@@ -37,7 +37,6 @@
 
 LADSPA_Data *sin_tbl, *tri_tbl, *saw_tbl, *squ_tbl;
 int tbl_ref_count = 0;
-long sample_rate;
 
 /* Structure to hold parameters for SV filter */
 
@@ -721,6 +720,7 @@ plugin_data->lfo2_phase = lfo2_phase;
 			<range min="-1" max="+1"/>
 		</port>
 
+		<instance-data label="sample_rate" type="long"/>
 		<instance-data label="tables" type="blo_h_tables *"/>
 		<instance-data label="osc1_d" type="blo_h_osc *"/>
 		<instance-data label="osc2_d" type="blo_h_osc *"/>
