@@ -99,7 +99,7 @@ PluginInfo &MixerPlugin::Initialise (const HostInfo *Host) {
 
 
 
-void MixerPlugin::Execute () {
+template <bool Guarded> void MixerPlugin::Mix() {
      // Mix the inputs
      for (int n=0; n<m_HostInfo->BUFSIZE; n++) {
          float in, out = 0.0;
@@ -107,11 +107,11 @@ void MixerPlugin::Execute () {
              in = 0.0f;
              const float volume = GetChannel(c);
              // Muting must not evaluate NaN * 0 or infinity * 0.
-             if (volume != 0.0f && Spiral::Core::IsFinite(volume)) {
+             if (volume != 0.0f && (!Guarded || Spiral::Core::IsFinite(volume))) {
                  const float contribution = GetInput (c, n) * volume;
                  const float mixed = out + contribution;
                  // Reject only this channel, including arithmetic overflow.
-                 if (Spiral::Core::IsFinite(contribution) && Spiral::Core::IsFinite(mixed)) {
+                 if (!Guarded || (Spiral::Core::IsFinite(contribution) && Spiral::Core::IsFinite(mixed))) {
                      in = contribution;
                      out = mixed;
                  }
@@ -122,6 +122,11 @@ void MixerPlugin::Execute () {
          SetOutput (0, n, out);
          AsBoolean(m_Peak) = (out > 1.0);
      }
+}
+
+void MixerPlugin::Execute() {
+     Mix<false>();
+     if (OutputsBroken()) Mix<true>();
 }
 
 void MixerPlugin::ExecuteCommands() {

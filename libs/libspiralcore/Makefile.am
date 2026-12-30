@@ -9,6 +9,7 @@ libspiralcore_la_SOURCES = \
     Midi/include/Midi.h \
     include/NoteSnapMask.h include/NoteTable.h \
     include/Sample.h \
+    include/SignalGuard.h \
     include/Types.h \
     include/ClassicEnvelope.h \
     include/JoystickInput.h \

@@ -200,6 +200,7 @@ public:
 	virtual void UpdateChannelHandler();
 	// Host only: mark every output with the period just rendered.
 	void StampOutputs(unsigned long frame);
+	bool OutputsBroken() const;
 	// is the plugin connected to an external device (oss/alsa/jack)
 	bool IsTerminal() { return m_IsTerminal; }
 	bool IsDead() { return m_IsDead; }

@@ -58,6 +58,7 @@ public:
 	}
 	
 private:
+	template <bool Guarded> void Mix();
 	void SetChannel(int n, float s)
 	{
 		((Spiral::Core::FloatProperty *)m_ChannelVal[n])->Value.AsFloat = s;

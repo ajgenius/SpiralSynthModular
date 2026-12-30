@@ -107,7 +107,7 @@ PluginInfo &StereoMixerPlugin::Initialise(const HostInfo *Host)
 
 
 
-void StereoMixerPlugin::Execute()
+template <bool Guarded> void StereoMixerPlugin::Mix()
 {
 	for (int n=0; n<m_HostInfo->BUFSIZE; n++)
 	{
@@ -115,28 +115,28 @@ void StereoMixerPlugin::Execute()
 		for (int c=0; c<m_NumChannels; c++)
 		{
 			const float volume = GetChannel(c);
-			if (volume == 0.0f || !Spiral::Core::IsFinite(volume)) continue;
+			if (volume == 0.0f || (Guarded && !Spiral::Core::IsFinite(volume))) continue;
 			const float in = GetInput(c,n);
 			float pan = GetPan(c);
 
-			if (!Spiral::Core::IsFinite(in) || !Spiral::Core::IsFinite(pan)) continue;
+			if (Guarded && (!Spiral::Core::IsFinite(in) || !Spiral::Core::IsFinite(pan))) continue;
 			if (InputExists(c))
 			{
 				const float cv = GetInput(c+m_NumChannels,n);
 				// Invalid CV leaves the channel at its base pan.
-				if (Spiral::Core::IsFinite(cv)) pan += cv * 0.5;
+				if (!Guarded || Spiral::Core::IsFinite(cv)) pan += cv * 0.5;
 			}
 
 #if !defined(FLT_EVAL_METHOD) || FLT_EVAL_METHOD != 0
-			if (!Spiral::Core::IsFinite(in * volume)) continue;
+			if (Guarded && !Spiral::Core::IsFinite(in * volume)) continue;
 #endif
 			const float channelLeft = (in * volume) * pan;
 			const float channelRight = (in * volume) * (1 - pan);
 			const float mixedLeft = left + channelLeft;
 			const float mixedRight = right + channelRight;
 			// Keep both sides together, retaining the other healthy channels.
-			if (Spiral::Core::IsFinite(channelLeft) && Spiral::Core::IsFinite(channelRight) &&
-			    Spiral::Core::IsFinite(mixedLeft) && Spiral::Core::IsFinite(mixedRight))
+			if (!Guarded || (Spiral::Core::IsFinite(channelLeft) && Spiral::Core::IsFinite(channelRight) &&
+			    Spiral::Core::IsFinite(mixedLeft) && Spiral::Core::IsFinite(mixedRight)))
 			{
 				left = mixedLeft;
 				right = mixedRight;
@@ -146,6 +146,12 @@ void StereoMixerPlugin::Execute()
 		SetOutput(0,n,left);
 		SetOutput(1,n,right);
 	}
+}
+
+void StereoMixerPlugin::Execute()
+{
+	Mix<false>();
+	if (OutputsBroken()) Mix<true>();
 }
 
 void StereoMixerPlugin::ExecuteCommands()

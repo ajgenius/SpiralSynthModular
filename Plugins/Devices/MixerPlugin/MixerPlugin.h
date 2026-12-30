@@ -50,6 +50,7 @@ class MixerPlugin : public Spiral::Core::Device, public StablePortLayout {
 
       int GetChannels (void) { return m_NumChannels; }
   private:
+      template <bool Guarded> void Mix();
       void AddChannel (void);
       void RemoveChannel (void);
       void AddInputTip (int Channel);

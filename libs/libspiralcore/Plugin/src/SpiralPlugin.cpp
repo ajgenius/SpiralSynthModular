@@ -19,6 +19,7 @@
 #include "SpiralPlugin.h"
 #include "SampleFeed.h"
 #include "EventBuffer.h"
+#include "SignalGuard.h"
 
 using namespace std;
 
@@ -133,6 +134,15 @@ bool SpiralPlugin::SetInput(unsigned int n, const Sample *s)
 void SpiralPlugin::UpdateChannelHandler()
 {
     m_AudioCH->UpdateDataNow(m_HostInfo ? m_HostInfo->FRAME : 0);
+}
+
+bool SpiralPlugin::OutputsBroken() const
+{
+	for (std::vector<Sample*>::const_iterator i = m_Output.begin(); i != m_Output.end(); ++i)
+		if (*i && !(*i)->IsEmpty() && Spiral::Core::SignalGuard::Broken((*i)->GetBuffer(), (*i)->GetLength(), std::numeric_limits<float>::max()))
+			return true;
+
+	return false;
 }
 
 void SpiralPlugin::StampOutputs(unsigned long frame)
