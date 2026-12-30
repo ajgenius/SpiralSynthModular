@@ -90,13 +90,19 @@ JSON *PanelFiles::Read(const char *kind, long id, string *path) const
 		return NULL;
 
 	Spumoni::JSONOwner info(Spumoni::ParseJSON(file.c_str()));
-	const JSON *ui = info.get() && info->GetType() == JSON::Object ? info->Get("ui") : NULL;
+	JSON *ui = info.get() && info->GetType() == JSON::Object ? info->Get("ui") : NULL;
 
 	if (!ui || ui->GetType() != JSON::Object)
 		return NULL;
 
 	if (path)
 		*path = file;
+
+	JSON *panel = ui->Get("panel");
+	const JSON *name = info->Get("name");
+
+	if (panel && panel->GetType() == JSON::Object && !panel->Get("title") && name && name->GetType() == JSON::String)
+		panel->SetOwned("title", name->Duplicate());
 
 	return ui->Duplicate();
 }

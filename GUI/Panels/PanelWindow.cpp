@@ -606,6 +606,11 @@ namespace Spiral
 			m_Mode->show();
 		}
 
+		const std::string PanelWindow::GetTitle()
+		{
+			return m_Panel ? m_Panel->Title() : SpiralPluginGUI::GetTitle();
+		}
+
 		const std::string PanelWindow::GetHelpText(const std::string &loc)
 		{
 			if (m_Curve)

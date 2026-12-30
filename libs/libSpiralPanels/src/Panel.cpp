@@ -252,6 +252,7 @@ namespace Spiral
 			const int height = (int)PanelControl::NumberOf(panel->Get("height"), 100);
 			m_Host.Resize(width, height);
 			m_Width = width;
+			m_Title = PanelControl::TextOf(panel->Get("title"));
 			m_Help = PanelControl::TextOf(panel->Get("help"));
 			m_AutoWidth = panel->Get("auto_width");
 

@@ -741,7 +741,10 @@ void SynthModular::UpdatePluginGUIs()
 		{
 			SpiralGUIType *window = i->second->m_DeviceGUI->GetPluginWindow();
 			if (SpiralPluginGUI *GUI = dynamic_cast<SpiralPluginGUI *>(window))
+			{
 				GUI->Update();
+				i->second->m_DeviceGUI->OfferTitle(GUI->GetTitle());
+			}
 		}
 
 		if (Fl_DeviceGUI *view = i->second->m_DeviceGUI)

@@ -183,6 +183,7 @@ m_Minimised (true)
 	m_MiniHeight=h();
 
 	m_DragBar = new Fl_DragBar(Info.XPos, Info.YPos, Info.Width+PortGroupWidth*2, TitleBarHeight, m_Name.c_str());
+	m_DragBar->copy_label(m_Name.c_str());
 	m_DragBar->labelsize(10);
 	m_DragBar->type(Fl_DragBar::FLDRAG);
 	m_DragBar->color(SpiralInfo::GUICOL_Device);
@@ -556,15 +557,22 @@ void Fl_DeviceGUI::cb_Port(Fl_Button* o, void* v)
 inline void Fl_DeviceGUI::cb_Rename_i(Fl_Menu_Button* o, void* v)
 {
 	char name[256];
-	if (Pawfal_Input("Rename the module:",m_DragBar->label(),name))
+	if (Pawfal_Input("Rename the module:",m_DragBar->label(),name) && ShownName() != name)
 	{
-		m_Name=name;
-		m_DragBar->label(m_Name.c_str());
+		SetName(name);
 		((Fl_Canvas*)(parent()))->Rename(this);
 	}
 }
 void Fl_DeviceGUI::cb_Rename(Fl_Menu_Button* o, void* v)
 {((Fl_DeviceGUI*)(o->parent()))->cb_Rename_i(o,v);}
+
+void Fl_DeviceGUI::ShowName()
+{
+	const string shown = ShownName();
+
+	if (shown != m_DragBar->label())
+		m_DragBar->copy_label(shown.c_str());
+}
 
 void Fl_DeviceGUI::Rename()
 {

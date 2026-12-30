@@ -37,6 +37,7 @@ class SpiralPluginGUI : public SpiralGUIType {
       // called while audio thread is suspended, so direct access to the spiralplugin is acceptable
       virtual void UpdateValues (SpiralPlugin *o) = 0;
       void ShowHelp ();
+      virtual const std::string GetTitle () { return m_Title; }
    protected:
       ChannelHandler *m_GUICH;
       virtual const std::string GetHelpText (const std::string &loc);

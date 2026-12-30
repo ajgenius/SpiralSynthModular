@@ -109,7 +109,9 @@ class Fl_DeviceGUI : public Fl_Group {
 		m_DelMe = true;
 	}
 
-	void SetName (const string &s) { m_Name=s; m_DragBar->label (m_Name.c_str()); }
+	void SetName (const string &s) { m_Name=s; ShowName(); }
+	void OfferTitle(const string &title) { m_Title = title; ShowName(); }
+	string ShownName() const { return m_Title.empty() || m_Name != m_Info.Name ? m_Name : m_Title; }
       bool IsMinimised() { return m_Minimised; }
       void Minimise();
       void Maximise();
@@ -149,7 +151,8 @@ class Fl_DeviceGUI : public Fl_Group {
       static void cb_Delete (Fl_Menu_Button* o, void* v);
       vector<Fl_PortButton*> m_PortVec;
       static int Numbers[1024];
-      string m_Name;
+      string m_Name, m_Title;
+      void ShowName();
       int m_ID, m_MiniWidth, m_MiniHeight;
       bool m_DelMe, m_IsTerminal, m_Minimised;
 };

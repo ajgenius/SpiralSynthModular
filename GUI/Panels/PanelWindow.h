@@ -77,6 +77,7 @@ namespace Spiral
 			static SpiralGUIType *CreateForDevice(SpiralPlugin *plugin, const Spiral::Core::DeviceClass &device);
 
 			virtual const std::string GetHelpText(const std::string &loc);
+			virtual const std::string GetTitle();
 
 			void Fit();
 			static FltkPanel *Build(SpiralPlugin *plugin, const std::string &panel, const std::string &documentPath,

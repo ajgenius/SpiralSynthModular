@@ -603,7 +603,12 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 	panel->SetOwned("children", children);
 	if (custom.get())
 		panel->SetOwned("modes", Modes());
-	panel->SetOwned("help", Text("A LADSPA plugin: pick one on the Setup page, where each input has its "
+	const JSON *title = own ? custom->Get("panel")->Get("title") : NULL;
+	const JSON *help = own ? custom->Get("panel")->Get("help") : NULL;
+	if (title)
+		panel->SetOwned("title", title->Duplicate());
+	panel->SetOwned("help", help ? help->Duplicate() :
+		Text("A LADSPA plugin: pick one on the Setup page, where each input has its "
 		"default (used while no wire feeds it), its range and whether a wire's "
 		"signal is clamped to that range. Knobs and Sliders show the unwired "
 		"inputs' defaults to turn. A plugin with a panel written for it has a switch between that and these pages."));
