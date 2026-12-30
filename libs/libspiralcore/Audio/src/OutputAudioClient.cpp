@@ -195,7 +195,7 @@ void OutputAudioClient::GuardPlayback()
 
 	if (SignalGuard::Broken(&m_Out[0], (int)m_Out.size(), ceiling))
 	{
-		++m_GuardTrips;
+		m_GuardTrips.fetch_add(1, SSMCompat::Relaxed);
 		m_Quiet = quiet;
 	}
 

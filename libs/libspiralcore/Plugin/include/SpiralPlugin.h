@@ -202,7 +202,12 @@ public:
 	void StampOutputs(unsigned long frame);
 	bool GuardOutputs();
 	bool OutputsBroken() const;
-	unsigned GuardTrips() const { return m_GuardTrips.load(SSMCompat::Relaxed); }
+	virtual unsigned GuardTrips() const { return m_GuardTrips.load(SSMCompat::Relaxed); }
+	void ClearSound()
+	{
+		if (!Forget())
+			Reset();
+	}
 	void Mend(pthread_mutex_t *gate);
 	unsigned Mended() const { return m_Mended; }
 	// is the plugin connected to an external device (oss/alsa/jack)

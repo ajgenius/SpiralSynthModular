@@ -175,6 +175,23 @@ void VoicePool::Mend(int id, pthread_mutex_t *gate)
 		member->second.Copies[v]->Mend(gate);
 }
 
+unsigned VoicePool::GuardTrips(int id) const
+{
+	unsigned trips = 0;
+	std::map<int, Member>::const_iterator member = m_Members.find(id);
+	for (size_t v = 0; member != m_Members.end() && v < member->second.Copies.size(); ++v)
+		trips += member->second.Copies[v]->GuardTrips();
+
+	return trips;
+}
+
+void VoicePool::ClearSound(int id)
+{
+	std::map<int, Member>::iterator member = m_Members.find(id);
+	for (size_t v = 0; member != m_Members.end() && v < member->second.Copies.size(); ++v)
+		member->second.Copies[v]->ClearSound();
+}
+
 void VoicePool::Run(int id, SpiralPlugin *device, bool copies, bool reset, unsigned long frame)
 {
 	std::map<int, Member>::iterator member = copies ? m_Members.find(id) : m_Members.end();

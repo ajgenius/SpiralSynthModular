@@ -57,6 +57,7 @@ cb_Connection(NULL),
 cb_Unconnect(NULL),
 cb_AddDevice(NULL),
 cb_Rename(NULL),
+cb_ClearDevice(NULL),
 cb_CutDeviceGroup(NULL),
 cb_CopyDeviceGroup(NULL),
 cb_PasteDeviceGroup(NULL),
@@ -2542,6 +2543,12 @@ void Fl_Canvas::CenterView(int left, int top, int right, int bottom)
 
 
 ////////////////////////////////////////////////////////////////////////
+
+void Fl_Canvas::ClearDevice(Fl_DeviceGUI *device)
+{
+	if (cb_ClearDevice)
+		cb_ClearDevice(this, device);
+}
 
 void Fl_Canvas::Rename(Fl_DeviceGUI* Device)
 {

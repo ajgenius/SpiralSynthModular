@@ -285,6 +285,7 @@ static int Numbers[512];
 
 static const int MAIN_WIDTH     = 700;
 static const int MAIN_HEIGHT    = 600;
+static const double AlertSeconds = 5;
 static const int StatusWidth    = 150; // at the right of the breadcrumb's row
 static const int SLIDER_WIDTH   = 15;
 static const int ICON_DEPTH     = 3;
@@ -535,6 +536,7 @@ void SynthModular::Update()
 		return;
 	}
 
+	RunRequests();
 	hub->FollowExternalTransport(m_FollowTransport);
 	m_DriverFrames = m_DriverRate = 0;
 	if (Spiral::Core::MidiDevice *midi = Spiral::Core::MidiDevice::Get())
@@ -708,6 +710,46 @@ void SynthModular::RunDevice(int id)
 
 //////////////////////////////////////////////////////////
 
+void SynthModular::Request(vector<int> &list, Fl_DeviceGUI *device)
+{
+	pthread_mutex_lock(&m_CycleLock);
+	list.push_back(device->GetID());
+	pthread_mutex_unlock(&m_CycleLock);
+
+	map<int,DeviceWin*>::iterator i = m_DeviceWinMap.find(device->GetID());
+	if (i != m_DeviceWinMap.end())
+		i->second->m_AlertUntil = 0;
+}
+
+void SynthModular::cb_ClearDevice(Fl_Widget *o, void *v)
+{
+	SynthModular *synth = (SynthModular *)o->user_data();
+	synth->Request(synth->m_ClearRequests, (Fl_DeviceGUI *)v);
+}
+
+void SynthModular::RunRequests()
+{
+	if (m_ResetingAudioThread)
+		return;
+
+	for (size_t n = 0; n < m_ClearRequests.size(); ++n)
+		for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
+		{
+			int page = i->first;
+			while (page != m_ClearRequests[n] && page >= 0)
+				page = m_Canvas->PageOf(page);
+			if (page < 0 || !i->second->m_Device || i->second->m_Device->IsDead())
+				continue;
+
+			i->second->m_Device->ClearSound();
+			map<int, VoicePool *>::iterator pool = m_VoicePools.find(i->first);
+			if (pool != m_VoicePools.end())
+				pool->second->ClearSound(i->first);
+		}
+
+	m_ClearRequests.clear();
+}
+
 void SynthModular::MendDevice(int id, DeviceWin *win)
 {
 	win->m_Device->Mend(&m_CycleLock);
@@ -721,6 +763,26 @@ void SynthModular::MendDevices()
 	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
 		if (i->second->m_Device)
 			MendDevice(i->first, i->second);
+}
+
+void SynthModular::WatchDevice(int id, DeviceWin *win)
+{
+	const double now = AtomicClock::Platform().Now();
+	unsigned trips = win->m_Device->GuardTrips();
+	map<int, VoicePool *>::iterator pool = m_VoicePools.find(id);
+	if (pool != m_VoicePools.end())
+		trips += pool->second->GuardTrips(id);
+
+	if (trips > win->m_Trips)
+		for (int page = id; page >= 0; page = m_Canvas->PageOf(page))
+		{
+			map<int,DeviceWin*>::iterator owner = m_DeviceWinMap.find(page);
+			if (owner != m_DeviceWinMap.end())
+				owner->second->m_AlertUntil = now + AlertSeconds;
+		}
+
+	win->m_Trips = trips;
+	win->m_DeviceGUI->SetAlert(now < win->m_AlertUntil);
 }
 
 void SynthModular::UpdatePluginGUIs()
@@ -783,7 +845,10 @@ void SynthModular::UpdatePluginGUIs()
 		}
 
 		if (i->second->m_DeviceGUI && i->second->m_Device && !i->second->m_DeviceGUI->Killed())
+		{
 			MendDevice(i->first, i->second);
+			WatchDevice(i->first, i->second);
+		}
 
 		if (i->second->m_DeviceGUI && i->second->m_DeviceGUI->Killed())
 		{
@@ -1228,6 +1293,7 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	m_Canvas->SetAboutDeviceCallback((Fl_Callback*)cb_AboutDevice);
 	m_Canvas->SetGroupCallback((Fl_Callback*)cb_Group);
 	m_Canvas->SetUngroupCallback((Fl_Callback*)cb_Ungroup);
+	m_Canvas->SetClearDeviceCallback((Fl_Callback*)cb_ClearDevice);
 	m_Canvas->SetPageCallback((Fl_Callback*)cb_PageShown);
 	m_Canvas->SetDropFileCallback((Fl_Callback*)cb_DropFile);
 

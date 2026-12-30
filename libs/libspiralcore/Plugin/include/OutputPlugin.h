@@ -41,6 +41,7 @@ public:
 
 	virtual bool Kill();
 	virtual void Reset();
+	virtual unsigned GuardTrips() const;
 
 	virtual bool IsAudioDriver() { return true; }
 	// The hub moves the periods; this device only mixes in Execute.

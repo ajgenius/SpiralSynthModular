@@ -86,6 +86,8 @@ public:
 
 	void Run(int id, SpiralPlugin *device, bool copies, bool reset, unsigned long frame);
 	void Mend(int id, pthread_mutex_t *gate);
+	unsigned GuardTrips(int id) const;
+	void ClearSound(int id);
 
 	void ChangeAudioFormat(int id, int frames);
 	bool Follow();

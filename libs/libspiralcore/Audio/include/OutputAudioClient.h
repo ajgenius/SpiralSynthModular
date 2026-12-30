@@ -27,7 +27,7 @@ public:
 	void AllocateBuffer();
 	void DeallocateBuffer();
 	void SendStereo(const Sample *ldata, const Sample *rdata);
-	unsigned GuardTrips() const { return m_GuardTrips; }
+	unsigned GuardTrips() const { return m_GuardTrips.load(SSMCompat::Relaxed); }
 	void GetStereo(Sample *ldata, Sample *rdata);
 	void SetVolume(float s) { m_Volume = s; }
 	void SetNumChannels(int s) { m_Channels = s; }
@@ -80,7 +80,8 @@ private:
 	size_t m_Untried;
 	bool m_IsDead;
 	std::vector<float> m_Out, m_In;
-	unsigned m_GuardTrips, m_Quiet;
+	SSMCompat::Atomic<unsigned> m_GuardTrips;
+	unsigned m_Quiet;
 	void GuardPlayback();
 	Spiral::Core::AudioStream m_Stream;
 

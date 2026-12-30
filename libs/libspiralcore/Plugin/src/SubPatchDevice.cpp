@@ -230,9 +230,16 @@ void SubPatchDevice::SilenceBuffers()
 
 void SubPatchDevice::Reset()
 {
+	Forget();
+	RunMembers();
+}
+
+bool SubPatchDevice::Forget()
+{
 	if (m_BuffersValid)
 		SilenceBuffers();
-	RunMembers();
+
+	return true;
 }
 
 void SubPatchDevice::RunMembers()

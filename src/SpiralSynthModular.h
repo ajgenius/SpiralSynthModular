@@ -114,7 +114,7 @@ namespace Spiral
 class DeviceWin
 {
 public:
-	DeviceWin() : m_DeviceGUI(NULL) {}
+	DeviceWin() : m_DeviceGUI(NULL), m_Trips(0), m_AlertUntil(0) {}
 	~DeviceWin();
 
 	struct ImportedState
@@ -127,6 +127,8 @@ public:
 	int 		  m_PluginID;
 	SpiralPlugin* m_Device;
 	Fl_DeviceGUI* m_DeviceGUI;
+	unsigned      m_Trips;
+	double        m_AlertUntil;
 };
 
 class Fl_ToolButton : public Fl_Button
@@ -296,7 +298,11 @@ private:
 
         int m_NextID;
 	map<int, VoicePool *> m_VoicePools;
+	vector<int> m_ClearRequests;
+	void Request(vector<int> &list, Fl_DeviceGUI *device);
+	void RunRequests();
 	void MendDevice(int id, DeviceWin *win);
+	void WatchDevice(int id, DeviceWin *win);
 	unsigned m_VoiceTopology;
 	std::set<std::pair<int, int> > m_BufferedInputs;
 	void RouteBufferedOutput(const CanvasWire &wire, SubPatchOutputRoute &route);
@@ -431,6 +437,7 @@ private:
 	static void cb_ControlPicked (Fl_Canvas *canvas, const Fl_Canvas::Pick &pick, void *v);
 	static void cb_Group (Fl_Widget *o, void *v);
 	static void cb_Ungroup (Fl_Widget *o, void *v);
+	static void cb_ClearDevice (Fl_Widget *o, void *v);
 	static void cb_OutputSettings(Fl_Widget *, void *);
 	static void cb_MidiSettings(Fl_Widget *, void *);
 	static void cb_SubPatchSettings(Fl_Widget *, void *);

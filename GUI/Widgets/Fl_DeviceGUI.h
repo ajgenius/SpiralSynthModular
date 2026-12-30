@@ -107,6 +107,7 @@ class Fl_DeviceGUI : public Fl_Group {
       SpiralGUIType* GetPluginWindow() { return m_PluginWindow; }
       string GetName() { return m_Name; }
       void Rename();
+      void SetAlert (bool on);
 	void Delete()
 	{
 		m_DelMe = true;
@@ -140,11 +141,13 @@ class Fl_DeviceGUI : public Fl_Group {
       Fl_DragBar* m_DragBar;
       SpiralGUIType* m_PluginWindow;
       Fl_Button*  m_IconButton;
+      Fl_Button*  m_Alert;
       Fl_Image*   m_Icon;
       string      m_IconName;
       Fl_Menu_Button* m_Menu;
    private:
       void PositionIcon();
+      static void cb_Alert (Fl_Widget *o, void *v);
       void ResizeToPluginWindow (void);
       void Resize (int width, int height);
       inline void cb_Resize_i (void);

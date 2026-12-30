@@ -34,6 +34,7 @@ public:
 	SubPatchDevice();
 	virtual void Execute();
 	virtual void Reset();
+	virtual bool Forget();
 	virtual void Describe(Spiral::Core::Description &d) {}
 	virtual void Apply(Spiral::Core::Description::Reader &r) {}
 	virtual bool GeneratePanel(std::string &Document);

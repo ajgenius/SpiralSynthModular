@@ -230,6 +230,16 @@ m_Minimised (true)
 		m_IconButton->image(Icon);
 	}
 
+	m_Alert = new Fl_Button(x()+w()-9, y(), 8, TitleBarHeight, "!");
+	m_Alert->labelfont(FL_HELVETICA_BOLD);
+	m_Alert->labelsize(12);
+	m_Alert->labelcolor(FL_RED);
+	m_Alert->box(FL_NO_BOX);
+	m_Alert->down_box(FL_NO_BOX);
+	m_Alert->tooltip("The sound broke here and was muted. Click to clear it.");
+	m_Alert->callback(cb_Alert, this);
+	m_Alert->hide();
+
 	m_PluginWindow = PW;
 	if (m_PluginWindow) {
            m_PluginWindow->hide();
@@ -389,6 +399,7 @@ void Fl_DeviceGUI::Resize (int width, int height) {
          m_PortVec[n]->position (x()+width-8, m_PortVec[n]->y());
      position (x()+(oldw-w())/2, y()+(oldh-h())/2);
      m_Menu->resize (x(), y(), width, height);
+     m_Alert->position (x()+width-9, m_Alert->y());
      PositionIcon();
      if (parent()) parent()->redraw();
 }
@@ -404,6 +415,26 @@ void Fl_DeviceGUI::OfferIcon(const string &name)
 	m_IconButton->image(icon ? icon : m_Icon);
 	m_IconButton->size(m_IconButton->image()->w(), m_IconButton->image()->h());
 	PositionIcon();
+	redraw();
+}
+
+void Fl_DeviceGUI::cb_Alert (Fl_Widget *o, void *v)
+{
+	Fl_DeviceGUI *device = (Fl_DeviceGUI *)v;
+	device->SetAlert(false);
+	if (device->parent())
+		((Fl_Canvas *)device->parent())->ClearDevice(device);
+}
+
+void Fl_DeviceGUI::SetAlert (bool on)
+{
+	if (on == (m_Alert->visible() != 0))
+		return;
+
+	if (on)
+		m_Alert->show();
+	else
+		m_Alert->hide();
 	redraw();
 }
 

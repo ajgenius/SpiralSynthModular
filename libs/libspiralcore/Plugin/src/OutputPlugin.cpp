@@ -149,6 +149,11 @@ void OutputPlugin::SelectMode(Mode mode)
 	TransportModeChanged(SessionMode());
 }
 
+unsigned OutputPlugin::GuardTrips() const
+{
+	return AudioEndpoint::GuardTrips() + (Client() ? Client()->GuardTrips() : 0);
+}
+
 void OutputPlugin::ExecuteCommands()
 {
 	if (m_IsDead || !m_AudioCH->IsCommandWaiting()) return;
