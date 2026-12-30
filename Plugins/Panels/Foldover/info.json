@@ -21,239 +21,103 @@
       "children": [
         {
           "bounds": [
-            0,
-            0,
-            118,
-            90
+            6,
+            4,
+            40,
+            40
           ],
-          "name": "pages",
-          "page_padding": 0,
-          "pages": [
-            {
-              "children": [
-                {
-                  "bounds": [
-                    8,
-                    16,
-                    45,
-                    45
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "drive",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT0",
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Drive"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    3,
-                    62,
-                    54,
-                    11
-                  ],
-                  "name": "drive-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Drive"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    64,
-                    16,
-                    45,
-                    45
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "skew",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT1",
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Skew"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    59,
-                    62,
-                    54,
-                    11
-                  ],
-                  "name": "skew-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Skew"
-                  },
-                  "type": "Label"
-                }
-              ],
-              "title": {
-                "default": "Control"
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "drive",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
               }
-            },
-            {
-              "children": [
-                {
-                  "bounds": [
-                    3,
-                    4,
-                    110,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "drive-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "page": 0.1,
-                  "property": "DEFAULT0",
-                  "simple": false,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Drive"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    3,
-                    24,
-                    110,
-                    11
-                  ],
-                  "name": "drive-number-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Drive"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    3,
-                    39,
-                    110,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "skew-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "page": 0.1,
-                  "property": "DEFAULT1",
-                  "simple": false,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Skew"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    3,
-                    59,
-                    110,
-                    11
-                  ],
-                  "name": "skew-number-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Skew"
-                  },
-                  "type": "Label"
-                }
-              ],
-              "title": {
-                "default": "Numbers"
-              }
-            }
+            ]
+          },
+          "property": "DEFAULT0",
+          "step": 0.01,
+          "tooltip": {
+            "default": "Drive"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            6,
+            44,
+            40,
+            11
           ],
-          "tab_height": 14,
-          "type": "Notebook"
+          "name": "drive-label",
+          "text": {
+            "default": "Drive"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            62,
+            4,
+            40,
+            40
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED1"
+          },
+          "max": {
+            "property": "MAX1"
+          },
+          "min": {
+            "property": "MIN1"
+          },
+          "name": "skew",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  1,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT1",
+          "step": 0.01,
+          "tooltip": {
+            "default": "Skew"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            62,
+            44,
+            40,
+            11
+          ],
+          "name": "skew-label",
+          "text": {
+            "default": "Skew"
+          },
+          "type": "Label"
         },
         {
           "bounds": [
@@ -410,7 +274,7 @@
           "type": "Settings"
         }
       ],
-      "height": 94,
+      "height": 64,
       "help": {
         "default": "Folds the peaks of a sound back on themselves, as a valve does. Skew makes it lopsided.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
