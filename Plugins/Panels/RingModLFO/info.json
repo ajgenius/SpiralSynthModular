@@ -24,611 +24,254 @@
       "children": [
         {
           "bounds": [
-            0,
-            0,
-            176,
-            162
+            11,
+            2,
+            36,
+            36
           ],
-          "name": "pages",
-          "page_padding": 0,
-          "pages": [
-            {
-              "children": [
-                {
-                  "bounds": [
-                    11,
-                    5,
-                    34,
-                    34
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "depth",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT0",
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Depth"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    3,
-                    40,
-                    50,
-                    11
-                  ],
-                  "name": "depth-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Depth"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    11,
-                    57,
-                    34,
-                    34
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "mapping": {
-                    "base": 2,
-                    "kind": "symmetric_log"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "frequency",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT1",
-                  "tooltip": {
-                    "default": "Frequency (Hz)"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    3,
-                    92,
-                    50,
-                    11
-                  ],
-                  "name": "frequency-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Frequency"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    58,
-                    3,
-                    26,
-                    103
-                  ],
-                  "children": [
-                    {
-                      "bounds": [
-                        0,
-                        0,
-                        26,
-                        24
-                      ],
-                      "enabled": {
-                        "equals": 0,
-                        "property": "CONNECTED{input}"
-                      },
-                      "glyph": "{glyph}",
-                      "name": "{id}-on",
-                      "on": {
-                        "value_changed": [
-                          {
-                            "value": "SETDEFAULT",
-                            "with": [
-                              "{input}",
-                              "value"
-                            ],
-                            "write": "COMMAND"
-                          }
-                        ]
-                      },
-                      "property": "DEFAULT{input}",
-                      "tooltip": {
-                        "default": "{tip}"
-                      },
-                      "type": "Button"
-                    },
-                    {
-                      "bounds": [
-                        3,
-                        26,
-                        20,
-                        54
-                      ],
-                      "enabled": {
-                        "equals": 0,
-                        "property": "CONNECTED{input}"
-                      },
-                      "max": {
-                        "property": "MAX{input}"
-                      },
-                      "min": 0.01,
-                      "name": "{id}",
-                      "on": {
-                        "value_changed": [
-                          {
-                            "value": "SETDEFAULT",
-                            "with": [
-                              "{input}",
-                              "value"
-                            ],
-                            "write": "COMMAND"
-                          }
-                        ]
-                      },
-                      "property": "DEFAULT{input}",
-                      "tooltip": {
-                        "default": "{tip} level"
-                      },
-                      "type": "Slider",
-                      "vertical": true
-                    },
-                    {
-                      "bounds": [
-                        -1,
-                        81,
-                        29,
-                        11
-                      ],
-                      "name": "{id}-label",
-                      "size": 8,
-                      "text": {
-                        "default": "{text}"
-                      },
-                      "type": "Label"
-                    },
-                    {
-                      "bounds": [
-                        -1,
-                        92,
-                        29,
-                        11
-                      ],
-                      "format": "%.0f%%",
-                      "name": "{id}-share",
-                      "size": 9,
-                      "tooltip": {
-                        "default": "{tip}, share of the whole"
-                      },
-                      "type": "Label",
-                      "value": {
-                        "formula": "100 * VALUE{input} / (abs(VALUE2) + abs(VALUE3) + abs(VALUE4) + abs(VALUE5))"
-                      }
-                    }
-                  ],
-                  "disable_unselected": true,
-                  "items": [
-                    {
-                      "glyph": "sine",
-                      "id": "sine",
-                      "input": 2,
-                      "text": "Sine",
-                      "tip": "Sine"
-                    },
-                    {
-                      "glyph": "triangle",
-                      "id": "triangle",
-                      "input": 3,
-                      "text": "Tri",
-                      "tip": "Triangle"
-                    },
-                    {
-                      "glyph": "saw",
-                      "id": "saw",
-                      "input": 4,
-                      "text": "Saw",
-                      "tip": "Sawtooth"
-                    },
-                    {
-                      "glyph": "square",
-                      "id": "square",
-                      "input": 5,
-                      "text": "Square",
-                      "tip": "Square"
-                    }
-                  ],
-                  "name": "waves",
-                  "selected": {
-                    "maximum": 4,
-                    "minimum": 1
-                  },
-                  "step_x": 29,
-                  "type": "ChoiceGroup"
-                },
-                {
-                  "bounds": [
-                    6,
-                    108,
-                    164,
-                    34
-                  ],
-                  "divisions": 2,
-                  "name": "mixed",
-                  "samples": {
-                    "formula": "0.9 * (VALUE2 * sine(2 * t) + VALUE3 * triangle(2 * t) + VALUE4 * saw(2 * t) + VALUE5 * square(2 * t)) / (abs(VALUE2) + abs(VALUE3) + abs(VALUE4) + abs(VALUE5))"
-                  },
-                  "tooltip": {
-                    "default": "The mixed wave, two cycles of it"
-                  },
-                  "type": "Meters::FunctionPlot"
-                }
-              ],
-              "title": {
-                "default": "Control"
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "depth",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
               }
+            ]
+          },
+          "property": "DEFAULT0",
+          "step": 0.01,
+          "tooltip": {
+            "default": "Depth"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            3,
+            39,
+            52,
+            11
+          ],
+          "name": "depth-label",
+          "size": 9,
+          "text": {
+            "default": "Depth"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            11,
+            52,
+            36,
+            36
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED1"
+          },
+          "mapping": {
+            "base": 2,
+            "kind": "symmetric_log"
+          },
+          "max": {
+            "property": "MAX1"
+          },
+          "min": {
+            "property": "MIN1"
+          },
+          "name": "frequency",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  1,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT1",
+          "tooltip": {
+            "default": "Frequency (Hz)"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            3,
+            89,
+            52,
+            11
+          ],
+          "name": "frequency-label",
+          "size": 9,
+          "text": {
+            "default": "Frequency"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            65,
+            2,
+            31,
+            98
+          ],
+          "children": [
+            {
+              "bounds": [
+                2,
+                0,
+                26,
+                24
+              ],
+              "enabled": {
+                "equals": 0,
+                "property": "CONNECTED{input}"
+              },
+              "glyph": "{glyph}",
+              "name": "{id}-on",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETDEFAULT",
+                    "with": [
+                      "{input}",
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "DEFAULT{input}",
+              "tooltip": {
+                "default": "{tip}"
+              },
+              "type": "Button"
             },
             {
-              "children": [
-                {
-                  "bounds": [
-                    8,
-                    5,
-                    72,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "depth-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT0",
-                  "simple": true,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Depth"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    6,
-                    25,
-                    76,
-                    10
-                  ],
-                  "name": "depth-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Depth"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    93,
-                    5,
-                    72,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "frequency-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT1",
-                  "simple": true,
-                  "step": 1,
-                  "tooltip": {
-                    "default": "Frequency (Hz)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    91,
-                    25,
-                    76,
-                    10
-                  ],
-                  "name": "frequency-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Frequency (Hz)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    8,
-                    37,
-                    72,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "sine-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "simple": true,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Sine"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    6,
-                    57,
-                    76,
-                    10
-                  ],
-                  "name": "sine-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Sine"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    93,
-                    37,
-                    72,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED3"
-                  },
-                  "max": {
-                    "property": "MAX3"
-                  },
-                  "min": {
-                    "property": "MIN3"
-                  },
-                  "name": "triangle-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          3,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT3",
-                  "simple": true,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Triangle"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    91,
-                    57,
-                    76,
-                    10
-                  ],
-                  "name": "triangle-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Triangle"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    8,
-                    69,
-                    72,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED4"
-                  },
-                  "max": {
-                    "property": "MAX4"
-                  },
-                  "min": {
-                    "property": "MIN4"
-                  },
-                  "name": "saw-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          4,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT4",
-                  "simple": true,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Sawtooth"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    6,
-                    89,
-                    76,
-                    10
-                  ],
-                  "name": "saw-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Sawtooth"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    93,
-                    69,
-                    72,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED5"
-                  },
-                  "max": {
-                    "property": "MAX5"
-                  },
-                  "min": {
-                    "property": "MIN5"
-                  },
-                  "name": "square-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          5,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT5",
-                  "simple": true,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Square"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    91,
-                    89,
-                    76,
-                    10
-                  ],
-                  "name": "square-number-label",
-                  "size": 8,
-                  "text": {
-                    "default": "Square"
-                  },
-                  "type": "Label"
-                }
+              "bounds": [
+                5,
+                26,
+                20,
+                55
               ],
-              "title": {
-                "default": "Numbers"
+              "enabled": {
+                "equals": 0,
+                "property": "CONNECTED{input}"
+              },
+              "max": {
+                "property": "MAX{input}"
+              },
+              "min": 0.01,
+              "name": "{id}",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETDEFAULT",
+                    "with": [
+                      "{input}",
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "DEFAULT{input}",
+              "tooltip": {
+                "default": "{tip} level"
+              },
+              "type": "Slider",
+              "vertical": true
+            },
+            {
+              "bounds": [
+                0,
+                83,
+                31,
+                15
+              ],
+              "format": "%.0f%%",
+              "name": "{id}-share",
+              "output": true,
+              "size": 8,
+              "tooltip": {
+                "default": "{tip}, share of the whole"
+              },
+              "type": "Meters::LCD",
+              "value": {
+                "formula": "100 * VALUE{input} / (abs(VALUE2) + abs(VALUE3) + abs(VALUE4) + abs(VALUE5))"
               }
             }
           ],
-          "tab_height": 14,
-          "type": "Notebook"
+          "disable_unselected": true,
+          "items": [
+            {
+              "glyph": "sine",
+              "id": "sine",
+              "input": 2,
+              "tip": "Sine"
+            },
+            {
+              "glyph": "triangle",
+              "id": "triangle",
+              "input": 3,
+              "tip": "Triangle"
+            },
+            {
+              "glyph": "saw",
+              "id": "saw",
+              "input": 4,
+              "tip": "Sawtooth"
+            },
+            {
+              "glyph": "square",
+              "id": "square",
+              "input": 5,
+              "tip": "Square"
+            }
+          ],
+          "name": "waves",
+          "selected": {
+            "maximum": 4,
+            "minimum": 1
+          },
+          "step_x": 33,
+          "type": "ChoiceGroup"
+        },
+        {
+          "bounds": [
+            2,
+            105,
+            194,
+            36
+          ],
+          "divisions": 2,
+          "name": "mixed",
+          "samples": {
+            "formula": "0.9 * (VALUE2 * sine(2 * t) + VALUE3 * triangle(2 * t) + VALUE4 * saw(2 * t) + VALUE5 * square(2 * t)) / (abs(VALUE2) + abs(VALUE3) + abs(VALUE4) + abs(VALUE5))"
+          },
+          "tooltip": {
+            "default": "The mixed wave, two cycles of it"
+          },
+          "type": "Meters::FunctionPlot"
         },
         {
           "bounds": [
@@ -889,12 +532,12 @@
           "type": "Settings"
         }
       ],
-      "height": 164,
+      "height": 144,
       "help": {
-        "default": "Ring modulation by a built in oscillator. A depth of 1 is amplitude modulation and 2 is ring modulation.\n\nPress a wave to mix it in, and set how much with its slider. At least one stays pressed. The percentages show each wave's share of the whole, below zero for a wave that is turned over, and the display draws the mix itself. The Numbers page takes levels below zero, which turn a wave over.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "Ring modulation by a built in oscillator. A depth of 1 is amplitude modulation and 2 is ring modulation.\n\nPress a wave to mix it in, and set how much with its slider. At least one stays pressed. The percentages show each wave's share of the whole, below zero for a wave that a wire has turned over, and the display draws two cycles of the mix.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 176
+      "width": 198
     }
   }
 }
