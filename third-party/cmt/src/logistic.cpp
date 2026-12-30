@@ -79,6 +79,7 @@ namespace logistic {
 	Plugin &p  = *pp;
 
 	p.x = 0.3; // arbitrary non-zero value.
+	p.counter = 0;
     }
 
     static void run(LADSPA_Handle instance,
