@@ -22,9 +22,9 @@
       "children": [
         {
           "bounds": [
-            46,
+            42,
             0,
-            118,
+            124,
             120
           ],
           "name": "pages",
@@ -34,10 +34,10 @@
               "children": [
                 {
                   "bounds": [
-                    21,
-                    4,
-                    20,
-                    88
+                    10,
+                    6,
+                    60,
+                    60
                   ],
                   "enabled": {
                     "equals": 0,
@@ -67,21 +67,20 @@
                     ]
                   },
                   "property": "DEFAULT1",
+                  "scale_ticks": 20,
                   "tooltip": {
                     "default": "Frequency (Hz)"
                   },
-                  "type": "Slider",
-                  "vertical": true
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    7,
-                    94,
-                    49,
+                    10,
+                    66,
+                    60,
                     11
                   ],
                   "name": "frequency-label",
-                  "size": 9,
                   "text": {
                     "default": "Frequency"
                   },
@@ -89,10 +88,10 @@
                 },
                 {
                   "bounds": [
-                    68,
-                    4,
-                    36,
-                    36
+                    72,
+                    1,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -126,13 +125,12 @@
                 },
                 {
                   "bounds": [
-                    63,
+                    70,
                     41,
-                    47,
+                    44,
                     11
                   ],
                   "name": "warmth-label",
-                  "size": 9,
                   "text": {
                     "default": "Warmth"
                   },
@@ -140,10 +138,10 @@
                 },
                 {
                   "bounds": [
-                    68,
-                    57,
-                    36,
-                    36
+                    72,
+                    52,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -177,17 +175,48 @@
                 },
                 {
                   "bounds": [
-                    63,
-                    94,
-                    47,
+                    62,
+                    92,
+                    60,
                     11
                   ],
                   "name": "instability-label",
-                  "size": 9,
                   "text": {
                     "default": "Instability"
                   },
                   "type": "Label"
+                },
+                {
+                  "bounds": [
+                    20,
+                    80,
+                    40,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "name": "reset",
+                  "on": {
+                    "pressed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          440
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "text": {
+                    "default": "Reset"
+                  },
+                  "tooltip": {
+                    "default": "Back to 440 Hz"
+                  },
+                  "type": "Button"
                 }
               ],
               "title": {
@@ -198,9 +227,9 @@
               "children": [
                 {
                   "bounds": [
-                    3,
-                    3,
-                    110,
+                    20,
+                    5,
+                    90,
                     20
                   ],
                   "enabled": {
@@ -237,23 +266,22 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    23,
-                    110,
+                    20,
+                    25,
+                    90,
                     11
                   ],
                   "name": "frequency-number-label",
-                  "size": 9,
                   "text": {
-                    "default": "Frequency (Hz)"
+                    "default": "Freq (Hz)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    3,
-                    36,
-                    110,
+                    32,
+                    38,
+                    64,
                     20
                   ],
                   "enabled": {
@@ -279,9 +307,8 @@
                       }
                     ]
                   },
-                  "page": 0.1,
                   "property": "DEFAULT2",
-                  "simple": false,
+                  "simple": true,
                   "step": 0.01,
                   "tooltip": {
                     "default": "Warmth"
@@ -290,13 +317,12 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    56,
-                    110,
+                    32,
+                    58,
+                    64,
                     11
                   ],
                   "name": "warmth-number-label",
-                  "size": 9,
                   "text": {
                     "default": "Warmth"
                   },
@@ -304,9 +330,9 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    70,
-                    110,
+                    32,
+                    71,
+                    64,
                     20
                   ],
                   "enabled": {
@@ -332,9 +358,8 @@
                       }
                     ]
                   },
-                  "page": 0.1,
                   "property": "DEFAULT3",
-                  "simple": false,
+                  "simple": true,
                   "step": 0.01,
                   "tooltip": {
                     "default": "Instability"
@@ -343,13 +368,12 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    90,
-                    110,
+                    32,
+                    91,
+                    64,
                     11
                   ],
                   "name": "instability-number-label",
-                  "size": 9,
                   "text": {
                     "default": "Instability"
                   },
@@ -366,10 +390,10 @@
         },
         {
           "bounds": [
-            2,
-            18,
+            0,
+            4,
             23,
-            21
+            23
           ],
           "children": [
             {
@@ -377,7 +401,7 @@
                 0,
                 0,
                 23,
-                21
+                23
               ],
               "choice": "{choice}",
               "enabled": {
@@ -432,7 +456,7 @@
             "maximum": 1,
             "minimum": 1
           },
-          "step_y": 21,
+          "step_y": 30,
           "type": "ChoiceGroup"
         },
         {
