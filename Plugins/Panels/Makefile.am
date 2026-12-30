@@ -13,6 +13,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	Crossfade/info.json \
 	CrossoverDistortion/info.json \
 	Decimator/info.json \
+	Delayorama/info.json \
 	Diode/info.json \
 	DJEQ/info.json \
 	DJFlanger/info.json \
@@ -21,6 +22,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
 	Foldover/info.json \
+	FourAllpass/info.json \
 	FractionalDelay/info.json \
 	Freeverb/info.json \
 	Gate/info.json \
@@ -29,6 +31,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	GlameBandPassAnalog/info.json \
 	GlameHighPass/info.json \
 	GlameLowPass/info.json \
+	Gong/info.json \
 	GSM/info.json \
 	GVerb/info.json \
 	HardLimiter/info.json \
@@ -56,6 +59,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	RingModLFO/info.json \
 	SatanMaximiser/info.json \
 	SC1/info.json \
+	SC2/info.json \
 	SC3/info.json \
 	SC4/info.json \
 	SE4/info.json \
@@ -68,6 +72,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	ValveRectifier/info.json \
 	ValveSaturation/info.json \
 	VCF303/info.json \
+	Vocoder/info.json \
 	VyNil/info.json \
 	WaveShaper/info.json \
 	WaveWrapper/info.json
@@ -101,6 +106,8 @@ crossoverdistortiondir = @PLUGINDIR@/panels/CrossoverDistortion
 dist_crossoverdistortion_DATA = CrossoverDistortion/info.json
 decimatordir = @PLUGINDIR@/panels/Decimator
 dist_decimator_DATA = Decimator/info.json
+delayoramadir = @PLUGINDIR@/panels/Delayorama
+dist_delayorama_DATA = Delayorama/info.json
 diodedir = @PLUGINDIR@/panels/Diode
 dist_diode_DATA = Diode/info.json
 djeqdir = @PLUGINDIR@/panels/DJEQ
@@ -117,6 +124,8 @@ flangerdir = @PLUGINDIR@/panels/Flanger
 dist_flanger_DATA = Flanger/info.json
 foldoverdir = @PLUGINDIR@/panels/Foldover
 dist_foldover_DATA = Foldover/info.json
+fourallpassdir = @PLUGINDIR@/panels/FourAllpass
+dist_fourallpass_DATA = FourAllpass/info.json
 fractionaldelaydir = @PLUGINDIR@/panels/FractionalDelay
 dist_fractionaldelay_DATA = FractionalDelay/info.json
 freeverbdir = @PLUGINDIR@/panels/Freeverb
@@ -133,6 +142,8 @@ glamehighpassdir = @PLUGINDIR@/panels/GlameHighPass
 dist_glamehighpass_DATA = GlameHighPass/info.json
 glamelowpassdir = @PLUGINDIR@/panels/GlameLowPass
 dist_glamelowpass_DATA = GlameLowPass/info.json
+gongdir = @PLUGINDIR@/panels/Gong
+dist_gong_DATA = Gong/info.json
 gsmdir = @PLUGINDIR@/panels/GSM
 dist_gsm_DATA = GSM/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
@@ -187,6 +198,8 @@ satanmaximiserdir = @PLUGINDIR@/panels/SatanMaximiser
 dist_satanmaximiser_DATA = SatanMaximiser/info.json
 sc1dir = @PLUGINDIR@/panels/SC1
 dist_sc1_DATA = SC1/info.json
+sc2dir = @PLUGINDIR@/panels/SC2
+dist_sc2_DATA = SC2/info.json
 sc3dir = @PLUGINDIR@/panels/SC3
 dist_sc3_DATA = SC3/info.json
 sc4dir = @PLUGINDIR@/panels/SC4
@@ -211,6 +224,8 @@ valvesaturationdir = @PLUGINDIR@/panels/ValveSaturation
 dist_valvesaturation_DATA = ValveSaturation/info.json
 vcf303dir = @PLUGINDIR@/panels/VCF303
 dist_vcf303_DATA = VCF303/info.json
+vocoderdir = @PLUGINDIR@/panels/Vocoder
+dist_vocoder_DATA = Vocoder/info.json
 vynildir = @PLUGINDIR@/panels/VyNil
 dist_vynil_DATA = VyNil/info.json
 waveshaperdir = @PLUGINDIR@/panels/WaveShaper

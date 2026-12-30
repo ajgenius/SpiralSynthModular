@@ -1,0 +1,2558 @@
+{
+  "schema_version": 1,
+  "name": "Vocoder",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1337,
+    "ports": [
+      "input audio Formant-in",
+      "input audio Carrier-in",
+      "output audio Output-out",
+      "output audio Output2-out",
+      "input control Number of bands",
+      "input control Left/Right",
+      "input control Band 1 Level",
+      "input control Band 2 Level",
+      "input control Band 3 Level",
+      "input control Band 4 Level",
+      "input control Band 5 Level",
+      "input control Band 6 Level",
+      "input control Band 7 Level",
+      "input control Band 8 Level",
+      "input control Band 9 Level",
+      "input control Band 10 Level",
+      "input control Band 11 Level",
+      "input control Band 12 Level",
+      "input control Band 13 Level",
+      "input control Band 14 Level",
+      "input control Band 15 Level",
+      "input control Band 16 Level"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            384,
+            140
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    5,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED4"
+                      },
+                      {
+                        "not": {
+                          "below": 1,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "band-1",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "tooltip": {
+                    "default": "Band 1"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    4,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-1-label",
+                  "size": 8,
+                  "text": {
+                    "default": "1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    25,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED5"
+                      },
+                      {
+                        "not": {
+                          "below": 2,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "band-2",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "tooltip": {
+                    "default": "Band 2"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    24,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-2-label",
+                  "size": 8,
+                  "text": {
+                    "default": "2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    45,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED6"
+                      },
+                      {
+                        "not": {
+                          "below": 3,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "band-3",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "tooltip": {
+                    "default": "Band 3"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    44,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-3-label",
+                  "size": 8,
+                  "text": {
+                    "default": "3"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    65,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED7"
+                      },
+                      {
+                        "not": {
+                          "below": 4,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "band-4",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "tooltip": {
+                    "default": "Band 4"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    64,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-4-label",
+                  "size": 8,
+                  "text": {
+                    "default": "4"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    85,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED8"
+                      },
+                      {
+                        "not": {
+                          "below": 5,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "band-5",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "tooltip": {
+                    "default": "Band 5"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    84,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-5-label",
+                  "size": 8,
+                  "text": {
+                    "default": "5"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    105,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED9"
+                      },
+                      {
+                        "not": {
+                          "below": 6,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "band-6",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "tooltip": {
+                    "default": "Band 6"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    104,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-6-label",
+                  "size": 8,
+                  "text": {
+                    "default": "6"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    125,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED10"
+                      },
+                      {
+                        "not": {
+                          "below": 7,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX10"
+                  },
+                  "min": {
+                    "property": "MIN10"
+                  },
+                  "name": "band-7",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          10,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT10",
+                  "tooltip": {
+                    "default": "Band 7"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    124,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-7-label",
+                  "size": 8,
+                  "text": {
+                    "default": "7"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    145,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED11"
+                      },
+                      {
+                        "not": {
+                          "below": 8,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX11"
+                  },
+                  "min": {
+                    "property": "MIN11"
+                  },
+                  "name": "band-8",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          11,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT11",
+                  "tooltip": {
+                    "default": "Band 8"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    144,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-8-label",
+                  "size": 8,
+                  "text": {
+                    "default": "8"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    165,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED12"
+                      },
+                      {
+                        "not": {
+                          "below": 9,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX12"
+                  },
+                  "min": {
+                    "property": "MIN12"
+                  },
+                  "name": "band-9",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          12,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT12",
+                  "tooltip": {
+                    "default": "Band 9"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    164,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-9-label",
+                  "size": 8,
+                  "text": {
+                    "default": "9"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    185,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED13"
+                      },
+                      {
+                        "not": {
+                          "below": 10,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX13"
+                  },
+                  "min": {
+                    "property": "MIN13"
+                  },
+                  "name": "band-10",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          13,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT13",
+                  "tooltip": {
+                    "default": "Band 10"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    184,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-10-label",
+                  "size": 8,
+                  "text": {
+                    "default": "10"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    205,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED14"
+                      },
+                      {
+                        "not": {
+                          "below": 11,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX14"
+                  },
+                  "min": {
+                    "property": "MIN14"
+                  },
+                  "name": "band-11",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          14,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT14",
+                  "tooltip": {
+                    "default": "Band 11"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    204,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-11-label",
+                  "size": 8,
+                  "text": {
+                    "default": "11"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    225,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED15"
+                      },
+                      {
+                        "not": {
+                          "below": 12,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX15"
+                  },
+                  "min": {
+                    "property": "MIN15"
+                  },
+                  "name": "band-12",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          15,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT15",
+                  "tooltip": {
+                    "default": "Band 12"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    224,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-12-label",
+                  "size": 8,
+                  "text": {
+                    "default": "12"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    245,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED16"
+                      },
+                      {
+                        "not": {
+                          "below": 13,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX16"
+                  },
+                  "min": {
+                    "property": "MIN16"
+                  },
+                  "name": "band-13",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          16,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT16",
+                  "tooltip": {
+                    "default": "Band 13"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    244,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-13-label",
+                  "size": 8,
+                  "text": {
+                    "default": "13"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    265,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED17"
+                      },
+                      {
+                        "not": {
+                          "below": 14,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX17"
+                  },
+                  "min": {
+                    "property": "MIN17"
+                  },
+                  "name": "band-14",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          17,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT17",
+                  "tooltip": {
+                    "default": "Band 14"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    264,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-14-label",
+                  "size": 8,
+                  "text": {
+                    "default": "14"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    285,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED18"
+                      },
+                      {
+                        "not": {
+                          "below": 15,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX18"
+                  },
+                  "min": {
+                    "property": "MIN18"
+                  },
+                  "name": "band-15",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          18,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT18",
+                  "tooltip": {
+                    "default": "Band 15"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    284,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-15-label",
+                  "size": 8,
+                  "text": {
+                    "default": "15"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    305,
+                    6,
+                    18,
+                    100
+                  ],
+                  "enabled": {
+                    "all": [
+                      {
+                        "equals": 0,
+                        "property": "CONNECTED19"
+                      },
+                      {
+                        "not": {
+                          "below": 16,
+                          "property": "VALUE2"
+                        }
+                      }
+                    ]
+                  },
+                  "max": {
+                    "property": "MAX19"
+                  },
+                  "min": {
+                    "property": "MIN19"
+                  },
+                  "name": "band-16",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          19,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT19",
+                  "tooltip": {
+                    "default": "Band 16"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    304,
+                    108,
+                    20,
+                    11
+                  ],
+                  "name": "band-16-label",
+                  "size": 8,
+                  "text": {
+                    "default": "16"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    334,
+                    11,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "bands",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Bands"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    329,
+                    52,
+                    50,
+                    11
+                  ],
+                  "name": "bands-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Bands"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    334,
+                    67,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "pan",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Pan (left - right)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    329,
+                    108,
+                    50,
+                    11
+                  ],
+                  "name": "pan-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Pan"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    3,
+                    8,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "band-1-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 1"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    28,
+                    60,
+                    11
+                  ],
+                  "name": "band-1-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 1 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    65,
+                    8,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "band-2-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 2"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    65,
+                    28,
+                    60,
+                    11
+                  ],
+                  "name": "band-2-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 2 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    127,
+                    8,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "band-3-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 3"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    127,
+                    28,
+                    60,
+                    11
+                  ],
+                  "name": "band-3-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 3 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    189,
+                    8,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "band-4-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 4"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    189,
+                    28,
+                    60,
+                    11
+                  ],
+                  "name": "band-4-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 4 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    251,
+                    8,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "band-5-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 5"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    251,
+                    28,
+                    60,
+                    11
+                  ],
+                  "name": "band-5-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 5 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    317,
+                    8,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "band-6-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 6"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    317,
+                    28,
+                    60,
+                    11
+                  ],
+                  "name": "band-6-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 6 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    46,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED10"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX10"
+                  },
+                  "min": {
+                    "property": "MIN10"
+                  },
+                  "name": "band-7-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          10,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT10",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 7"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    66,
+                    60,
+                    11
+                  ],
+                  "name": "band-7-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 7 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    65,
+                    46,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED11"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX11"
+                  },
+                  "min": {
+                    "property": "MIN11"
+                  },
+                  "name": "band-8-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          11,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT11",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 8"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    65,
+                    66,
+                    60,
+                    11
+                  ],
+                  "name": "band-8-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 8 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    127,
+                    46,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED12"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX12"
+                  },
+                  "min": {
+                    "property": "MIN12"
+                  },
+                  "name": "band-9-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          12,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT12",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 9"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    127,
+                    66,
+                    60,
+                    11
+                  ],
+                  "name": "band-9-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 9 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    189,
+                    46,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED13"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX13"
+                  },
+                  "min": {
+                    "property": "MIN13"
+                  },
+                  "name": "band-10-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          13,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT13",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 10"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    189,
+                    66,
+                    60,
+                    11
+                  ],
+                  "name": "band-10-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 10 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    251,
+                    46,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED14"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX14"
+                  },
+                  "min": {
+                    "property": "MIN14"
+                  },
+                  "name": "band-11-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          14,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT14",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 11"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    251,
+                    66,
+                    60,
+                    11
+                  ],
+                  "name": "band-11-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 11 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    317,
+                    46,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED15"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX15"
+                  },
+                  "min": {
+                    "property": "MIN15"
+                  },
+                  "name": "band-12-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          15,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT15",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 12"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    317,
+                    66,
+                    60,
+                    11
+                  ],
+                  "name": "band-12-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 12 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    85,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED16"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX16"
+                  },
+                  "min": {
+                    "property": "MIN16"
+                  },
+                  "name": "band-13-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          16,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT16",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 13"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    105,
+                    60,
+                    11
+                  ],
+                  "name": "band-13-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 13 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    65,
+                    85,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED17"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX17"
+                  },
+                  "min": {
+                    "property": "MIN17"
+                  },
+                  "name": "band-14-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          17,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT17",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 14"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    65,
+                    105,
+                    60,
+                    11
+                  ],
+                  "name": "band-14-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 14 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    127,
+                    85,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED18"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX18"
+                  },
+                  "min": {
+                    "property": "MIN18"
+                  },
+                  "name": "band-15-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          18,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT18",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 15"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    127,
+                    105,
+                    60,
+                    11
+                  ],
+                  "name": "band-15-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 15 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    189,
+                    85,
+                    60,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED19"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX19"
+                  },
+                  "min": {
+                    "property": "MIN19"
+                  },
+                  "name": "band-16-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          19,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT19",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Band 16"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    189,
+                    105,
+                    60,
+                    11
+                  ],
+                  "name": "band-16-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 16 (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    251,
+                    85,
+                    60,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "bands-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Bands"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    251,
+                    105,
+                    60,
+                    11
+                  ],
+                  "name": "bands-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Bands"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    317,
+                    85,
+                    60,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "pan-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Pan (left - right)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    317,
+                    105,
+                    60,
+                    11
+                  ],
+                  "name": "pan-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Pan"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            430,
+            280
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                134,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                170,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                183,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    124,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    126,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    163,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "bands",
+                  "input": 2,
+                  "text": "Bands"
+                },
+                {
+                  "id": "pan",
+                  "input": 3,
+                  "text": "Pan (left - right)"
+                },
+                {
+                  "id": "band-1",
+                  "input": 4,
+                  "text": "Band 1"
+                },
+                {
+                  "id": "band-2",
+                  "input": 5,
+                  "text": "Band 2"
+                },
+                {
+                  "id": "band-3",
+                  "input": 6,
+                  "text": "Band 3"
+                },
+                {
+                  "id": "band-4",
+                  "input": 7,
+                  "text": "Band 4"
+                },
+                {
+                  "id": "band-5",
+                  "input": 8,
+                  "text": "Band 5"
+                },
+                {
+                  "id": "band-6",
+                  "input": 9,
+                  "text": "Band 6"
+                },
+                {
+                  "id": "band-7",
+                  "input": 10,
+                  "text": "Band 7"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                240,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading-2",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                344,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading-2",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                380,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading-2",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                240,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "band-8",
+                  "input": 11,
+                  "text": "Band 8"
+                },
+                {
+                  "id": "band-9",
+                  "input": 12,
+                  "text": "Band 9"
+                },
+                {
+                  "id": "band-10",
+                  "input": 13,
+                  "text": "Band 10"
+                },
+                {
+                  "id": "band-11",
+                  "input": 14,
+                  "text": "Band 11"
+                },
+                {
+                  "id": "band-12",
+                  "input": 15,
+                  "text": "Band 12"
+                },
+                {
+                  "id": "band-13",
+                  "input": 16,
+                  "text": "Band 13"
+                },
+                {
+                  "id": "band-14",
+                  "input": 17,
+                  "text": "Band 14"
+                },
+                {
+                  "id": "band-15",
+                  "input": 18,
+                  "text": "Band 15"
+                },
+                {
+                  "id": "band-16",
+                  "input": 19,
+                  "text": "Band 16"
+                }
+              ],
+              "name": "rows-2",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Vocoder settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 144,
+      "help": {
+        "default": "Makes one sound speak with the shape of another. Put the voice in the first input and something bright, such as a saw wave, in the second.\n\nBands is how many pieces the sound is cut into, and each slider how loud that piece is, lowest on the left.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 382
+    },
+    "properties": [
+      {
+        "default": 16,
+        "property": "DEFAULT2"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT4"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT5"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT6"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT7"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT8"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT9"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT10"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT11"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT12"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT13"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT14"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT15"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT16"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT17"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT18"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT19"
+      }
+    ]
+  }
+}

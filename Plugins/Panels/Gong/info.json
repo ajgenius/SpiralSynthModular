@@ -1,0 +1,3071 @@
+{
+  "schema_version": 1,
+  "name": "Gong",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1424,
+    "ports": [
+      "input control Inner damping",
+      "input control Outer damping",
+      "input control Mic position",
+      "input control Inner size 1",
+      "input control Inner stiffness 1 +",
+      "input control Inner stiffness 1 -",
+      "input control Inner size 2",
+      "input control Inner stiffness 2 +",
+      "input control Inner stiffness 2 -",
+      "input control Inner size 3",
+      "input control Inner stiffness 3 +",
+      "input control Inner stiffness 3 -",
+      "input control Inner size 4",
+      "input control Inner stiffness 4 +",
+      "input control Inner stiffness 4 -",
+      "input control Outer size 1",
+      "input control Outer stiffness 1 +",
+      "input control Outer stiffness 1 -",
+      "input control Outer size 2",
+      "input control Outer stiffness 2 +",
+      "input control Outer stiffness 2 -",
+      "input control Outer size 3",
+      "input control Outer stiffness 3 +",
+      "input control Outer stiffness 3 -",
+      "input control Outer size 4",
+      "input control Outer stiffness 4 +",
+      "input control Outer stiffness 4 -",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            328,
+            238
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    150,
+                    4,
+                    2,
+                    150
+                  ],
+                  "name": "divider",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    4,
+                    160,
+                    318,
+                    2
+                  ],
+                  "name": "line",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    2,
+                    2,
+                    146,
+                    11
+                  ],
+                  "name": "inner-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Inner"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    44,
+                    14,
+                    35,
+                    11
+                  ],
+                  "name": "inner-size-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Size"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    79,
+                    14,
+                    35,
+                    11
+                  ],
+                  "name": "inner-up-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Stiff +"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    114,
+                    14,
+                    35,
+                    11
+                  ],
+                  "name": "inner-down-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Stiff -"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    5,
+                    34,
+                    39,
+                    14
+                  ],
+                  "name": "inner-1-row",
+                  "size": 9,
+                  "text": {
+                    "default": "Top"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    46,
+                    26,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "inner-1-size",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In top size"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    81,
+                    26,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "inner-1-up",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In top stiff +"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    116,
+                    26,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "inner-1-down",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In top stiff -"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    5,
+                    67,
+                    39,
+                    14
+                  ],
+                  "name": "inner-2-row",
+                  "size": 9,
+                  "text": {
+                    "default": "Right"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    46,
+                    59,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "inner-2-size",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In right size"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    81,
+                    59,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "inner-2-up",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In right stiff +"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    116,
+                    59,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "inner-2-down",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In right stiff -"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    5,
+                    100,
+                    39,
+                    14
+                  ],
+                  "name": "inner-3-row",
+                  "size": 9,
+                  "text": {
+                    "default": "Bottom"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    46,
+                    92,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "inner-3-size",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In bottom size"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    81,
+                    92,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED10"
+                  },
+                  "max": {
+                    "property": "MAX10"
+                  },
+                  "min": {
+                    "property": "MIN10"
+                  },
+                  "name": "inner-3-up",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          10,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT10",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In bottom stiff +"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    116,
+                    92,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED11"
+                  },
+                  "max": {
+                    "property": "MAX11"
+                  },
+                  "min": {
+                    "property": "MIN11"
+                  },
+                  "name": "inner-3-down",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          11,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT11",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In bottom stiff -"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    5,
+                    133,
+                    39,
+                    14
+                  ],
+                  "name": "inner-4-row",
+                  "size": 9,
+                  "text": {
+                    "default": "Left"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    46,
+                    125,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED12"
+                  },
+                  "max": {
+                    "property": "MAX12"
+                  },
+                  "min": {
+                    "property": "MIN12"
+                  },
+                  "name": "inner-4-size",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          12,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT12",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In left size"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    81,
+                    125,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED13"
+                  },
+                  "max": {
+                    "property": "MAX13"
+                  },
+                  "min": {
+                    "property": "MIN13"
+                  },
+                  "name": "inner-4-up",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          13,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT13",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In left stiff +"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    116,
+                    125,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED14"
+                  },
+                  "max": {
+                    "property": "MAX14"
+                  },
+                  "min": {
+                    "property": "MIN14"
+                  },
+                  "name": "inner-4-down",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          14,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT14",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "In left stiff -"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    154,
+                    2,
+                    162,
+                    11
+                  ],
+                  "name": "outer-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Outer"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    212,
+                    14,
+                    35,
+                    11
+                  ],
+                  "name": "outer-size-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Size"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    247,
+                    14,
+                    35,
+                    11
+                  ],
+                  "name": "outer-up-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Stiff +"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    282,
+                    14,
+                    35,
+                    11
+                  ],
+                  "name": "outer-down-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Stiff -"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    157,
+                    34,
+                    55,
+                    14
+                  ],
+                  "name": "outer-1-row",
+                  "size": 9,
+                  "text": {
+                    "default": "Top right"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    214,
+                    26,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED15"
+                  },
+                  "max": {
+                    "property": "MAX15"
+                  },
+                  "min": {
+                    "property": "MIN15"
+                  },
+                  "name": "outer-1-size",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          15,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT15",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out top right size"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    249,
+                    26,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED16"
+                  },
+                  "max": {
+                    "property": "MAX16"
+                  },
+                  "min": {
+                    "property": "MIN16"
+                  },
+                  "name": "outer-1-up",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          16,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT16",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out top right stiff +"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    284,
+                    26,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED17"
+                  },
+                  "max": {
+                    "property": "MAX17"
+                  },
+                  "min": {
+                    "property": "MIN17"
+                  },
+                  "name": "outer-1-down",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          17,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT17",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out top right stiff -"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    157,
+                    67,
+                    55,
+                    14
+                  ],
+                  "name": "outer-2-row",
+                  "size": 9,
+                  "text": {
+                    "default": "Low right"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    214,
+                    59,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED18"
+                  },
+                  "max": {
+                    "property": "MAX18"
+                  },
+                  "min": {
+                    "property": "MIN18"
+                  },
+                  "name": "outer-2-size",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          18,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT18",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out low right size"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    249,
+                    59,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED19"
+                  },
+                  "max": {
+                    "property": "MAX19"
+                  },
+                  "min": {
+                    "property": "MIN19"
+                  },
+                  "name": "outer-2-up",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          19,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT19",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out low right stiff +"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    284,
+                    59,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED20"
+                  },
+                  "max": {
+                    "property": "MAX20"
+                  },
+                  "min": {
+                    "property": "MIN20"
+                  },
+                  "name": "outer-2-down",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          20,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT20",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out low right stiff -"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    157,
+                    100,
+                    55,
+                    14
+                  ],
+                  "name": "outer-3-row",
+                  "size": 9,
+                  "text": {
+                    "default": "Low left"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    214,
+                    92,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED21"
+                  },
+                  "max": {
+                    "property": "MAX21"
+                  },
+                  "min": {
+                    "property": "MIN21"
+                  },
+                  "name": "outer-3-size",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          21,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT21",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out low left size"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    249,
+                    92,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED22"
+                  },
+                  "max": {
+                    "property": "MAX22"
+                  },
+                  "min": {
+                    "property": "MIN22"
+                  },
+                  "name": "outer-3-up",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          22,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT22",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out low left stiff +"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    284,
+                    92,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED23"
+                  },
+                  "max": {
+                    "property": "MAX23"
+                  },
+                  "min": {
+                    "property": "MIN23"
+                  },
+                  "name": "outer-3-down",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          23,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT23",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out low left stiff -"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    157,
+                    133,
+                    55,
+                    14
+                  ],
+                  "name": "outer-4-row",
+                  "size": 9,
+                  "text": {
+                    "default": "Top left"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    214,
+                    125,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED24"
+                  },
+                  "max": {
+                    "property": "MAX24"
+                  },
+                  "min": {
+                    "property": "MIN24"
+                  },
+                  "name": "outer-4-size",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          24,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT24",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out top left size"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    249,
+                    125,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED25"
+                  },
+                  "max": {
+                    "property": "MAX25"
+                  },
+                  "min": {
+                    "property": "MIN25"
+                  },
+                  "name": "outer-4-up",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          25,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT25",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out top left stiff +"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    284,
+                    125,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED26"
+                  },
+                  "max": {
+                    "property": "MAX26"
+                  },
+                  "min": {
+                    "property": "MIN26"
+                  },
+                  "name": "outer-4-down",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          26,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT26",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Out top left stiff -"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    56,
+                    167,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "inner-damping",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Inner damping"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    33,
+                    208,
+                    86,
+                    11
+                  ],
+                  "name": "inner-damping-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Inner damping"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    143,
+                    167,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "mic",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Mic"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    120,
+                    208,
+                    86,
+                    11
+                  ],
+                  "name": "mic-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Mic"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    230,
+                    167,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "outer-damping",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Outer damping"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    207,
+                    208,
+                    86,
+                    11
+                  ],
+                  "name": "outer-damping-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Outer damping"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    90,
+                    2,
+                    72,
+                    11
+                  ],
+                  "name": "table-heading-1",
+                  "size": 9,
+                  "text": {
+                    "default": "Size (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    168,
+                    2,
+                    72,
+                    11
+                  ],
+                  "name": "table-heading-2",
+                  "size": 9,
+                  "text": {
+                    "default": "Stiffness + (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    246,
+                    2,
+                    72,
+                    11
+                  ],
+                  "name": "table-heading-3",
+                  "size": 9,
+                  "text": {
+                    "default": "Stiffness - (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    17,
+                    82,
+                    13
+                  ],
+                  "name": "table-row-1",
+                  "size": 10,
+                  "text": {
+                    "default": "In top"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    90,
+                    14,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "inner-1-size-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In top size"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    168,
+                    14,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "inner-1-up-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In top stiff +"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    246,
+                    14,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "inner-1-down-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In top stiff -"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    38,
+                    82,
+                    13
+                  ],
+                  "name": "table-row-2",
+                  "size": 10,
+                  "text": {
+                    "default": "In right"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    90,
+                    35,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "inner-2-size-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In right size"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    168,
+                    35,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "inner-2-up-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In right stiff +"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    246,
+                    35,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "inner-2-down-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In right stiff -"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    59,
+                    82,
+                    13
+                  ],
+                  "name": "table-row-3",
+                  "size": 10,
+                  "text": {
+                    "default": "In bottom"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    90,
+                    56,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "inner-3-size-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In bottom size"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    168,
+                    56,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED10"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX10"
+                  },
+                  "min": {
+                    "property": "MIN10"
+                  },
+                  "name": "inner-3-up-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          10,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT10",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In bottom stiff +"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    246,
+                    56,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED11"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX11"
+                  },
+                  "min": {
+                    "property": "MIN11"
+                  },
+                  "name": "inner-3-down-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          11,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT11",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In bottom stiff -"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    80,
+                    82,
+                    13
+                  ],
+                  "name": "table-row-4",
+                  "size": 10,
+                  "text": {
+                    "default": "In left"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    90,
+                    77,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED12"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX12"
+                  },
+                  "min": {
+                    "property": "MIN12"
+                  },
+                  "name": "inner-4-size-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          12,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT12",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In left size"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    168,
+                    77,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED13"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX13"
+                  },
+                  "min": {
+                    "property": "MIN13"
+                  },
+                  "name": "inner-4-up-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          13,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT13",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In left stiff +"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    246,
+                    77,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED14"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX14"
+                  },
+                  "min": {
+                    "property": "MIN14"
+                  },
+                  "name": "inner-4-down-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          14,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT14",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "In left stiff -"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    101,
+                    82,
+                    13
+                  ],
+                  "name": "table-row-5",
+                  "size": 10,
+                  "text": {
+                    "default": "Out top right"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    90,
+                    98,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED15"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX15"
+                  },
+                  "min": {
+                    "property": "MIN15"
+                  },
+                  "name": "outer-1-size-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          15,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT15",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out top right size"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    168,
+                    98,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED16"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX16"
+                  },
+                  "min": {
+                    "property": "MIN16"
+                  },
+                  "name": "outer-1-up-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          16,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT16",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out top right stiff +"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    246,
+                    98,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED17"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX17"
+                  },
+                  "min": {
+                    "property": "MIN17"
+                  },
+                  "name": "outer-1-down-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          17,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT17",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out top right stiff -"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    122,
+                    82,
+                    13
+                  ],
+                  "name": "table-row-6",
+                  "size": 10,
+                  "text": {
+                    "default": "Out low right"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    90,
+                    119,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED18"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX18"
+                  },
+                  "min": {
+                    "property": "MIN18"
+                  },
+                  "name": "outer-2-size-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          18,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT18",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out low right size"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    168,
+                    119,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED19"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX19"
+                  },
+                  "min": {
+                    "property": "MIN19"
+                  },
+                  "name": "outer-2-up-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          19,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT19",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out low right stiff +"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    246,
+                    119,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED20"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX20"
+                  },
+                  "min": {
+                    "property": "MIN20"
+                  },
+                  "name": "outer-2-down-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          20,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT20",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out low right stiff -"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    143,
+                    82,
+                    13
+                  ],
+                  "name": "table-row-7",
+                  "size": 10,
+                  "text": {
+                    "default": "Out low left"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    90,
+                    140,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED21"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX21"
+                  },
+                  "min": {
+                    "property": "MIN21"
+                  },
+                  "name": "outer-3-size-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          21,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT21",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out low left size"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    168,
+                    140,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED22"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX22"
+                  },
+                  "min": {
+                    "property": "MIN22"
+                  },
+                  "name": "outer-3-up-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          22,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT22",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out low left stiff +"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    246,
+                    140,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED23"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX23"
+                  },
+                  "min": {
+                    "property": "MIN23"
+                  },
+                  "name": "outer-3-down-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          23,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT23",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out low left stiff -"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    164,
+                    82,
+                    13
+                  ],
+                  "name": "table-row-8",
+                  "size": 10,
+                  "text": {
+                    "default": "Out top left"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    90,
+                    161,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED24"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX24"
+                  },
+                  "min": {
+                    "property": "MIN24"
+                  },
+                  "name": "outer-4-size-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          24,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT24",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out top left size"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    168,
+                    161,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED25"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX25"
+                  },
+                  "min": {
+                    "property": "MIN25"
+                  },
+                  "name": "outer-4-up-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          25,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT25",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out top left stiff +"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    246,
+                    161,
+                    72,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED26"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX26"
+                  },
+                  "min": {
+                    "property": "MIN26"
+                  },
+                  "name": "outer-4-down-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          26,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT26",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Out top left stiff -"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    186,
+                    104,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "inner-damping-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Inner damping"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    206,
+                    104,
+                    11
+                  ],
+                  "name": "inner-damping-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Inner damping (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    109,
+                    186,
+                    104,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "mic-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Mic"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    109,
+                    206,
+                    104,
+                    11
+                  ],
+                  "name": "mic-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Mic (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    217,
+                    186,
+                    104,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "outer-damping-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Outer damping"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    217,
+                    206,
+                    104,
+                    11
+                  ],
+                  "name": "outer-damping-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Outer damping (%)"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            430,
+            424
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "inner-damping",
+                  "input": 0,
+                  "text": "Inner damping"
+                },
+                {
+                  "id": "outer-damping",
+                  "input": 1,
+                  "text": "Outer damping"
+                },
+                {
+                  "id": "mic",
+                  "input": 2,
+                  "text": "Mic"
+                },
+                {
+                  "id": "inner-1-size",
+                  "input": 3,
+                  "text": "In top size"
+                },
+                {
+                  "id": "inner-1-up",
+                  "input": 4,
+                  "text": "In top stiff +"
+                },
+                {
+                  "id": "inner-1-down",
+                  "input": 5,
+                  "text": "In top stiff -"
+                },
+                {
+                  "id": "inner-2-size",
+                  "input": 6,
+                  "text": "In right size"
+                },
+                {
+                  "id": "inner-2-up",
+                  "input": 7,
+                  "text": "In right stiff +"
+                },
+                {
+                  "id": "inner-2-down",
+                  "input": 8,
+                  "text": "In right stiff -"
+                },
+                {
+                  "id": "inner-3-size",
+                  "input": 9,
+                  "text": "In bottom size"
+                },
+                {
+                  "id": "inner-3-up",
+                  "input": 10,
+                  "text": "In bottom stiff +"
+                },
+                {
+                  "id": "inner-3-down",
+                  "input": 11,
+                  "text": "In bottom stiff -"
+                },
+                {
+                  "id": "inner-4-size",
+                  "input": 12,
+                  "text": "In left size"
+                },
+                {
+                  "id": "inner-4-up",
+                  "input": 13,
+                  "text": "In left stiff +"
+                },
+                {
+                  "id": "inner-4-down",
+                  "input": 14,
+                  "text": "In left stiff -"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                222,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading-2",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                344,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading-2",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                380,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading-2",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                222,
+                28,
+                183,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    124,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    126,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    163,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "outer-1-size",
+                  "input": 15,
+                  "text": "Out top right size"
+                },
+                {
+                  "id": "outer-1-up",
+                  "input": 16,
+                  "text": "Out top right stiff +"
+                },
+                {
+                  "id": "outer-1-down",
+                  "input": 17,
+                  "text": "Out top right stiff -"
+                },
+                {
+                  "id": "outer-2-size",
+                  "input": 18,
+                  "text": "Out low right size"
+                },
+                {
+                  "id": "outer-2-up",
+                  "input": 19,
+                  "text": "Out low right stiff +"
+                },
+                {
+                  "id": "outer-2-down",
+                  "input": 20,
+                  "text": "Out low right stiff -"
+                },
+                {
+                  "id": "outer-3-size",
+                  "input": 21,
+                  "text": "Out low left size"
+                },
+                {
+                  "id": "outer-3-up",
+                  "input": 22,
+                  "text": "Out low left stiff +"
+                },
+                {
+                  "id": "outer-3-down",
+                  "input": 23,
+                  "text": "Out low left stiff -"
+                },
+                {
+                  "id": "outer-4-size",
+                  "input": 24,
+                  "text": "Out top left size"
+                },
+                {
+                  "id": "outer-4-up",
+                  "input": 25,
+                  "text": "Out top left stiff +"
+                },
+                {
+                  "id": "outer-4-down",
+                  "input": 26,
+                  "text": "Out top left stiff -"
+                }
+              ],
+              "name": "rows-2",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Gong model settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 242,
+      "help": {
+        "default": "A gong to hit with a short sound. It is made of four pieces round the middle and four round the edge.\n\nSize tunes a piece, and stiffness bends its pitch as it swings one way or the other. Mic moves from the middle to the edge.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 326
+    }
+  }
+}

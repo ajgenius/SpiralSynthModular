@@ -1,0 +1,1542 @@
+{
+  "schema_version": 1,
+  "name": "Delayorama",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1402,
+    "ports": [
+      "input control Random seed",
+      "input control Input gain (dB)",
+      "input control Feedback (%)",
+      "input control Number of taps",
+      "input control First delay (s)",
+      "input control Delay range (s)",
+      "input control Delay change",
+      "input control Delay random (%)",
+      "input control Amplitude change",
+      "input control Amplitude random (%)",
+      "input control Dry/wet mix",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            296,
+            136
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    11,
+                    14,
+                    20,
+                    90
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "gain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "tooltip": {
+                    "default": "Gain (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    4,
+                    106,
+                    34,
+                    11
+                  ],
+                  "name": "gain-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Gain"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    44,
+                    2,
+                    47,
+                    11
+                  ],
+                  "name": "group-1",
+                  "size": 9,
+                  "text": {
+                    "default": "Delay"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    13,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "first",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "tooltip": {
+                    "default": "First (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    45,
+                    54,
+                    47,
+                    11
+                  ],
+                  "name": "first-label",
+                  "size": 9,
+                  "text": {
+                    "default": "First"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    65,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "range",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "tooltip": {
+                    "default": "Range (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    45,
+                    106,
+                    47,
+                    11
+                  ],
+                  "name": "range-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Range"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    94,
+                    2,
+                    47,
+                    11
+                  ],
+                  "name": "group-2",
+                  "size": 9,
+                  "text": {
+                    "default": "Taps"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    92,
+                    4,
+                    2,
+                    110
+                  ],
+                  "name": "divider-1",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    98,
+                    13,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "taps",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Taps"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    95,
+                    54,
+                    47,
+                    11
+                  ],
+                  "name": "taps-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Taps"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    98,
+                    65,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "seed",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Seed"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    95,
+                    106,
+                    47,
+                    11
+                  ],
+                  "name": "seed-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Seed"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    144,
+                    2,
+                    47,
+                    11
+                  ],
+                  "name": "group-3",
+                  "size": 9,
+                  "text": {
+                    "default": "Time"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    142,
+                    4,
+                    2,
+                    110
+                  ],
+                  "name": "divider-2",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    148,
+                    13,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "time-change",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "tooltip": {
+                    "default": "Time change"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    145,
+                    54,
+                    47,
+                    11
+                  ],
+                  "name": "time-change-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Change"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    148,
+                    65,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "time-random",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Time random (%)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    145,
+                    106,
+                    47,
+                    11
+                  ],
+                  "name": "time-random-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Random"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    194,
+                    2,
+                    47,
+                    11
+                  ],
+                  "name": "group-4",
+                  "size": 9,
+                  "text": {
+                    "default": "Level"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    192,
+                    4,
+                    2,
+                    110
+                  ],
+                  "name": "divider-3",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    198,
+                    13,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "level-change",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "tooltip": {
+                    "default": "Level change"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    195,
+                    54,
+                    47,
+                    11
+                  ],
+                  "name": "level-change-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Change"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    198,
+                    65,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "level-random",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Level random (%)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    195,
+                    106,
+                    47,
+                    11
+                  ],
+                  "name": "level-random-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Random"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    244,
+                    2,
+                    47,
+                    11
+                  ],
+                  "name": "group-5",
+                  "size": 9,
+                  "text": {
+                    "default": "Output"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    242,
+                    4,
+                    2,
+                    110
+                  ],
+                  "name": "divider-4",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    248,
+                    13,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "feedback",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Feedback (%)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    245,
+                    54,
+                    47,
+                    11
+                  ],
+                  "name": "feedback-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    248,
+                    65,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED10"
+                  },
+                  "max": {
+                    "property": "MAX10"
+                  },
+                  "min": {
+                    "property": "MIN10"
+                  },
+                  "name": "mix",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          10,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT10",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Mix"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    245,
+                    106,
+                    47,
+                    11
+                  ],
+                  "name": "mix-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Mix"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    4,
+                    2,
+                    34,
+                    11
+                  ],
+                  "name": "input-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Input"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    41,
+                    4,
+                    2,
+                    110
+                  ],
+                  "name": "divider-0",
+                  "type": "EtchedFrame"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    3,
+                    7,
+                    94,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "first-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "First (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    27,
+                    94,
+                    11
+                  ],
+                  "name": "first-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "First (s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    99,
+                    7,
+                    94,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "range-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Range (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    99,
+                    27,
+                    94,
+                    11
+                  ],
+                  "name": "range-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Range (s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    197,
+                    7,
+                    94,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "taps-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Taps"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    197,
+                    27,
+                    94,
+                    11
+                  ],
+                  "name": "taps-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Taps"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    44,
+                    70,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "seed-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Seed"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    64,
+                    70,
+                    11
+                  ],
+                  "name": "seed-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Seed"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    75,
+                    44,
+                    70,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "gain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Gain (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    75,
+                    64,
+                    70,
+                    11
+                  ],
+                  "name": "gain-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Gain (dB)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    147,
+                    44,
+                    70,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "feedback-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Feedback (%)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    147,
+                    64,
+                    70,
+                    11
+                  ],
+                  "name": "feedback-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    221,
+                    44,
+                    70,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED10"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX10"
+                  },
+                  "min": {
+                    "property": "MIN10"
+                  },
+                  "name": "mix-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          10,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT10",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Mix"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    221,
+                    64,
+                    70,
+                    11
+                  ],
+                  "name": "mix-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Mix (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    82,
+                    70,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "time-change-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Time change"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    102,
+                    70,
+                    11
+                  ],
+                  "name": "time-change-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Time change"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    75,
+                    82,
+                    70,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "time-random-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Time random (%)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    75,
+                    102,
+                    70,
+                    11
+                  ],
+                  "name": "time-random-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Time rnd (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    147,
+                    82,
+                    70,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "level-change-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Level change"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    147,
+                    102,
+                    70,
+                    11
+                  ],
+                  "name": "level-change-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Level change"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    221,
+                    82,
+                    70,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "level-random-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Level random (%)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    221,
+                    102,
+                    70,
+                    11
+                  ],
+                  "name": "level-random-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Level rnd (%)"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            202,
+            328
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "seed",
+                  "input": 0,
+                  "text": "Seed"
+                },
+                {
+                  "id": "gain",
+                  "input": 1,
+                  "text": "Gain (dB)"
+                },
+                {
+                  "id": "feedback",
+                  "input": 2,
+                  "text": "Feedback (%)"
+                },
+                {
+                  "id": "taps",
+                  "input": 3,
+                  "text": "Taps"
+                },
+                {
+                  "id": "first",
+                  "input": 4,
+                  "text": "First (s)"
+                },
+                {
+                  "id": "range",
+                  "input": 5,
+                  "text": "Range (s)"
+                },
+                {
+                  "id": "time-change",
+                  "input": 6,
+                  "text": "Time change"
+                },
+                {
+                  "id": "time-random",
+                  "input": 7,
+                  "text": "Time random (%)"
+                },
+                {
+                  "id": "level-change",
+                  "input": 8,
+                  "text": "Level change"
+                },
+                {
+                  "id": "level-random",
+                  "input": 9,
+                  "text": "Level random (%)"
+                },
+                {
+                  "id": "mix",
+                  "input": 10,
+                  "text": "Mix"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Delayorama settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 140,
+      "help": {
+        "default": "Repeats a sound up to 128 times. The first repeat comes after First, and the rest are spread over Range.\n\nChange makes each gap or level that many times the one before it: 1 keeps them even. Random scatters them, and Seed picks another scatter.\n\nFeedback goes back through every tap at once. Keep it under 100 divided by Taps, or the sound grows for ever.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 294
+    }
+  }
+}

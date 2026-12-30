@@ -1,0 +1,1155 @@
+{
+  "schema_version": 1,
+  "name": "4x4 Allpass",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1218,
+    "ports": [
+      "input control Frequency 1",
+      "input control Feedback 1",
+      "input control Frequency 2",
+      "input control Feedback 2",
+      "input control Frequency 3",
+      "input control Feedback 3",
+      "input control Frequency 4",
+      "input control Feedback 4",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            208,
+            134
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    2,
+                    2,
+                    48,
+                    11
+                  ],
+                  "name": "group-1",
+                  "size": 9,
+                  "text": {
+                    "default": "1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    7,
+                    13,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "frequency-1",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "tooltip": {
+                    "default": "1 Frequency (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    3,
+                    54,
+                    48,
+                    11
+                  ],
+                  "name": "frequency-1-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Freq"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    7,
+                    65,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "feedback-1",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "1 Feedback"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    3,
+                    106,
+                    48,
+                    11
+                  ],
+                  "name": "feedback-1-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    54,
+                    2,
+                    48,
+                    11
+                  ],
+                  "name": "group-2",
+                  "size": 9,
+                  "text": {
+                    "default": "2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    52,
+                    4,
+                    2,
+                    110
+                  ],
+                  "name": "divider-1",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    59,
+                    13,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "frequency-2",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "tooltip": {
+                    "default": "2 Frequency (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    55,
+                    54,
+                    48,
+                    11
+                  ],
+                  "name": "frequency-2-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Freq"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    59,
+                    65,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "feedback-2",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "2 Feedback"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    55,
+                    106,
+                    48,
+                    11
+                  ],
+                  "name": "feedback-2-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    105,
+                    2,
+                    48,
+                    11
+                  ],
+                  "name": "group-3",
+                  "size": 9,
+                  "text": {
+                    "default": "3"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    103,
+                    4,
+                    2,
+                    110
+                  ],
+                  "name": "divider-2",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    110,
+                    13,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "frequency-3",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "tooltip": {
+                    "default": "3 Frequency (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    106,
+                    54,
+                    48,
+                    11
+                  ],
+                  "name": "frequency-3-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Freq"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    110,
+                    65,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "feedback-3",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "3 Feedback"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    106,
+                    106,
+                    48,
+                    11
+                  ],
+                  "name": "feedback-3-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    156,
+                    2,
+                    48,
+                    11
+                  ],
+                  "name": "group-4",
+                  "size": 9,
+                  "text": {
+                    "default": "4"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    154,
+                    4,
+                    2,
+                    110
+                  ],
+                  "name": "divider-3",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    161,
+                    13,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "frequency-4",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "tooltip": {
+                    "default": "4 Frequency (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    157,
+                    54,
+                    48,
+                    11
+                  ],
+                  "name": "frequency-4-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Freq"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    161,
+                    65,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "feedback-4",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "4 Feedback"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    157,
+                    106,
+                    48,
+                    11
+                  ],
+                  "name": "feedback-4-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    22,
+                    6,
+                    87,
+                    11
+                  ],
+                  "name": "table-heading-1",
+                  "size": 9,
+                  "text": {
+                    "default": "Frequency (Hz)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    115,
+                    6,
+                    87,
+                    11
+                  ],
+                  "name": "table-heading-2",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    21,
+                    14,
+                    13
+                  ],
+                  "name": "table-row-1",
+                  "size": 10,
+                  "text": {
+                    "default": "1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    22,
+                    18,
+                    87,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "frequency-1-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "1 Frequency (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    115,
+                    18,
+                    87,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "feedback-1-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "1 Feedback"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    46,
+                    14,
+                    13
+                  ],
+                  "name": "table-row-2",
+                  "size": 10,
+                  "text": {
+                    "default": "2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    22,
+                    43,
+                    87,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "frequency-2-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "2 Frequency (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    115,
+                    43,
+                    87,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "feedback-2-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "2 Feedback"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    71,
+                    14,
+                    13
+                  ],
+                  "name": "table-row-3",
+                  "size": 10,
+                  "text": {
+                    "default": "3"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    22,
+                    68,
+                    87,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "frequency-3-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "3 Frequency (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    115,
+                    68,
+                    87,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "feedback-3-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "3 Feedback"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    96,
+                    14,
+                    13
+                  ],
+                  "name": "table-row-4",
+                  "size": 10,
+                  "text": {
+                    "default": "4"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    22,
+                    93,
+                    87,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "frequency-4-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "4 Frequency (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    115,
+                    93,
+                    87,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "feedback-4-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "4 Feedback"
+                  },
+                  "type": "Spinner"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            202,
+            256
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "frequency-1",
+                  "input": 0,
+                  "text": "1 Frequency (Hz)"
+                },
+                {
+                  "id": "feedback-1",
+                  "input": 1,
+                  "text": "1 Feedback"
+                },
+                {
+                  "id": "frequency-2",
+                  "input": 2,
+                  "text": "2 Frequency (Hz)"
+                },
+                {
+                  "id": "feedback-2",
+                  "input": 3,
+                  "text": "2 Feedback"
+                },
+                {
+                  "id": "frequency-3",
+                  "input": 4,
+                  "text": "3 Frequency (Hz)"
+                },
+                {
+                  "id": "feedback-3",
+                  "input": 5,
+                  "text": "3 Feedback"
+                },
+                {
+                  "id": "frequency-4",
+                  "input": 6,
+                  "text": "4 Frequency (Hz)"
+                },
+                {
+                  "id": "feedback-4",
+                  "input": 7,
+                  "text": "4 Feedback"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "4 x 4 pole allpass settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 138,
+      "help": {
+        "default": "Four allpass stages in a row, each turning the sound round its frequency. Mix the result with the sound it came from to hear notches, as in a phaser. With Feedback all the way to either end the sound grows for ever.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 206
+    }
+  }
+}
