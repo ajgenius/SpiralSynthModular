@@ -45,6 +45,7 @@
                     "equals": 0,
                     "property": "CONNECTED1"
                   },
+                  "mapping": "sqrt",
                   "max": {
                     "property": "MAX1"
                   },
@@ -65,7 +66,6 @@
                     ]
                   },
                   "property": "DEFAULT1",
-                  "step": 0.001,
                   "tooltip": {
                     "default": "Delay (secs)"
                   },
@@ -291,7 +291,7 @@
                     11
                   ],
                   "name": "delay-number-label",
-                  "size": 9,
+                  "size": 8,
                   "text": {
                     "default": "Delay (secs)"
                   },
@@ -304,10 +304,12 @@
                     59,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED4"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX4"
                   },
@@ -329,7 +331,7 @@
                   },
                   "property": "DEFAULT4",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Feedback"
                   },
@@ -343,9 +345,9 @@
                     11
                   ],
                   "name": "feedback-number-label",
-                  "size": 9,
+                  "size": 8,
                   "text": {
-                    "default": "Feedback"
+                    "default": "Feedback (%)"
                   },
                   "type": "Label"
                 },
@@ -395,7 +397,7 @@
                     11
                   ],
                   "name": "dry-number-label",
-                  "size": 9,
+                  "size": 8,
                   "text": {
                     "default": "Dry (dB)"
                   },
@@ -447,7 +449,7 @@
                     11
                   ],
                   "name": "wet-number-label",
-                  "size": 9,
+                  "size": 8,
                   "text": {
                     "default": "Wet (dB)"
                   },

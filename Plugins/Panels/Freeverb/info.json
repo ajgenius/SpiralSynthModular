@@ -338,10 +338,12 @@
                     71,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED3"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX3"
                   },
@@ -363,7 +365,7 @@
                   },
                   "property": "DEFAULT3",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Room size"
                   },
@@ -379,7 +381,7 @@
                   "name": "room-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Room size"
+                    "default": "Room size (%)"
                   },
                   "type": "Label"
                 },
@@ -390,10 +392,12 @@
                     71,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED4"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX4"
                   },
@@ -415,7 +419,7 @@
                   },
                   "property": "DEFAULT4",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Damping"
                   },
@@ -431,7 +435,7 @@
                   "name": "damping-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Damping"
+                    "default": "Damping (%)"
                   },
                   "type": "Label"
                 },
@@ -442,10 +446,12 @@
                     144,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED7"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX7"
                   },
@@ -465,10 +471,10 @@
                       }
                     ]
                   },
-                  "page": 0.1,
+                  "page": 10,
                   "property": "DEFAULT7",
                   "simple": false,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Width"
                   },
@@ -484,7 +490,7 @@
                   "name": "width-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Width"
+                    "default": "Width (%)"
                   },
                   "type": "Label"
                 },
@@ -495,10 +501,12 @@
                     71,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED5"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX5"
                   },
@@ -520,7 +528,7 @@
                   },
                   "property": "DEFAULT5",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Wet"
                   },
@@ -536,7 +544,7 @@
                   "name": "wet-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Wet"
+                    "default": "Wet (%)"
                   },
                   "type": "Label"
                 },
@@ -547,10 +555,12 @@
                     71,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED6"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX6"
                   },
@@ -572,7 +582,7 @@
                   },
                   "property": "DEFAULT6",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Dry"
                   },
@@ -588,7 +598,7 @@
                   "name": "dry-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Dry"
+                    "default": "Dry (%)"
                   },
                   "type": "Label"
                 }

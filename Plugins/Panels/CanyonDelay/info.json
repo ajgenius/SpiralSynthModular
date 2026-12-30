@@ -437,10 +437,12 @@
                     68,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED3"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX3"
                   },
@@ -462,7 +464,7 @@
                   },
                   "property": "DEFAULT3",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Left feedback"
                   },
@@ -478,7 +480,7 @@
                   "name": "left-feedback-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Feedback"
+                    "default": "Feedback (%)"
                   },
                   "type": "Label"
                 },
@@ -555,10 +557,12 @@
                     68,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED5"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX5"
                   },
@@ -580,7 +584,7 @@
                   },
                   "property": "DEFAULT5",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Right feedback"
                   },
@@ -596,7 +600,7 @@
                   "name": "right-feedback-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Feedback"
+                    "default": "Feedback (%)"
                   },
                   "type": "Label"
                 },

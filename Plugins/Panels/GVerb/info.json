@@ -460,10 +460,12 @@
                     91,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED3"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX3"
                   },
@@ -485,7 +487,7 @@
                   },
                   "property": "DEFAULT3",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Bandwidth"
                   },
@@ -501,7 +503,7 @@
                   "name": "bandwidth-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Bandwidth"
+                    "default": "Bandwidth (%)"
                   },
                   "type": "Label"
                 },
@@ -512,10 +514,12 @@
                     91,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED2"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX2"
                   },
@@ -537,7 +541,7 @@
                   },
                   "property": "DEFAULT2",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Damping"
                   },
@@ -553,7 +557,7 @@
                   "name": "damping-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Damping"
+                    "default": "Damping (%)"
                   },
                   "type": "Label"
                 },

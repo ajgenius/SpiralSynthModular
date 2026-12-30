@@ -20,7 +20,8 @@
   },
   "ui": {
     "control_contracts": {
-      "Controls": 1
+      "Controls": 1,
+      "Basic": 1
     },
     "panel": {
       "children": [
@@ -678,10 +679,12 @@
                     72,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED6"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX6"
                   },
@@ -703,7 +706,7 @@
                   },
                   "property": "DEFAULT6",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Mix"
                   },
@@ -719,7 +722,7 @@
                   "name": "mix-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Mix"
+                    "default": "Mix (%)"
                   },
                   "type": "Label"
                 }
@@ -733,11 +736,12 @@
           "type": "Notebook"
         },
         {
+          "bordered": false,
           "bounds": [
-            30,
-            140,
-            92,
-            18
+            66,
+            139,
+            23,
+            23
           ],
           "enabled": {
             "equals": 0,
@@ -757,12 +761,11 @@
             ]
           },
           "property": "DEFAULT0",
-          "size": 11,
           "text": "Double delay",
           "tooltip": {
             "default": "Double delay"
           },
-          "type": "CheckBox"
+          "type": "Basic::LEDButton"
         },
         {
           "bounds": [
@@ -944,7 +947,7 @@
           "type": "Settings"
         }
       ],
-      "height": 162,
+      "height": 164,
       "help": {
         "default": "A flanger with very long delays, swept by two oscillators at once. Double delay makes them twice as long, in rougher quality.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },

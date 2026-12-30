@@ -278,6 +278,7 @@
                     "equals": 0,
                     "property": "CONNECTED4"
                   },
+                  "mapping": "sqrt",
                   "max": {
                     "property": "MAX4"
                   },
@@ -298,7 +299,6 @@
                     ]
                   },
                   "property": "DEFAULT4",
-                  "step": 0.1,
                   "tooltip": {
                     "default": "Rate (Hz)"
                   },

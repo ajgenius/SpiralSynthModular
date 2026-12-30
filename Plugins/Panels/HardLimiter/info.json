@@ -252,10 +252,12 @@
                     110,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED1"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX1"
                   },
@@ -275,10 +277,10 @@
                       }
                     ]
                   },
-                  "page": 0.1,
+                  "page": 10,
                   "property": "DEFAULT1",
                   "simple": false,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Wet"
                   },
@@ -294,7 +296,7 @@
                   "name": "wet-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Wet"
+                    "default": "Wet (%)"
                   },
                   "type": "Label"
                 },
@@ -305,10 +307,12 @@
                     110,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED2"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX2"
                   },
@@ -328,10 +332,10 @@
                       }
                     ]
                   },
-                  "page": 0.1,
+                  "page": 10,
                   "property": "DEFAULT2",
                   "simple": false,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Residue"
                   },
@@ -347,7 +351,7 @@
                   "name": "residue-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Residue"
+                    "default": "Residue (%)"
                   },
                   "type": "Label"
                 }

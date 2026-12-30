@@ -308,10 +308,12 @@
                     73,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED3"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX3"
                   },
@@ -333,7 +335,7 @@
                   },
                   "property": "DEFAULT3",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Crackle"
                   },
@@ -349,7 +351,7 @@
                   "name": "crackle-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Crackle"
+                    "default": "Crackle (%)"
                   },
                   "type": "Label"
                 },
@@ -360,10 +362,12 @@
                     73,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED4"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX4"
                   },
@@ -385,7 +389,7 @@
                   },
                   "property": "DEFAULT4",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Wear"
                   },
@@ -401,7 +405,7 @@
                   "name": "wear-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Wear"
+                    "default": "Wear (%)"
                   },
                   "type": "Label"
                 },
@@ -412,10 +416,12 @@
                     73,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED2"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX2"
                   },
@@ -437,7 +443,7 @@
                   },
                   "property": "DEFAULT2",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Warp"
                   },
@@ -453,7 +459,7 @@
                   "name": "warp-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Warp"
+                    "default": "Warp (%)"
                   },
                   "type": "Label"
                 }

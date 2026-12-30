@@ -81,7 +81,7 @@
                   },
                   "property": "DEFAULT0",
                   "tooltip": {
-                    "default": "Attack (secs)"
+                    "default": "Attack (s)"
                   },
                   "type": "Knob"
                 },
@@ -132,7 +132,7 @@
                   },
                   "property": "DEFAULT1",
                   "tooltip": {
-                    "default": "Decay (secs)"
+                    "default": "Decay (s)"
                   },
                   "type": "Knob"
                 },
@@ -368,7 +368,7 @@
                   "simple": true,
                   "step": 0.001,
                   "tooltip": {
-                    "default": "Attack (secs)"
+                    "default": "Attack (s)"
                   },
                   "type": "Spinner"
                 },
@@ -382,7 +382,7 @@
                   "name": "attack-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Attack (secs)"
+                    "default": "Attack (s)"
                   },
                   "type": "Label"
                 },
@@ -420,7 +420,7 @@
                   "simple": true,
                   "step": 0.001,
                   "tooltip": {
-                    "default": "Decay (secs)"
+                    "default": "Decay (s)"
                   },
                   "type": "Spinner"
                 },
@@ -434,7 +434,7 @@
                   "name": "decay-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Decay (secs)"
+                    "default": "Decay (s)"
                   },
                   "type": "Label"
                 },
@@ -445,10 +445,12 @@
                     65,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED2"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX2"
                   },
@@ -470,7 +472,7 @@
                   },
                   "property": "DEFAULT2",
                   "simple": true,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Depth"
                   },
@@ -486,7 +488,7 @@
                   "name": "depth-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Depth"
+                    "default": "Depth (%)"
                   },
                   "type": "Label"
                 },
@@ -549,10 +551,12 @@
                     132,
                     20
                   ],
+                  "digits": 0,
                   "enabled": {
                     "equals": 0,
                     "property": "CONNECTED3"
                   },
+                  "mapping": "percent",
                   "max": {
                     "property": "MAX3"
                   },
@@ -572,10 +576,10 @@
                       }
                     ]
                   },
-                  "page": 0.1,
+                  "page": 10,
                   "property": "DEFAULT3",
                   "simple": false,
-                  "step": 0.01,
+                  "step": 1,
                   "tooltip": {
                     "default": "Feedback"
                   },
@@ -591,7 +595,7 @@
                   "name": "feedback-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Feedback"
+                    "default": "Feedback (%)"
                   },
                   "type": "Label"
                 }
@@ -741,12 +745,12 @@
                 {
                   "id": "attack",
                   "input": 0,
-                  "text": "Attack (secs)"
+                  "text": "Attack (s)"
                 },
                 {
                   "id": "decay",
                   "input": 1,
-                  "text": "Decay (secs)"
+                  "text": "Decay (s)"
                 },
                 {
                   "id": "depth",
