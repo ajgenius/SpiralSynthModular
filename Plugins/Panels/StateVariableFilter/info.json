@@ -372,12 +372,29 @@
             "property": "CONNECTED1"
           },
           "items": [
-            "Off",
-            "Low pass",
-            "High pass",
-            "Band pass",
-            "Band reject",
-            "All pass"
+            {
+              "text": "Low pass",
+              "value": 1
+            },
+            {
+              "text": "High pass",
+              "value": 2
+            },
+            {
+              "text": "Band pass",
+              "value": 3
+            },
+            {
+              "text": "Band reject",
+              "value": 4
+            },
+            {
+              "also": [
+                0
+              ],
+              "text": "All pass",
+              "value": 5
+            }
           ],
           "name": "type",
           "on": {
