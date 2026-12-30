@@ -31,6 +31,10 @@ static inline void ls_filt_init(ls_filt *f)
 static inline void ls_filt_setup(ls_filt *f, ls_filt_type t, bq_t cutoff,
 				 bq_t resonance, bq_t fs)
 {
+	if (cutoff > fs * 0.498f) {
+		cutoff = fs * 0.498f;
+	}
+
 	bp_set_params(&(f->bp_filt), cutoff, 0.7, fs);
 
 	switch(t) {
