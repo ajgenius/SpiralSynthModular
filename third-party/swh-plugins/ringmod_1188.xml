@@ -107,6 +107,8 @@
 			// Rescale to more useful value
 			const float depth = depthp * 0.5f;
 
+			const float step = LIMIT(freq, -sample_rate, sample_rate);
+
 			if (scale == 0.0) {
 				scale = 1.0;
 			}
@@ -123,9 +125,11 @@
 				   ((saw / scale) * saw_tbl[o]) +
 				   ((squ / scale) * squ_tbl[o])) +
 				   (1.0f - depth)));
-				offset += freq;
+				offset += step;
 				if (offset > sample_rate) {
 					offset -= sample_rate;
+				} else if (offset &lt; 0.0f) {
+					offset += sample_rate;
 				}
 			}
 
