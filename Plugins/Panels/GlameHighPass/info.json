@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "name": "Glame High Pass",
+  "name": "Glame HP",
   "icon": "SWH",
   "collection": "SWH Plugins",
   "type": "panel",
@@ -23,7 +23,7 @@
           "bounds": [
             0,
             0,
-            166,
+            118,
             90
           ],
           "name": "pages",
@@ -33,7 +33,7 @@
               "children": [
                 {
                   "bounds": [
-                    36,
+                    16,
                     4,
                     20,
                     56
@@ -74,9 +74,9 @@
                 },
                 {
                   "bounds": [
-                    29,
+                    9,
                     62,
-                    35,
+                    34,
                     11
                   ],
                   "name": "cutoff-label",
@@ -88,7 +88,7 @@
                 },
                 {
                   "bounds": [
-                    92,
+                    58,
                     16,
                     45,
                     45
@@ -125,9 +125,9 @@
                 },
                 {
                   "bounds": [
-                    92,
+                    53,
                     62,
-                    45,
+                    54,
                     11
                   ],
                   "name": "stages-label",
@@ -146,9 +146,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
+                    3,
                     4,
-                    148,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -185,9 +185,9 @@
                 },
                 {
                   "bounds": [
-                    6,
+                    3,
                     24,
-                    152,
+                    110,
                     11
                   ],
                   "name": "cutoff-number-label",
@@ -199,9 +199,9 @@
                 },
                 {
                   "bounds": [
-                    8,
+                    3,
                     39,
-                    148,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -238,9 +238,9 @@
                 },
                 {
                   "bounds": [
-                    6,
+                    3,
                     59,
-                    152,
+                    110,
                     11
                   ],
                   "name": "stages-number-label",
@@ -494,12 +494,12 @@
           "type": "Settings"
         }
       ],
-      "height": 92,
+      "height": 94,
       "help": {
         "default": "A high pass filter. More stages make a steeper slope and take more work.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 166
+      "width": 116
     }
   }
 }

@@ -23,7 +23,7 @@
           "bounds": [
             0,
             0,
-            146,
+            118,
             90
           ],
           "name": "pages",
@@ -33,7 +33,7 @@
               "children": [
                 {
                   "bounds": [
-                    30,
+                    17,
                     4,
                     20,
                     56
@@ -74,9 +74,9 @@
                 },
                 {
                   "bounds": [
-                    20,
+                    8,
                     62,
-                    41,
+                    38,
                     11
                   ],
                   "name": "spacing-label",
@@ -88,7 +88,7 @@
                 },
                 {
                   "bounds": [
-                    80,
+                    59,
                     16,
                     45,
                     45
@@ -125,9 +125,9 @@
                 },
                 {
                   "bounds": [
-                    79,
+                    54,
                     62,
-                    46,
+                    54,
                     11
                   ],
                   "name": "feedback-label",
@@ -146,9 +146,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
+                    3,
                     4,
-                    128,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -185,9 +185,9 @@
                 },
                 {
                   "bounds": [
-                    6,
+                    3,
                     24,
-                    132,
+                    110,
                     11
                   ],
                   "name": "spacing-number-label",
@@ -199,9 +199,9 @@
                 },
                 {
                   "bounds": [
-                    8,
+                    3,
                     39,
-                    128,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -238,9 +238,9 @@
                 },
                 {
                   "bounds": [
-                    6,
+                    3,
                     59,
-                    132,
+                    110,
                     11
                   ],
                   "name": "feedback-number-label",
@@ -494,12 +494,12 @@
           "type": "Settings"
         }
       ],
-      "height": 92,
+      "height": 94,
       "help": {
         "default": "A row of evenly spaced peaks. Spacing sets how far apart they are, and feedback how sharp.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 146
+      "width": 116
     }
   }
 }

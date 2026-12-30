@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "name": "Foldover Distortion",
+  "name": "Foldover",
   "icon": "SWH",
   "collection": "SWH Plugins",
   "type": "panel",
@@ -23,7 +23,7 @@
           "bounds": [
             0,
             0,
-            186,
+            118,
             90
           ],
           "name": "pages",
@@ -33,8 +33,8 @@
               "children": [
                 {
                   "bounds": [
-                    32,
-                    9,
+                    8,
+                    16,
                     45,
                     45
                   ],
@@ -70,9 +70,9 @@
                 },
                 {
                   "bounds": [
-                    32,
-                    55,
-                    45,
+                    3,
+                    62,
+                    54,
                     11
                   ],
                   "name": "drive-label",
@@ -84,8 +84,8 @@
                 },
                 {
                   "bounds": [
-                    108,
-                    9,
+                    64,
+                    16,
                     45,
                     45
                   ],
@@ -121,9 +121,9 @@
                 },
                 {
                   "bounds": [
-                    108,
-                    55,
-                    45,
+                    59,
+                    62,
+                    54,
                     11
                   ],
                   "name": "skew-label",
@@ -142,9 +142,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
+                    3,
                     4,
-                    168,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -181,9 +181,9 @@
                 },
                 {
                   "bounds": [
-                    6,
+                    3,
                     24,
-                    172,
+                    110,
                     11
                   ],
                   "name": "drive-number-label",
@@ -195,9 +195,9 @@
                 },
                 {
                   "bounds": [
-                    8,
+                    3,
                     39,
-                    168,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -234,9 +234,9 @@
                 },
                 {
                   "bounds": [
-                    6,
+                    3,
                     59,
-                    172,
+                    110,
                     11
                   ],
                   "name": "skew-number-label",
@@ -490,12 +490,12 @@
           "type": "Settings"
         }
       ],
-      "height": 92,
+      "height": 94,
       "help": {
         "default": "Folds the peaks of a sound back on themselves, as a valve does. Skew makes it lopsided.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 186
+      "width": 116
     }
   }
 }
