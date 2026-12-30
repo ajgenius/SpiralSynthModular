@@ -12,6 +12,7 @@
 
 #include "AudioBackend.h"
 #include "RoutedAudioClient.h"
+#include "SignalGuard.h"
 
 using namespace std;
 using namespace Spiral::Core;
@@ -25,7 +26,9 @@ OutputAudioClient::OutputAudioClient(const HostInfo *info) :
 	m_Channels(2),
 	m_Frames(0),
 	m_Untried(0),
-	m_IsDead(false)
+	m_IsDead(false),
+	m_GuardTrips(0),
+	m_Quiet(0)
 {
 
 }
@@ -185,9 +188,32 @@ void OutputAudioClient::BeginPeriod(const AudioStamp &capture)
 	m_Stream.Capture(&m_In[0], m_Frames, capture);
 }
 
+void OutputAudioClient::GuardPlayback()
+{
+	const float ceiling = 100;
+	const unsigned quiet = 16;
+
+	if (SignalGuard::Broken(&m_Out[0], (int)m_Out.size(), ceiling))
+	{
+		++m_GuardTrips;
+		m_Quiet = quiet;
+	}
+
+	if (!m_Quiet)
+		return;
+
+	--m_Quiet;
+	for (size_t n = 0; n < m_Out.size(); ++n)
+		m_Out[n] = m_Quiet ? 0 : m_Out[n] * n / m_Out.size();
+}
+
 void OutputAudioClient::CommitPeriod(const AudioStamp &playback)
 {
-	if (!m_Out.empty() && IsAttached()) m_Stream.Playback(&m_Out[0], m_Frames, playback);
+	if (!m_Out.empty() && IsAttached())
+	{
+		GuardPlayback();
+		m_Stream.Playback(&m_Out[0], m_Frames, playback);
+	}
 
 }
 
