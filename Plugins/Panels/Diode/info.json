@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "name": "Diode",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1185,
+    "ports": [
+      "input control Mode (0 for none, 1 for half wave, 2 for full wave)",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            25,
+            0,
+            50,
+            50
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "mode",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "step": 0.01,
+          "tooltip": {
+            "default": "Rectify (0-3)"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            5,
+            51,
+            90,
+            11
+          ],
+          "name": "mode-label",
+          "size": 9,
+          "text": {
+            "default": "Rectify"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            202,
+            88
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "mode",
+                  "input": 0,
+                  "text": "Rectify (0-3)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Diode Processor settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 64,
+      "help": {
+        "default": "Rectifies the sound, as diodes do. 0 leaves it alone, 1 cuts off the lower half, 2 turns the lower half up the other way, and 3 is silent. It glides between them.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 100
+    }
+  }
+}

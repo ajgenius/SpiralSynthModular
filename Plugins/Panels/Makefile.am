@@ -7,10 +7,13 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	ButterworthHighPass/info.json \
 	ButterworthLowPass/info.json \
 	CanyonDelay/info.json \
+	Chebyshev/info.json \
 	CombFilter/info.json \
 	Decimator/info.json \
+	Diode/info.json \
 	DJEQ/info.json \
 	DJFlanger/info.json \
+	FastOverdrive/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
 	Foldover/info.json \
@@ -24,6 +27,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	GVerb/info.json \
 	HardLimiter/info.json \
 	HarmonicGenerator/info.json \
+	Karaoke/info.json \
 	LCRDelay/info.json \
 	LFOPhaser/info.json \
 	LoFi/info.json \
@@ -36,6 +40,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	Parametric/info.json \
 	PlateReverb/info.json \
 	ReverseDelay/info.json \
+	RingMod2/info.json \
 	RingModLFO/info.json \
 	SC4/info.json \
 	StateVariableFilter/info.json \
@@ -44,7 +49,9 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	TripleParametric/info.json \
 	ValveRectifier/info.json \
 	ValveSaturation/info.json \
-	VyNil/info.json
+	VyNil/info.json \
+	WaveShaper/info.json \
+	WaveWrapper/info.json
 
 if BUILD_LADSPA
 adsrdir = @PLUGINDIR@/panels/ADSR
@@ -63,14 +70,20 @@ butterworthlowpassdir = @PLUGINDIR@/panels/ButterworthLowPass
 dist_butterworthlowpass_DATA = ButterworthLowPass/info.json
 canyondelaydir = @PLUGINDIR@/panels/CanyonDelay
 dist_canyondelay_DATA = CanyonDelay/info.json
+chebyshevdir = @PLUGINDIR@/panels/Chebyshev
+dist_chebyshev_DATA = Chebyshev/info.json
 combfilterdir = @PLUGINDIR@/panels/CombFilter
 dist_combfilter_DATA = CombFilter/info.json
 decimatordir = @PLUGINDIR@/panels/Decimator
 dist_decimator_DATA = Decimator/info.json
+diodedir = @PLUGINDIR@/panels/Diode
+dist_diode_DATA = Diode/info.json
 djeqdir = @PLUGINDIR@/panels/DJEQ
 dist_djeq_DATA = DJEQ/info.json
 djflangerdir = @PLUGINDIR@/panels/DJFlanger
 dist_djflanger_DATA = DJFlanger/info.json
+fastoverdrivedir = @PLUGINDIR@/panels/FastOverdrive
+dist_fastoverdrive_DATA = FastOverdrive/info.json
 feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
 dist_feedbackdelay_DATA = FeedbackDelay/info.json
 flangerdir = @PLUGINDIR@/panels/Flanger
@@ -97,6 +110,8 @@ hardlimiterdir = @PLUGINDIR@/panels/HardLimiter
 dist_hardlimiter_DATA = HardLimiter/info.json
 harmonicgeneratordir = @PLUGINDIR@/panels/HarmonicGenerator
 dist_harmonicgenerator_DATA = HarmonicGenerator/info.json
+karaokedir = @PLUGINDIR@/panels/Karaoke
+dist_karaoke_DATA = Karaoke/info.json
 lcrdelaydir = @PLUGINDIR@/panels/LCRDelay
 dist_lcrdelay_DATA = LCRDelay/info.json
 lfophaserdir = @PLUGINDIR@/panels/LFOPhaser
@@ -121,6 +136,8 @@ platereverbdir = @PLUGINDIR@/panels/PlateReverb
 dist_platereverb_DATA = PlateReverb/info.json
 reversedelaydir = @PLUGINDIR@/panels/ReverseDelay
 dist_reversedelay_DATA = ReverseDelay/info.json
+ringmod2dir = @PLUGINDIR@/panels/RingMod2
+dist_ringmod2_DATA = RingMod2/info.json
 ringmodlfodir = @PLUGINDIR@/panels/RingModLFO
 dist_ringmodlfo_DATA = RingModLFO/info.json
 sc4dir = @PLUGINDIR@/panels/SC4
@@ -139,4 +156,8 @@ valvesaturationdir = @PLUGINDIR@/panels/ValveSaturation
 dist_valvesaturation_DATA = ValveSaturation/info.json
 vynildir = @PLUGINDIR@/panels/VyNil
 dist_vynil_DATA = VyNil/info.json
+waveshaperdir = @PLUGINDIR@/panels/WaveShaper
+dist_waveshaper_DATA = WaveShaper/info.json
+wavewrapperdir = @PLUGINDIR@/panels/WaveWrapper
+dist_wavewrapper_DATA = WaveWrapper/info.json
 endif
