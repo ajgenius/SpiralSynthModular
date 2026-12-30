@@ -22,345 +22,157 @@
       "children": [
         {
           "bounds": [
-            0,
-            0,
-            128,
-            90
+            13,
+            6,
+            20,
+            70
           ],
-          "name": "pages",
-          "page_padding": 0,
-          "pages": [
-            {
-              "children": [
-                {
-                  "bounds": [
-                    10,
-                    4,
-                    20,
-                    56
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "mapping": {
-                    "base": 2,
-                    "kind": "symmetric_log"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "frequency",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT1",
-                  "tooltip": {
-                    "default": "Frequency (Hz)"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    6,
-                    62,
-                    28,
-                    11
-                  ],
-                  "name": "frequency-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Freq"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    44,
-                    4,
-                    20,
-                    56
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "gain",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT0",
-                  "tooltip": {
-                    "default": "Gain (dB)"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    40,
-                    62,
-                    28,
-                    11
-                  ],
-                  "name": "gain-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Gain"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    75,
-                    16,
-                    45,
-                    45
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "bandwidth",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Width (octaves)"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    75,
-                    62,
-                    45,
-                    11
-                  ],
-                  "name": "bandwidth-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Width"
-                  },
-                  "type": "Label"
-                }
-              ],
-              "title": {
-                "default": "Control"
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED1"
+          },
+          "mapping": {
+            "base": 2,
+            "kind": "symmetric_log"
+          },
+          "max": {
+            "property": "MAX1"
+          },
+          "min": {
+            "property": "MIN1"
+          },
+          "name": "frequency",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  1,
+                  "value"
+                ],
+                "write": "COMMAND"
               }
-            },
-            {
-              "children": [
-                {
-                  "bounds": [
-                    3,
-                    4,
-                    120,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "frequency-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "page": 100,
-                  "property": "DEFAULT1",
-                  "simple": false,
-                  "step": 1,
-                  "tooltip": {
-                    "default": "Frequency (Hz)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    3,
-                    24,
-                    120,
-                    11
-                  ],
-                  "name": "frequency-number-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Frequency (Hz)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    3,
-                    39,
-                    59,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "gain-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT0",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Gain (dB)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    3,
-                    59,
-                    59,
-                    11
-                  ],
-                  "name": "gain-number-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Gain (dB)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    64,
-                    39,
-                    59,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "bandwidth-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "simple": true,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Width (octaves)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    64,
-                    59,
-                    59,
-                    11
-                  ],
-                  "name": "bandwidth-number-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Width (oct)"
-                  },
-                  "type": "Label"
-                }
-              ],
-              "title": {
-                "default": "Numbers"
-              }
-            }
+            ]
+          },
+          "property": "DEFAULT1",
+          "tooltip": {
+            "default": "Frequency (Hz)"
+          },
+          "type": "Slider",
+          "vertical": true
+        },
+        {
+          "bounds": [
+            8,
+            76,
+            30,
+            11
           ],
-          "tab_height": 14,
-          "type": "Notebook"
+          "name": "frequency-label",
+          "text": {
+            "default": "Freq"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            56,
+            6,
+            20,
+            70
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "gain",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "tooltip": {
+            "default": "Gain (dB)"
+          },
+          "type": "Slider",
+          "vertical": true
+        },
+        {
+          "bounds": [
+            51,
+            76,
+            30,
+            11
+          ],
+          "name": "gain-label",
+          "text": {
+            "default": "Gain"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            99,
+            4,
+            45,
+            45
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED2"
+          },
+          "max": {
+            "property": "MAX2"
+          },
+          "min": {
+            "property": "MIN2"
+          },
+          "name": "bandwidth",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  2,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT2",
+          "step": 0.01,
+          "tooltip": {
+            "default": "Width (octaves)"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            94,
+            49,
+            55,
+            11
+          ],
+          "name": "bandwidth-label",
+          "text": {
+            "default": "Width"
+          },
+          "type": "Label"
         },
         {
           "bounds": [
@@ -527,7 +339,7 @@
         "default": "Boosts or cuts one band.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
-      "width": 126
+      "width": 159
     }
   }
 }
