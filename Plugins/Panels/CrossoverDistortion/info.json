@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "name": "Cross Dist.",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1404,
+    "ports": [
+      "input control Crossover amplitude",
+      "input control Smoothing",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            6,
+            4,
+            40,
+            40
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "amount",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "step": 0.001,
+          "tooltip": {
+            "default": "Amount"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            6,
+            44,
+            40,
+            11
+          ],
+          "name": "amount-label",
+          "text": {
+            "default": "Amount"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            62,
+            4,
+            40,
+            40
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED1"
+          },
+          "max": {
+            "property": "MAX1"
+          },
+          "min": {
+            "property": "MIN1"
+          },
+          "name": "smooth",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  1,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT1",
+          "step": 0.01,
+          "tooltip": {
+            "default": "Smooth"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            62,
+            44,
+            40,
+            11
+          ],
+          "name": "smooth-label",
+          "text": {
+            "default": "Smooth"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            202,
+            112
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "amount",
+                  "input": 0,
+                  "text": "Amount"
+                },
+                {
+                  "id": "smooth",
+                  "input": 1,
+                  "text": "Smooth"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Crossover Distortion settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 64,
+      "help": {
+        "default": "The buzz of a cheap amplifier that loses the sound as it crosses the middle. Amount is how much is lost, and smooth softens the edges.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 116
+    }
+  }
+}

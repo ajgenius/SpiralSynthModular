@@ -10,6 +10,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	CanyonDelay/info.json \
 	Chebyshev/info.json \
 	CombFilter/info.json \
+	CrossoverDistortion/info.json \
 	Decimator/info.json \
 	Diode/info.json \
 	DJEQ/info.json \
@@ -25,6 +26,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	GlameBandPassAnalog/info.json \
 	GlameHighPass/info.json \
 	GlameLowPass/info.json \
+	GSM/info.json \
 	GVerb/info.json \
 	HardLimiter/info.json \
 	HarmonicGenerator/info.json \
@@ -41,11 +43,14 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	Parametric/info.json \
 	PitchScaler/info.json \
 	PlateReverb/info.json \
+	PointerCast/info.json \
 	RateShifter/info.json \
 	ReverseDelay/info.json \
 	RingMod2/info.json \
 	RingModLFO/info.json \
+	SatanMaximiser/info.json \
 	SC4/info.json \
+	SmoothDecimator/info.json \
 	StateVariableFilter/info.json \
 	TapeDelay/info.json \
 	TransientMangler/info.json \
@@ -79,6 +84,8 @@ chebyshevdir = @PLUGINDIR@/panels/Chebyshev
 dist_chebyshev_DATA = Chebyshev/info.json
 combfilterdir = @PLUGINDIR@/panels/CombFilter
 dist_combfilter_DATA = CombFilter/info.json
+crossoverdistortiondir = @PLUGINDIR@/panels/CrossoverDistortion
+dist_crossoverdistortion_DATA = CrossoverDistortion/info.json
 decimatordir = @PLUGINDIR@/panels/Decimator
 dist_decimator_DATA = Decimator/info.json
 diodedir = @PLUGINDIR@/panels/Diode
@@ -109,6 +116,8 @@ glamehighpassdir = @PLUGINDIR@/panels/GlameHighPass
 dist_glamehighpass_DATA = GlameHighPass/info.json
 glamelowpassdir = @PLUGINDIR@/panels/GlameLowPass
 dist_glamelowpass_DATA = GlameLowPass/info.json
+gsmdir = @PLUGINDIR@/panels/GSM
+dist_gsm_DATA = GSM/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
 dist_gverb_DATA = GVerb/info.json
 hardlimiterdir = @PLUGINDIR@/panels/HardLimiter
@@ -141,6 +150,8 @@ pitchscalerdir = @PLUGINDIR@/panels/PitchScaler
 dist_pitchscaler_DATA = PitchScaler/info.json
 platereverbdir = @PLUGINDIR@/panels/PlateReverb
 dist_platereverb_DATA = PlateReverb/info.json
+pointercastdir = @PLUGINDIR@/panels/PointerCast
+dist_pointercast_DATA = PointerCast/info.json
 rateshifterdir = @PLUGINDIR@/panels/RateShifter
 dist_rateshifter_DATA = RateShifter/info.json
 reversedelaydir = @PLUGINDIR@/panels/ReverseDelay
@@ -149,8 +160,12 @@ ringmod2dir = @PLUGINDIR@/panels/RingMod2
 dist_ringmod2_DATA = RingMod2/info.json
 ringmodlfodir = @PLUGINDIR@/panels/RingModLFO
 dist_ringmodlfo_DATA = RingModLFO/info.json
+satanmaximiserdir = @PLUGINDIR@/panels/SatanMaximiser
+dist_satanmaximiser_DATA = SatanMaximiser/info.json
 sc4dir = @PLUGINDIR@/panels/SC4
 dist_sc4_DATA = SC4/info.json
+smoothdecimatordir = @PLUGINDIR@/panels/SmoothDecimator
+dist_smoothdecimator_DATA = SmoothDecimator/info.json
 statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
 dist_statevariablefilter_DATA = StateVariableFilter/info.json
 tapedelaydir = @PLUGINDIR@/panels/TapeDelay
