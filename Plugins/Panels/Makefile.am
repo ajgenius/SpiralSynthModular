@@ -12,6 +12,8 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	CombFilter/info.json \
 	Crossfade/info.json \
 	CrossoverDistortion/info.json \
+	DAHDSR/info.json \
+	DAHDSRControl/info.json \
 	Decimator/info.json \
 	Delayorama/info.json \
 	Diode/info.json \
@@ -26,6 +28,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	FractionalDelay/info.json \
 	Freeverb/info.json \
 	Gate/info.json \
+	GatedADSR/info.json \
 	GiantFlange/info.json \
 	GlameBandPass/info.json \
 	GlameBandPassAnalog/info.json \
@@ -104,6 +107,10 @@ crossfadedir = @PLUGINDIR@/panels/Crossfade
 dist_crossfade_DATA = Crossfade/info.json
 crossoverdistortiondir = @PLUGINDIR@/panels/CrossoverDistortion
 dist_crossoverdistortion_DATA = CrossoverDistortion/info.json
+dahdsrdir = @PLUGINDIR@/panels/DAHDSR
+dist_dahdsr_DATA = DAHDSR/info.json
+dahdsrcontroldir = @PLUGINDIR@/panels/DAHDSRControl
+dist_dahdsrcontrol_DATA = DAHDSRControl/info.json
 decimatordir = @PLUGINDIR@/panels/Decimator
 dist_decimator_DATA = Decimator/info.json
 delayoramadir = @PLUGINDIR@/panels/Delayorama
@@ -132,6 +139,8 @@ freeverbdir = @PLUGINDIR@/panels/Freeverb
 dist_freeverb_DATA = Freeverb/info.json
 gatedir = @PLUGINDIR@/panels/Gate
 dist_gate_DATA = Gate/info.json
+gatedadsrdir = @PLUGINDIR@/panels/GatedADSR
+dist_gatedadsr_DATA = GatedADSR/info.json
 giantflangedir = @PLUGINDIR@/panels/GiantFlange
 dist_giantflange_DATA = GiantFlange/info.json
 glamebandpassdir = @PLUGINDIR@/panels/GlameBandPass
