@@ -190,16 +190,29 @@ namespace Spiral
 			std::vector<Repeat> m_Repeats;
 			const Spumoni::JSON *m_AutoWidth;
 			std::vector<Spumoni::JSON *> m_Owned;
-			int m_Width;
 
 			struct Bounds
 			{
 				int X, Y, W, H;
 			};
+			struct Placed
+			{
+				PanelControl *Control;
+				Bounds Drawn;
+				bool Repeated;
+			};
+			void Place(PanelControl &control);
+			void Arrange();
+			std::vector<Placed> m_Placed;
+			int m_Width, m_Height, m_MinWidth, m_MinHeight;
+			int m_Padding, m_RepeatWidth;
+			int m_GrownWidth, m_GrownHeight;
+			bool m_Arranged, m_InContainer, m_InSettings;
+
 			struct PanelLayout
 			{
 				std::string Name;
-				int Width, Height;
+				int Width, Height, MinWidth, MinHeight;
 				std::map<std::string, Bounds> Controls;
 			};
 			void ReadLayouts(const Spumoni::JSON &panel);

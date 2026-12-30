@@ -70,6 +70,7 @@ namespace Spiral
 
 			void ClearViews();
 			bool BeginSettings(const std::string &title, int width, int height);
+			void FitSettings(int width, int height);
 			void EndSettings();
 			Fl_Double_Window *Settings() const { return m_Settings; }
 

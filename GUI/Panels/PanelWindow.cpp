@@ -299,8 +299,11 @@ namespace Spiral
 				m_Height = info.Height;
 			}
 
-			if (m_Host && m_Host->w() + 2 * Margin != w())
-				Resize(m_Host->w() + 2 * Margin, h());
+			const int width = m_Host ? m_Host->w() + 2 * Margin : w();
+			const int height = m_Host ? m_Host->h() + TitleHeight + Margin : h();
+
+			if (width != w() || height != h())
+				Resize(width, height);
 			else if (ports)
 				Resize(w(), h());
 			LayoutHeader();

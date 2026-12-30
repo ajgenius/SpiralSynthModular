@@ -117,6 +117,8 @@ namespace Spiral
 			m_ValueBound(false),
 			m_Toggle(false),
 			m_KeepGesture(false),
+			m_Fits(false),
+			m_Anchors(LeftEdge | TopEdge),
 			m_Whole(Fractional),
 			m_Node(&node),
 			m_Binding(NULL),
@@ -215,11 +217,41 @@ namespace Spiral
 			m_Toggle = node.Get("toggle") && node.Get("toggle")->GetType() == Spumoni::JSON::Boolean &&
 				node.Get("toggle")->AsBool();
 			const std::string owner = m_Name.empty() ? TextOf(node.Get("type")) : m_Name;
+			const Spumoni::JSON *fit = node.Get("fit");
+			m_Fits = fit && fit->GetType() == Spumoni::JSON::Boolean && fit->AsBool();
+			m_Anchors = m_Fits ? (unsigned)AllEdges : ReadAnchors(node.Get("anchors"), owner);
+
 			m_EnabledBound = RuleOf(panel, node.Get("enabled"), "enabled", owner, m_Enabled, m_RowSource);
 			m_VisibleBound = RuleOf(panel, node.Get("visible"), "visible", owner, m_Visible, m_RowSource);
 			const Spumoni::JSON *value = node.Get("value");
 			m_ValueBound = RuleOf(panel, Spiral::Data::ValueRule::Looks(value) ? value : NULL, "value", owner,
 				m_ValueRule, m_RowSource);
+		}
+
+		unsigned PanelControl::ReadAnchors(const Spumoni::JSON *anchors, const std::string &owner)
+		{
+			static const char *const names[] = {"left", "top", "right", "bottom"};
+			static const size_t count = sizeof(names) / sizeof(names[0]);
+			unsigned edges = 0;
+
+			for (size_t i = 0; anchors && anchors->GetType() == Spumoni::JSON::Array && i < anchors->Size(); ++i)
+			{
+				const std::string name = TextOf(anchors->At(i));
+				const size_t edge = std::find(names, names + count, name) - names;
+
+				if (edge < count)
+					edges |= 1u << edge;
+				else
+					m_Panel.Report(owner + ".anchors: no edge named " + name);
+			}
+
+			if (!(edges & (LeftEdge | RightEdge)))
+				edges |= LeftEdge;
+
+			if (!(edges & (TopEdge | BottomEdge)))
+				edges |= TopEdge;
+
+			return edges;
 		}
 
 		bool PanelControl::RuleOf(Panel &panel, const Spumoni::JSON *node, const char *attribute,

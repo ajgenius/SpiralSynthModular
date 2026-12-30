@@ -37,6 +37,7 @@ namespace Spiral
 			virtual void BeginBuild() = 0;
 			virtual void EndBuild() = 0;
 			virtual bool BeginSettings(const std::string &, int, int) { return false; }
+			virtual void FitSettings(int, int) {}
 			virtual void EndSettings() {}
 			virtual void ClearViews() = 0;
 		};

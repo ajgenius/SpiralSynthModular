@@ -49,9 +49,21 @@ namespace Spiral
 				const char *arguments[8];
 			};
 
+			enum Edge
+			{
+				LeftEdge = 1,
+				TopEdge = 2,
+				RightEdge = 4,
+				BottomEdge = 8,
+				AllEdges = 15
+			};
+
 			virtual ~PanelControl();
 
 			const std::string &Name() const { return m_Name; }
+			unsigned Anchors() const { return m_Anchors; }
+			bool Fits() const { return m_Fits; }
+			virtual bool Wants(int &, int &) { return false; }
 			ControlView *View() const { return m_View; }
 			int X() const { return m_X; }
 			int Y() const { return m_Y; }
@@ -155,6 +167,7 @@ namespace Spiral
 			bool ChoiceSelected() const;
 			const PanelProperty *NumberProperty(const char *attribute, const std::string &key) const;
 			const PanelProperty *ReadLimit(const char *attribute, double &limit, std::string &key);
+			unsigned ReadAnchors(const Spumoni::JSON *anchors, const std::string &owner);
 
 			enum Mapping
 			{
@@ -171,7 +184,8 @@ namespace Spiral
 			std::string m_Tooltip;
 			Mapping m_Mapping;
 			Spiral::Data::Handlers m_Handlers;
-			bool m_Toggle, m_KeepGesture;
+			bool m_Toggle, m_KeepGesture, m_Fits;
+			unsigned m_Anchors;
 			enum WholeUnits { Fractional, WholeOnWrite, WholeBothWays } m_Whole;
 			const Spumoni::JSON *m_Node;
 			class HandlerSink;

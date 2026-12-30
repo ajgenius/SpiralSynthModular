@@ -46,6 +46,14 @@ namespace Spiral
 			view->SetBounds(x + dx, y + dy, w, h);
 		}
 
+		static void Follow(int &at, int &size, int grown, bool start, bool end)
+		{
+			if (start && end)
+				size += grown;
+			else if (end)
+				at += grown;
+		}
+
 		using Spiral::Data::RangeConstraint;
 
 		class ConstraintScope: public Spiral::Data::Handlers::Scope
@@ -91,6 +99,16 @@ namespace Spiral
 			m_Loading(false),
 			m_Patch(false),
 			m_Width(1),
+			m_Height(1),
+			m_MinWidth(0),
+			m_MinHeight(0),
+			m_Padding(0),
+			m_RepeatWidth(0),
+			m_GrownWidth(0),
+			m_GrownHeight(0),
+			m_Arranged(false),
+			m_InContainer(false),
+			m_InSettings(false),
 			m_Layout(0),
 			m_Mode(0),
 			m_AutoWidth(NULL),
@@ -124,6 +142,8 @@ namespace Spiral
 			for (size_t i = 0; i < m_Controls.size(); ++i)
 				delete m_Controls[i];
 			m_Controls.clear();
+			m_Placed.clear();
+			m_Arranged = false;
 			for (std::map<std::string, PanelProperty *>::iterator i = m_Properties.begin();
 				i != m_Properties.end(); ++i)
 				delete i->second;
@@ -249,10 +269,13 @@ namespace Spiral
 
 			ReadConstraints(document.Get("constraints"));
 
-			const int width = (int)PanelControl::NumberOf(panel->Get("width"), 100);
-			const int height = (int)PanelControl::NumberOf(panel->Get("height"), 100);
-			m_Host.Resize(width, height);
-			m_Width = width;
+			const bool padded = panel->Get("padding") != NULL;
+			m_Padding = (int)PanelControl::NumberOf(panel->Get("padding"), 0);
+			m_Width = (int)PanelControl::NumberOf(panel->Get("width"), padded ? 1 : 100);
+			m_Height = (int)PanelControl::NumberOf(panel->Get("height"), padded ? 1 : 100);
+			m_MinWidth = (int)PanelControl::NumberOf(panel->Get("min_width"), 0);
+			m_MinHeight = (int)PanelControl::NumberOf(panel->Get("min_height"), 0);
+			m_Host.Resize(m_Width, m_Height);
 			m_Title = PanelControl::TextOf(panel->Get("title"));
 			m_Icon = PanelControl::TextOf(panel->Get("icon"));
 			m_Help = PanelControl::TextOf(panel->Get("help"));
@@ -273,6 +296,18 @@ namespace Spiral
 				m_Host.EndBuild();
 			}
 
+			m_Width = std::max(m_Width, m_Host.Width());
+			m_Height = std::max(m_Height, m_Host.Height());
+
+			for (size_t i = 0; padded && i < m_Placed.size(); ++i)
+			{
+				if (!m_Placed[i].Repeated)
+					m_Width = std::max(m_Width, m_Placed[i].Drawn.X + m_Placed[i].Drawn.W + m_Padding);
+
+				m_Height = std::max(m_Height, m_Placed[i].Drawn.Y + m_Placed[i].Drawn.H + m_Padding);
+			}
+
+			m_Host.Resize(m_Width, m_Height);
 			ReadLayouts(*panel);
 			ReadModes(*panel);
 			ReadInputs(*panel);
@@ -699,7 +734,10 @@ namespace Spiral
 			for (size_t i = 0; i < children.Size(); ++i)
 				nodes.push_back(Spiral::Panels::Node::FromJSON(*children.At(i)));
 
+			const bool outside = m_InContainer;
+			m_InContainer = true;
 			BuildNodes(nodes, originX, originY);
+			m_InContainer = outside;
 
 			for (size_t i = 0; i < nodes.size(); ++i)
 				delete nodes[i];
@@ -749,7 +787,26 @@ namespace Spiral
 					node.String("text", title);
 					if (m_Host.BeginSettings(title, node.GetBounds().W, node.GetBounds().H))
 					{
+						const size_t before = m_Controls.size();
+						double padding = 0;
+						int right = 0, bottom = 0;
+
+						m_InSettings = true;
 						BuildNodes(node.Children(), 0, 0);
+						m_InSettings = false;
+
+						for (size_t c = before; c < m_Controls.size(); ++c)
+							if (m_Controls[c]->View())
+							{
+								int x, y, w, h;
+								m_Controls[c]->View()->GetBounds(x, y, w, h);
+								right = std::max(right, x + w);
+								bottom = std::max(bottom, y + h);
+							}
+
+						if (node.Number("padding", padding))
+							m_Host.FitSettings(right + (int)padding, bottom + (int)padding);
+
 						m_Host.EndSettings();
 					}
 					else
@@ -780,7 +837,80 @@ namespace Spiral
 
 				control->ReadHandlers();
 				m_Controls.push_back(control);
+
+				if (control->View() && !m_InContainer && !m_InSettings)
+					Place(*control);
+				else if (node.Has("anchors") || node.Has("fit"))
+					Report(node.Name() + ": only a control directly on the panel can be anchored or fitted");
 			}
+		}
+
+		void Panel::Place(PanelControl &control)
+		{
+			int originX, originY;
+			m_Host.Origin(originX, originY);
+
+			Placed placed;
+			placed.Control = &control;
+			control.View()->GetBounds(placed.Drawn.X, placed.Drawn.Y, placed.Drawn.W, placed.Drawn.H);
+			placed.Drawn.X -= originX;
+			placed.Drawn.Y -= originY;
+			placed.Repeated = false;
+			m_Placed.push_back(placed);
+
+			int width = placed.Drawn.W, height = placed.Drawn.H;
+
+			if (control.Fits() && !control.Wants(width, height))
+				Report(control.Name() + ".fit: this control has no size of its own to fit");
+		}
+
+		void Panel::Arrange()
+		{
+			int wide = 0, tall = 0;
+			bool fitted = false;
+
+			for (size_t i = 0; i < m_Placed.size(); ++i)
+			{
+				PanelControl &control = *m_Placed[i].Control;
+				const Bounds &drawn = m_Placed[i].Drawn;
+				int width = drawn.W, height = drawn.H;
+
+				if (!control.Fits() || !control.Wants(width, height))
+					continue;
+
+				wide = fitted ? std::max(wide, width - drawn.W) : width - drawn.W;
+				tall = fitted ? std::max(tall, height - drawn.H) : height - drawn.H;
+				fitted = true;
+			}
+
+			wide = std::max(std::max(m_Width + wide, m_RepeatWidth), m_MinWidth) - m_Width;
+			tall = std::max(m_Height + tall, m_MinHeight) - m_Height;
+
+			if (m_Arranged && wide == m_GrownWidth && tall == m_GrownHeight)
+				return;
+
+			m_Arranged = true;
+			m_GrownWidth = wide;
+			m_GrownHeight = tall;
+			m_Host.Resize(m_Width + wide, m_Height + tall);
+
+			int originX, originY;
+			m_Host.Origin(originX, originY);
+
+			for (size_t i = 0; i < m_Placed.size(); ++i)
+			{
+				const unsigned edges = m_Placed[i].Control->Anchors();
+
+				if (!(edges & (PanelControl::RightEdge | PanelControl::BottomEdge)))
+					continue;
+
+				Bounds at = m_Placed[i].Drawn;
+				Follow(at.X, at.W, wide, edges & PanelControl::LeftEdge, edges & PanelControl::RightEdge);
+				Follow(at.Y, at.H, tall, edges & PanelControl::TopEdge, edges & PanelControl::BottomEdge);
+				m_Placed[i].Control->View()->SetBounds(originX + at.X, originY + at.Y, at.W, at.H);
+			}
+
+			m_Host.Redraw();
 		}
 
 		static std::string Indexed(const std::string &name, long index)
@@ -823,7 +953,7 @@ namespace Spiral
 
 			repeat.StepX = (int)model.StepX();
 			repeat.StepY = (int)model.StepY();
-			repeat.AutoWidth = m_AutoWidth ? m_AutoWidth->AsBool() : repeat.StepX > 0;
+			repeat.AutoWidth = !m_InSettings && (m_AutoWidth ? m_AutoWidth->AsBool() : repeat.StepX > 0);
 			repeat.HasCell = node.HasBounds();
 			repeat.CellRight = 0;
 
@@ -844,12 +974,20 @@ namespace Spiral
 			if (!node.HasChildren())
 				return;
 
+			const Spumoni::JSON *anchors = node.Attribute("anchors");
+			const size_t placed = m_Placed.size();
+
 			for (int i = 0; i < (int)most; ++i)
 			{
 				std::vector<Spiral::Panels::Node *> copy = model.Copy(i);
 				long copyX, copyY;
 				model.Origin(i, copyX, copyY);
 				const size_t before = m_Controls.size();
+
+				for (size_t c = 0; anchors && c < copy.size(); ++c)
+					if (!copy[c]->Has("anchors"))
+						copy[c]->SetAttribute("anchors", anchors->Duplicate());
+
 				BuildNodes(copy, originX + (int)copyX, originY + (int)copyY);
 
 				for (size_t c = 0; c < copy.size(); ++c)
@@ -877,6 +1015,9 @@ namespace Spiral
 				repeat.Copies.push_back(views);
 				repeat.Members.push_back(members);
 			}
+
+			for (size_t i = placed; i < m_Placed.size(); ++i)
+				m_Placed[i].Repeated = repeat.AutoWidth;
 
 			m_Repeats.push_back(repeat);
 
@@ -1042,6 +1183,8 @@ namespace Spiral
 				layout.Name = PanelControl::TextOf(node->Get("name"));
 				layout.Width = (int)PanelControl::NumberOf(node->Get("width"), m_Host.Width());
 				layout.Height = (int)PanelControl::NumberOf(node->Get("height"), m_Host.Height());
+				layout.MinWidth = (int)PanelControl::NumberOf(node->Get("min_width"), m_MinWidth);
+				layout.MinHeight = (int)PanelControl::NumberOf(node->Get("min_height"), m_MinHeight);
 				const Spumoni::JSON *controls = node->Get("controls");
 
 				if (controls && controls->GetType() == Spumoni::JSON::Object)
@@ -1107,6 +1250,10 @@ namespace Spiral
 			const PanelLayout &layout = m_Layouts[index];
 			m_Host.Resize(layout.Width, layout.Height);
 			m_Width = layout.Width;
+			m_Height = layout.Height;
+			m_MinWidth = layout.MinWidth;
+			m_MinHeight = layout.MinHeight;
+			m_Arranged = false;
 			for (size_t r = 0; r < m_Repeats.size(); ++r)
 				m_Repeats[r].Shown = -1;
 			int originX, originY;
@@ -1127,9 +1274,15 @@ namespace Spiral
 
 				view->SetBounds(originX + b->second.X, originY + b->second.Y, b->second.W, b->second.H);
 				view->Show(b->second.W > 0 && b->second.H > 0);
+
+				for (size_t p = 0; p < m_Placed.size(); ++p)
+					if (m_Placed[p].Control == m_Controls[i])
+						m_Placed[p].Drawn = b->second;
 			}
 
 			m_Layout = index;
+			ShowRepeats();
+			Arrange();
 			m_Host.Redraw();
 		}
 
@@ -1140,7 +1293,7 @@ namespace Spiral
 
 		void Panel::ShowRepeats()
 		{
-			int width = m_Width;
+			int width = 0;
 			int originX, originY;
 			m_Host.Origin(originX, originY);
 
@@ -1175,8 +1328,7 @@ namespace Spiral
 					width = repeat.CellRight + (count - 1) * repeat.StepX;
 			}
 
-			if (width != m_Host.Width())
-				m_Host.Resize(width, m_Host.Height());
+			m_RepeatWidth = width > 0 ? width + m_Padding : 0;
 		}
 
 		void Panel::Load(bool patch)
@@ -1196,6 +1348,7 @@ namespace Spiral
 				m_Controls[i]->Tick();
 			}
 
+			Arrange();
 			m_Patch = false;
 			m_Loading = false;
 		}
@@ -1220,6 +1373,7 @@ namespace Spiral
 				m_Controls[i]->Tick();
 			}
 
+			Arrange();
 			m_Loading = false;
 		}
 

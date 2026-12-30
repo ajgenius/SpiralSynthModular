@@ -157,6 +157,8 @@ namespace Spiral
 			clear();
 		}
 
+		static const int CloseStrip = 28;
+
 		static void CloseSettings(Fl_Widget *button, void *)
 		{
 			button->window()->hide();
@@ -172,10 +174,16 @@ namespace Spiral
 			m_Settings->copy_label(title.c_str());
 			m_Settings->set_non_modal();
 			m_Settings->begin();
-			Fl_Button *close = new Fl_Button(width - 66, height - 28, 58, 20, "Close");
+			Fl_Button *close = new Fl_Button(width - 66, height - CloseStrip, 58, 20, "Close");
 			close->labelsize(11);
 			close->callback(CloseSettings);
 			return true;
+		}
+
+		void FltkPanel::FitSettings(int width, int height)
+		{
+			m_Settings->size(std::max(m_Settings->w(), width), std::max(m_Settings->h(), height + CloseStrip));
+			m_Settings->child(0)->position(m_Settings->w() - 66, m_Settings->h() - CloseStrip);
 		}
 
 		void FltkPanel::EndSettings()
