@@ -26,6 +26,7 @@
 #include <cmath>
 #include <cstdlib>
 #include "cmt.h"
+#include "utils.h"
 
 #define PORT_IN_LEFT      0
 #define PORT_IN_RIGHT     1
@@ -98,8 +99,8 @@ public:
 
     ports = delay->m_ppfPorts;
 
-    l_to_r_offset = (int) (*ports[PORT_LTR_TIME] * delay->sample_rate);
-    r_to_l_offset = (int) (*ports[PORT_RTL_TIME] * delay->sample_rate);
+    l_to_r_offset = (int) (BOUNDED (*ports[PORT_LTR_TIME], 0.0F, 1.0F) * delay->sample_rate);
+    r_to_l_offset = (int) (BOUNDED (*ports[PORT_RTL_TIME], 0.0F, 1.0F) * delay->sample_rate);
 
     ltr_invmag = 1.0 - fabs (*ports[PORT_LTR_FEEDBACK]);
     rtl_invmag = 1.0 - fabs (*ports[PORT_RTL_FEEDBACK]);
