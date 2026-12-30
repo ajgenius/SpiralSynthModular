@@ -31,7 +31,7 @@
           "bounds": [
             0,
             0,
-            236,
+            204,
             162
           ],
           "name": "pages",
@@ -43,7 +43,7 @@
                   "bounds": [
                     2,
                     2,
-                    44,
+                    42,
                     11
                   ],
                   "name": "tape-heading",
@@ -55,7 +55,7 @@
                 },
                 {
                   "bounds": [
-                    5,
+                    4,
                     16,
                     38,
                     38
@@ -92,9 +92,9 @@
                 },
                 {
                   "bounds": [
-                    2,
+                    3,
                     56,
-                    44,
+                    40,
                     11
                   ],
                   "name": "speed-label",
@@ -106,9 +106,9 @@
                 },
                 {
                   "bounds": [
-                    50,
+                    48,
                     2,
-                    182,
+                    152,
                     11
                   ],
                   "name": "distance-inches-heading",
@@ -120,7 +120,7 @@
                 },
                 {
                   "bounds": [
-                    54,
+                    48,
                     16,
                     38,
                     38
@@ -157,9 +157,9 @@
                 },
                 {
                   "bounds": [
-                    51,
+                    49,
                     56,
-                    45,
+                    36,
                     11
                   ],
                   "name": "head-1-label",
@@ -171,7 +171,7 @@
                 },
                 {
                   "bounds": [
-                    99,
+                    86,
                     16,
                     38,
                     38
@@ -208,9 +208,9 @@
                 },
                 {
                   "bounds": [
-                    96,
+                    87,
                     56,
-                    45,
+                    36,
                     11
                   ],
                   "name": "head-2-label",
@@ -222,7 +222,7 @@
                 },
                 {
                   "bounds": [
-                    145,
+                    124,
                     16,
                     38,
                     38
@@ -259,9 +259,9 @@
                 },
                 {
                   "bounds": [
-                    142,
+                    125,
                     56,
-                    45,
+                    36,
                     11
                   ],
                   "name": "head-3-label",
@@ -273,7 +273,7 @@
                 },
                 {
                   "bounds": [
-                    190,
+                    162,
                     16,
                     38,
                     38
@@ -310,9 +310,9 @@
                 },
                 {
                   "bounds": [
-                    187,
+                    163,
                     56,
-                    45,
+                    36,
                     11
                   ],
                   "name": "head-4-label",
@@ -326,7 +326,7 @@
                   "bounds": [
                     4,
                     71,
-                    226,
+                    194,
                     2
                   ],
                   "name": "line",
@@ -334,7 +334,7 @@
                 },
                 {
                   "bounds": [
-                    47,
+                    45,
                     4,
                     2,
                     138
@@ -346,7 +346,7 @@
                   "bounds": [
                     2,
                     76,
-                    44,
+                    42,
                     11
                   ],
                   "name": "input-heading",
@@ -358,7 +358,7 @@
                 },
                 {
                   "bounds": [
-                    14,
+                    13,
                     89,
                     20,
                     41
@@ -395,9 +395,9 @@
                 },
                 {
                   "bounds": [
-                    2,
+                    3,
                     132,
-                    44,
+                    40,
                     11
                   ],
                   "name": "dry-label",
@@ -409,9 +409,9 @@
                 },
                 {
                   "bounds": [
-                    50,
+                    48,
                     76,
-                    182,
+                    152,
                     11
                   ],
                   "name": "level-db-heading",
@@ -423,7 +423,7 @@
                 },
                 {
                   "bounds": [
-                    63,
+                    57,
                     89,
                     20,
                     41
@@ -460,9 +460,9 @@
                 },
                 {
                   "bounds": [
-                    51,
+                    49,
                     132,
-                    45,
+                    36,
                     11
                   ],
                   "name": "level-1-label",
@@ -474,7 +474,7 @@
                 },
                 {
                   "bounds": [
-                    108,
+                    95,
                     89,
                     20,
                     41
@@ -511,9 +511,9 @@
                 },
                 {
                   "bounds": [
-                    96,
+                    87,
                     132,
-                    45,
+                    36,
                     11
                   ],
                   "name": "level-2-label",
@@ -525,7 +525,7 @@
                 },
                 {
                   "bounds": [
-                    154,
+                    133,
                     89,
                     20,
                     41
@@ -562,9 +562,9 @@
                 },
                 {
                   "bounds": [
-                    142,
+                    125,
                     132,
-                    45,
+                    36,
                     11
                   ],
                   "name": "level-3-label",
@@ -576,7 +576,7 @@
                 },
                 {
                   "bounds": [
-                    199,
+                    171,
                     89,
                     20,
                     41
@@ -613,9 +613,9 @@
                 },
                 {
                   "bounds": [
-                    187,
+                    163,
                     132,
-                    45,
+                    36,
                     11
                   ],
                   "name": "level-4-label",
@@ -634,23 +634,23 @@
               "children": [
                 {
                   "bounds": [
-                    48,
+                    46,
                     4,
-                    88,
+                    73,
                     11
                   ],
                   "name": "table-heading-1",
                   "size": 9,
                   "text": {
-                    "default": "Distance (inches)"
+                    "default": "Distance (in)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    142,
+                    125,
                     4,
-                    88,
+                    73,
                     11
                   ],
                   "name": "table-heading-2",
@@ -665,7 +665,7 @@
                   "bounds": [
                     6,
                     19,
-                    40,
+                    38,
                     13
                   ],
                   "name": "table-row-1",
@@ -677,9 +677,9 @@
                 },
                 {
                   "bounds": [
-                    48,
+                    46,
                     16,
-                    88,
+                    73,
                     20
                   ],
                   "enabled": {
@@ -715,9 +715,9 @@
                 },
                 {
                   "bounds": [
-                    142,
+                    125,
                     16,
-                    88,
+                    73,
                     20
                   ],
                   "enabled": {
@@ -756,7 +756,7 @@
                   "bounds": [
                     6,
                     41,
-                    40,
+                    38,
                     13
                   ],
                   "name": "table-row-2",
@@ -768,9 +768,9 @@
                 },
                 {
                   "bounds": [
-                    48,
+                    46,
                     38,
-                    88,
+                    73,
                     20
                   ],
                   "enabled": {
@@ -806,9 +806,9 @@
                 },
                 {
                   "bounds": [
-                    142,
+                    125,
                     38,
-                    88,
+                    73,
                     20
                   ],
                   "enabled": {
@@ -847,7 +847,7 @@
                   "bounds": [
                     6,
                     63,
-                    40,
+                    38,
                     13
                   ],
                   "name": "table-row-3",
@@ -859,9 +859,9 @@
                 },
                 {
                   "bounds": [
-                    48,
+                    46,
                     60,
-                    88,
+                    73,
                     20
                   ],
                   "enabled": {
@@ -897,9 +897,9 @@
                 },
                 {
                   "bounds": [
-                    142,
+                    125,
                     60,
-                    88,
+                    73,
                     20
                   ],
                   "enabled": {
@@ -938,7 +938,7 @@
                   "bounds": [
                     6,
                     85,
-                    40,
+                    38,
                     13
                   ],
                   "name": "table-row-4",
@@ -950,9 +950,9 @@
                 },
                 {
                   "bounds": [
-                    48,
+                    46,
                     82,
-                    88,
+                    73,
                     20
                   ],
                   "enabled": {
@@ -988,9 +988,9 @@
                 },
                 {
                   "bounds": [
-                    142,
+                    125,
                     82,
-                    88,
+                    73,
                     20
                   ],
                   "enabled": {
@@ -1028,7 +1028,7 @@
                   "bounds": [
                     4,
                     106,
-                    226,
+                    194,
                     2
                   ],
                   "name": "number-line",
@@ -1038,7 +1038,7 @@
                   "bounds": [
                     8,
                     110,
-                    106,
+                    90,
                     20
                   ],
                   "enabled": {
@@ -1076,7 +1076,7 @@
                   "bounds": [
                     6,
                     130,
-                    110,
+                    94,
                     11
                   ],
                   "name": "speed-number-label",
@@ -1088,9 +1088,9 @@
                 },
                 {
                   "bounds": [
-                    120,
+                    104,
                     110,
-                    106,
+                    90,
                     20
                   ],
                   "enabled": {
@@ -1126,9 +1126,9 @@
                 },
                 {
                   "bounds": [
-                    118,
+                    102,
                     130,
-                    110,
+                    94,
                     11
                   ],
                   "name": "dry-number-label",
@@ -1430,12 +1430,12 @@
           "type": "Settings"
         }
       ],
-      "height": 164,
+      "height": 166,
       "help": {
         "default": "A tape loop with four playback heads. Distance is how far each head sits from the recording head, so how late it plays, and the level under it is how loud. A slower tape makes every head later, and changing the speed bends the pitch.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 236
+      "width": 202
     }
   }
 }

@@ -27,8 +27,8 @@
           "bounds": [
             0,
             0,
-            204,
-            158
+            170,
+            148
           ],
           "name": "pages",
           "page_padding": 0,
@@ -39,7 +39,7 @@
                   "bounds": [
                     2,
                     2,
-                    150,
+                    128,
                     11
                   ],
                   "name": "voices-heading",
@@ -51,10 +51,10 @@
                 },
                 {
                   "bounds": [
-                    7,
+                    4,
                     14,
-                    40,
-                    40
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -88,9 +88,9 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    56,
-                    50,
+                    3,
+                    54,
+                    40,
                     11
                   ],
                   "name": "voices-label",
@@ -102,10 +102,10 @@
                 },
                 {
                   "bounds": [
-                    57,
+                    47,
                     14,
-                    40,
-                    40
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -139,9 +139,9 @@
                 },
                 {
                   "bounds": [
-                    52,
-                    56,
-                    50,
+                    46,
+                    54,
+                    40,
                     11
                   ],
                   "name": "delay-label",
@@ -153,10 +153,10 @@
                 },
                 {
                   "bounds": [
-                    107,
+                    90,
                     14,
-                    40,
-                    40
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -190,9 +190,9 @@
                 },
                 {
                   "bounds": [
-                    102,
-                    56,
-                    50,
+                    89,
+                    54,
+                    40,
                     11
                   ],
                   "name": "spacing-label",
@@ -205,8 +205,8 @@
                 {
                   "bounds": [
                     2,
-                    74,
-                    146,
+                    68,
+                    128,
                     11
                   ],
                   "name": "detune-heading",
@@ -218,10 +218,10 @@
                 },
                 {
                   "bounds": [
-                    18,
-                    86,
-                    40,
-                    40
+                    15,
+                    80,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -255,9 +255,9 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    128,
-                    73,
+                    3,
+                    120,
+                    62,
                     11
                   ],
                   "name": "detune-label",
@@ -269,10 +269,10 @@
                 },
                 {
                   "bounds": [
-                    92,
-                    86,
-                    40,
-                    40
+                    79,
+                    80,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -306,9 +306,9 @@
                 },
                 {
                   "bounds": [
-                    76,
-                    128,
-                    73,
+                    67,
+                    120,
+                    62,
                     11
                   ],
                   "name": "rate-label",
@@ -320,9 +320,29 @@
                 },
                 {
                   "bounds": [
-                    156,
+                    4,
+                    65,
+                    124,
+                    2
+                  ],
+                  "name": "line-1",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    130,
+                    4,
                     2,
-                    44,
+                    124
+                  ],
+                  "name": "divider",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    133,
+                    2,
+                    34,
                     11
                   ],
                   "name": "output-heading",
@@ -334,10 +354,10 @@
                 },
                 {
                   "bounds": [
-                    168,
+                    140,
                     15,
                     20,
-                    111
+                    101
                   ],
                   "enabled": {
                     "equals": 0,
@@ -371,9 +391,9 @@
                 },
                 {
                   "bounds": [
-                    156,
-                    128,
-                    44,
+                    134,
+                    118,
+                    32,
                     11
                   ],
                   "name": "level-label",
@@ -382,26 +402,6 @@
                     "default": "Level"
                   },
                   "type": "Label"
-                },
-                {
-                  "bounds": [
-                    4,
-                    70,
-                    146,
-                    2
-                  ],
-                  "name": "line",
-                  "type": "EtchedFrame"
-                },
-                {
-                  "bounds": [
-                    153,
-                    4,
-                    2,
-                    134
-                  ],
-                  "name": "divider",
-                  "type": "EtchedFrame"
                 }
               ],
               "title": {
@@ -412,9 +412,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    12,
-                    90,
+                    3,
+                    10,
+                    80,
                     20
                   ],
                   "enabled": {
@@ -450,9 +450,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    32,
-                    94,
+                    3,
+                    30,
+                    80,
                     11
                   ],
                   "name": "voices-number-label",
@@ -464,9 +464,9 @@
                 },
                 {
                   "bounds": [
-                    104,
-                    12,
-                    90,
+                    85,
+                    10,
+                    80,
                     20
                   ],
                   "enabled": {
@@ -502,9 +502,9 @@
                 },
                 {
                   "bounds": [
-                    102,
-                    32,
-                    94,
+                    85,
+                    30,
+                    80,
                     11
                   ],
                   "name": "level-number-label",
@@ -516,9 +516,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    56,
-                    90,
+                    3,
+                    50,
+                    80,
                     20
                   ],
                   "enabled": {
@@ -554,9 +554,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    76,
-                    94,
+                    3,
+                    70,
+                    80,
                     11
                   ],
                   "name": "delay-number-label",
@@ -568,9 +568,9 @@
                 },
                 {
                   "bounds": [
-                    104,
-                    56,
-                    90,
+                    85,
+                    50,
+                    80,
                     20
                   ],
                   "enabled": {
@@ -606,9 +606,9 @@
                 },
                 {
                   "bounds": [
-                    102,
-                    76,
-                    94,
+                    85,
+                    70,
+                    80,
                     11
                   ],
                   "name": "spacing-number-label",
@@ -620,9 +620,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    99,
-                    90,
+                    3,
+                    91,
+                    80,
                     20
                   ],
                   "enabled": {
@@ -658,9 +658,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    119,
-                    94,
+                    3,
+                    111,
+                    80,
                     11
                   ],
                   "name": "detune-number-label",
@@ -672,9 +672,9 @@
                 },
                 {
                   "bounds": [
-                    104,
-                    99,
-                    90,
+                    85,
+                    91,
+                    80,
                     20
                   ],
                   "enabled": {
@@ -710,9 +710,9 @@
                 },
                 {
                   "bounds": [
-                    102,
-                    119,
-                    94,
+                    85,
+                    111,
+                    80,
                     11
                   ],
                   "name": "rate-number-label",
@@ -990,12 +990,12 @@
           "type": "Settings"
         }
       ],
-      "height": 160,
+      "height": 152,
       "help": {
         "default": "Thickens a sound with up to eight copies of itself, each a little later and drifting in pitch. More voices are louder, so turn the level down to match.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 204
+      "width": 168
     }
   }
 }

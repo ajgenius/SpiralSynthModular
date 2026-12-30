@@ -26,8 +26,8 @@
           "bounds": [
             0,
             0,
-            258,
-            102
+            140,
+            148
           ],
           "name": "pages",
           "page_padding": 0,
@@ -38,7 +38,7 @@
                   "bounds": [
                     2,
                     2,
-                    96,
+                    134,
                     11
                   ],
                   "name": "envelope-heading",
@@ -50,10 +50,10 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    25,
-                    45,
-                    45
+                    17,
+                    14,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -87,9 +87,9 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    72,
-                    48,
+                    4,
+                    54,
+                    65,
                     11
                   ],
                   "name": "attack-label",
@@ -101,10 +101,10 @@
                 },
                 {
                   "bounds": [
-                    52,
-                    25,
-                    45,
-                    45
+                    83,
+                    14,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -138,9 +138,9 @@
                 },
                 {
                   "bounds": [
-                    50,
-                    72,
-                    48,
+                    70,
+                    54,
+                    65,
                     11
                   ],
                   "name": "decay-label",
@@ -152,9 +152,9 @@
                 },
                 {
                   "bounds": [
-                    102,
                     2,
-                    154,
+                    68,
+                    134,
                     11
                   ],
                   "name": "phaser-heading",
@@ -166,10 +166,10 @@
                 },
                 {
                   "bounds": [
-                    106,
-                    25,
-                    45,
-                    45
+                    5,
+                    80,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -203,9 +203,9 @@
                 },
                 {
                   "bounds": [
-                    103,
-                    72,
-                    51,
+                    3,
+                    120,
+                    42,
                     11
                   ],
                   "name": "depth-label",
@@ -217,10 +217,10 @@
                 },
                 {
                   "bounds": [
-                    157,
-                    25,
-                    45,
-                    45
+                    50,
+                    80,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -254,9 +254,9 @@
                 },
                 {
                   "bounds": [
-                    154,
-                    72,
-                    51,
+                    48,
+                    120,
+                    42,
                     11
                   ],
                   "name": "spread-label",
@@ -268,10 +268,10 @@
                 },
                 {
                   "bounds": [
-                    208,
-                    25,
-                    45,
-                    45
+                    95,
+                    80,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -305,9 +305,9 @@
                 },
                 {
                   "bounds": [
-                    205,
-                    72,
-                    51,
+                    93,
+                    120,
+                    42,
                     11
                   ],
                   "name": "feedback-label",
@@ -319,12 +319,12 @@
                 },
                 {
                   "bounds": [
-                    99,
                     4,
-                    2,
-                    78
+                    65,
+                    130,
+                    2
                   ],
-                  "name": "divider",
+                  "name": "line-1",
                   "type": "EtchedFrame"
                 }
               ],
@@ -336,9 +336,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    8,
-                    117,
+                    3,
+                    10,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -374,9 +374,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    28,
-                    121,
+                    3,
+                    30,
+                    65,
                     11
                   ],
                   "name": "attack-number-label",
@@ -388,9 +388,9 @@
                 },
                 {
                   "bounds": [
-                    131,
-                    8,
-                    117,
+                    70,
+                    10,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -426,9 +426,9 @@
                 },
                 {
                   "bounds": [
-                    129,
-                    28,
-                    121,
+                    70,
+                    30,
+                    65,
                     11
                   ],
                   "name": "decay-number-label",
@@ -440,9 +440,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    47,
-                    76,
+                    3,
+                    50,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -478,13 +478,13 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    67,
-                    80,
+                    3,
+                    70,
+                    65,
                     11
                   ],
                   "name": "depth-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Depth"
                   },
@@ -492,9 +492,9 @@
                 },
                 {
                   "bounds": [
-                    90,
-                    47,
-                    76,
+                    70,
+                    50,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -530,23 +530,23 @@
                 },
                 {
                   "bounds": [
-                    88,
-                    67,
-                    80,
+                    70,
+                    70,
+                    65,
                     11
                   ],
                   "name": "spread-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
-                    "default": "Spread (octaves)"
+                    "default": "Spread (oct)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    172,
-                    47,
-                    76,
+                    3,
+                    91,
+                    132,
                     20
                   ],
                   "enabled": {
@@ -572,8 +572,9 @@
                       }
                     ]
                   },
+                  "page": 0.1,
                   "property": "DEFAULT3",
-                  "simple": true,
+                  "simple": false,
                   "step": 0.01,
                   "tooltip": {
                     "default": "Feedback"
@@ -582,13 +583,13 @@
                 },
                 {
                   "bounds": [
-                    170,
-                    67,
-                    80,
+                    3,
+                    111,
+                    132,
                     11
                   ],
                   "name": "feedback-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Feedback"
                   },
@@ -856,12 +857,12 @@
           "type": "Settings"
         }
       ],
-      "height": 104,
+      "height": 152,
       "help": {
         "default": "A phaser that follows how loud the sound is. Attack and decay set how quickly it follows, and depth how far it moves.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 258
+      "width": 138
     }
   }
 }

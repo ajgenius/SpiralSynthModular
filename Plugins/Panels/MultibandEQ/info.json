@@ -37,7 +37,7 @@
           "bounds": [
             0,
             0,
-            400,
+            342,
             158
           ],
           "name": "pages",
@@ -47,15 +47,15 @@
               "children": [
                 {
                   "bounds": [
-                    4,
+                    5,
                     6,
-                    26,
+                    22,
                     130
                   ],
                   "children": [
                     {
                       "bounds": [
-                        3,
+                        1,
                         0,
                         20,
                         116
@@ -92,7 +92,7 @@
                       "bounds": [
                         0,
                         118,
-                        26,
+                        22,
                         11
                       ],
                       "name": "{id}-label",
@@ -153,32 +153,32 @@
                     {
                       "id": "band-9",
                       "input": 8,
-                      "text": "1.25k",
-                      "tip": "1.25kHz (dB)"
+                      "text": "1250",
+                      "tip": "1250 Hz (dB)"
                     },
                     {
                       "id": "band-10",
                       "input": 9,
-                      "text": "1.75k",
-                      "tip": "1.75kHz (dB)"
+                      "text": "1750",
+                      "tip": "1750 Hz (dB)"
                     },
                     {
                       "id": "band-11",
                       "input": 10,
-                      "text": "2.5k",
-                      "tip": "2.5kHz (dB)"
+                      "text": "2500",
+                      "tip": "2500 Hz (dB)"
                     },
                     {
                       "id": "band-12",
                       "input": 11,
-                      "text": "3.5k",
-                      "tip": "3.5kHz (dB)"
+                      "text": "3500",
+                      "tip": "3500 Hz (dB)"
                     },
                     {
                       "id": "band-13",
                       "input": 12,
-                      "text": "5k",
-                      "tip": "5kHz (dB)"
+                      "text": "5000",
+                      "tip": "5000 Hz (dB)"
                     },
                     {
                       "id": "band-14",
@@ -194,7 +194,7 @@
                     }
                   ],
                   "name": "bands",
-                  "step_x": 26,
+                  "step_x": 22,
                   "type": "Repeat"
                 }
               ],
@@ -206,9 +206,9 @@
               "children": [
                 {
                   "bounds": [
-                    7,
+                    5,
                     10,
-                    76,
+                    66,
                     32
                   ],
                   "children": [
@@ -216,7 +216,7 @@
                       "bounds": [
                         2,
                         0,
-                        72,
+                        62,
                         20
                       ],
                       "enabled": {
@@ -252,7 +252,7 @@
                       "bounds": [
                         0,
                         20,
-                        76,
+                        66,
                         10
                       ],
                       "name": "{id}-number-label",
@@ -294,14 +294,14 @@
                     }
                   ],
                   "name": "numbers-1",
-                  "step_x": 78,
+                  "step_x": 66,
                   "type": "Repeat"
                 },
                 {
                   "bounds": [
-                    7,
+                    5,
                     54,
-                    76,
+                    66,
                     32
                   ],
                   "children": [
@@ -309,7 +309,7 @@
                       "bounds": [
                         2,
                         0,
-                        72,
+                        62,
                         20
                       ],
                       "enabled": {
@@ -345,7 +345,7 @@
                       "bounds": [
                         0,
                         20,
-                        76,
+                        66,
                         10
                       ],
                       "name": "{id}-number-label",
@@ -376,25 +376,25 @@
                     {
                       "id": "band-9",
                       "input": 8,
-                      "text": "1.25k",
-                      "tip": "1.25kHz (dB)"
+                      "text": "1250",
+                      "tip": "1250 Hz (dB)"
                     },
                     {
                       "id": "band-10",
                       "input": 9,
-                      "text": "1.75k",
-                      "tip": "1.75kHz (dB)"
+                      "text": "1750",
+                      "tip": "1750 Hz (dB)"
                     }
                   ],
                   "name": "numbers-2",
-                  "step_x": 78,
+                  "step_x": 66,
                   "type": "Repeat"
                 },
                 {
                   "bounds": [
-                    7,
+                    5,
                     98,
-                    76,
+                    66,
                     32
                   ],
                   "children": [
@@ -402,7 +402,7 @@
                       "bounds": [
                         2,
                         0,
-                        72,
+                        62,
                         20
                       ],
                       "enabled": {
@@ -438,7 +438,7 @@
                       "bounds": [
                         0,
                         20,
-                        76,
+                        66,
                         10
                       ],
                       "name": "{id}-number-label",
@@ -451,20 +451,20 @@
                     {
                       "id": "band-11",
                       "input": 10,
-                      "text": "2.5k",
-                      "tip": "2.5kHz (dB)"
+                      "text": "2500",
+                      "tip": "2500 Hz (dB)"
                     },
                     {
                       "id": "band-12",
                       "input": 11,
-                      "text": "3.5k",
-                      "tip": "3.5kHz (dB)"
+                      "text": "3500",
+                      "tip": "3500 Hz (dB)"
                     },
                     {
                       "id": "band-13",
                       "input": 12,
-                      "text": "5k",
-                      "tip": "5kHz (dB)"
+                      "text": "5000",
+                      "tip": "5000 Hz (dB)"
                     },
                     {
                       "id": "band-14",
@@ -480,7 +480,7 @@
                     }
                   ],
                   "name": "numbers-3",
-                  "step_x": 78,
+                  "step_x": 66,
                   "type": "Repeat"
                 }
               ],
@@ -756,31 +756,31 @@
                   "format": "%.1f",
                   "id": "band-9",
                   "input": 8,
-                  "text": "1.25kHz (dB)"
+                  "text": "1250 Hz (dB)"
                 },
                 {
                   "format": "%.1f",
                   "id": "band-10",
                   "input": 9,
-                  "text": "1.75kHz (dB)"
+                  "text": "1750 Hz (dB)"
                 },
                 {
                   "format": "%.1f",
                   "id": "band-11",
                   "input": 10,
-                  "text": "2.5kHz (dB)"
+                  "text": "2500 Hz (dB)"
                 },
                 {
                   "format": "%.1f",
                   "id": "band-12",
                   "input": 11,
-                  "text": "3.5kHz (dB)"
+                  "text": "3500 Hz (dB)"
                 },
                 {
                   "format": "%.1f",
                   "id": "band-13",
                   "input": 12,
-                  "text": "5kHz (dB)"
+                  "text": "5000 Hz (dB)"
                 },
                 {
                   "format": "%.1f",
@@ -805,12 +805,12 @@
           "type": "Settings"
         }
       ],
-      "height": 160,
+      "height": 162,
       "help": {
         "default": "Fifteen band equaliser.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 400
+      "width": 340
     }
   }
 }

@@ -28,8 +28,8 @@
           "bounds": [
             0,
             0,
-            268,
-            108
+            146,
+            148
           ],
           "name": "pages",
           "page_padding": 0,
@@ -39,7 +39,7 @@
                 {
                   "bounds": [
                     2,
-                    3,
+                    2,
                     104,
                     11
                   ],
@@ -52,10 +52,10 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    30,
-                    45,
-                    45
+                    9,
+                    14,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -89,9 +89,9 @@
                 },
                 {
                   "bounds": [
-                    2,
-                    77,
-                    52,
+                    3,
+                    54,
+                    50,
                     11
                   ],
                   "name": "left-time-label",
@@ -103,10 +103,10 @@
                 },
                 {
                   "bounds": [
-                    58,
-                    30,
-                    45,
-                    45
+                    61,
+                    14,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -140,9 +140,9 @@
                 },
                 {
                   "bounds": [
+                    55,
                     54,
-                    77,
-                    52,
+                    50,
                     11
                   ],
                   "name": "left-feedback-label",
@@ -154,8 +154,8 @@
                 },
                 {
                   "bounds": [
-                    110,
-                    3,
+                    2,
+                    68,
                     104,
                     11
                   ],
@@ -168,10 +168,10 @@
                 },
                 {
                   "bounds": [
-                    114,
-                    30,
-                    45,
-                    45
+                    9,
+                    80,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -205,9 +205,9 @@
                 },
                 {
                   "bounds": [
-                    110,
-                    77,
-                    52,
+                    3,
+                    120,
+                    50,
                     11
                   ],
                   "name": "right-time-label",
@@ -219,10 +219,10 @@
                 },
                 {
                   "bounds": [
-                    166,
-                    30,
-                    45,
-                    45
+                    61,
+                    80,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -256,9 +256,9 @@
                 },
                 {
                   "bounds": [
-                    162,
-                    77,
-                    52,
+                    55,
+                    120,
+                    50,
                     11
                   ],
                   "name": "right-feedback-label",
@@ -270,9 +270,29 @@
                 },
                 {
                   "bounds": [
-                    218,
-                    3,
-                    46,
+                    4,
+                    65,
+                    100,
+                    2
+                  ],
+                  "name": "line-1",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    106,
+                    4,
+                    2,
+                    124
+                  ],
+                  "name": "divider",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    109,
+                    2,
+                    34,
                     11
                   ],
                   "name": "tone-heading",
@@ -284,10 +304,10 @@
                 },
                 {
                   "bounds": [
-                    231,
-                    16,
+                    116,
+                    15,
                     20,
-                    59
+                    101
                   ],
                   "enabled": {
                     "equals": 0,
@@ -325,9 +345,9 @@
                 },
                 {
                   "bounds": [
-                    218,
-                    77,
-                    46,
+                    110,
+                    118,
+                    32,
                     11
                   ],
                   "name": "cutoff-label",
@@ -336,26 +356,6 @@
                     "default": "Cutoff"
                   },
                   "type": "Label"
-                },
-                {
-                  "bounds": [
-                    107,
-                    5,
-                    2,
-                    82
-                  ],
-                  "name": "divider-1",
-                  "type": "EtchedFrame"
-                },
-                {
-                  "bounds": [
-                    215,
-                    5,
-                    2,
-                    82
-                  ],
-                  "name": "divider-2",
-                  "type": "EtchedFrame"
                 }
               ],
               "title": {
@@ -366,42 +366,13 @@
               "children": [
                 {
                   "bounds": [
-                    74,
-                    4,
-                    91,
+                    3,
+                    3,
+                    138,
                     11
                   ],
-                  "name": "table-heading-1",
+                  "name": "left-number-heading",
                   "size": 9,
-                  "text": {
-                    "default": "Time (secs)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    171,
-                    4,
-                    91,
-                    11
-                  ],
-                  "name": "table-heading-2",
-                  "size": 9,
-                  "text": {
-                    "default": "Feedback"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "align": "left",
-                  "bounds": [
-                    6,
-                    19,
-                    66,
-                    13
-                  ],
-                  "name": "table-row-1",
-                  "size": 10,
                   "text": {
                     "default": "Left to right"
                   },
@@ -409,9 +380,9 @@
                 },
                 {
                   "bounds": [
-                    74,
-                    16,
-                    91,
+                    3,
+                    14,
+                    68,
                     20
                   ],
                   "enabled": {
@@ -447,9 +418,23 @@
                 },
                 {
                   "bounds": [
-                    171,
-                    16,
-                    91,
+                    3,
+                    34,
+                    68,
+                    11
+                  ],
+                  "name": "left-time-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Time (secs)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    73,
+                    14,
+                    68,
                     20
                   ],
                   "enabled": {
@@ -484,15 +469,28 @@
                   "type": "Spinner"
                 },
                 {
-                  "align": "left",
                   "bounds": [
-                    6,
-                    40,
-                    66,
-                    13
+                    73,
+                    34,
+                    68,
+                    11
                   ],
-                  "name": "table-row-2",
-                  "size": 10,
+                  "name": "left-feedback-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    49,
+                    138,
+                    11
+                  ],
+                  "name": "right-number-heading",
+                  "size": 9,
                   "text": {
                     "default": "Right to left"
                   },
@@ -500,9 +498,9 @@
                 },
                 {
                   "bounds": [
-                    74,
-                    37,
-                    91,
+                    3,
+                    60,
+                    68,
                     20
                   ],
                   "enabled": {
@@ -538,9 +536,23 @@
                 },
                 {
                   "bounds": [
-                    171,
-                    37,
-                    91,
+                    3,
+                    80,
+                    68,
+                    11
+                  ],
+                  "name": "right-time-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Time (secs)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    73,
+                    60,
+                    68,
                     20
                   ],
                   "enabled": {
@@ -576,9 +588,23 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    60,
-                    250,
+                    73,
+                    80,
+                    68,
+                    11
+                  ],
+                  "name": "right-feedback-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Feedback"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    97,
+                    138,
                     20
                   ],
                   "enabled": {
@@ -615,9 +641,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    80,
-                    254,
+                    3,
+                    117,
+                    138,
                     11
                   ],
                   "name": "cutoff-number-label",
@@ -889,12 +915,12 @@
           "type": "Settings"
         }
       ],
-      "height": 110,
+      "height": 152,
       "help": {
         "default": "Echoes that bounce from side to side. Each side repeats what it heard from the other, with its own time and feedback, and the tone dulls every bounce. Feedback below zero turns the repeat over. Nothing is heard until Cutoff is raised.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 268
+      "width": 144
     }
   }
 }

@@ -32,8 +32,8 @@
           "bounds": [
             0,
             0,
-            204,
-            128
+            178,
+            120
           ],
           "name": "pages",
           "page_padding": 0,
@@ -42,10 +42,10 @@
               "children": [
                 {
                   "bounds": [
-                    23,
+                    17,
                     4,
                     20,
-                    94
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -79,9 +79,9 @@
                 },
                 {
                   "bounds": [
-                    7,
-                    100,
-                    52,
+                    4,
+                    94,
+                    47,
                     11
                   ],
                   "name": "threshold-label",
@@ -93,10 +93,10 @@
                 },
                 {
                   "bounds": [
-                    66,
-                    3,
-                    40,
-                    40
+                    54,
+                    4,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -130,9 +130,9 @@
                 },
                 {
                   "bounds": [
-                    66,
-                    44,
-                    40,
+                    54,
+                    41,
+                    36,
                     11
                   ],
                   "name": "ratio-label",
@@ -144,10 +144,10 @@
                 },
                 {
                   "bounds": [
-                    66,
-                    59,
-                    40,
-                    40
+                    54,
+                    57,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -181,9 +181,9 @@
                 },
                 {
                   "bounds": [
-                    66,
-                    100,
-                    40,
+                    54,
+                    94,
+                    36,
                     11
                   ],
                   "name": "attack-label",
@@ -195,10 +195,10 @@
                 },
                 {
                   "bounds": [
-                    113,
-                    3,
-                    40,
-                    40
+                    94,
+                    4,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -232,9 +232,9 @@
                 },
                 {
                   "bounds": [
-                    113,
-                    44,
+                    93,
                     41,
+                    38,
                     11
                   ],
                   "name": "knee-label",
@@ -246,10 +246,10 @@
                 },
                 {
                   "bounds": [
-                    113,
-                    59,
-                    40,
-                    40
+                    94,
+                    57,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -283,9 +283,9 @@
                 },
                 {
                   "bounds": [
-                    113,
-                    100,
-                    41,
+                    93,
+                    94,
+                    38,
                     11
                   ],
                   "name": "release-label",
@@ -297,10 +297,10 @@
                 },
                 {
                   "bounds": [
-                    168,
+                    144,
                     4,
                     20,
-                    94
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -334,9 +334,9 @@
                 },
                 {
                   "bounds": [
-                    161,
-                    100,
-                    35,
+                    135,
+                    94,
+                    38,
                     11
                   ],
                   "name": "makeup-label",
@@ -355,9 +355,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    5,
-                    90,
+                    3,
+                    3,
+                    84,
                     20
                   ],
                   "enabled": {
@@ -393,9 +393,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    25,
-                    94,
+                    3,
+                    23,
+                    84,
                     11
                   ],
                   "name": "threshold-number-label",
@@ -407,9 +407,9 @@
                 },
                 {
                   "bounds": [
-                    104,
-                    5,
-                    90,
+                    89,
+                    3,
+                    84,
                     20
                   ],
                   "enabled": {
@@ -445,9 +445,9 @@
                 },
                 {
                   "bounds": [
-                    102,
-                    25,
-                    94,
+                    89,
+                    23,
+                    84,
                     11
                   ],
                   "name": "makeup-number-label",
@@ -459,9 +459,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    40,
-                    90,
+                    3,
+                    36,
+                    84,
                     20
                   ],
                   "enabled": {
@@ -497,9 +497,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    60,
-                    94,
+                    3,
+                    56,
+                    84,
                     11
                   ],
                   "name": "ratio-number-label",
@@ -511,9 +511,9 @@
                 },
                 {
                   "bounds": [
-                    104,
-                    40,
-                    90,
+                    89,
+                    36,
+                    84,
                     20
                   ],
                   "enabled": {
@@ -549,9 +549,9 @@
                 },
                 {
                   "bounds": [
-                    102,
-                    60,
-                    94,
+                    89,
+                    56,
+                    84,
                     11
                   ],
                   "name": "knee-number-label",
@@ -563,9 +563,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    76,
-                    90,
+                    3,
+                    70,
+                    84,
                     20
                   ],
                   "enabled": {
@@ -601,9 +601,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    96,
-                    94,
+                    3,
+                    90,
+                    84,
                     11
                   ],
                   "name": "attack-number-label",
@@ -615,9 +615,9 @@
                 },
                 {
                   "bounds": [
-                    104,
-                    76,
-                    90,
+                    89,
+                    70,
+                    84,
                     20
                   ],
                   "enabled": {
@@ -653,9 +653,9 @@
                 },
                 {
                   "bounds": [
-                    102,
-                    96,
-                    94,
+                    89,
+                    90,
+                    84,
                     11
                   ],
                   "name": "release-number-label",
@@ -992,12 +992,12 @@
           "type": "Settings"
         }
       ],
-      "height": 130,
+      "height": 124,
       "help": {
         "default": "A stereo compressor. RMS or peak detection is in the settings.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 204
+      "width": 176
     }
   }
 }

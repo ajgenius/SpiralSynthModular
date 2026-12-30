@@ -36,8 +36,8 @@
           "bounds": [
             0,
             0,
-            376,
-            158
+            230,
+            210
           ],
           "name": "pages",
           "page_padding": 0,
@@ -46,24 +46,24 @@
               "children": [
                 {
                   "bounds": [
+                    4,
                     2,
-                    2,
-                    158,
+                    44,
                     11
                   ],
-                  "name": "gain-db-heading",
+                  "name": "low-heading",
                   "size": 9,
                   "text": {
-                    "default": "Gain (dB)"
+                    "default": "Low"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    8,
+                    16,
                     15,
                     20,
-                    111
+                    58
                   ],
                   "enabled": {
                     "equals": 0,
@@ -97,242 +97,24 @@
                 },
                 {
                   "bounds": [
-                    3,
-                    128,
-                    31,
+                    5,
+                    75,
+                    42,
                     11
                   ],
                   "name": "low-gain-label",
                   "size": 9,
                   "text": {
-                    "default": "Low"
+                    "default": "Gain"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    39,
-                    15,
-                    20,
-                    111
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED3"
-                  },
-                  "max": {
-                    "property": "MAX3"
-                  },
-                  "min": {
-                    "property": "MIN3"
-                  },
-                  "name": "band-1-gain",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          3,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT3",
-                  "tooltip": {
-                    "default": "Band 1 gain (dB)"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    34,
-                    128,
-                    31,
-                    11
-                  ],
-                  "name": "band-1-gain-label",
-                  "size": 9,
-                  "text": {
-                    "default": "1"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    71,
-                    15,
-                    20,
-                    111
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED6"
-                  },
-                  "max": {
-                    "property": "MAX6"
-                  },
-                  "min": {
-                    "property": "MIN6"
-                  },
-                  "name": "band-2-gain",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          6,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT6",
-                  "tooltip": {
-                    "default": "Band 2 gain (dB)"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    66,
-                    128,
-                    31,
-                    11
-                  ],
-                  "name": "band-2-gain-label",
-                  "size": 9,
-                  "text": {
-                    "default": "2"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    103,
-                    15,
-                    20,
-                    111
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED9"
-                  },
-                  "max": {
-                    "property": "MAX9"
-                  },
-                  "min": {
-                    "property": "MIN9"
-                  },
-                  "name": "band-3-gain",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          9,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT9",
-                  "tooltip": {
-                    "default": "Band 3 gain (dB)"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    98,
-                    128,
-                    31,
-                    11
-                  ],
-                  "name": "band-3-gain-label",
-                  "size": 9,
-                  "text": {
-                    "default": "3"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    134,
-                    15,
-                    20,
-                    111
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED12"
-                  },
-                  "max": {
-                    "property": "MAX12"
-                  },
-                  "min": {
-                    "property": "MIN12"
-                  },
-                  "name": "high-gain",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          12,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT12",
-                  "tooltip": {
-                    "default": "High shelf gain (dB)"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    129,
-                    128,
-                    31,
-                    11
-                  ],
-                  "name": "high-gain-label",
-                  "size": 9,
-                  "text": {
-                    "default": "High"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    164,
-                    2,
-                    208,
-                    11
-                  ],
-                  "name": "frequency-hz-heading",
-                  "size": 9,
-                  "text": {
-                    "default": "Frequency (Hz)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    165,
-                    14,
-                    40,
-                    40
+                    7,
+                    88,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -369,24 +151,140 @@
                 },
                 {
                   "bounds": [
-                    165,
-                    56,
-                    41,
+                    5,
+                    127,
+                    42,
                     11
                   ],
                   "name": "low-frequency-label",
                   "size": 9,
                   "text": {
-                    "default": "Low"
+                    "default": "Freq"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    206,
-                    14,
-                    40,
-                    40
+                    7,
+                    140,
+                    38,
+                    38
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "low-width",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Low shelf slope"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    5,
+                    179,
+                    42,
+                    11
+                  ],
+                  "name": "low-width-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Slope"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    2,
+                    44,
+                    11
+                  ],
+                  "name": "band-1-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    60,
+                    15,
+                    20,
+                    58
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "band-1-gain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "tooltip": {
+                    "default": "Band 1 gain (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    49,
+                    75,
+                    42,
+                    11
+                  ],
+                  "name": "band-1-gain-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Gain"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    51,
+                    88,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -423,24 +321,140 @@
                 },
                 {
                   "bounds": [
-                    206,
-                    56,
-                    41,
+                    49,
+                    127,
+                    42,
                     11
                   ],
                   "name": "band-1-frequency-label",
                   "size": 9,
                   "text": {
-                    "default": "1"
+                    "default": "Freq"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    248,
-                    14,
-                    40,
-                    40
+                    51,
+                    140,
+                    38,
+                    38
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "band-1-width",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Band 1 width"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    49,
+                    179,
+                    42,
+                    11
+                  ],
+                  "name": "band-1-width-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Width"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    92,
+                    2,
+                    44,
+                    11
+                  ],
+                  "name": "band-2-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    104,
+                    15,
+                    20,
+                    58
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "band-2-gain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "tooltip": {
+                    "default": "Band 2 gain (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    93,
+                    75,
+                    42,
+                    11
+                  ],
+                  "name": "band-2-gain-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Gain"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    95,
+                    88,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -477,24 +491,140 @@
                 },
                 {
                   "bounds": [
-                    248,
-                    56,
-                    41,
+                    93,
+                    127,
+                    42,
                     11
                   ],
                   "name": "band-2-frequency-label",
                   "size": 9,
                   "text": {
-                    "default": "2"
+                    "default": "Freq"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    290,
-                    14,
-                    40,
-                    40
+                    95,
+                    140,
+                    38,
+                    38
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "band-2-width",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Band 2 width"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    93,
+                    179,
+                    42,
+                    11
+                  ],
+                  "name": "band-2-width-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Width"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    136,
+                    2,
+                    44,
+                    11
+                  ],
+                  "name": "band-3-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Band 3"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    148,
+                    15,
+                    20,
+                    58
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "band-3-gain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "tooltip": {
+                    "default": "Band 3 gain (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    137,
+                    75,
+                    42,
+                    11
+                  ],
+                  "name": "band-3-gain-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Gain"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    139,
+                    88,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -531,24 +661,140 @@
                 },
                 {
                   "bounds": [
-                    290,
-                    56,
-                    41,
+                    137,
+                    127,
+                    42,
                     11
                   ],
                   "name": "band-3-frequency-label",
                   "size": 9,
                   "text": {
-                    "default": "3"
+                    "default": "Freq"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    331,
-                    14,
-                    40,
-                    40
+                    139,
+                    140,
+                    38,
+                    38
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED11"
+                  },
+                  "max": {
+                    "property": "MAX11"
+                  },
+                  "min": {
+                    "property": "MIN11"
+                  },
+                  "name": "band-3-width",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          11,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT11",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Band 3 width"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    137,
+                    179,
+                    42,
+                    11
+                  ],
+                  "name": "band-3-width-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Width"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    180,
+                    2,
+                    44,
+                    11
+                  ],
+                  "name": "high-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "High"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    192,
+                    15,
+                    20,
+                    58
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED12"
+                  },
+                  "max": {
+                    "property": "MAX12"
+                  },
+                  "min": {
+                    "property": "MIN12"
+                  },
+                  "name": "high-gain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          12,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT12",
+                  "tooltip": {
+                    "default": "High shelf gain (dB)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    181,
+                    75,
+                    42,
+                    11
+                  ],
+                  "name": "high-gain-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Gain"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    183,
+                    88,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -585,242 +831,24 @@
                 },
                 {
                   "bounds": [
-                    331,
-                    56,
-                    41,
+                    181,
+                    127,
+                    42,
                     11
                   ],
                   "name": "high-frequency-label",
                   "size": 9,
                   "text": {
-                    "default": "High"
+                    "default": "Freq"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    164,
-                    74,
-                    208,
-                    11
-                  ],
-                  "name": "width-and-slope-heading",
-                  "size": 9,
-                  "text": {
-                    "default": "Width and slope"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    165,
-                    86,
-                    40,
-                    40
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "low-width",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Low shelf slope"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    165,
-                    128,
-                    41,
-                    11
-                  ],
-                  "name": "low-width-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Low"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    206,
-                    86,
-                    40,
-                    40
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED5"
-                  },
-                  "max": {
-                    "property": "MAX5"
-                  },
-                  "min": {
-                    "property": "MIN5"
-                  },
-                  "name": "band-1-width",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          5,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT5",
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Band 1 width"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    206,
-                    128,
-                    41,
-                    11
-                  ],
-                  "name": "band-1-width-label",
-                  "size": 9,
-                  "text": {
-                    "default": "1"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    248,
-                    86,
-                    40,
-                    40
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED8"
-                  },
-                  "max": {
-                    "property": "MAX8"
-                  },
-                  "min": {
-                    "property": "MIN8"
-                  },
-                  "name": "band-2-width",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          8,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT8",
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Band 2 width"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    248,
-                    128,
-                    41,
-                    11
-                  ],
-                  "name": "band-2-width-label",
-                  "size": 9,
-                  "text": {
-                    "default": "2"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    290,
-                    86,
-                    40,
-                    40
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED11"
-                  },
-                  "max": {
-                    "property": "MAX11"
-                  },
-                  "min": {
-                    "property": "MIN11"
-                  },
-                  "name": "band-3-width",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          11,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT11",
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Band 3 width"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    290,
-                    128,
-                    41,
-                    11
-                  ],
-                  "name": "band-3-width-label",
-                  "size": 9,
-                  "text": {
-                    "default": "3"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    331,
-                    86,
-                    40,
-                    40
+                    183,
+                    140,
+                    38,
+                    38
                   ],
                   "enabled": {
                     "equals": 0,
@@ -854,37 +882,17 @@
                 },
                 {
                   "bounds": [
-                    331,
-                    128,
-                    41,
+                    181,
+                    179,
+                    42,
                     11
                   ],
                   "name": "high-width-label",
                   "size": 9,
                   "text": {
-                    "default": "High"
+                    "default": "Slope"
                   },
                   "type": "Label"
-                },
-                {
-                  "bounds": [
-                    161,
-                    4,
-                    2,
-                    134
-                  ],
-                  "name": "divider",
-                  "type": "EtchedFrame"
-                },
-                {
-                  "bounds": [
-                    166,
-                    70,
-                    204,
-                    2
-                  ],
-                  "name": "line",
-                  "type": "EtchedFrame"
                 }
               ],
               "title": {
@@ -895,71 +903,43 @@
               "children": [
                 {
                   "bounds": [
-                    58,
+                    48,
                     22,
-                    57,
+                    54,
                     11
                   ],
                   "name": "table-heading-1",
-                  "size": 8,
+                  "size": 9,
                   "text": {
-                    "default": "Low shelf"
+                    "default": "Gain (dB)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    121,
+                    108,
                     22,
-                    57,
+                    54,
                     11
                   ],
                   "name": "table-heading-2",
-                  "size": 8,
+                  "size": 9,
                   "text": {
-                    "default": "Band 1"
+                    "default": "Hz"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    184,
+                    168,
                     22,
-                    57,
+                    54,
                     11
                   ],
                   "name": "table-heading-3",
-                  "size": 8,
+                  "size": 9,
                   "text": {
-                    "default": "Band 2"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    247,
-                    22,
-                    57,
-                    11
-                  ],
-                  "name": "table-heading-4",
-                  "size": 8,
-                  "text": {
-                    "default": "Band 3"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    310,
-                    22,
-                    57,
-                    11
-                  ],
-                  "name": "table-heading-5",
-                  "size": 8,
-                  "text": {
-                    "default": "High shelf"
+                    "default": "Width"
                   },
                   "type": "Label"
                 },
@@ -968,21 +948,21 @@
                   "bounds": [
                     6,
                     37,
-                    50,
+                    40,
                     13
                   ],
                   "name": "table-row-1",
                   "size": 10,
                   "text": {
-                    "default": "Gain"
+                    "default": "Low"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    58,
+                    48,
                     34,
-                    57,
+                    54,
                     20
                   ],
                   "enabled": {
@@ -1018,176 +998,9 @@
                 },
                 {
                   "bounds": [
-                    121,
+                    108,
                     34,
-                    57,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED3"
-                  },
-                  "max": {
-                    "property": "MAX3"
-                  },
-                  "min": {
-                    "property": "MIN3"
-                  },
-                  "name": "band-1-gain-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          3,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT3",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Band 1 gain (dB)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    184,
-                    34,
-                    57,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED6"
-                  },
-                  "max": {
-                    "property": "MAX6"
-                  },
-                  "min": {
-                    "property": "MIN6"
-                  },
-                  "name": "band-2-gain-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          6,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT6",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Band 2 gain (dB)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    247,
-                    34,
-                    57,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED9"
-                  },
-                  "max": {
-                    "property": "MAX9"
-                  },
-                  "min": {
-                    "property": "MIN9"
-                  },
-                  "name": "band-3-gain-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          9,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT9",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Band 3 gain (dB)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    310,
-                    34,
-                    57,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED12"
-                  },
-                  "max": {
-                    "property": "MAX12"
-                  },
-                  "min": {
-                    "property": "MIN12"
-                  },
-                  "name": "high-gain-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          12,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT12",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "High shelf gain (dB)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "align": "left",
-                  "bounds": [
-                    6,
-                    67,
-                    50,
-                    13
-                  ],
-                  "name": "table-row-2",
-                  "size": 10,
-                  "text": {
-                    "default": "Hz"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    58,
-                    64,
-                    57,
+                    54,
                     20
                   ],
                   "enabled": {
@@ -1223,9 +1036,100 @@
                 },
                 {
                   "bounds": [
-                    121,
+                    168,
+                    34,
+                    54,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "low-width-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Low shelf slope"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    67,
+                    40,
+                    13
+                  ],
+                  "name": "table-row-2",
+                  "size": 10,
+                  "text": {
+                    "default": "Band 1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
                     64,
-                    57,
+                    54,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "band-1-gain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Band 1 gain (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    108,
+                    64,
+                    54,
                     20
                   ],
                   "enabled": {
@@ -1261,9 +1165,100 @@
                 },
                 {
                   "bounds": [
-                    184,
+                    168,
                     64,
-                    57,
+                    54,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "band-1-width-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Band 1 width"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    97,
+                    40,
+                    13
+                  ],
+                  "name": "table-row-3",
+                  "size": 10,
+                  "text": {
+                    "default": "Band 2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    94,
+                    54,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "band-2-gain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Band 2 gain (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    108,
+                    94,
+                    54,
                     20
                   ],
                   "enabled": {
@@ -1299,9 +1294,100 @@
                 },
                 {
                   "bounds": [
-                    247,
-                    64,
-                    57,
+                    168,
+                    94,
+                    54,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "band-2-width-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Band 2 width"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    127,
+                    40,
+                    13
+                  ],
+                  "name": "table-row-4",
+                  "size": 10,
+                  "text": {
+                    "default": "Band 3"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    124,
+                    54,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "band-3-gain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Band 3 gain (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    108,
+                    124,
+                    54,
                     20
                   ],
                   "enabled": {
@@ -1337,176 +1423,9 @@
                 },
                 {
                   "bounds": [
-                    310,
-                    64,
-                    57,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED13"
-                  },
-                  "max": {
-                    "property": "MAX13"
-                  },
-                  "min": {
-                    "property": "MIN13"
-                  },
-                  "name": "high-frequency-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          13,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT13",
-                  "simple": true,
-                  "step": 1,
-                  "tooltip": {
-                    "default": "High shelf (Hz)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "align": "left",
-                  "bounds": [
-                    6,
-                    97,
-                    50,
-                    13
-                  ],
-                  "name": "table-row-3",
-                  "size": 10,
-                  "text": {
-                    "default": "Width"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    58,
-                    94,
-                    57,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "low-width-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "simple": true,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Low shelf slope"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    121,
-                    94,
-                    57,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED5"
-                  },
-                  "max": {
-                    "property": "MAX5"
-                  },
-                  "min": {
-                    "property": "MIN5"
-                  },
-                  "name": "band-1-width-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          5,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT5",
-                  "simple": true,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Band 1 width"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    184,
-                    94,
-                    57,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED8"
-                  },
-                  "max": {
-                    "property": "MAX8"
-                  },
-                  "min": {
-                    "property": "MIN8"
-                  },
-                  "name": "band-2-width-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          8,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT8",
-                  "simple": true,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Band 2 width"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    247,
-                    94,
-                    57,
+                    168,
+                    124,
+                    54,
                     20
                   ],
                   "enabled": {
@@ -1541,10 +1460,101 @@
                   "type": "Spinner"
                 },
                 {
+                  "align": "left",
                   "bounds": [
-                    310,
-                    94,
-                    57,
+                    6,
+                    157,
+                    40,
+                    13
+                  ],
+                  "name": "table-row-5",
+                  "size": 10,
+                  "text": {
+                    "default": "High"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    48,
+                    154,
+                    54,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED12"
+                  },
+                  "max": {
+                    "property": "MAX12"
+                  },
+                  "min": {
+                    "property": "MIN12"
+                  },
+                  "name": "high-gain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          12,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT12",
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "High shelf gain (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    108,
+                    154,
+                    54,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED13"
+                  },
+                  "max": {
+                    "property": "MAX13"
+                  },
+                  "min": {
+                    "property": "MIN13"
+                  },
+                  "name": "high-frequency-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          13,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT13",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "High shelf (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    168,
+                    154,
+                    54,
                     20
                   ],
                   "enabled": {
@@ -1900,12 +1910,12 @@
           "type": "Settings"
         }
       ],
-      "height": 160,
+      "height": 214,
       "help": {
         "default": "Three bands to boost or cut anywhere, with a shelf at each end for the lows and highs. The last row is how wide each band is, or how steep each shelf.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 376
+      "width": 228
     }
   }
 }
