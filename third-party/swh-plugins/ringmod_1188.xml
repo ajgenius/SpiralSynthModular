@@ -113,6 +113,10 @@
 
 			for (pos = 0; pos &lt; sample_count; pos++) {
 				o = f_round(offset);
+				if (o >= sample_rate) {
+					o = 0;
+				}
+
 				buffer_write(output[pos], input[pos] *
 				 (depth * (((sin / scale) * sin_tbl[o]) +
 				   ((tri / scale) * tri_tbl[o]) +
