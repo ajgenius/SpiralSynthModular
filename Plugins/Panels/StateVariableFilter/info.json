@@ -493,37 +493,6 @@
                 },
                 {
                   "bounds": [
-                    108,
-                    0,
-                    18,
-                    18
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED{input}"
-                  },
-                  "name": "{id}-port",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETPORTENABLED",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "ENABLED{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Offer this input as a port"
-                  },
-                  "type": "CheckBox"
-                },
-                {
-                  "bounds": [
                     145,
                     0,
                     18,
@@ -575,6 +544,106 @@
               "name": "rows",
               "step_y": 24,
               "type": "Repeat"
+            },
+            {
+              "bounds": [
+                120,
+                28,
+                18,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "type",
+                  "input": 1
+                }
+              ],
+              "name": "ports",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                120,
+                76,
+                18,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "q",
+                  "input": 3
+                }
+              ],
+              "name": "ports-2",
+              "step_y": 24,
+              "type": "Repeat"
             }
           ],
           "name": "settings",
@@ -586,6 +655,16 @@
       "help": {
         "default": "Low, high and band pass, band reject and all pass in one filter.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
+      "inputs": [
+        {
+          "input": 2,
+          "port": "always"
+        },
+        {
+          "input": 4,
+          "port": "always"
+        }
+      ],
       "schema_version": 1,
       "width": 116
     }

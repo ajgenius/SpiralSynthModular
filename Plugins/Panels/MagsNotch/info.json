@@ -354,37 +354,6 @@
                 },
                 {
                   "bounds": [
-                    192,
-                    0,
-                    18,
-                    18
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED{input}"
-                  },
-                  "name": "{id}-port",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETPORTENABLED",
-                        "with": [
-                          "{input}",
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "ENABLED{input}",
-                  "size": 14,
-                  "tooltip": {
-                    "default": "Offer this input as a port"
-                  },
-                  "type": "CheckBox"
-                },
-                {
-                  "bounds": [
                     229,
                     0,
                     18,
@@ -429,6 +398,56 @@
                 }
               ],
               "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                204,
+                76,
+                18,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "stages",
+                  "input": 2
+                }
+              ],
+              "name": "ports",
               "step_y": 24,
               "type": "Repeat"
             },
@@ -480,6 +499,16 @@
       "help": {
         "default": "Cuts out one band. More stages make steeper sides.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
+      "inputs": [
+        {
+          "input": 0,
+          "port": "always"
+        },
+        {
+          "input": 1,
+          "port": "always"
+        }
+      ],
       "schema_version": 1,
       "width": 116
     }
