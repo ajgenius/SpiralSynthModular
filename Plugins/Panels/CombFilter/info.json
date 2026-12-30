@@ -21,243 +21,107 @@
       "children": [
         {
           "bounds": [
-            0,
-            0,
-            118,
-            90
+            13,
+            6,
+            20,
+            70
           ],
-          "name": "pages",
-          "page_padding": 0,
-          "pages": [
-            {
-              "children": [
-                {
-                  "bounds": [
-                    17,
-                    4,
-                    20,
-                    56
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "mapping": {
-                    "base": 2,
-                    "kind": "symmetric_log"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "spacing",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT0",
-                  "tooltip": {
-                    "default": "Spacing (Hz)"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    8,
-                    62,
-                    38,
-                    11
-                  ],
-                  "name": "spacing-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Spacing"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    59,
-                    16,
-                    45,
-                    45
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "feedback",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT1",
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Feedback"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    54,
-                    62,
-                    54,
-                    11
-                  ],
-                  "name": "feedback-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Feedback"
-                  },
-                  "type": "Label"
-                }
-              ],
-              "title": {
-                "default": "Control"
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "mapping": {
+            "base": 2,
+            "kind": "symmetric_log"
+          },
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "spacing",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
               }
-            },
-            {
-              "children": [
-                {
-                  "bounds": [
-                    3,
-                    4,
-                    110,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "spacing-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "page": 10,
-                  "property": "DEFAULT0",
-                  "simple": false,
-                  "step": 1,
-                  "tooltip": {
-                    "default": "Spacing (Hz)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    3,
-                    24,
-                    110,
-                    11
-                  ],
-                  "name": "spacing-number-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Spacing (Hz)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    3,
-                    39,
-                    110,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "feedback-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "page": 0.1,
-                  "property": "DEFAULT1",
-                  "simple": false,
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Feedback"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    3,
-                    59,
-                    110,
-                    11
-                  ],
-                  "name": "feedback-number-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Feedback"
-                  },
-                  "type": "Label"
-                }
-              ],
-              "title": {
-                "default": "Numbers"
-              }
-            }
+            ]
+          },
+          "property": "DEFAULT0",
+          "tooltip": {
+            "default": "Spacing (Hz)"
+          },
+          "type": "Slider",
+          "vertical": true
+        },
+        {
+          "bounds": [
+            13,
+            76,
+            20,
+            11
           ],
-          "tab_height": 14,
-          "type": "Notebook"
+          "name": "spacing-label",
+          "text": {
+            "default": "Spacing"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            56,
+            4,
+            45,
+            45
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED1"
+          },
+          "max": {
+            "property": "MAX1"
+          },
+          "min": {
+            "property": "MIN1"
+          },
+          "name": "feedback",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  1,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT1",
+          "step": 0.01,
+          "tooltip": {
+            "default": "Feedback"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            51,
+            49,
+            55,
+            11
+          ],
+          "name": "feedback-label",
+          "text": {
+            "default": "Feedback"
+          },
+          "type": "Label"
         },
         {
           "bounds": [
