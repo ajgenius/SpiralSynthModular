@@ -17,6 +17,7 @@
 */ 
 #include "FilterPlugin.h"
 #include "SpiralIcon.xpm"
+#include <algorithm>
 
 using namespace std;
 using namespace Spiral::Core;
@@ -109,6 +110,8 @@ void FilterPlugin::Reset()
 
 	fs=m_HostInfo->SAMPLERATE;
 
+	if (iir.history)
+		std::fill(iir.history, iir.history + 2 * iir.length, 0.0f);
 	SetupCoeffs();
 }
 
