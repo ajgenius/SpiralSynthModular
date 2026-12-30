@@ -9,6 +9,7 @@
         "color_role": ["string"],
         "file": ["object"],
         "glyph": ["string"],
+        "hold": ["boolean"],
         "label": ["string"],
         "list": ["object"],
         "max": ["integer", "object"],

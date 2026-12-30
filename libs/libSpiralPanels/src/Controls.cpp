@@ -810,6 +810,8 @@ namespace Spiral
 			PanelControl(panel, node),
 			m_Button(NULL),
 			m_LED(led),
+			m_Hold(!led && node.Get("hold") && node.Get("hold")->GetType() == Spumoni::JSON::Boolean &&
+				node.Get("hold")->AsBool()),
 			m_TextBound(false),
 			m_Text(TextOf(node.Get("text"))),
 			m_HasChoice(node.Get("choice") != NULL),
@@ -832,6 +834,9 @@ namespace Spiral
 
 		ButtonControl::Mode ButtonControl::ButtonMode() const
 		{
+			if (m_Hold)
+				return Momentary;
+
 			if (m_HasChoice && !IsToggle())
 				return Radio;
 
@@ -840,7 +845,7 @@ namespace Spiral
 
 		void ButtonControl::Load()
 		{
-			if (!Property())
+			if (!Property() || m_Hold)
 				return;
 
 			m_Button->SetPressed(Selects(Physical()));

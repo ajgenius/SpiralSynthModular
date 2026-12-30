@@ -326,6 +326,7 @@ namespace Spiral
 			virtual bool Selects(double value) const;
 			void Changed(bool pressed);
 			Mode ButtonMode() const;
+			bool Holds() const { return m_Hold; }
 			const std::string &Label() const { return m_Text; }
 
 		protected:
@@ -336,6 +337,7 @@ namespace Spiral
 
 			ButtonView *m_Button;
 			bool m_LED;
+			bool m_Hold;
 			Spiral::Data::ValueRule m_TextRule;
 			bool m_TextBound;
 			std::string m_Text;

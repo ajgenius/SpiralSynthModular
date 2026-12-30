@@ -950,6 +950,9 @@ namespace Spiral
 				else if (owner.ButtonMode() == ButtonControl::Toggle)
 					button->type(FL_TOGGLE_BUTTON);
 
+				if (owner.Holds())
+					button->when(FL_WHEN_CHANGED);
+
 				if (node.Get("pressed") && node.Get("pressed")->AsBool())
 					button->value(1);
 
