@@ -234,6 +234,11 @@
     <callback event="run"><![CDATA[
       unsigned long pos;
 
+      const float g0 = LIMIT(fb0, -0.999f, 0.999f);
+      const float g1 = LIMIT(fb1, -0.999f, 0.999f);
+      const float g2 = LIMIT(fb2, -0.999f, 0.999f);
+      const float g3 = LIMIT(fb3, -0.999f, 0.999f);
+
       ap_set_delay(ap,   f0 * sr_r_2);
       ap_set_delay(ap+1, f0 * sr_r_2);
       ap_set_delay(ap+2, f0 * sr_r_2);
@@ -252,22 +257,22 @@
       ap_set_delay(ap+15, f3 * sr_r_2);
 
       for (pos = 0; pos < sample_count; pos++) {
-	y0 = ap_run(ap,   input[pos] + y0 * fb0);
+	y0 = ap_run(ap,   input[pos] + y0 * g0);
 	y0 = ap_run(ap+1,   y0);
 	y0 = ap_run(ap+2,   y0);
 	y0 = ap_run(ap+3,   y0);
 
-	y1 = ap_run(ap+4,   y0 + y1 * fb1);
+	y1 = ap_run(ap+4,   y0 + y1 * g1);
 	y1 = ap_run(ap+5,   y1);
 	y1 = ap_run(ap+6,   y1);
 	y1 = ap_run(ap+7,   y1);
 
-	y2 = ap_run(ap+8,  y1 + y2 * fb2);
+	y2 = ap_run(ap+8,  y1 + y2 * g2);
 	y2 = ap_run(ap+9,  y2);
 	y2 = ap_run(ap+10, y2);
 	y2 = ap_run(ap+11, y2);
 
-	y3 = ap_run(ap+12, y2 + y3 * fb3);
+	y3 = ap_run(ap+12, y2 + y3 * g3);
 	y3 = ap_run(ap+13, y3);
 	y3 = ap_run(ap+14, y3);
 	y3 = ap_run(ap+15, y3);
