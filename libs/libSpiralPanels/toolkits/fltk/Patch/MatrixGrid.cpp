@@ -5,6 +5,7 @@
 #include "JSON.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Group.H>
+#include "GridDrawing.h"
 #include "VolumeSlider.h"
 #include <FL/Fl_Widget.H>
 #include <FL/Fl_Window.H>
@@ -51,18 +52,7 @@ namespace Spiral
 					const int gutter = (int)grid.Gutter;
 					const int x0 = x() + gutter;
 					const int w0 = w() - gutter;
-					const Fl_Widget *under = parent();
-
-					while (under && under != window() && under->box() == FL_NO_BOX)
-						under = under->parent();
-					if (under && gutter > 0)
-					{
-						const bool own = under == window();
-						fl_push_clip(x(), y(), gutter, h());
-						fl_draw_box(under->box(), own ? 0 : under->x(), own ? 0 : under->y(), under->w(), under->h(),
-							under->color());
-						fl_pop_clip();
-					}
+					DrawPanelFace(*this, x(), y(), gutter, h());
 
 					fl_color(m_Look.Colour("face"));
 					fl_rectf(x0, y(), w0, h());
@@ -80,7 +70,7 @@ namespace Spiral
 							Fl_Color colour = CellColour(c, r, start);
 
 							if (grid.PastEnd(c))
-								colour = fl_color_average(colour, m_Look.Colour("past_end"), 0.7f);
+								colour = PastEndColour(colour, m_Look);
 
 							fl_color(colour);
 

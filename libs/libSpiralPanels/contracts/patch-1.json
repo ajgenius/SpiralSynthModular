@@ -80,6 +80,22 @@
         "add_route": ["string"],
         "remove_route": ["string"]
       }
+    },
+    "StepLevels": {
+      "extends": "Controls::Control",
+      "attributes": {
+        "columns": ["integer"],
+        "first": ["integer"],
+        "gutter": ["integer"],
+        "header": ["integer"],
+        "high": ["string"],
+        "length": ["string"],
+        "live": ["string"],
+        "locked": ["string"],
+        "low": ["string"],
+        "rows": ["integer"],
+        "value": ["string"]
+      }
     }
   }
 }

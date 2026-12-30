@@ -3,6 +3,7 @@
 #define SPIRAL_PANELS_PATCH_H
 
 #include "Controls.h"
+#include "LevelGrid.h"
 #include "NoteGrid.h"
 #include <ctime>
 #include <string>
@@ -249,6 +250,40 @@ namespace Spiral
 			bool m_Marking;
 			std::vector<unsigned char> m_Cells, m_Volumes, m_Ends;
 			GridNote m_Applied;
+		};
+
+		class StepLevelsControl: public PanelControl
+		{
+		public:
+			static PanelControl *Create(Panel &panel, const Spumoni::JSON &node);
+
+			virtual void Load();
+			virtual void Refresh();
+			void DeclareEvents(std::vector<Event> &out) const;
+
+			LevelGrid &Grid();
+			void Press(double x, double y);
+			void Drag(double x, double y);
+			void Release();
+			void Nudge(double x, int steps);
+			void Clear(double x);
+
+		protected:
+			struct Step
+			{
+				const PanelProperty *Value, *Live, *Low, *High, *Locked;
+				int Waiting;
+				Step(): Value(NULL), Live(NULL), Low(NULL), High(NULL), Locked(NULL), Waiting(0) {}
+			};
+
+			StepLevelsControl(Panel &panel, const Spumoni::JSON &node);
+			void Act(const std::vector<int> &columns);
+
+			RollView *m_View;
+			LevelGrid m_Grid;
+			const PanelProperty *m_Length;
+			int m_First;
+			std::vector<Step> m_Steps;
 		};
 	}
 }

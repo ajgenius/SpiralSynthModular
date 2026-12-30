@@ -23,10 +23,11 @@ libSpiralPanels_la_SOURCES = \
 	include/Panel.h src/Panel.cpp \
 	include/Controls.h src/Controls.cpp src/ControlSupport.h \
 	include/NoteGrid.h src/NoteGrid.cpp \
+	include/LevelGrid.h src/LevelGrid.cpp \
 	src/Basic/LEDButton.cpp \
 	include/Input.h src/Input/EnvelopeCurve.cpp src/Input/ValueTable.cpp \
 	include/Meters.h src/Meters/FunctionPlot.cpp src/Meters/LCD.cpp src/Meters/LED.cpp src/Meters/LoopWaveform.cpp src/Meters/MeterBar.cpp src/Meters/SampleWaveform.cpp src/Meters/Scope.cpp src/Meters/SevenSegment.cpp src/Meters/TimingNotation.cpp \
-	include/Patch.h src/Patch/MatrixGrid.cpp src/Patch/PianoKeys.cpp src/Patch/PianoRoll.cpp src/Patch/PortList.cpp
+	include/Patch.h src/Patch/MatrixGrid.cpp src/Patch/PianoKeys.cpp src/Patch/PianoRoll.cpp src/Patch/PortList.cpp src/Patch/StepLevels.cpp
 
 contractsdir = $(pkgdatadir)/panel-contracts
 dist_contracts_DATA = contracts/controls-1.json contracts/basic-1.json contracts/input-1.json contracts/meters-1.json contracts/patch-1.json

@@ -33,11 +33,12 @@ libSpiralPanelsFltk_la_SOURCES = \
 	Meters/ScopeView.h \
 	Meters/TimingNotation.cpp Meters/TimingNotationDrawing.h \
 	Meters/SevenSegment.cpp \
-	Patch/VolumeSlider.h Patch/MatrixGrid.cpp \
+	Patch/GridDrawing.h Patch/VolumeSlider.h Patch/MatrixGrid.cpp \
 	Patch/PianoKeyboard.h \
 	Patch/PianoKeys.cpp \
 	Patch/PianoRoll.cpp \
-	Patch/PortList.cpp
+	Patch/PortList.cpp \
+	Patch/StepLevels.cpp
 
 libSpiralPanelsFltk_la_LDFLAGS = -shared -version-info $(LT_VERSION_INFO) -no-undefined
 libSpiralPanelsFltk_la_LIBADD = \
