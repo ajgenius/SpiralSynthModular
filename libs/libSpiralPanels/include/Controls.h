@@ -302,6 +302,7 @@ namespace Spiral
 			bool m_BoundItems;
 			Spiral::Data::ControlValue m_Items;
 			std::vector<double> m_Values;
+			std::map<double, int> m_Also;
 			std::vector<int> m_Indices;
 		};
 

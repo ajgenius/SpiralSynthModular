@@ -697,6 +697,11 @@ namespace Spiral
 					m_Indices.push_back(index);
 					m_Values.resize(index + 1, 0);
 					m_Values[index] = thisValued ? NumberOf(item->Get("value"), 0) : (double)i;
+
+					const Spumoni::JSON *also = thisValued ? item->Get("also") : NULL;
+
+					for (size_t v = 0; also && v < also->Size(); ++v)
+						m_Also[NumberOf(also->At(v), 0)] = index;
 				}
 			}
 
@@ -773,7 +778,11 @@ namespace Spiral
 					fallback = index;
 			}
 
-			if (m_BoundItems)
+			const std::map<double, int>::const_iterator also = m_Also.find(value);
+
+			if (also != m_Also.end())
+				m_Choice->Select(also->second);
+			else if (m_BoundItems)
 				m_Choice->Select(fallback);
 		}
 
