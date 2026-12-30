@@ -29,21 +29,25 @@
           "bounds": [
             0,
             0,
-            320,
-            190
+            236,
+            128
           ],
           "name": "pages",
-          "page_padding": 4,
+          "page_padding": 0,
           "pages": [
             {
               "children": [
                 {
                   "bounds": [
-                    6,
-                    2,
-                    20,
-                    96
+                    7,
+                    3,
+                    40,
+                    40
                   ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
                   "mapping": "sqrt",
                   "max": {
                     "property": "MAX0"
@@ -66,16 +70,16 @@
                   },
                   "property": "DEFAULT0",
                   "tooltip": {
-                    "default": "Roomsize (m)"
+                    "default": "Room size (m)"
                   },
-                  "type": "Slider"
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    -4,
-                    100,
-                    40,
-                    12
+                    7,
+                    44,
+                    41,
+                    11
                   ],
                   "name": "room-label",
                   "size": 9,
@@ -86,11 +90,66 @@
                 },
                 {
                   "bounds": [
-                    49,
-                    2,
-                    20,
-                    96
+                    7,
+                    59,
+                    40,
+                    40
                   ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "damping",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Damping"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    7,
+                    100,
+                    41,
+                    11
+                  ],
+                  "name": "damping-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Damping"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    60,
+                    3,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
                   "mapping": "sqrt",
                   "max": {
                     "property": "MAX1"
@@ -113,16 +172,16 @@
                   },
                   "property": "DEFAULT1",
                   "tooltip": {
-                    "default": "Reverb time (s)"
+                    "default": "Time (secs)"
                   },
-                  "type": "Slider"
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    39,
-                    100,
-                    40,
-                    12
+                    54,
+                    44,
+                    52,
+                    11
                   ],
                   "name": "time-label",
                   "size": 9,
@@ -133,57 +192,15 @@
                 },
                 {
                   "bounds": [
-                    92,
-                    2,
-                    20,
-                    96
-                  ],
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "damping",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "tooltip": {
-                    "default": "Damping"
-                  },
-                  "type": "Slider"
-                },
-                {
-                  "bounds": [
-                    82,
-                    100,
+                    60,
+                    59,
                     40,
-                    12
+                    40
                   ],
-                  "name": "damping-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Damp"
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
                   },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    135,
-                    2,
-                    20,
-                    96
-                  ],
                   "max": {
                     "property": "MAX3"
                   },
@@ -204,32 +221,37 @@
                     ]
                   },
                   "property": "DEFAULT3",
+                  "step": 0.01,
                   "tooltip": {
-                    "default": "Input bandwidth"
+                    "default": "Bandwidth"
                   },
-                  "type": "Slider"
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    125,
+                    54,
                     100,
-                    40,
-                    12
+                    52,
+                    11
                   ],
                   "name": "bandwidth-label",
                   "size": 9,
                   "text": {
-                    "default": "Band"
+                    "default": "Bandwidth"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    178,
-                    2,
+                    120,
+                    4,
                     20,
-                    96
+                    94
                   ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
                   "max": {
                     "property": "MAX4"
                   },
@@ -251,16 +273,17 @@
                   },
                   "property": "DEFAULT4",
                   "tooltip": {
-                    "default": "Dry signal level (dB)"
+                    "default": "Dry (dB)"
                   },
-                  "type": "Slider"
+                  "type": "Slider",
+                  "vertical": true
                 },
                 {
                   "bounds": [
-                    168,
+                    113,
                     100,
-                    40,
-                    12
+                    34,
+                    11
                   ],
                   "name": "dry-label",
                   "size": 9,
@@ -271,11 +294,15 @@
                 },
                 {
                   "bounds": [
-                    221,
-                    2,
+                    160,
+                    4,
                     20,
-                    96
+                    94
                   ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
                   "max": {
                     "property": "MAX5"
                   },
@@ -297,16 +324,17 @@
                   },
                   "property": "DEFAULT5",
                   "tooltip": {
-                    "default": "Early reflection level (dB)"
+                    "default": "Early (dB)"
                   },
-                  "type": "Slider"
+                  "type": "Slider",
+                  "vertical": true
                 },
                 {
                   "bounds": [
-                    211,
+                    153,
                     100,
-                    40,
-                    12
+                    34,
+                    11
                   ],
                   "name": "early-label",
                   "size": 9,
@@ -317,11 +345,15 @@
                 },
                 {
                   "bounds": [
-                    264,
-                    2,
+                    200,
+                    4,
                     20,
-                    96
+                    94
                   ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
                   "max": {
                     "property": "MAX6"
                   },
@@ -343,16 +375,17 @@
                   },
                   "property": "DEFAULT6",
                   "tooltip": {
-                    "default": "Tail level (dB)"
+                    "default": "Tail (dB)"
                   },
-                  "type": "Slider"
+                  "type": "Slider",
+                  "vertical": true
                 },
                 {
                   "bounds": [
-                    254,
+                    193,
                     100,
-                    40,
-                    12
+                    34,
+                    11
                   ],
                   "name": "tail-label",
                   "size": 9,
@@ -362,34 +395,30 @@
                   "type": "Label"
                 }
               ],
-              "title": "Reverb"
+              "title": {
+                "default": "Control"
+              }
             },
             {
               "children": [
                 {
-                  "align": "left",
                   "bounds": [
-                    4,
-                    2,
-                    170,
-                    16
+                    8,
+                    5,
+                    106,
+                    20
                   ],
-                  "name": "room-name",
-                  "size": 10,
-                  "text": {
-                    "default": "Roomsize (m)"
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
                   },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    180,
-                    2,
-                    70,
-                    16
-                  ],
-                  "format": "%.2f",
-                  "name": "room-value",
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "room-number",
                   "on": {
                     "value_changed": [
                       {
@@ -403,32 +432,45 @@
                     ]
                   },
                   "property": "DEFAULT0",
-                  "type": "TextEntry"
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Room size (m)"
+                  },
+                  "type": "Spinner"
                 },
                 {
-                  "align": "left",
                   "bounds": [
-                    4,
-                    23,
-                    170,
-                    16
+                    6,
+                    25,
+                    110,
+                    11
                   ],
-                  "name": "time-name",
-                  "size": 10,
+                  "name": "room-number-label",
+                  "size": 9,
                   "text": {
-                    "default": "Reverb time (s)"
+                    "default": "Room size (m)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    180,
-                    23,
-                    70,
-                    16
+                    120,
+                    5,
+                    106,
+                    20
                   ],
-                  "format": "%.2f",
-                  "name": "time-value",
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "time-number",
                   "on": {
                     "value_changed": [
                       {
@@ -442,32 +484,45 @@
                     ]
                   },
                   "property": "DEFAULT1",
-                  "type": "TextEntry"
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Time (secs)"
+                  },
+                  "type": "Spinner"
                 },
                 {
-                  "align": "left",
                   "bounds": [
-                    4,
-                    44,
-                    170,
-                    16
+                    118,
+                    25,
+                    110,
+                    11
                   ],
-                  "name": "damping-name",
-                  "size": 10,
+                  "name": "time-number-label",
+                  "size": 9,
                   "text": {
-                    "default": "Damping"
+                    "default": "Time (secs)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    180,
-                    44,
-                    70,
-                    16
+                    8,
+                    40,
+                    106,
+                    20
                   ],
-                  "format": "%.2f",
-                  "name": "damping-value",
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "damping-number",
                   "on": {
                     "value_changed": [
                       {
@@ -481,32 +536,45 @@
                     ]
                   },
                   "property": "DEFAULT2",
-                  "type": "TextEntry"
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Damping"
+                  },
+                  "type": "Spinner"
                 },
                 {
-                  "align": "left",
                   "bounds": [
-                    4,
-                    65,
-                    170,
-                    16
+                    6,
+                    60,
+                    110,
+                    11
                   ],
-                  "name": "bandwidth-name",
-                  "size": 10,
+                  "name": "damping-number-label",
+                  "size": 9,
                   "text": {
-                    "default": "Input bandwidth"
+                    "default": "Damping"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    180,
-                    65,
-                    70,
-                    16
+                    120,
+                    40,
+                    106,
+                    20
                   ],
-                  "format": "%.2f",
-                  "name": "bandwidth-value",
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "bandwidth-number",
                   "on": {
                     "value_changed": [
                       {
@@ -520,32 +588,45 @@
                     ]
                   },
                   "property": "DEFAULT3",
-                  "type": "TextEntry"
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Bandwidth"
+                  },
+                  "type": "Spinner"
                 },
                 {
-                  "align": "left",
                   "bounds": [
-                    4,
-                    86,
-                    170,
-                    16
+                    118,
+                    60,
+                    110,
+                    11
                   ],
-                  "name": "dry-name",
-                  "size": 10,
+                  "name": "bandwidth-number-label",
+                  "size": 9,
                   "text": {
-                    "default": "Dry signal level (dB)"
+                    "default": "Bandwidth"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    180,
-                    86,
-                    70,
-                    16
+                    8,
+                    76,
+                    68,
+                    20
                   ],
-                  "format": "%.2f",
-                  "name": "dry-value",
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "dry-number",
                   "on": {
                     "value_changed": [
                       {
@@ -559,32 +640,45 @@
                     ]
                   },
                   "property": "DEFAULT4",
-                  "type": "TextEntry"
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Dry (dB)"
+                  },
+                  "type": "Spinner"
                 },
                 {
-                  "align": "left",
                   "bounds": [
-                    4,
-                    107,
-                    170,
-                    16
+                    6,
+                    96,
+                    72,
+                    11
                   ],
-                  "name": "early-name",
-                  "size": 10,
+                  "name": "dry-number-label",
+                  "size": 8,
                   "text": {
-                    "default": "Early reflection level (dB)"
+                    "default": "Dry (dB)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    180,
-                    107,
-                    70,
-                    16
+                    82,
+                    76,
+                    68,
+                    20
                   ],
-                  "format": "%.2f",
-                  "name": "early-value",
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "max": {
+                    "property": "MAX5"
+                  },
+                  "min": {
+                    "property": "MIN5"
+                  },
+                  "name": "early-number",
                   "on": {
                     "value_changed": [
                       {
@@ -598,32 +692,45 @@
                     ]
                   },
                   "property": "DEFAULT5",
-                  "type": "TextEntry"
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Early (dB)"
+                  },
+                  "type": "Spinner"
                 },
                 {
-                  "align": "left",
                   "bounds": [
-                    4,
-                    128,
-                    170,
-                    16
+                    80,
+                    96,
+                    72,
+                    11
                   ],
-                  "name": "tail-name",
-                  "size": 10,
+                  "name": "early-number-label",
+                  "size": 8,
                   "text": {
-                    "default": "Tail level (dB)"
+                    "default": "Early (dB)"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    180,
-                    128,
-                    70,
-                    16
+                    158,
+                    76,
+                    68,
+                    20
                   ],
-                  "format": "%.2f",
-                  "name": "tail-value",
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "tail-number",
                   "on": {
                     "value_changed": [
                       {
@@ -637,22 +744,307 @@
                     ]
                   },
                   "property": "DEFAULT6",
-                  "type": "TextEntry"
+                  "simple": true,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Tail (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    156,
+                    96,
+                    72,
+                    11
+                  ],
+                  "name": "tail-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Tail (dB)"
+                  },
+                  "type": "Label"
                 }
               ],
-              "title": "Numbers"
+              "title": {
+                "default": "Numbers"
+              }
             }
           ],
-          "tab_height": 18,
+          "tab_height": 14,
           "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            360,
+            232
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                156,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                230,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                306,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                320,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    144,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    218,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    300,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.2f",
+                  "id": "room",
+                  "input": 0,
+                  "text": "Room size (m)"
+                },
+                {
+                  "format": "%.2f",
+                  "id": "time",
+                  "input": 1,
+                  "text": "Time (secs)"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "damping",
+                  "input": 2,
+                  "text": "Damping"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "bandwidth",
+                  "input": 3,
+                  "text": "Bandwidth"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "dry",
+                  "input": 4,
+                  "text": "Dry (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "early",
+                  "input": 5,
+                  "text": "Early (dB)"
+                },
+                {
+                  "format": "%.1f",
+                  "id": "tail",
+                  "input": 6,
+                  "text": "Tail (dB)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "GVerb settings",
+          "type": "Settings"
         }
       ],
-      "height": 190,
+      "height": 130,
       "help": {
-        "default": "A reverb with one input and two outputs. Room size and reverb time set the space and how long it rings, damping dulls the tail, and the input bandwidth dulls what goes in. Dry, early and tail set how much of each is heard."
+        "default": "A reverb with one input and two outputs. Room size and reverb time set the space and how long it rings, damping dulls the tail, and the input bandwidth dulls what goes in. Dry, early and tail set how much of each is heard.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 320
+      "width": 236
     }
   }
 }
