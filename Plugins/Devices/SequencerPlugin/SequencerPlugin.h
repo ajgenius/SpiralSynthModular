@@ -198,6 +198,8 @@ private:
 	bool MergeRecording();
 	bool BuildTake(Spiral::Core::EventClip &merged) const;
 	void Published();
+	void CaptureClip();
+	void ShowNotes();
 	void PublishKeysDown();
 	void DescribeSettings(Spiral::Core::Description &d) const;
 	double Speed(unsigned frame);
@@ -220,6 +222,7 @@ private:
 	std::vector<HeldNote> m_OverdubHeld;
 	SequencerInput m_InputNotes;
 	bool m_ClipChanged;
+	bool m_NotesChanged;
 	void OverdubEvent(const Spiral::Core::Event &event, unsigned frame);
 	Spiral::Core::FloatProperty m_Length, m_Position, m_ShownEnd, m_Speed, m_ShownGrid;
 	Spiral::Core::SignedProperty m_ShownGridNote;

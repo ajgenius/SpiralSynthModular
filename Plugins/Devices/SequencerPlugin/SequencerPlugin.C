@@ -57,6 +57,7 @@ SequencerPlugin::SequencerPlugin():
 	m_RecordingState(Property::ReadOnly, false),
 	m_NoteCut(Property::WriteOnly, false),
 	m_ClipChanged(false),
+	m_NotesChanged(false),
 	m_Chase(false),
 	m_Length(DefaultLinearFlags, 10 / 1.1025f, 0, 3600, 0.01f, 1),
 	m_Speed(DefaultLinearFlags, 1, -2, 2, 0.01f, 0.1f),
@@ -761,7 +762,7 @@ void SequencerPlugin::OverdubEvent(const Event &event, unsigned frame)
 			std::snprintf(m_RecordStatus, sizeof(m_RecordStatus), "Clip full. Note not recorded.");
 		else
 		{
-			Published();
+			CaptureClip();
 			if (before.Down && !before.Unchanged(RollRow(m_Clip, note.On.NoteNum, at)))
 				Emit(Playback, frame, before.Release());
 			m_ClipChanged = true;
@@ -873,7 +874,27 @@ void SequencerPlugin::ShowRows(const std::vector<double> &rows)
 
 void SequencerPlugin::Published()
 {
+	CaptureClip();
+	ShowNotes();
+}
+
+void SequencerPlugin::CaptureClip()
+{
 	m_Clip.ArrangeRows();
+	m_NotesChanged = true;
+	if (m_Sequences.empty())
+		return;
+
+	std::vector<NoteSpan> notes;
+	m_Clip.Notes(notes);
+	SavedSequence &seq = m_Sequences[m_Selected];
+	seq.Capture(m_Clip);
+	seq.ContentEnd = ContentEnd(m_Clip, notes);
+}
+
+void SequencerPlugin::ShowNotes()
+{
+	m_NotesChanged = false;
 	std::vector<NoteSpan> notes;
 	m_Clip.Notes(notes);
 				if (m_Sequences.empty())
@@ -885,9 +906,6 @@ void SequencerPlugin::Published()
 		return;
 	}
 
-	SavedSequence &seq = m_Sequences[m_Selected];
-	seq.Capture(m_Clip);
-	seq.ContentEnd = ContentEnd(m_Clip, notes);
 	NoteRows(m_Clip, notes, m_Rows[m_Selected]);
 	ShowRows(m_Rows[m_Selected]);
 }
@@ -903,6 +921,8 @@ void SequencerPlugin::ShowSequence(unsigned index)
 {
 	if (index != m_Selected && !m_Recording)
 		FinishNotes(0);
+	if (m_NotesChanged)
+		ShowNotes();
 	const SavedSequence &seq = m_Sequences[index];
 	m_Selected = index;
 	seq.Open(m_Clip);
@@ -1467,6 +1487,8 @@ void SequencerPlugin::Execute()
 		m_Queued = 0;
 
 	m_BlockFrame += frames;
+	if (m_NotesChanged)
+		ShowNotes();
 	if (ValueAsBoolean(m_Follow) && m_Active != m_Selected && !m_Recording && m_Playing)
 		ShowSequence(m_Active);
 	SetUnsigned(m_Pattern, m_Selected);
@@ -1714,6 +1736,8 @@ void SequencerPlugin::ExecuteCommands()
 			break;
 	}
 
+	if (m_NotesChanged)
+		ShowNotes();
 	if (!edited && !moved)
 		return;
 
