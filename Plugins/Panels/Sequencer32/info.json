@@ -1,0 +1,1947 @@
+{
+  "schema_version": 1,
+  "name": "Sequencer 32",
+  "icon": "BLOP",
+  "collection": "BLOP (Bandlimited LADSPA Oscillator Plugins)",
+  "type": "panel",
+  "for": {
+    "ladspa": 1676,
+    "ports": [
+      "input audio Gate (Open > 0)",
+      "input audio Step Trigger",
+      "input control Loop Steps (1 - 32)",
+      "input control Reset to Value on Gate Close?",
+      "input control Closed Gate Value",
+      "input control Value Step 0",
+      "input control Value Step 1",
+      "input control Value Step 2",
+      "input control Value Step 3",
+      "input control Value Step 4",
+      "input control Value Step 5",
+      "input control Value Step 6",
+      "input control Value Step 7",
+      "input control Value Step 8",
+      "input control Value Step 9",
+      "input control Value Step 10",
+      "input control Value Step 11",
+      "input control Value Step 12",
+      "input control Value Step 13",
+      "input control Value Step 14",
+      "input control Value Step 15",
+      "input control Value Step 16",
+      "input control Value Step 17",
+      "input control Value Step 18",
+      "input control Value Step 19",
+      "input control Value Step 20",
+      "input control Value Step 21",
+      "input control Value Step 22",
+      "input control Value Step 23",
+      "input control Value Step 24",
+      "input control Value Step 25",
+      "input control Value Step 26",
+      "input control Value Step 27",
+      "input control Value Step 28",
+      "input control Value Step 29",
+      "input control Value Step 30",
+      "input control Value Step 31",
+      "output audio Value Out"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1,
+      "Patch": 1
+    },
+    "panel": {
+      "auto_width": false,
+      "children": [
+        {
+          "bounds": [
+            3,
+            11,
+            80,
+            17
+          ],
+          "digits": 0,
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED2"
+          },
+          "max": {
+            "property": "MAX2"
+          },
+          "min": {
+            "property": "MIN2"
+          },
+          "name": "loop",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  2,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT2",
+          "simple": true,
+          "step": 1,
+          "tooltip": {
+            "default": "Steps"
+          },
+          "type": "Spinner"
+        },
+        {
+          "bounds": [
+            3,
+            29,
+            80,
+            11
+          ],
+          "name": "loop-label",
+          "size": 8,
+          "text": {
+            "default": "Steps"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            3,
+            46,
+            80,
+            20
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED3"
+          },
+          "name": "reset",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  3,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT3",
+          "size": 10,
+          "text": "Reset",
+          "tooltip": {
+            "default": "When the gate closes, go to Closed value instead of staying on the last step"
+          },
+          "type": "Button"
+        },
+        {
+          "bounds": [
+            3,
+            73,
+            80,
+            17
+          ],
+          "enabled": {
+            "all": [
+              {
+                "equals": 0,
+                "property": "CONNECTED4"
+              },
+              {
+                "not": {
+                  "equals": 0,
+                  "property": "VALUE3"
+                }
+              }
+            ]
+          },
+          "max": {
+            "property": "MAX4"
+          },
+          "min": {
+            "property": "MIN4"
+          },
+          "name": "closed",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  4,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT4",
+          "simple": true,
+          "step": 0.01,
+          "tooltip": {
+            "default": "Closed value"
+          },
+          "type": "Spinner"
+        },
+        {
+          "bounds": [
+            3,
+            91,
+            80,
+            11
+          ],
+          "name": "closed-label",
+          "size": 8,
+          "text": {
+            "default": "Closed value"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            83,
+            5,
+            468,
+            123
+          ],
+          "columns": 32,
+          "first": 5,
+          "gutter": 20,
+          "header": 11,
+          "high": "MAX{step}",
+          "length": "VALUE2",
+          "live": "VALUE{step}",
+          "locked": "CONNECTED{step}",
+          "low": "MIN{step}",
+          "name": "steps",
+          "on": {
+            "step_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  "step",
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "rows": 16,
+          "tooltip": {
+            "default": "Draw across the steps to set them; scroll over a step to change it a little; right-click one to put it back to 0"
+          },
+          "type": "Patch::StepLevels",
+          "value": "DEFAULT{step}"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            400,
+            258
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                196,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                270,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                346,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                100,
+                106,
+                18
+              ],
+              "name": "every-row",
+              "size": 11,
+              "text": "Every step",
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                157,
+                100,
+                18,
+                18
+              ],
+              "name": "every-limit",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      5,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      6,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      7,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      8,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      9,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      10,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      11,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      12,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      13,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      14,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      15,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      16,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      17,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      18,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      19,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      20,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      21,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      22,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      23,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      24,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      25,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      26,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      27,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      28,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      29,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      30,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      31,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      32,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      33,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      34,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      35,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETLIMIT",
+                    "with": [
+                      36,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "LIMIT5",
+              "size": 14,
+              "tooltip": {
+                "default": "Stop a wire's signal at the ends of the control's range"
+              },
+              "type": "CheckBox"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "loop",
+                  "input": 2,
+                  "text": "Steps"
+                },
+                {
+                  "id": "reset",
+                  "input": 3,
+                  "text": "Reset"
+                },
+                {
+                  "id": "closed",
+                  "input": 4,
+                  "text": "Closed value"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                196,
+                100,
+                70,
+                18
+              ],
+              "format": "%.3f",
+              "name": "every-min",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      5,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      6,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      7,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      8,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      9,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      10,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      11,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      12,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      13,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      14,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      15,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      16,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      17,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      18,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      19,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      20,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      21,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      22,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      23,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      24,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      25,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      26,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      27,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      28,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      29,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      30,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      31,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      32,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      33,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      34,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      35,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMIN",
+                    "with": [
+                      36,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "MIN5",
+              "type": "TextEntry"
+            },
+            {
+              "bounds": [
+                270,
+                100,
+                70,
+                18
+              ],
+              "format": "%.3f",
+              "name": "every-max",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      5,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      6,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      7,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      8,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      9,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      10,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      11,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      12,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      13,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      14,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      15,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      16,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      17,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      18,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      19,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      20,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      21,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      22,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      23,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      24,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      25,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      26,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      27,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      28,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      29,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      30,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      31,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      32,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      33,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      34,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      35,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETMAX",
+                    "with": [
+                      36,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "MAX5",
+              "type": "TextEntry"
+            },
+            {
+              "bounds": [
+                352,
+                100,
+                18,
+                18
+              ],
+              "name": "every-clamp",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      5,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      6,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      7,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      8,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      9,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      10,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      11,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      12,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      13,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      14,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      15,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      16,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      17,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      18,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      19,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      20,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      21,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      22,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      23,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      24,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      25,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      26,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      27,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      28,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      29,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      30,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      31,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      32,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      33,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      34,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      35,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": "SETCLAMP",
+                    "with": [
+                      36,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "CLAMP5",
+              "size": 14,
+              "tooltip": {
+                "default": "Stretch a wire's -1 to 1 over Min to Max"
+              },
+              "type": "CheckBox"
+            },
+            {
+              "bounds": [
+                196,
+                76,
+                176,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    74,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    156,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stretch a wire's -1 to 1 over Min to Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.3f",
+                  "id": "closed",
+                  "input": 4
+                }
+              ],
+              "name": "ranges-1",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                132,
+                200,
+                16
+              ],
+              "name": "ports-heading",
+              "size": 11,
+              "text": {
+                "default": "Ports for the steps"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                150,
+                23,
+                34
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    2,
+                    12,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this step as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    23,
+                    11
+                  ],
+                  "name": "{id}-port-label",
+                  "size": 9,
+                  "text": "{text}",
+                  "type": "Label"
+                }
+              ],
+              "items": [
+                {
+                  "id": "step-1",
+                  "input": 5,
+                  "text": "1"
+                },
+                {
+                  "id": "step-2",
+                  "input": 6,
+                  "text": "2"
+                },
+                {
+                  "id": "step-3",
+                  "input": 7,
+                  "text": "3"
+                },
+                {
+                  "id": "step-4",
+                  "input": 8,
+                  "text": "4"
+                },
+                {
+                  "id": "step-5",
+                  "input": 9,
+                  "text": "5"
+                },
+                {
+                  "id": "step-6",
+                  "input": 10,
+                  "text": "6"
+                },
+                {
+                  "id": "step-7",
+                  "input": 11,
+                  "text": "7"
+                },
+                {
+                  "id": "step-8",
+                  "input": 12,
+                  "text": "8"
+                },
+                {
+                  "id": "step-9",
+                  "input": 13,
+                  "text": "9"
+                },
+                {
+                  "id": "step-10",
+                  "input": 14,
+                  "text": "10"
+                },
+                {
+                  "id": "step-11",
+                  "input": 15,
+                  "text": "11"
+                },
+                {
+                  "id": "step-12",
+                  "input": 16,
+                  "text": "12"
+                },
+                {
+                  "id": "step-13",
+                  "input": 17,
+                  "text": "13"
+                },
+                {
+                  "id": "step-14",
+                  "input": 18,
+                  "text": "14"
+                },
+                {
+                  "id": "step-15",
+                  "input": 19,
+                  "text": "15"
+                },
+                {
+                  "id": "step-16",
+                  "input": 20,
+                  "text": "16"
+                }
+              ],
+              "name": "step-ports-1",
+              "step_x": 23,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                12,
+                186,
+                23,
+                34
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    2,
+                    12,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this step as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    23,
+                    11
+                  ],
+                  "name": "{id}-port-label",
+                  "size": 9,
+                  "text": "{text}",
+                  "type": "Label"
+                }
+              ],
+              "items": [
+                {
+                  "id": "step-17",
+                  "input": 21,
+                  "text": "17"
+                },
+                {
+                  "id": "step-18",
+                  "input": 22,
+                  "text": "18"
+                },
+                {
+                  "id": "step-19",
+                  "input": 23,
+                  "text": "19"
+                },
+                {
+                  "id": "step-20",
+                  "input": 24,
+                  "text": "20"
+                },
+                {
+                  "id": "step-21",
+                  "input": 25,
+                  "text": "21"
+                },
+                {
+                  "id": "step-22",
+                  "input": 26,
+                  "text": "22"
+                },
+                {
+                  "id": "step-23",
+                  "input": 27,
+                  "text": "23"
+                },
+                {
+                  "id": "step-24",
+                  "input": 28,
+                  "text": "24"
+                },
+                {
+                  "id": "step-25",
+                  "input": 29,
+                  "text": "25"
+                },
+                {
+                  "id": "step-26",
+                  "input": 30,
+                  "text": "26"
+                },
+                {
+                  "id": "step-27",
+                  "input": 31,
+                  "text": "27"
+                },
+                {
+                  "id": "step-28",
+                  "input": 32,
+                  "text": "28"
+                },
+                {
+                  "id": "step-29",
+                  "input": 33,
+                  "text": "29"
+                },
+                {
+                  "id": "step-30",
+                  "input": 34,
+                  "text": "30"
+                },
+                {
+                  "id": "step-31",
+                  "input": 35,
+                  "text": "31"
+                },
+                {
+                  "id": "step-32",
+                  "input": 36,
+                  "text": "32"
+                }
+              ],
+              "name": "step-ports-2",
+              "step_x": 23,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Analogue Style 32 Step Sequencer settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 133,
+      "help": {
+        "default": "Sends one value for each step. It needs two wires: it only runs while the gate is open, and goes to the next step at each trigger. Closing the gate goes back to the first step.\n\nDraw across the grid to set the steps. The dark ones are past Steps and are not played. With Reset on, a closed gate gives Closed value, and without it the last step is kept.\n\nFor notes, set Every step to -1 and -0.85 in the settings, and wire this into a NoteSnap.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 556
+    }
+  }
+}

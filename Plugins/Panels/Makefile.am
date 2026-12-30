@@ -66,6 +66,9 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	SC3/info.json \
 	SC4/info.json \
 	SE4/info.json \
+	Sequencer16/info.json \
+	Sequencer32/info.json \
+	Sequencer64/info.json \
 	SmoothDecimator/info.json \
 	StateVariableFilter/info.json \
 	SynDrum/info.json \
@@ -215,6 +218,12 @@ sc4dir = @PLUGINDIR@/panels/SC4
 dist_sc4_DATA = SC4/info.json
 se4dir = @PLUGINDIR@/panels/SE4
 dist_se4_DATA = SE4/info.json
+sequencer16dir = @PLUGINDIR@/panels/Sequencer16
+dist_sequencer16_DATA = Sequencer16/info.json
+sequencer32dir = @PLUGINDIR@/panels/Sequencer32
+dist_sequencer32_DATA = Sequencer32/info.json
+sequencer64dir = @PLUGINDIR@/panels/Sequencer64
+dist_sequencer64_DATA = Sequencer64/info.json
 smoothdecimatordir = @PLUGINDIR@/panels/SmoothDecimator
 dist_smoothdecimator_DATA = SmoothDecimator/info.json
 statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
