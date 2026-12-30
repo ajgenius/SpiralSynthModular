@@ -29,8 +29,8 @@
           "bounds": [
             0,
             0,
-            248,
-            90
+            148,
+            120
           ],
           "name": "pages",
           "page_padding": 0,
@@ -39,10 +39,10 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    16,
-                    45,
-                    45
+                    2,
+                    4,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -76,9 +76,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    62,
-                    45,
+                    2,
+                    41,
+                    36,
                     11
                   ],
                   "name": "room-label",
@@ -90,61 +90,10 @@
                 },
                 {
                   "bounds": [
-                    60,
-                    16,
-                    45,
-                    45
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED4"
-                  },
-                  "max": {
-                    "property": "MAX4"
-                  },
-                  "min": {
-                    "property": "MIN4"
-                  },
-                  "name": "damping",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          4,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT4",
-                  "step": 0.01,
-                  "tooltip": {
-                    "default": "Damping"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    60,
-                    62,
-                    45,
-                    11
-                  ],
-                  "name": "damping-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Damping"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    112,
-                    16,
-                    45,
-                    45
+                    2,
+                    57,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -178,9 +127,9 @@
                 },
                 {
                   "bounds": [
-                    112,
-                    62,
-                    45,
+                    2,
+                    94,
+                    36,
                     11
                   ],
                   "name": "width-label",
@@ -192,10 +141,93 @@
                 },
                 {
                   "bounds": [
-                    171,
+                    44,
+                    4,
+                    36,
+                    36
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "damping",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Damping"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    40,
+                    41,
+                    44,
+                    11
+                  ],
+                  "name": "damping-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Damping"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    40,
+                    65,
+                    44,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "name": "freeze",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "size": 10,
+                  "text": "Freeze",
+                  "tooltip": {
+                    "default": "Freeze"
+                  },
+                  "type": "Button"
+                },
+                {
+                  "bounds": [
+                    90,
                     4,
                     20,
-                    56
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -229,9 +261,9 @@
                 },
                 {
                   "bounds": [
-                    164,
-                    62,
-                    34,
+                    86,
+                    94,
+                    28,
                     11
                   ],
                   "name": "wet-label",
@@ -243,10 +275,10 @@
                 },
                 {
                   "bounds": [
-                    212,
+                    120,
                     4,
                     20,
-                    56
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -280,9 +312,9 @@
                 },
                 {
                   "bounds": [
-                    205,
-                    62,
-                    34,
+                    116,
+                    94,
+                    28,
                     11
                   ],
                   "name": "dry-label",
@@ -301,9 +333,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    4,
-                    72,
+                    3,
+                    3,
+                    69,
                     20
                   ],
                   "enabled": {
@@ -339,13 +371,13 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    24,
-                    76,
+                    3,
+                    23,
+                    69,
                     11
                   ],
                   "name": "room-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Room size"
                   },
@@ -353,9 +385,9 @@
                 },
                 {
                   "bounds": [
-                    86,
-                    4,
-                    72,
+                    74,
+                    3,
+                    69,
                     20
                   ],
                   "enabled": {
@@ -391,13 +423,13 @@
                 },
                 {
                   "bounds": [
-                    84,
-                    24,
-                    76,
+                    74,
+                    23,
+                    69,
                     11
                   ],
                   "name": "damping-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Damping"
                   },
@@ -405,9 +437,9 @@
                 },
                 {
                   "bounds": [
-                    166,
-                    4,
-                    72,
+                    3,
+                    36,
+                    140,
                     20
                   ],
                   "enabled": {
@@ -433,8 +465,9 @@
                       }
                     ]
                   },
+                  "page": 0.1,
                   "property": "DEFAULT7",
-                  "simple": true,
+                  "simple": false,
                   "step": 0.01,
                   "tooltip": {
                     "default": "Width"
@@ -443,13 +476,13 @@
                 },
                 {
                   "bounds": [
-                    164,
-                    24,
-                    76,
+                    3,
+                    56,
+                    140,
                     11
                   ],
                   "name": "width-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Width"
                   },
@@ -457,9 +490,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    39,
-                    112,
+                    3,
+                    70,
+                    69,
                     20
                   ],
                   "enabled": {
@@ -495,9 +528,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    59,
-                    116,
+                    3,
+                    90,
+                    69,
                     11
                   ],
                   "name": "wet-number-label",
@@ -509,9 +542,9 @@
                 },
                 {
                   "bounds": [
-                    126,
-                    39,
-                    112,
+                    74,
+                    70,
+                    69,
                     20
                   ],
                   "enabled": {
@@ -547,9 +580,9 @@
                 },
                 {
                   "bounds": [
-                    124,
-                    59,
-                    116,
+                    74,
+                    90,
+                    69,
                     11
                   ],
                   "name": "dry-number-label",
@@ -567,38 +600,6 @@
           ],
           "tab_height": 14,
           "type": "Notebook"
-        },
-        {
-          "bounds": [
-            90,
-            94,
-            68,
-            18
-          ],
-          "enabled": {
-            "equals": 0,
-            "property": "CONNECTED2"
-          },
-          "name": "freeze",
-          "on": {
-            "value_changed": [
-              {
-                "value": "SETDEFAULT",
-                "with": [
-                  2,
-                  "value"
-                ],
-                "write": "COMMAND"
-              }
-            ]
-          },
-          "property": "DEFAULT2",
-          "size": 11,
-          "text": "Freeze",
-          "tooltip": {
-            "default": "Freeze"
-          },
-          "type": "CheckBox"
         },
         {
           "bounds": [
@@ -859,12 +860,12 @@
           "type": "Settings"
         }
       ],
-      "height": 116,
+      "height": 124,
       "help": {
         "default": "A stereo reverb. Freeze holds the tail for ever.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 248
+      "width": 146
     }
   }
 }

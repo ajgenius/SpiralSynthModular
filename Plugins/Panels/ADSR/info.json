@@ -26,8 +26,8 @@
           "bounds": [
             0,
             0,
-            160,
-            122
+            140,
+            112
           ],
           "name": "pages",
           "page_padding": 0,
@@ -36,10 +36,10 @@
               "children": [
                 {
                   "bounds": [
-                    13,
+                    7,
                     4,
                     20,
-                    88
+                    78
                   ],
                   "enabled": {
                     "equals": 0,
@@ -73,9 +73,9 @@
                 },
                 {
                   "bounds": [
-                    9,
-                    94,
-                    28,
+                    4,
+                    84,
+                    26,
                     11
                   ],
                   "name": "threshold-label",
@@ -87,10 +87,10 @@
                 },
                 {
                   "bounds": [
-                    41,
+                    33,
                     4,
                     20,
-                    88
+                    78
                   ],
                   "enabled": {
                     "equals": 0,
@@ -125,9 +125,9 @@
                 },
                 {
                   "bounds": [
-                    37,
-                    94,
-                    28,
+                    30,
+                    84,
+                    26,
                     11
                   ],
                   "name": "attack-label",
@@ -139,10 +139,10 @@
                 },
                 {
                   "bounds": [
-                    69,
+                    59,
                     4,
                     20,
-                    88
+                    78
                   ],
                   "enabled": {
                     "equals": 0,
@@ -177,9 +177,9 @@
                 },
                 {
                   "bounds": [
-                    65,
-                    94,
-                    28,
+                    56,
+                    84,
+                    26,
                     11
                   ],
                   "name": "decay-label",
@@ -191,10 +191,10 @@
                 },
                 {
                   "bounds": [
-                    97,
+                    85,
                     4,
                     20,
-                    88
+                    78
                   ],
                   "enabled": {
                     "equals": 0,
@@ -228,9 +228,9 @@
                 },
                 {
                   "bounds": [
-                    93,
-                    94,
-                    28,
+                    82,
+                    84,
+                    26,
                     11
                   ],
                   "name": "sustain-label",
@@ -242,10 +242,10 @@
                 },
                 {
                   "bounds": [
-                    125,
+                    111,
                     4,
                     20,
-                    88
+                    78
                   ],
                   "enabled": {
                     "equals": 0,
@@ -280,9 +280,9 @@
                 },
                 {
                   "bounds": [
-                    121,
-                    94,
-                    28,
+                    108,
+                    84,
+                    26,
                     11
                   ],
                   "name": "release-label",
@@ -301,9 +301,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
                     3,
-                    142,
+                    1,
+                    132,
                     20
                   ],
                   "enabled": {
@@ -340,9 +340,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    23,
-                    146,
+                    3,
+                    21,
+                    132,
                     11
                   ],
                   "name": "threshold-number-label",
@@ -354,9 +354,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    38,
-                    68,
+                    3,
+                    32,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -392,9 +392,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    58,
-                    72,
+                    3,
+                    52,
+                    65,
                     11
                   ],
                   "name": "attack-number-label",
@@ -406,9 +406,9 @@
                 },
                 {
                   "bounds": [
-                    82,
-                    38,
-                    68,
+                    70,
+                    32,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -444,9 +444,9 @@
                 },
                 {
                   "bounds": [
-                    80,
-                    58,
-                    72,
+                    70,
+                    52,
+                    65,
                     11
                   ],
                   "name": "decay-number-label",
@@ -458,9 +458,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    72,
-                    68,
+                    3,
+                    64,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -496,9 +496,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    92,
-                    72,
+                    3,
+                    84,
+                    65,
                     11
                   ],
                   "name": "sustain-number-label",
@@ -510,9 +510,9 @@
                 },
                 {
                   "bounds": [
-                    82,
-                    72,
-                    68,
+                    70,
+                    64,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -548,9 +548,9 @@
                 },
                 {
                   "bounds": [
-                    80,
-                    92,
-                    72,
+                    70,
+                    84,
+                    65,
                     11
                   ],
                   "name": "release-number-label",
@@ -822,12 +822,12 @@
           "type": "Settings"
         }
       ],
-      "height": 124,
+      "height": 116,
       "help": {
         "default": "An envelope started when the driving signal rises over the threshold.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers. The times reach one second until Max is raised there."
       },
       "schema_version": 1,
-      "width": 160
+      "width": 138
     }
   }
 }

@@ -26,8 +26,8 @@
           "bounds": [
             0,
             0,
-            196,
-            90
+            128,
+            120
           ],
           "name": "pages",
           "page_padding": 0,
@@ -36,10 +36,10 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    16,
-                    45,
-                    45
+                    11,
+                    4,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -73,8 +73,8 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    62,
+                    7,
+                    41,
                     45,
                     11
                   ],
@@ -87,10 +87,10 @@
                 },
                 {
                   "bounds": [
-                    60,
-                    16,
-                    45,
-                    45
+                    11,
+                    57,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -124,9 +124,9 @@
                 },
                 {
                   "bounds": [
-                    59,
-                    62,
-                    46,
+                    7,
+                    94,
+                    45,
                     11
                   ],
                   "name": "feedback-label",
@@ -138,10 +138,10 @@
                 },
                 {
                   "bounds": [
-                    119,
+                    62,
                     4,
                     20,
-                    56
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -175,9 +175,9 @@
                 },
                 {
                   "bounds": [
-                    112,
-                    62,
-                    34,
+                    58,
+                    94,
+                    28,
                     11
                   ],
                   "name": "dry-label",
@@ -189,10 +189,10 @@
                 },
                 {
                   "bounds": [
-                    160,
+                    96,
                     4,
                     20,
-                    56
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -226,9 +226,9 @@
                 },
                 {
                   "bounds": [
-                    153,
-                    62,
-                    34,
+                    92,
+                    94,
+                    28,
                     11
                   ],
                   "name": "wet-label",
@@ -247,9 +247,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    4,
-                    86,
+                    3,
+                    14,
+                    59,
                     20
                   ],
                   "enabled": {
@@ -285,9 +285,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    24,
-                    90,
+                    3,
+                    34,
+                    59,
                     11
                   ],
                   "name": "delay-number-label",
@@ -299,9 +299,9 @@
                 },
                 {
                   "bounds": [
-                    100,
-                    4,
-                    86,
+                    64,
+                    14,
+                    59,
                     20
                   ],
                   "enabled": {
@@ -337,9 +337,9 @@
                 },
                 {
                   "bounds": [
-                    98,
-                    24,
-                    90,
+                    64,
+                    34,
+                    59,
                     11
                   ],
                   "name": "feedback-number-label",
@@ -351,9 +351,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    39,
-                    86,
+                    3,
+                    59,
+                    59,
                     20
                   ],
                   "enabled": {
@@ -389,9 +389,9 @@
                 },
                 {
                   "bounds": [
-                    6,
+                    3,
+                    79,
                     59,
-                    90,
                     11
                   ],
                   "name": "dry-number-label",
@@ -403,9 +403,9 @@
                 },
                 {
                   "bounds": [
-                    100,
-                    39,
-                    86,
+                    64,
+                    59,
+                    59,
                     20
                   ],
                   "enabled": {
@@ -441,9 +441,9 @@
                 },
                 {
                   "bounds": [
-                    98,
+                    64,
+                    79,
                     59,
-                    90,
                     11
                   ],
                   "name": "wet-number-label",
@@ -768,12 +768,12 @@
           "type": "Settings"
         }
       ],
-      "height": 92,
+      "height": 124,
       "help": {
         "default": "Plays each stretch of sound back to front. The crossfade in the settings hides the joins: raise it if they click.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 196
+      "width": 126
     }
   }
 }

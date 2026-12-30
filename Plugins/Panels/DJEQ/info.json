@@ -27,8 +27,8 @@
           "bounds": [
             0,
             0,
-            136,
-            122
+            118,
+            120
           ],
           "name": "pages",
           "page_padding": 0,
@@ -37,7 +37,7 @@
               "children": [
                 {
                   "bounds": [
-                    15,
+                    12,
                     4,
                     20,
                     88
@@ -76,7 +76,7 @@
                   "bounds": [
                     8,
                     94,
-                    34,
+                    28,
                     11
                   ],
                   "name": "low-label",
@@ -88,7 +88,7 @@
                 },
                 {
                   "bounds": [
-                    57,
+                    48,
                     4,
                     20,
                     88
@@ -125,9 +125,9 @@
                 },
                 {
                   "bounds": [
-                    50,
+                    44,
                     94,
-                    34,
+                    28,
                     11
                   ],
                   "name": "mid-label",
@@ -139,7 +139,7 @@
                 },
                 {
                   "bounds": [
-                    99,
+                    84,
                     4,
                     20,
                     88
@@ -176,9 +176,9 @@
                 },
                 {
                   "bounds": [
-                    92,
+                    80,
                     94,
-                    34,
+                    28,
                     11
                   ],
                   "name": "high-label",
@@ -197,9 +197,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
                     3,
-                    118,
+                    3,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -236,9 +236,9 @@
                 },
                 {
                   "bounds": [
-                    6,
+                    3,
                     23,
-                    122,
+                    110,
                     11
                   ],
                   "name": "low-number-label",
@@ -250,9 +250,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    38,
-                    118,
+                    3,
+                    36,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -289,9 +289,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    58,
-                    122,
+                    3,
+                    56,
+                    110,
                     11
                   ],
                   "name": "mid-number-label",
@@ -303,9 +303,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    72,
-                    118,
+                    3,
+                    70,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -342,9 +342,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    92,
-                    122,
+                    3,
+                    90,
+                    110,
                     11
                   ],
                   "name": "high-number-label",
@@ -609,7 +609,7 @@
         "default": "Three band stereo equaliser.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 136
+      "width": 116
     }
   }
 }

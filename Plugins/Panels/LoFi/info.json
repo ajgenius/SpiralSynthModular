@@ -26,8 +26,8 @@
           "bounds": [
             0,
             0,
-            180,
-            90
+            118,
+            120
           ],
           "name": "pages",
           "page_padding": 0,
@@ -36,61 +36,10 @@
               "children": [
                 {
                   "bounds": [
-                    10,
-                    16,
-                    45,
-                    45
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED3"
-                  },
-                  "max": {
-                    "property": "MAX3"
-                  },
-                  "min": {
-                    "property": "MIN3"
-                  },
-                  "name": "overload",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          3,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT3",
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Overload (%)"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    9,
-                    62,
-                    46,
-                    11
-                  ],
-                  "name": "overload-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Overload"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    80,
+                    23,
                     4,
                     20,
-                    56
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -128,9 +77,9 @@
                 },
                 {
                   "bounds": [
-                    64,
-                    62,
-                    52,
+                    8,
+                    94,
+                    50,
                     11
                   ],
                   "name": "bandwidth-label",
@@ -142,10 +91,61 @@
                 },
                 {
                   "bounds": [
-                    125,
-                    16,
-                    45,
-                    45
+                    69,
+                    4,
+                    36,
+                    36
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "overload",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Overload (%)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    66,
+                    41,
+                    43,
+                    11
+                  ],
+                  "name": "overload-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Overload"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    69,
+                    57,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -179,9 +179,9 @@
                 },
                 {
                   "bounds": [
-                    125,
-                    62,
-                    45,
+                    66,
+                    94,
+                    43,
                     11
                   ],
                   "name": "crackle-label",
@@ -200,9 +200,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    4,
-                    162,
+                    3,
+                    3,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -239,9 +239,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    24,
-                    166,
+                    3,
+                    23,
+                    110,
                     11
                   ],
                   "name": "bandwidth-number-label",
@@ -253,9 +253,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    39,
-                    78,
+                    3,
+                    36,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -281,8 +281,9 @@
                       }
                     ]
                   },
+                  "page": 1.0,
                   "property": "DEFAULT3",
-                  "simple": true,
+                  "simple": false,
                   "step": 0.1,
                   "tooltip": {
                     "default": "Overload (%)"
@@ -291,9 +292,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    59,
-                    82,
+                    3,
+                    56,
+                    110,
                     11
                   ],
                   "name": "overload-number-label",
@@ -305,9 +306,9 @@
                 },
                 {
                   "bounds": [
-                    92,
-                    39,
-                    78,
+                    3,
+                    70,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -333,8 +334,9 @@
                       }
                     ]
                   },
+                  "page": 10,
                   "property": "DEFAULT2",
-                  "simple": true,
+                  "simple": false,
                   "step": 1,
                   "tooltip": {
                     "default": "Crackle (%)"
@@ -343,9 +345,9 @@
                 },
                 {
                   "bounds": [
+                    3,
                     90,
-                    59,
-                    82,
+                    110,
                     11
                   ],
                   "name": "crackle-number-label",
@@ -605,12 +607,12 @@
           "type": "Settings"
         }
       ],
-      "height": 92,
+      "height": 124,
       "help": {
         "default": "Makes a sound cheap: a power supply that cannot keep up, an amplifier that loses the highs, then the crackle of a worn record. Nothing is heard until Bandwidth is raised.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 180
+      "width": 116
     }
   }
 }

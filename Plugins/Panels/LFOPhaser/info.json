@@ -25,8 +25,8 @@
           "bounds": [
             0,
             0,
-            140,
-            128
+            128,
+            120
           ],
           "name": "pages",
           "page_padding": 0,
@@ -35,10 +35,10 @@
               "children": [
                 {
                   "bounds": [
-                    17,
-                    3,
-                    40,
-                    40
+                    15,
+                    4,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -72,9 +72,9 @@
                 },
                 {
                   "bounds": [
-                    17,
-                    44,
-                    40,
+                    15,
+                    41,
+                    36,
                     11
                   ],
                   "name": "rate-label",
@@ -86,10 +86,10 @@
                 },
                 {
                   "bounds": [
-                    17,
-                    59,
-                    40,
-                    40
+                    15,
+                    57,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -123,9 +123,9 @@
                 },
                 {
                   "bounds": [
-                    17,
-                    100,
-                    40,
+                    15,
+                    94,
+                    36,
                     11
                   ],
                   "name": "spread-label",
@@ -137,10 +137,10 @@
                 },
                 {
                   "bounds": [
-                    78,
-                    3,
-                    40,
-                    40
+                    70,
+                    4,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -174,9 +174,9 @@
                 },
                 {
                   "bounds": [
-                    75,
-                    44,
-                    46,
+                    66,
+                    41,
+                    45,
                     11
                   ],
                   "name": "depth-label",
@@ -188,10 +188,10 @@
                 },
                 {
                   "bounds": [
-                    78,
-                    59,
-                    40,
-                    40
+                    70,
+                    57,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -225,9 +225,9 @@
                 },
                 {
                   "bounds": [
-                    75,
-                    100,
-                    46,
+                    66,
+                    94,
+                    45,
                     11
                   ],
                   "name": "feedback-label",
@@ -246,9 +246,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    17,
-                    58,
+                    3,
+                    14,
+                    59,
                     20
                   ],
                   "enabled": {
@@ -284,9 +284,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    37,
-                    62,
+                    3,
+                    34,
+                    59,
                     11
                   ],
                   "name": "rate-number-label",
@@ -298,9 +298,9 @@
                 },
                 {
                   "bounds": [
-                    72,
-                    17,
-                    58,
+                    64,
+                    14,
+                    59,
                     20
                   ],
                   "enabled": {
@@ -336,9 +336,9 @@
                 },
                 {
                   "bounds": [
-                    70,
-                    37,
-                    62,
+                    64,
+                    34,
+                    59,
                     11
                   ],
                   "name": "depth-number-label",
@@ -350,9 +350,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    64,
-                    58,
+                    3,
+                    59,
+                    59,
                     20
                   ],
                   "enabled": {
@@ -388,9 +388,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    84,
-                    62,
+                    3,
+                    79,
+                    59,
                     11
                   ],
                   "name": "spread-number-label",
@@ -402,9 +402,9 @@
                 },
                 {
                   "bounds": [
-                    72,
                     64,
-                    58,
+                    59,
+                    59,
                     20
                   ],
                   "enabled": {
@@ -440,9 +440,9 @@
                 },
                 {
                   "bounds": [
-                    70,
-                    84,
-                    62,
+                    64,
+                    79,
+                    59,
                     11
                   ],
                   "name": "feedback-number-label",
@@ -708,12 +708,12 @@
           "type": "Settings"
         }
       ],
-      "height": 130,
+      "height": 124,
       "help": {
         "default": "A phaser swept by an oscillator.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 140
+      "width": 126
     }
   }
 }

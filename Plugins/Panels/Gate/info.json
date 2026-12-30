@@ -29,8 +29,8 @@
           "bounds": [
             0,
             0,
-            248,
-            90
+            140,
+            120
           ],
           "name": "pages",
           "page_padding": 0,
@@ -39,10 +39,10 @@
               "children": [
                 {
                   "bounds": [
-                    20,
+                    18,
                     4,
                     20,
-                    56
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -76,9 +76,9 @@
                 },
                 {
                   "bounds": [
-                    4,
-                    62,
-                    52,
+                    5,
+                    94,
+                    47,
                     11
                   ],
                   "name": "threshold-label",
@@ -90,10 +90,10 @@
                 },
                 {
                   "bounds": [
-                    61,
-                    16,
-                    45,
-                    45
+                    56,
+                    4,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -127,9 +127,9 @@
                 },
                 {
                   "bounds": [
-                    61,
-                    62,
-                    45,
+                    56,
+                    41,
+                    36,
                     11
                   ],
                   "name": "attack-label",
@@ -141,61 +141,10 @@
                 },
                 {
                   "bounds": [
-                    110,
-                    16,
-                    45,
-                    45
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED4"
-                  },
-                  "mapping": "sqrt",
-                  "max": {
-                    "property": "MAX4"
-                  },
-                  "min": {
-                    "property": "MIN4"
-                  },
-                  "name": "hold",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          4,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT4",
-                  "tooltip": {
-                    "default": "Hold (ms)"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    110,
-                    62,
-                    45,
-                    11
-                  ],
-                  "name": "hold-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Hold"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    159,
-                    16,
-                    45,
-                    45
+                    56,
+                    57,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -229,9 +178,9 @@
                 },
                 {
                   "bounds": [
-                    159,
-                    62,
-                    45,
+                    56,
+                    94,
+                    36,
                     11
                   ],
                   "name": "decay-label",
@@ -243,10 +192,61 @@
                 },
                 {
                   "bounds": [
-                    215,
+                    97,
                     4,
-                    20,
-                    56
+                    36,
+                    36
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "hold",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "tooltip": {
+                    "default": "Hold (ms)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    97,
+                    41,
+                    36,
+                    11
+                  ],
+                  "name": "hold-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Hold"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    97,
+                    57,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -272,17 +272,17 @@
                     ]
                   },
                   "property": "DEFAULT6",
+                  "step": 0.1,
                   "tooltip": {
                     "default": "Range (dB)"
                   },
-                  "type": "Slider",
-                  "vertical": true
+                  "type": "Knob"
                 },
                 {
                   "bounds": [
-                    208,
-                    62,
-                    34,
+                    97,
+                    94,
+                    36,
                     11
                   ],
                   "name": "range-label",
@@ -301,9 +301,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    4,
-                    112,
+                    3,
+                    3,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -339,9 +339,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    24,
-                    116,
+                    3,
+                    23,
+                    65,
                     11
                   ],
                   "name": "threshold-number-label",
@@ -353,9 +353,9 @@
                 },
                 {
                   "bounds": [
-                    126,
-                    4,
-                    112,
+                    70,
+                    3,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -391,9 +391,9 @@
                 },
                 {
                   "bounds": [
-                    124,
-                    24,
-                    116,
+                    70,
+                    23,
+                    65,
                     11
                   ],
                   "name": "range-number-label",
@@ -405,9 +405,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    39,
-                    72,
+                    3,
+                    36,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -443,13 +443,13 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    59,
-                    76,
+                    3,
+                    56,
+                    65,
                     11
                   ],
                   "name": "attack-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Attack (ms)"
                   },
@@ -457,9 +457,9 @@
                 },
                 {
                   "bounds": [
-                    86,
-                    39,
-                    72,
+                    70,
+                    36,
+                    65,
                     20
                   ],
                   "enabled": {
@@ -495,13 +495,13 @@
                 },
                 {
                   "bounds": [
-                    84,
-                    59,
-                    76,
+                    70,
+                    56,
+                    65,
                     11
                   ],
                   "name": "hold-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Hold (ms)"
                   },
@@ -509,9 +509,9 @@
                 },
                 {
                   "bounds": [
-                    166,
-                    39,
-                    72,
+                    3,
+                    70,
+                    132,
                     20
                   ],
                   "enabled": {
@@ -537,8 +537,9 @@
                       }
                     ]
                   },
+                  "page": 10,
                   "property": "DEFAULT5",
-                  "simple": true,
+                  "simple": false,
                   "step": 1,
                   "tooltip": {
                     "default": "Decay (ms)"
@@ -547,13 +548,13 @@
                 },
                 {
                   "bounds": [
-                    164,
-                    59,
-                    76,
+                    3,
+                    90,
+                    132,
                     11
                   ],
                   "name": "decay-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Decay (ms)"
                   },
@@ -571,8 +572,8 @@
         {
           "bounds": [
             4,
-            94,
-            240,
+            126,
+            130,
             20
           ],
           "enabled": {
@@ -974,12 +975,12 @@
           "type": "Settings"
         }
       ],
-      "height": 118,
+      "height": 150,
       "help": {
         "default": "A noise gate. The filters on the key signal are in the settings.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 248
+      "width": 138
     }
   }
 }

@@ -26,10 +26,10 @@
       "children": [
         {
           "bounds": [
-            46,
             0,
-            214,
-            90
+            0,
+            128,
+            120
           ],
           "name": "pages",
           "page_padding": 0,
@@ -38,10 +38,10 @@
               "children": [
                 {
                   "bounds": [
-                    16,
+                    8,
                     4,
                     20,
-                    56
+                    88
                   ],
                   "enabled": {
                     "equals": 0,
@@ -76,9 +76,9 @@
                 },
                 {
                   "bounds": [
-                    9,
-                    62,
-                    34,
+                    4,
+                    94,
+                    28,
                     11
                   ],
                   "name": "year-label",
@@ -90,10 +90,10 @@
                 },
                 {
                   "bounds": [
-                    52,
-                    16,
-                    45,
-                    45
+                    37,
+                    4,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -127,9 +127,9 @@
                 },
                 {
                   "bounds": [
-                    52,
-                    62,
-                    45,
+                    37,
+                    41,
+                    36,
                     11
                   ],
                   "name": "warp-label",
@@ -141,10 +141,10 @@
                 },
                 {
                   "bounds": [
-                    105,
-                    16,
-                    45,
-                    45
+                    37,
+                    57,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -178,9 +178,9 @@
                 },
                 {
                   "bounds": [
-                    105,
-                    62,
-                    45,
+                    37,
+                    94,
+                    36,
                     11
                   ],
                   "name": "crackle-label",
@@ -192,10 +192,10 @@
                 },
                 {
                   "bounds": [
-                    159,
-                    16,
-                    45,
-                    45
+                    82,
+                    4,
+                    36,
+                    36
                   ],
                   "enabled": {
                     "equals": 0,
@@ -229,9 +229,9 @@
                 },
                 {
                   "bounds": [
-                    159,
-                    62,
-                    45,
+                    78,
+                    41,
+                    44,
                     11
                   ],
                   "name": "wear-label",
@@ -240,6 +240,83 @@
                     "default": "Wear"
                   },
                   "type": "Label"
+                },
+                {
+                  "bounds": [
+                    78,
+                    54,
+                    44,
+                    10
+                  ],
+                  "name": "rpm-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "RPM"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    81,
+                    65,
+                    40,
+                    13
+                  ],
+                  "children": [
+                    {
+                      "bounds": [
+                        0,
+                        0,
+                        40,
+                        13
+                      ],
+                      "choice": "{choice}",
+                      "enabled": {
+                        "equals": 0,
+                        "property": "CONNECTED1"
+                      },
+                      "name": "rpm-{choice}",
+                      "on": {
+                        "value_changed": [
+                          {
+                            "value": "SETDEFAULT",
+                            "with": [
+                              1,
+                              "value"
+                            ],
+                            "write": "COMMAND"
+                          }
+                        ]
+                      },
+                      "property": "DEFAULT1",
+                      "text": "{text}",
+                      "tooltip": {
+                        "default": "{choice} RPM"
+                      },
+                      "type": "RadioButton"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "choice": 33,
+                      "text": "33"
+                    },
+                    {
+                      "choice": 45,
+                      "text": "45"
+                    },
+                    {
+                      "choice": 78,
+                      "text": "78"
+                    }
+                  ],
+                  "name": "rpm",
+                  "selected": {
+                    "maximum": 1,
+                    "minimum": 1
+                  },
+                  "step_y": 13,
+                  "type": "ChoiceGroup"
                 }
               ],
               "title": {
@@ -250,9 +327,9 @@
               "children": [
                 {
                   "bounds": [
-                    8,
-                    4,
-                    196,
+                    3,
+                    3,
+                    120,
                     20
                   ],
                   "enabled": {
@@ -289,9 +366,9 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    24,
-                    200,
+                    3,
+                    23,
+                    120,
                     11
                   ],
                   "name": "year-number-label",
@@ -303,9 +380,9 @@
                 },
                 {
                   "bounds": [
-                    8,
-                    39,
-                    61,
+                    3,
+                    36,
+                    59,
                     20
                   ],
                   "enabled": {
@@ -341,13 +418,13 @@
                 },
                 {
                   "bounds": [
-                    6,
+                    3,
+                    56,
                     59,
-                    65,
                     11
                   ],
                   "name": "warp-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Warp"
                   },
@@ -355,9 +432,9 @@
                 },
                 {
                   "bounds": [
-                    75,
-                    39,
-                    61,
+                    64,
+                    36,
+                    59,
                     20
                   ],
                   "enabled": {
@@ -393,13 +470,13 @@
                 },
                 {
                   "bounds": [
-                    73,
+                    64,
+                    56,
                     59,
-                    65,
                     11
                   ],
                   "name": "crackle-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Crackle"
                   },
@@ -407,9 +484,9 @@
                 },
                 {
                   "bounds": [
-                    143,
-                    39,
-                    61,
+                    3,
+                    70,
+                    120,
                     20
                   ],
                   "enabled": {
@@ -435,8 +512,9 @@
                       }
                     ]
                   },
+                  "page": 0.1,
                   "property": "DEFAULT4",
-                  "simple": true,
+                  "simple": false,
                   "step": 0.01,
                   "tooltip": {
                     "default": "Wear"
@@ -445,13 +523,13 @@
                 },
                 {
                   "bounds": [
-                    141,
-                    59,
-                    65,
+                    3,
+                    90,
+                    120,
                     11
                   ],
                   "name": "wear-number-label",
-                  "size": 8,
+                  "size": 9,
                   "text": {
                     "default": "Wear"
                   },
@@ -465,83 +543,6 @@
           ],
           "tab_height": 14,
           "type": "Notebook"
-        },
-        {
-          "bounds": [
-            2,
-            8,
-            42,
-            11
-          ],
-          "name": "rpm-heading",
-          "size": 9,
-          "text": {
-            "default": "RPM"
-          },
-          "type": "Label"
-        },
-        {
-          "bounds": [
-            2,
-            22,
-            42,
-            18
-          ],
-          "children": [
-            {
-              "bounds": [
-                0,
-                0,
-                42,
-                18
-              ],
-              "choice": "{choice}",
-              "enabled": {
-                "equals": 0,
-                "property": "CONNECTED1"
-              },
-              "name": "rpm-{choice}",
-              "on": {
-                "value_changed": [
-                  {
-                    "value": "SETDEFAULT",
-                    "with": [
-                      1,
-                      "value"
-                    ],
-                    "write": "COMMAND"
-                  }
-                ]
-              },
-              "property": "DEFAULT1",
-              "text": "{text}",
-              "tooltip": {
-                "default": "{choice} RPM"
-              },
-              "type": "RadioButton"
-            }
-          ],
-          "items": [
-            {
-              "choice": 33,
-              "text": "33"
-            },
-            {
-              "choice": 45,
-              "text": "45"
-            },
-            {
-              "choice": 78,
-              "text": "78"
-            }
-          ],
-          "name": "rpm",
-          "selected": {
-            "maximum": 1,
-            "minimum": 1
-          },
-          "step_y": 20,
-          "type": "ChoiceGroup"
         },
         {
           "bounds": [
@@ -796,12 +797,12 @@
           "type": "Settings"
         }
       ],
-      "height": 92,
+      "height": 124,
       "help": {
         "default": "Makes a sound play from an old record. The year is how old the player and pressing are, and RPM how fast the record turns.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 260
+      "width": 126
     }
   }
 }
