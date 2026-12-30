@@ -78,7 +78,9 @@ static inline float run_svf(sv_filter *sv, float in) {
 		sv->p = sv->l - sv->h;
 
 		out = *(sv->op);
-		in = out;
+		if (sv->op != &(sv->b)) {
+			in = out;
+		}
 	}
 
 	return out;
