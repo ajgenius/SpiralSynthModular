@@ -1,0 +1,807 @@
+{
+  "schema_version": 1,
+  "name": "VyNil",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1905,
+    "ports": [
+      "input control Year",
+      "input control RPM",
+      "input control Surface warping",
+      "input control Crackle",
+      "input control Wear",
+      "input audio Input L",
+      "input audio Input R",
+      "output audio Output L",
+      "output audio Output R"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            46,
+            0,
+            214,
+            90
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    16,
+                    4,
+                    20,
+                    56
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "year",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Year"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    9,
+                    62,
+                    34,
+                    11
+                  ],
+                  "name": "year-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Year"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    52,
+                    16,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "warp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Warp"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    52,
+                    62,
+                    45,
+                    11
+                  ],
+                  "name": "warp-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Warp"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    105,
+                    16,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "crackle",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Crackle"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    105,
+                    62,
+                    45,
+                    11
+                  ],
+                  "name": "crackle-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Crackle"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    159,
+                    16,
+                    45,
+                    45
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "wear",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Wear"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    159,
+                    62,
+                    45,
+                    11
+                  ],
+                  "name": "wear-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Wear"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    8,
+                    4,
+                    196,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "year-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 10,
+                  "property": "DEFAULT0",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Year"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    24,
+                    200,
+                    11
+                  ],
+                  "name": "year-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Year"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    8,
+                    39,
+                    61,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "warp-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Warp"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    6,
+                    59,
+                    65,
+                    11
+                  ],
+                  "name": "warp-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Warp"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    75,
+                    39,
+                    61,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "crackle-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Crackle"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    73,
+                    59,
+                    65,
+                    11
+                  ],
+                  "name": "crackle-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Crackle"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    143,
+                    39,
+                    61,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "wear-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Wear"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    141,
+                    59,
+                    65,
+                    11
+                  ],
+                  "name": "wear-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Wear"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            2,
+            8,
+            42,
+            11
+          ],
+          "name": "rpm-heading",
+          "size": 9,
+          "text": {
+            "default": "RPM"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            2,
+            22,
+            42,
+            18
+          ],
+          "children": [
+            {
+              "bounds": [
+                0,
+                0,
+                42,
+                18
+              ],
+              "choice": "{choice}",
+              "enabled": {
+                "equals": 0,
+                "property": "CONNECTED1"
+              },
+              "name": "rpm-{choice}",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETDEFAULT",
+                    "with": [
+                      1,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "DEFAULT1",
+              "text": "{text}",
+              "tooltip": {
+                "default": "{choice} RPM"
+              },
+              "type": "RadioButton"
+            }
+          ],
+          "items": [
+            {
+              "choice": 33,
+              "text": "33"
+            },
+            {
+              "choice": 45,
+              "text": "45"
+            },
+            {
+              "choice": 78,
+              "text": "78"
+            }
+          ],
+          "name": "rpm",
+          "selected": {
+            "maximum": 1,
+            "minimum": 1
+          },
+          "step_y": 20,
+          "type": "ChoiceGroup"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            360,
+            184
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                156,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                230,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                306,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                320,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    144,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    218,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    300,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.0f",
+                  "id": "year",
+                  "input": 0,
+                  "text": "Year"
+                },
+                {
+                  "format": "%.0f",
+                  "id": "rpm",
+                  "input": 1,
+                  "text": "RPM"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "warp",
+                  "input": 2,
+                  "text": "Warp"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "crackle",
+                  "input": 3,
+                  "text": "Crackle"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "wear",
+                  "input": 4,
+                  "text": "Wear"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "VyNil settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 92,
+      "help": {
+        "default": "Makes a sound play from an old record. The year is how old the player and pressing are, and RPM how fast the record turns.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+      },
+      "schema_version": 1,
+      "width": 260
+    }
+  }
+}

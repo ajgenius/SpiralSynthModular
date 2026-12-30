@@ -1,0 +1,657 @@
+{
+  "schema_version": 1,
+  "name": "Harmonic Generator",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1220,
+    "ports": [
+      "input control Fundamental magnitude",
+      "input control 2nd harmonic magnitude",
+      "input control 3rd harmonic magnitude",
+      "input control 4th harmonic magnitude",
+      "input control 5th harmonic magnitude",
+      "input control 6th harmonic magnitude",
+      "input control 7th harmonic magnitude",
+      "input control 8th harmonic magnitude",
+      "input control 9th harmonic magnitude",
+      "input control 10th harmonic magnitude",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            324,
+            128
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    7,
+                    5,
+                    31,
+                    105
+                  ],
+                  "children": [
+                    {
+                      "bounds": [
+                        5,
+                        0,
+                        20,
+                        92
+                      ],
+                      "enabled": {
+                        "equals": 0,
+                        "property": "CONNECTED{input}"
+                      },
+                      "max": {
+                        "property": "MAX{input}"
+                      },
+                      "min": {
+                        "property": "MIN{input}"
+                      },
+                      "name": "{id}",
+                      "on": {
+                        "value_changed": [
+                          {
+                            "value": "SETDEFAULT",
+                            "with": [
+                              "{input}",
+                              "value"
+                            ],
+                            "write": "COMMAND"
+                          }
+                        ]
+                      },
+                      "property": "DEFAULT{input}",
+                      "tooltip": "{tip}",
+                      "type": "Slider",
+                      "vertical": true
+                    },
+                    {
+                      "bounds": [
+                        0,
+                        94,
+                        31,
+                        11
+                      ],
+                      "name": "{id}-label",
+                      "size": 8,
+                      "text": "{text}",
+                      "type": "Label"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "id": "harmonic-1",
+                      "input": 0,
+                      "text": "1",
+                      "tip": "Fundamental"
+                    },
+                    {
+                      "id": "harmonic-2",
+                      "input": 1,
+                      "text": "2",
+                      "tip": "2nd harmonic"
+                    },
+                    {
+                      "id": "harmonic-3",
+                      "input": 2,
+                      "text": "3",
+                      "tip": "3rd harmonic"
+                    },
+                    {
+                      "id": "harmonic-4",
+                      "input": 3,
+                      "text": "4",
+                      "tip": "4th harmonic"
+                    },
+                    {
+                      "id": "harmonic-5",
+                      "input": 4,
+                      "text": "5",
+                      "tip": "5th harmonic"
+                    },
+                    {
+                      "id": "harmonic-6",
+                      "input": 5,
+                      "text": "6",
+                      "tip": "6th harmonic"
+                    },
+                    {
+                      "id": "harmonic-7",
+                      "input": 6,
+                      "text": "7",
+                      "tip": "7th harmonic"
+                    },
+                    {
+                      "id": "harmonic-8",
+                      "input": 7,
+                      "text": "8",
+                      "tip": "8th harmonic"
+                    },
+                    {
+                      "id": "harmonic-9",
+                      "input": 8,
+                      "text": "9",
+                      "tip": "9th harmonic"
+                    },
+                    {
+                      "id": "harmonic-10",
+                      "input": 9,
+                      "text": "10",
+                      "tip": "10th harmonic"
+                    }
+                  ],
+                  "name": "harmonics",
+                  "step_x": 31,
+                  "type": "Repeat"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    6,
+                    14,
+                    62,
+                    32
+                  ],
+                  "children": [
+                    {
+                      "bounds": [
+                        1,
+                        0,
+                        60,
+                        20
+                      ],
+                      "enabled": {
+                        "equals": 0,
+                        "property": "CONNECTED{input}"
+                      },
+                      "max": {
+                        "property": "MAX{input}"
+                      },
+                      "min": {
+                        "property": "MIN{input}"
+                      },
+                      "name": "{id}-number",
+                      "on": {
+                        "value_changed": [
+                          {
+                            "value": "SETDEFAULT",
+                            "with": [
+                              "{input}",
+                              "value"
+                            ],
+                            "write": "COMMAND"
+                          }
+                        ]
+                      },
+                      "property": "DEFAULT{input}",
+                      "simple": true,
+                      "step": 0.01,
+                      "tooltip": "{tip}",
+                      "type": "Spinner"
+                    },
+                    {
+                      "bounds": [
+                        0,
+                        20,
+                        62,
+                        10
+                      ],
+                      "name": "{id}-number-label",
+                      "size": 8,
+                      "text": "{tip}",
+                      "type": "Label"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "id": "harmonic-1",
+                      "input": 0,
+                      "text": "1",
+                      "tip": "Fundamental"
+                    },
+                    {
+                      "id": "harmonic-2",
+                      "input": 1,
+                      "text": "2",
+                      "tip": "2nd harmonic"
+                    },
+                    {
+                      "id": "harmonic-3",
+                      "input": 2,
+                      "text": "3",
+                      "tip": "3rd harmonic"
+                    },
+                    {
+                      "id": "harmonic-4",
+                      "input": 3,
+                      "text": "4",
+                      "tip": "4th harmonic"
+                    },
+                    {
+                      "id": "harmonic-5",
+                      "input": 4,
+                      "text": "5",
+                      "tip": "5th harmonic"
+                    }
+                  ],
+                  "name": "numbers-1",
+                  "step_x": 62,
+                  "type": "Repeat"
+                },
+                {
+                  "bounds": [
+                    6,
+                    62,
+                    62,
+                    32
+                  ],
+                  "children": [
+                    {
+                      "bounds": [
+                        1,
+                        0,
+                        60,
+                        20
+                      ],
+                      "enabled": {
+                        "equals": 0,
+                        "property": "CONNECTED{input}"
+                      },
+                      "max": {
+                        "property": "MAX{input}"
+                      },
+                      "min": {
+                        "property": "MIN{input}"
+                      },
+                      "name": "{id}-number",
+                      "on": {
+                        "value_changed": [
+                          {
+                            "value": "SETDEFAULT",
+                            "with": [
+                              "{input}",
+                              "value"
+                            ],
+                            "write": "COMMAND"
+                          }
+                        ]
+                      },
+                      "property": "DEFAULT{input}",
+                      "simple": true,
+                      "step": 0.01,
+                      "tooltip": "{tip}",
+                      "type": "Spinner"
+                    },
+                    {
+                      "bounds": [
+                        0,
+                        20,
+                        62,
+                        10
+                      ],
+                      "name": "{id}-number-label",
+                      "size": 8,
+                      "text": "{tip}",
+                      "type": "Label"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "id": "harmonic-6",
+                      "input": 5,
+                      "text": "6",
+                      "tip": "6th harmonic"
+                    },
+                    {
+                      "id": "harmonic-7",
+                      "input": 6,
+                      "text": "7",
+                      "tip": "7th harmonic"
+                    },
+                    {
+                      "id": "harmonic-8",
+                      "input": 7,
+                      "text": "8",
+                      "tip": "8th harmonic"
+                    },
+                    {
+                      "id": "harmonic-9",
+                      "input": 8,
+                      "text": "9",
+                      "tip": "9th harmonic"
+                    },
+                    {
+                      "id": "harmonic-10",
+                      "input": 9,
+                      "text": "10",
+                      "tip": "10th harmonic"
+                    }
+                  ],
+                  "name": "numbers-2",
+                  "step_x": 62,
+                  "type": "Repeat"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            360,
+            304
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                156,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                230,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                306,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                320,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    144,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    218,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    300,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Keep a wire's signal within Min and Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.3f",
+                  "id": "harmonic-1",
+                  "input": 0,
+                  "text": "Fundamental"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "harmonic-2",
+                  "input": 1,
+                  "text": "2nd harmonic"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "harmonic-3",
+                  "input": 2,
+                  "text": "3rd harmonic"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "harmonic-4",
+                  "input": 3,
+                  "text": "4th harmonic"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "harmonic-5",
+                  "input": 4,
+                  "text": "5th harmonic"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "harmonic-6",
+                  "input": 5,
+                  "text": "6th harmonic"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "harmonic-7",
+                  "input": 6,
+                  "text": "7th harmonic"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "harmonic-8",
+                  "input": 7,
+                  "text": "8th harmonic"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "harmonic-9",
+                  "input": 8,
+                  "text": "9th harmonic"
+                },
+                {
+                  "format": "%.3f",
+                  "id": "harmonic-10",
+                  "input": 9,
+                  "text": "10th harmonic"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Harmonic Generator settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 130,
+      "help": {
+        "default": "Adds harmonics to a sound. The first slider is the sound itself and each one after it a higher harmonic; the middle is none, and below it is turned over.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+      },
+      "schema_version": 1,
+      "width": 324
+    }
+  }
+}

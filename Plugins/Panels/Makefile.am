@@ -9,6 +9,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	DJFlanger/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
+	Foldover/info.json \
 	Freeverb/info.json \
 	Gate/info.json \
 	GiantFlange/info.json \
@@ -16,8 +17,10 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	GlameHighPass/info.json \
 	GlameLowPass/info.json \
 	GVerb/info.json \
+	HarmonicGenerator/info.json \
 	LCRDelay/info.json \
 	LFOPhaser/info.json \
+	LoFi/info.json \
 	LowPass4Pole/info.json \
 	LSFilter/info.json \
 	MagsNotch/info.json \
@@ -30,7 +33,9 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	SC4/info.json \
 	StateVariableFilter/info.json \
 	TapeDelay/info.json \
-	ValveSaturation/info.json
+	ValveRectifier/info.json \
+	ValveSaturation/info.json \
+	VyNil/info.json
 
 if BUILD_LADSPA
 adsrdir = @PLUGINDIR@/panels/ADSR
@@ -53,6 +58,8 @@ feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
 dist_feedbackdelay_DATA = FeedbackDelay/info.json
 flangerdir = @PLUGINDIR@/panels/Flanger
 dist_flanger_DATA = Flanger/info.json
+foldoverdir = @PLUGINDIR@/panels/Foldover
+dist_foldover_DATA = Foldover/info.json
 freeverbdir = @PLUGINDIR@/panels/Freeverb
 dist_freeverb_DATA = Freeverb/info.json
 gatedir = @PLUGINDIR@/panels/Gate
@@ -67,10 +74,14 @@ glamelowpassdir = @PLUGINDIR@/panels/GlameLowPass
 dist_glamelowpass_DATA = GlameLowPass/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
 dist_gverb_DATA = GVerb/info.json
+harmonicgeneratordir = @PLUGINDIR@/panels/HarmonicGenerator
+dist_harmonicgenerator_DATA = HarmonicGenerator/info.json
 lcrdelaydir = @PLUGINDIR@/panels/LCRDelay
 dist_lcrdelay_DATA = LCRDelay/info.json
 lfophaserdir = @PLUGINDIR@/panels/LFOPhaser
 dist_lfophaser_DATA = LFOPhaser/info.json
+lofidir = @PLUGINDIR@/panels/LoFi
+dist_lofi_DATA = LoFi/info.json
 lowpass4poledir = @PLUGINDIR@/panels/LowPass4Pole
 dist_lowpass4pole_DATA = LowPass4Pole/info.json
 lsfilterdir = @PLUGINDIR@/panels/LSFilter
@@ -95,6 +106,10 @@ statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
 dist_statevariablefilter_DATA = StateVariableFilter/info.json
 tapedelaydir = @PLUGINDIR@/panels/TapeDelay
 dist_tapedelay_DATA = TapeDelay/info.json
+valverectifierdir = @PLUGINDIR@/panels/ValveRectifier
+dist_valverectifier_DATA = ValveRectifier/info.json
 valvesaturationdir = @PLUGINDIR@/panels/ValveSaturation
 dist_valvesaturation_DATA = ValveSaturation/info.json
+vynildir = @PLUGINDIR@/panels/VyNil
+dist_vynil_DATA = VyNil/info.json
 endif
