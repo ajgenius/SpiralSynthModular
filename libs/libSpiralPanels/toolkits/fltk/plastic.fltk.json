@@ -287,6 +287,7 @@
       "trigger": "selection",
       "gutter": "background",
       "past_end": "black",
+      "playing": "selection",
       "text": "foreground",
       "variants": {
         "classic": {

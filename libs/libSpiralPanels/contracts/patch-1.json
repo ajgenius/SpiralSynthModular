@@ -84,15 +84,18 @@
     "StepLevels": {
       "extends": "Controls::Control",
       "attributes": {
+        "column_width": ["integer"],
         "columns": ["integer"],
         "first": ["integer"],
         "gutter": ["integer"],
         "header": ["integer"],
         "high": ["string"],
         "length": ["string"],
+        "length_wired": ["string"],
         "live": ["string"],
         "locked": ["string"],
         "low": ["string"],
+        "playhead": ["binding"],
         "rows": ["integer"],
         "value": ["string"]
       }

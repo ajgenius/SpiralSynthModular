@@ -2,6 +2,7 @@
 #include "Patch.h"
 #include "ControlSupport.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 namespace Spiral
@@ -35,27 +36,36 @@ namespace Spiral
 			PanelControl(panel, node),
 			m_View(NULL),
 			m_Length(panel.FindProperty(TextOf(node.Get("length")))),
+			m_LengthWired(panel.FindProperty(TextOf(node.Get("length_wired")))),
+			m_PlayheadBound(RuleOf(panel, node.Get("playhead"), "playhead", TextOf(node.Get("name")), m_Playhead, "")),
+			m_ColumnWidth(NumberOf(node.Get("column_width"), 0)),
 			m_First((int)NumberOf(node.Get("first"), 0))
 		{
-			m_Grid.TotalColumns = std::max(1, (int)NumberOf(node.Get("columns"), 16));
+			const int most = std::max(1, (int)NumberOf(node.Get("columns"), 16));
 			m_Grid.TotalRows = m_Grid.Rows = std::max(1, (int)NumberOf(node.Get("rows"), 16));
-			m_Grid.Span = m_Grid.TotalColumns;
 			m_Grid.Gutter = NumberOf(node.Get("gutter"), 20);
 			m_Grid.Header = NumberOf(node.Get("header"), 11);
 			m_Grid.Width = m_W;
 			m_Grid.Height = m_H;
-			m_Grid.Levels.resize(m_Grid.TotalColumns);
 
-			for (int column = 0; column < m_Grid.TotalColumns; ++column)
+			for (int column = 0; column < most; ++column)
 			{
 				Step step;
 				step.Value = panel.FindProperty(NameOf(TextOf(node.Get("value")), m_First + column));
+
+				if (!step.Value && column > 0)
+					break;
+
 				step.Live = panel.FindProperty(NameOf(TextOf(node.Get("live")), m_First + column));
 				step.Low = panel.FindProperty(NameOf(TextOf(node.Get("low")), m_First + column));
 				step.High = panel.FindProperty(NameOf(TextOf(node.Get("high")), m_First + column));
 				step.Locked = panel.FindProperty(NameOf(TextOf(node.Get("locked")), m_First + column));
 				m_Steps.push_back(step);
 			}
+
+			m_Grid.TotalColumns = (int)m_Steps.size();
+			m_Grid.Span = m_Grid.TotalColumns;
+			m_Grid.Levels.resize(m_Steps.size());
 
 			m_View = MakeView<RollView>("StepLevels", *this, node);
 
@@ -65,10 +75,30 @@ namespace Spiral
 
 		LevelGrid &StepLevelsControl::Grid()
 		{
+			double width = m_Grid.Width, height = m_Grid.Height;
+
 			if (m_View)
-				m_View->Size(m_Grid.Width, m_Grid.Height);
+				m_View->Size(width, height);
+
+			m_Grid.SetSize(width, height);
 
 			return m_Grid;
+		}
+
+		double StepLevelsControl::Length() const
+		{
+			return m_Length ? std::floor(m_Panel.Read(*m_Length) + 0.5) : -1;
+		}
+
+		bool StepLevelsControl::Wants(int &width, int &)
+		{
+			const double room = width - m_Grid.Gutter;
+			const double widest = m_ColumnWidth > 0 ? m_ColumnWidth : room / m_Grid.TotalColumns;
+			const bool wired = m_LengthWired && m_Panel.Read(*m_LengthWired) != 0;
+			const int columns = m_Length && !wired ? (int)Length() : m_Grid.TotalColumns;
+			width = (int)(m_Grid.Gutter + m_Grid.FitColumns(columns, room, widest) + 0.5);
+
+			return true;
 		}
 
 		void StepLevelsControl::Load()
@@ -78,9 +108,11 @@ namespace Spiral
 
 		void StepLevelsControl::Refresh()
 		{
-			const double length = m_Length ? m_Panel.Read(*m_Length) : -1;
-			bool changed = length != m_Grid.End;
+			const double length = Length();
+			const double playhead = m_PlayheadBound ? m_Playhead.Evaluate(Panel::Scope(m_Panel)).number : -1;
+			bool changed = length != m_Grid.End || playhead != m_Grid.Playhead;
 			m_Grid.End = length;
+			m_Grid.Playhead = playhead;
 
 			for (size_t i = 0; i < m_Steps.size(); ++i)
 			{

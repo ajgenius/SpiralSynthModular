@@ -317,6 +317,36 @@ static const JSON *InputRules(const JSON *document)
 	return rules && rules->GetType() == JSON::Array ? rules : NULL;
 }
 
+static int StepInput(const JSON &steps, const char *name)
+{
+	const JSON *input = steps.Get(name);
+	return input && input->GetType() == JSON::Number ? atoi(input->Text().c_str()) : -1;
+}
+
+static bool FindSteps(const JSON *document, StepInputs &inputs)
+{
+	const JSON *panel = document ? document->Get("panel") : NULL;
+	const JSON *steps = panel && panel->GetType() == JSON::Object ? panel->Get("steps") : NULL;
+
+	if (!steps || steps->GetType() != JSON::Object)
+		return false;
+
+	inputs.Trigger = StepInput(*steps, "trigger");
+	inputs.Gate = StepInput(*steps, "gate");
+	inputs.Length = StepInput(*steps, "length");
+
+	return true;
+}
+
+void LADSPAPlugin::LoadSteps()
+{
+	Spumoni::JSONOwner custom(FindPanel(m_PanelData.PanelID, m_LADSPAInfo->PortLayout(m_PanelData.PanelID)));
+	StepInputs inputs;
+
+	if (FindSteps(custom.get(), inputs))
+		FollowSteps(inputs);
+}
+
 static bool AlwaysOffered(const JSON &rule)
 {
 	const JSON *port = rule.Get("port");
@@ -465,6 +495,9 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 		JSON *pluginMaker = Property("MAKER", "string");
 		pluginMaker->SetOwned("read_only", JSON::MakeBoolean(true));
 		properties->AppendOwned(pluginMaker);
+		JSON *step = Property("STEP", "integer");
+		step->SetOwned("read_only", JSON::MakeBoolean(true));
+		properties->AppendOwned(step);
 	}
 
 	for (unsigned long p = 0; p < count; p++)
@@ -491,6 +524,11 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 
 	if (own)
 	{
+		StepInputs steps;
+
+		if (FindSteps(custom.get(), steps))
+			m_AudioCH->SendCommand(CommandRingBuffer::Command("FOLLOWSTEPS", "iii", (const char *)&steps, sizeof(steps)));
+
 		JSON *panel = custom->Get("panel")->Duplicate();
 		panel->SetOwned("modes", Modes());
 		root->SetOwned("panel", panel);

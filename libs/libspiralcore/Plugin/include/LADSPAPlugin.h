@@ -41,6 +41,10 @@ struct PortValue
 	float Value;
 	bool  Connected;
 };
+struct StepInputs
+{
+	int Trigger, Gate, Length;
+};
 
 template <class PropertyClass, class ValueType, ValueType Spiral::Core::NumericPropertyValue::*Member>
 class PortSettings
@@ -202,7 +206,8 @@ public:
 		SETCLAMP,
 		SETLIMIT,
 		SETPORTENABLED,
-		OFFERCONTROLS
+		OFFERCONTROLS,
+		FOLLOWSTEPS
 	};
 
 	virtual bool     GeneratePanel(std::string &Document);
@@ -278,6 +283,7 @@ private:
 		bool          InputPortClamp;
 		bool          InputPortLimit;
 		bool          InputPortEnabled;
+		StepInputs    Steps;
 	};
 
 	OutputChannelData     m_OutData;
@@ -297,11 +303,18 @@ private:
 		unsigned      Wiring;
 		unsigned long PanelID;
 		bool          Picked;
+		int           Step;
 	};
 
 	PanelChannelData      m_PanelData;
 	bool                  m_OwnPanel;
 	std::string           m_Collection;
+	StepInputs            m_Steps;
+	int                   m_Step;
+	bool                  m_GateOpen, m_TriggerHigh;
+	void LoadSteps();
+	void FollowSteps(const StepInputs &inputs);
+	void CountSteps();
 	void RefreshPanelData();
 	void UsePorts();
 	void PanelChanged()

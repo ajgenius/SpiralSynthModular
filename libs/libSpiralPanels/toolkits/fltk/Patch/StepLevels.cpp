@@ -34,7 +34,7 @@ namespace Spiral
 					const LevelGrid &grid = m_Control.Grid();
 					DrawPanelFace(*this, x(), y(), w(), h());
 
-					for (int column = 0; column < grid.TotalColumns; ++column)
+					for (int column = 0; column < grid.ShownColumns(); ++column)
 					{
 						DrawCells(grid, column);
 						DrawLevel(grid, column);
@@ -104,12 +104,16 @@ namespace Spiral
 					const int left = Left(grid, column);
 					const int width = Left(grid, column + 1) - left;
 					const bool bar = column % Every(grid) == 0;
+					const bool playing = column == (int)grid.Playhead;
 
 					for (int row = 0; row < grid.Rows; ++row)
 					{
 						const int top = y() + (int)grid.RowY(grid.LowRow + row);
 						const int bottom = y() + (int)(grid.RowY(grid.LowRow + row) + grid.RowHeight());
-						const Fl_Color colour = m_Look.Colour(bar ? "bar" : row % 4 < 2 ? "natural" : "accidental");
+						Fl_Color colour = m_Look.Colour(bar ? "bar" : row % 4 < 2 ? "natural" : "accidental");
+
+						if (playing)
+							colour = fl_color_average(m_Look.Colour("playing"), colour, 0.6f);
 
 						fl_color(grid.PastEnd(column) ? PastEndColour(colour, m_Look) : colour);
 						fl_rectf(left, top, width, bottom - top);
@@ -153,7 +157,7 @@ namespace Spiral
 
 					fl_font(m_Look.Font("text_font"), m_Look.Size("text_size"));
 
-					for (int column = 0; column < grid.TotalColumns; column += Every(grid))
+					for (int column = 0; column < grid.ShownColumns(); column += Every(grid))
 					{
 						std::snprintf(text, sizeof(text), "%d", column + 1);
 						fl_draw(text, Left(grid, column), y(), 30, header - 1, FL_ALIGN_LEFT | FL_ALIGN_INSIDE);

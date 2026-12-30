@@ -260,6 +260,7 @@ namespace Spiral
 
 			virtual void Load();
 			virtual void Refresh();
+			virtual bool Wants(int &width, int &height);
 			void DeclareEvents(std::vector<Event> &out) const;
 
 			LevelGrid &Grid();
@@ -279,10 +280,14 @@ namespace Spiral
 
 			StepLevelsControl(Panel &panel, const Spumoni::JSON &node);
 			void Act(const std::vector<int> &columns);
+			double Length() const;
 
 			RollView *m_View;
 			LevelGrid m_Grid;
-			const PanelProperty *m_Length;
+			const PanelProperty *m_Length, *m_LengthWired;
+			Spiral::Data::ValueRule m_Playhead;
+			bool m_PlayheadBound;
+			double m_ColumnWidth;
 			int m_First;
 			std::vector<Step> m_Steps;
 		};
