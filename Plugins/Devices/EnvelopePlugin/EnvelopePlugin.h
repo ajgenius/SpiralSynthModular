@@ -22,6 +22,8 @@
 #define EnvelopePLUGIN
 
 static const int NUM_CHANNELS = 4;
+static const int FIRST_CV_PORT = 2;
+static const int NUM_CV_PORTS = 6;
 
 class EnvelopePlugin : public Spiral::Core::Device, public LiveAudioFormat
 {
@@ -77,6 +79,7 @@ private:
 	Spiral::Core::FloatProperty m_Release;
 	Spiral::Core::FloatProperty m_Volume;
 	Spiral::Core::FloatProperty m_TrigThresh;
+	Spiral::Core::ToggleProperty m_CVPorts[NUM_CV_PORTS];
 	float m_SampleTime;
 	
 	float m_Current;

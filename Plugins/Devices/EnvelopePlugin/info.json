@@ -357,10 +357,132 @@
           ],
           "tab_height": 18,
           "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            176,
+            208
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": "Input",
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": "Port",
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                128,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "property": "{key}PORT",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "threshold",
+                  "input": 2,
+                  "key": "THRESHOLD",
+                  "text": "Threshold CV"
+                },
+                {
+                  "id": "attack",
+                  "input": 3,
+                  "key": "ATTACK",
+                  "text": "Attack CV"
+                },
+                {
+                  "id": "decay",
+                  "input": 4,
+                  "key": "DECAY",
+                  "text": "Decay CV"
+                },
+                {
+                  "id": "sustain",
+                  "input": 5,
+                  "key": "SUSTAIN",
+                  "text": "Sustain CV"
+                },
+                {
+                  "id": "release",
+                  "input": 6,
+                  "key": "RELEASE",
+                  "text": "Release CV"
+                },
+                {
+                  "id": "volume",
+                  "input": 7,
+                  "key": "VOLUME",
+                  "text": "Volume CV"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Envelope settings",
+          "type": "Settings"
         }
       ],
       "height": 116,
-      "help": "An ADSR envelope. This plugin also has a built in\namplifier for signals, so data fed through the Input\nand Output are amplified according to the envelope value.\nThe envelope is triggered with an input CV, and the output\nCV is the value of the envelope at that time. The signal\nlevel needed to trigger the envelope can be set using\nthe \"T\" slider, also the volume level of the output can\nbe set with the \"V\" slider.\n\nThis envelope can be used to mimic audio triggered effects\nunits, by feeding the audio signal into the trigger CV.\nIn fact, the envelope plugin itself can be made into a\ncompressor, by feeding the audio signal into both inputs,\nand tweaking the ADSR values. \n",
+      "help": "An ADSR envelope. This plugin also has a built in\namplifier for signals, so data fed through the Input\nand Output are amplified according to the envelope value.\nThe envelope is triggered with an input CV, and the output\nCV is the value of the envelope at that time. The signal\nlevel needed to trigger the envelope can be set using\nthe \"T\" slider, also the volume level of the output can\nbe set with the \"V\" slider.\n\nThis envelope can be used to mimic audio triggered effects\nunits, by feeding the audio signal into the trigger CV.\nIn fact, the envelope plugin itself can be made into a\ncompressor, by feeding the audio signal into both inputs,\nand tweaking the ADSR values.\n\nEach control has a CV input that adds to it, within the control's range.\nTick its port in the settings to show it.",
       "schema_version": 1,
       "width": 138
     },
@@ -382,6 +504,64 @@
         "type": "number"
       },
       {
+        "class": "ToggleProperty",
+        "default": false,
+        "display_name": "AttackPort",
+        "hint": "Offer Attack CV as a port",
+        "internal": false,
+        "property": "ATTACKPORT",
+        "read_only": false,
+        "type": "boolean"
+      },
+      {
+        "display_name": "Connected2",
+        "hint": "Threshold CV is wired",
+        "internal": false,
+        "property": "CONNECTED2",
+        "read_only": true,
+        "type": "boolean"
+      },
+      {
+        "display_name": "Connected3",
+        "hint": "Attack CV is wired",
+        "internal": false,
+        "property": "CONNECTED3",
+        "read_only": true,
+        "type": "boolean"
+      },
+      {
+        "display_name": "Connected4",
+        "hint": "Decay CV is wired",
+        "internal": false,
+        "property": "CONNECTED4",
+        "read_only": true,
+        "type": "boolean"
+      },
+      {
+        "display_name": "Connected5",
+        "hint": "Sustain CV is wired",
+        "internal": false,
+        "property": "CONNECTED5",
+        "read_only": true,
+        "type": "boolean"
+      },
+      {
+        "display_name": "Connected6",
+        "hint": "Release CV is wired",
+        "internal": false,
+        "property": "CONNECTED6",
+        "read_only": true,
+        "type": "boolean"
+      },
+      {
+        "display_name": "Connected7",
+        "hint": "Volume CV is wired",
+        "internal": false,
+        "property": "CONNECTED7",
+        "read_only": true,
+        "type": "boolean"
+      },
+      {
         "class": "FloatProperty",
         "default": 0.5,
         "display_name": "Decay",
@@ -395,6 +575,16 @@
         "read_only": false,
         "step": 0.001,
         "type": "number"
+      },
+      {
+        "class": "ToggleProperty",
+        "default": false,
+        "display_name": "DecayPort",
+        "hint": "Offer Decay CV as a port",
+        "internal": false,
+        "property": "DECAYPORT",
+        "read_only": false,
+        "type": "boolean"
       },
       {
         "class": "StringProperty",
@@ -439,6 +629,16 @@
         "type": "number"
       },
       {
+        "class": "ToggleProperty",
+        "default": false,
+        "display_name": "ReleasePort",
+        "hint": "Offer Release CV as a port",
+        "internal": false,
+        "property": "RELEASEPORT",
+        "read_only": false,
+        "type": "boolean"
+      },
+      {
         "class": "FloatProperty",
         "default": 1,
         "display_name": "Sustain",
@@ -452,6 +652,16 @@
         "read_only": false,
         "step": 0.001,
         "type": "number"
+      },
+      {
+        "class": "ToggleProperty",
+        "default": false,
+        "display_name": "SustainPort",
+        "hint": "Offer Sustain CV as a port",
+        "internal": false,
+        "property": "SUSTAINPORT",
+        "read_only": false,
+        "type": "boolean"
       },
       {
         "class": "FloatProperty",
@@ -469,6 +679,16 @@
         "type": "number"
       },
       {
+        "class": "ToggleProperty",
+        "default": false,
+        "display_name": "ThresholdPort",
+        "hint": "Offer Threshold CV as a port",
+        "internal": false,
+        "property": "THRESHOLDPORT",
+        "read_only": false,
+        "type": "boolean"
+      },
+      {
         "class": "FloatProperty",
         "default": 0.5,
         "display_name": "Volume",
@@ -482,6 +702,16 @@
         "read_only": false,
         "step": 0.001,
         "type": "number"
+      },
+      {
+        "class": "ToggleProperty",
+        "default": false,
+        "display_name": "VolumePort",
+        "hint": "Offer Volume CV as a port",
+        "internal": false,
+        "property": "VOLUMEPORT",
+        "read_only": false,
+        "type": "boolean"
       }
     ],
     "schema_version": 1

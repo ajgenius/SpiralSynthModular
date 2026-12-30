@@ -23,6 +23,11 @@ using namespace Spiral::Core;
 
 static const FloatType TIMED_SLIDER_MAX = 9.0f;
 
+static float Within(const FloatProperty &control, float value)
+{
+	return max(control.Min.AsFloat, min(control.Max.AsFloat, value));
+}
+
 // a bit of a crap filter to smooth clicks
 static float SMOOTH = 0.99;
 static float ONEMINUS_SMOOTH = 1-SMOOTH;
@@ -84,6 +89,15 @@ m_Current(0)
 	RegisterSharedProperty(m_Release, "Release", "Release");
 	RegisterSharedProperty(m_Volume, "Volume", "Volume");
 	RegisterSharedProperty(m_TrigThresh, "Threshold", "Threshold");
+
+	static const char *const controls[NUM_CV_PORTS] = {"Threshold", "Attack", "Decay", "Sustain", "Release", "Volume"};
+	for (int n = 0; n < NUM_CV_PORTS; ++n)
+	{
+		const string name = controls[n];
+
+		m_CVPorts[n] = ToggleProperty(Property::WriteOnly, false);
+		RegisterOptionalInput(FIRST_CV_PORT + n, m_CVPorts[n], name + "Port", "Offer " + name + " CV as a port");
+	}
 }
 
 EnvelopePlugin::~EnvelopePlugin()
@@ -127,17 +141,17 @@ void EnvelopePlugin::Execute()
 		float t=trigthresh, a=attack, d=decay, s=sustain, r=release, v=volume;
 
 		if (InputExists(2))
-			t += GetInput(2, n);
+			t = Within(m_TrigThresh, t + GetInput(2, n));
 		if (InputExists(3))
-			a += GetInput(3, n);
+			a = Within(m_Attack, a + GetInput(3, n));
 		if (InputExists(4))
-			d += GetInput(4, n);
+			d = Within(m_Decay, d + GetInput(4, n));
 		if (InputExists(5))
-			s += GetInput(5, n);
+			s = Within(m_Sustain, s + GetInput(5, n));
 		if (InputExists(6))
-			r += GetInput(6, n);
+			r = Within(m_Release, r + GetInput(6, n));
 		if (InputExists(7))
-			v += GetInput(7, n);
+			v = Within(m_Volume, v + GetInput(7, n));
 
 		// Check the trigger CV values
 		if (GetInput(0,n)>t)
