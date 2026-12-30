@@ -29,7 +29,7 @@
           "bounds": [
             0,
             0,
-            148,
+            152,
             120
           ],
           "name": "pages",
@@ -40,9 +40,9 @@
                 {
                   "bounds": [
                     2,
-                    4,
-                    36,
-                    36
+                    1,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -78,7 +78,7 @@
                   "bounds": [
                     2,
                     41,
-                    36,
+                    40,
                     11
                   ],
                   "name": "room-label",
@@ -91,9 +91,9 @@
                 {
                   "bounds": [
                     2,
-                    57,
-                    36,
-                    36
+                    52,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -128,8 +128,8 @@
                 {
                   "bounds": [
                     2,
-                    94,
-                    36,
+                    92,
+                    40,
                     11
                   ],
                   "name": "width-label",
@@ -141,10 +141,10 @@
                 },
                 {
                   "bounds": [
-                    44,
-                    4,
-                    36,
-                    36
+                    46,
+                    1,
+                    40,
+                    40
                   ],
                   "enabled": {
                     "equals": 0,
@@ -178,7 +178,7 @@
                 },
                 {
                   "bounds": [
-                    40,
+                    44,
                     41,
                     44,
                     11
@@ -192,8 +192,8 @@
                 },
                 {
                   "bounds": [
-                    40,
-                    65,
+                    44,
+                    62,
                     44,
                     20
                   ],
@@ -224,10 +224,10 @@
                 },
                 {
                   "bounds": [
-                    90,
+                    94,
                     4,
                     20,
-                    88
+                    86
                   ],
                   "enabled": {
                     "equals": 0,
@@ -261,8 +261,8 @@
                 },
                 {
                   "bounds": [
-                    86,
-                    94,
+                    90,
+                    92,
                     28,
                     11
                   ],
@@ -275,10 +275,10 @@
                 },
                 {
                   "bounds": [
-                    120,
+                    124,
                     4,
                     20,
-                    88
+                    86
                   ],
                   "enabled": {
                     "equals": 0,
@@ -312,8 +312,8 @@
                 },
                 {
                   "bounds": [
-                    116,
-                    94,
+                    120,
+                    92,
                     28,
                     11
                   ],
@@ -335,7 +335,7 @@
                   "bounds": [
                     3,
                     3,
-                    69,
+                    71,
                     20
                   ],
                   "enabled": {
@@ -373,7 +373,7 @@
                   "bounds": [
                     3,
                     23,
-                    69,
+                    71,
                     11
                   ],
                   "name": "room-number-label",
@@ -385,9 +385,9 @@
                 },
                 {
                   "bounds": [
-                    74,
+                    76,
                     3,
-                    69,
+                    71,
                     20
                   ],
                   "enabled": {
@@ -423,9 +423,9 @@
                 },
                 {
                   "bounds": [
-                    74,
+                    76,
                     23,
-                    69,
+                    71,
                     11
                   ],
                   "name": "damping-number-label",
@@ -439,7 +439,7 @@
                   "bounds": [
                     3,
                     36,
-                    140,
+                    144,
                     20
                   ],
                   "enabled": {
@@ -478,7 +478,7 @@
                   "bounds": [
                     3,
                     56,
-                    140,
+                    144,
                     11
                   ],
                   "name": "width-number-label",
@@ -492,7 +492,7 @@
                   "bounds": [
                     3,
                     70,
-                    69,
+                    71,
                     20
                   ],
                   "enabled": {
@@ -530,7 +530,7 @@
                   "bounds": [
                     3,
                     90,
-                    69,
+                    71,
                     11
                   ],
                   "name": "wet-number-label",
@@ -542,9 +542,9 @@
                 },
                 {
                   "bounds": [
-                    74,
+                    76,
                     70,
-                    69,
+                    71,
                     20
                   ],
                   "enabled": {
@@ -580,9 +580,9 @@
                 },
                 {
                   "bounds": [
-                    74,
+                    76,
                     90,
-                    69,
+                    71,
                     11
                   ],
                   "name": "dry-number-label",
@@ -865,7 +865,7 @@
         "default": "A stereo reverb. Freeze holds the tail for ever.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 146
+      "width": 150
     }
   }
 }
