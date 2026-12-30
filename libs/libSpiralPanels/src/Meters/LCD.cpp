@@ -2,6 +2,7 @@
 #include "Meters.h"
 #include "ControlSupport.h"
 #include <cstdio>
+#include <cstring>
 
 namespace Spiral
 {
@@ -12,6 +13,32 @@ namespace Spiral
 		PanelControl *LCDControl::Create(Panel &panel, const Spumoni::JSON &node)
 		{
 			return Viewed(new LCDControl(panel, node));
+		}
+
+		static bool FormatsOneNumber(const std::string &format)
+		{
+			int numbers = 0;
+
+			for (size_t i = 0; i < format.size(); ++i)
+			{
+				if (format[i] != '%')
+					continue;
+
+				if (i + 1 < format.size() && format[i + 1] == '%')
+				{
+					++i;
+					continue;
+				}
+
+				i = format.find_first_not_of("+-. 0123456789", i + 1);
+
+				if (i == std::string::npos || !std::strchr("fgeFGE", format[i]))
+					return false;
+
+				++numbers;
+			}
+
+			return numbers == 1;
 		}
 
 		LCDControl::LCDControl(Panel &panel, const Spumoni::JSON &node):
@@ -30,6 +57,12 @@ namespace Spiral
 			{
 				for (size_t i = 0; i < texts->Size(); ++i)
 					m_Texts.push_back(TextOf(texts->At(i)));
+			}
+
+			if (!m_Format.empty() && !FormatsOneNumber(m_Format))
+			{
+				panel.Report(Name() + ".format: expected one number, such as %.0f");
+				m_Format.clear();
 			}
 
 			if (m_Format.empty())

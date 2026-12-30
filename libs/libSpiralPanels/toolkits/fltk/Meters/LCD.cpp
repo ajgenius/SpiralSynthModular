@@ -30,10 +30,11 @@ namespace Spiral
 
 				void draw()
 				{
+					const int inset = w() < 48 ? w() / 12 : 6;
 					draw_box();
 					fl_font(textfont(), textsize());
 					fl_color(active_r() ? textcolor() : fl_inactive(textcolor()));
-					fl_draw(value(), x() + 6, y() + 2, w() - 12, h() - 4,
+					fl_draw(value(), x() + inset, y() + 2, w() - 2 * inset, h() - 4,
 					        FL_ALIGN_RIGHT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
 				}
 			};
