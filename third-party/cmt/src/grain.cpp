@@ -387,9 +387,10 @@ initialise_grain() {
     (LADSPA_PORT_INPUT | LADSPA_PORT_CONTROL,
      "Density (Grains/s)",
      (LADSPA_HINT_BOUNDED_BELOW
-      | LADSPA_HINT_DEFAULT_MAXIMUM),
+      | LADSPA_HINT_BOUNDED_ABOVE
+      | LADSPA_HINT_DEFAULT_LOW),
      0,
-     10);
+     40);
   psDescriptor->addPort
     (LADSPA_PORT_INPUT | LADSPA_PORT_CONTROL,
      "Scatter (s)",
@@ -402,16 +403,18 @@ initialise_grain() {
     (LADSPA_PORT_INPUT | LADSPA_PORT_CONTROL,
      "Grain Length (s)",
      (LADSPA_HINT_BOUNDED_BELOW
-      | LADSPA_HINT_DEFAULT_MAXIMUM),
+      | LADSPA_HINT_BOUNDED_ABOVE
+      | LADSPA_HINT_DEFAULT_LOW),
      0,
-     0.2);
+     0.8);
   psDescriptor->addPort
     (LADSPA_PORT_INPUT | LADSPA_PORT_CONTROL,
      "Grain Attack (s)",
      (LADSPA_HINT_BOUNDED_BELOW
-      | LADSPA_HINT_DEFAULT_MAXIMUM),
+      | LADSPA_HINT_BOUNDED_ABOVE
+      | LADSPA_HINT_DEFAULT_LOW),
      0,
-     0.05);
+     0.2);
 
   registerNewPluginDescriptor(psDescriptor);
 }
