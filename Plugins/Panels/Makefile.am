@@ -43,7 +43,9 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	MagsNotch/info.json \
 	MultibandEQ/info.json \
 	MultivoiceChorus/info.json \
+	Organ/info.json \
 	Parametric/info.json \
+	PhaseModVoice/info.json \
 	PitchScaler/info.json \
 	PlateReverb/info.json \
 	PointerCast/info.json \
@@ -59,11 +61,13 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	SE4/info.json \
 	SmoothDecimator/info.json \
 	StateVariableFilter/info.json \
+	SynDrum/info.json \
 	TapeDelay/info.json \
 	TransientMangler/info.json \
 	TripleParametric/info.json \
 	ValveRectifier/info.json \
 	ValveSaturation/info.json \
+	VCF303/info.json \
 	VyNil/info.json \
 	WaveShaper/info.json \
 	WaveWrapper/info.json
@@ -157,8 +161,12 @@ multibandeqdir = @PLUGINDIR@/panels/MultibandEQ
 dist_multibandeq_DATA = MultibandEQ/info.json
 multivoicechorusdir = @PLUGINDIR@/panels/MultivoiceChorus
 dist_multivoicechorus_DATA = MultivoiceChorus/info.json
+organdir = @PLUGINDIR@/panels/Organ
+dist_organ_DATA = Organ/info.json
 parametricdir = @PLUGINDIR@/panels/Parametric
 dist_parametric_DATA = Parametric/info.json
+phasemodvoicedir = @PLUGINDIR@/panels/PhaseModVoice
+dist_phasemodvoice_DATA = PhaseModVoice/info.json
 pitchscalerdir = @PLUGINDIR@/panels/PitchScaler
 dist_pitchscaler_DATA = PitchScaler/info.json
 platereverbdir = @PLUGINDIR@/panels/PlateReverb
@@ -189,6 +197,8 @@ smoothdecimatordir = @PLUGINDIR@/panels/SmoothDecimator
 dist_smoothdecimator_DATA = SmoothDecimator/info.json
 statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
 dist_statevariablefilter_DATA = StateVariableFilter/info.json
+syndrumdir = @PLUGINDIR@/panels/SynDrum
+dist_syndrum_DATA = SynDrum/info.json
 tapedelaydir = @PLUGINDIR@/panels/TapeDelay
 dist_tapedelay_DATA = TapeDelay/info.json
 transientmanglerdir = @PLUGINDIR@/panels/TransientMangler
@@ -199,6 +209,8 @@ valverectifierdir = @PLUGINDIR@/panels/ValveRectifier
 dist_valverectifier_DATA = ValveRectifier/info.json
 valvesaturationdir = @PLUGINDIR@/panels/ValveSaturation
 dist_valvesaturation_DATA = ValveSaturation/info.json
+vcf303dir = @PLUGINDIR@/panels/VCF303
+dist_vcf303_DATA = VCF303/info.json
 vynildir = @PLUGINDIR@/panels/VyNil
 dist_vynil_DATA = VyNil/info.json
 waveshaperdir = @PLUGINDIR@/panels/WaveShaper

@@ -1,0 +1,4711 @@
+{
+  "schema_version": 1,
+  "name": "Phase Mod",
+  "icon": "CMT",
+  "collection": "CMT (Computer Music Toolkit)",
+  "type": "panel",
+  "for": {
+    "ladspa": 1226,
+    "ports": [
+      "output audio Out",
+      "input control Gate",
+      "input control Velocity",
+      "input control Frequency (Hz)",
+      "input control DCO1 Modulation",
+      "input control DCO1 Octave",
+      "input control DCO1 Waveform",
+      "input control DCO1 Attack",
+      "input control DCO1 Decay",
+      "input control DCO1 Sustain",
+      "input control DCO1 Release",
+      "input control DCO2 Modulation",
+      "input control DCO2 Octave",
+      "input control DCO2 Waveform",
+      "input control DCO2 Attack",
+      "input control DCO2 Decay",
+      "input control DCO2 Sustain",
+      "input control DCO2 Release",
+      "input control DCO3 Modulation",
+      "input control DCO3 Octave",
+      "input control DCO3 Waveform",
+      "input control DCO3 Attack",
+      "input control DCO3 Decay",
+      "input control DCO3 Sustain",
+      "input control DCO3 Release",
+      "input control DCO4 Modulation",
+      "input control DCO4 Octave",
+      "input control DCO4 Waveform",
+      "input control DCO4 Attack",
+      "input control DCO4 Decay",
+      "input control DCO4 Sustain",
+      "input control DCO4 Release",
+      "input control DCO5 Modulation",
+      "input control DCO5 Octave",
+      "input control DCO5 Waveform",
+      "input control DCO5 Attack",
+      "input control DCO5 Decay",
+      "input control DCO5 Sustain",
+      "input control DCO5 Release",
+      "input control DCO6 Modulation",
+      "input control DCO6 Octave",
+      "input control DCO6 Waveform",
+      "input control DCO6 Attack",
+      "input control DCO6 Decay",
+      "input control DCO6 Sustain",
+      "input control DCO6 Release"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            378,
+            230
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    9,
+                    20,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "frequency",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "tooltip": {
+                    "default": "Frequency (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    2,
+                    61,
+                    54,
+                    11
+                  ],
+                  "name": "frequency-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Freq"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    9,
+                    96,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "velocity",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Velocity"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    2,
+                    137,
+                    54,
+                    11
+                  ],
+                  "name": "velocity-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Velocity"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    6,
+                    172,
+                    46,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "hold": true,
+                  "name": "gate",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "size": 10,
+                  "text": "Gate",
+                  "tooltip": {
+                    "default": "Play the note while this is held down"
+                  },
+                  "type": "Button"
+                },
+                {
+                  "bounds": [
+                    57,
+                    4,
+                    2,
+                    206
+                  ],
+                  "name": "divider",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    76,
+                    2,
+                    74,
+                    11
+                  ],
+                  "name": "wave-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Wave"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    152,
+                    2,
+                    37,
+                    11
+                  ],
+                  "name": "octave-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Octave"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    189,
+                    2,
+                    37,
+                    11
+                  ],
+                  "name": "modulation-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Mod"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    226,
+                    2,
+                    37,
+                    11
+                  ],
+                  "name": "attack-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Attack"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    263,
+                    2,
+                    37,
+                    11
+                  ],
+                  "name": "decay-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Decay"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    300,
+                    2,
+                    37,
+                    11
+                  ],
+                  "name": "sustain-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Sustain"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    337,
+                    2,
+                    37,
+                    11
+                  ],
+                  "name": "release-heading",
+                  "size": 8,
+                  "text": {
+                    "default": "Release"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    62,
+                    23,
+                    12,
+                    14
+                  ],
+                  "name": "1-row",
+                  "size": 10,
+                  "text": {
+                    "default": "1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    76,
+                    20,
+                    74,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "items": [
+                    {
+                      "text": "Sine",
+                      "value": 0
+                    },
+                    {
+                      "text": "Triangle",
+                      "value": 1
+                    },
+                    {
+                      "text": "Square",
+                      "value": 2
+                    },
+                    {
+                      "text": "Saw",
+                      "value": 3
+                    },
+                    {
+                      "text": "Loud saw",
+                      "value": 4
+                    },
+                    {
+                      "text": "Noise",
+                      "value": 5
+                    }
+                  ],
+                  "name": "1-wave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "tooltip": {
+                    "default": "1 Wave"
+                  },
+                  "type": "Choice"
+                },
+                {
+                  "bounds": [
+                    156,
+                    15,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "1-octave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "1 Octave"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    230,
+                    15,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "1-attack",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "tooltip": {
+                    "default": "1 Attack (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    267,
+                    15,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "1-decay",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "tooltip": {
+                    "default": "1 Decay (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    304,
+                    15,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "1-sustain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "1 Sustain"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    341,
+                    15,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "1-release",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "tooltip": {
+                    "default": "1 Release (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    62,
+                    56,
+                    12,
+                    14
+                  ],
+                  "name": "2-row",
+                  "size": 10,
+                  "text": {
+                    "default": "2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    76,
+                    53,
+                    74,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED12"
+                  },
+                  "items": [
+                    {
+                      "text": "Sine",
+                      "value": 0
+                    },
+                    {
+                      "text": "Triangle",
+                      "value": 1
+                    },
+                    {
+                      "text": "Square",
+                      "value": 2
+                    },
+                    {
+                      "text": "Saw",
+                      "value": 3
+                    },
+                    {
+                      "text": "Loud saw",
+                      "value": 4
+                    },
+                    {
+                      "text": "Noise",
+                      "value": 5
+                    }
+                  ],
+                  "name": "2-wave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          12,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT12",
+                  "tooltip": {
+                    "default": "2 Wave"
+                  },
+                  "type": "Choice"
+                },
+                {
+                  "bounds": [
+                    156,
+                    48,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED11"
+                  },
+                  "max": {
+                    "property": "MAX11"
+                  },
+                  "min": {
+                    "property": "MIN11"
+                  },
+                  "name": "2-octave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          11,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT11",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "2 Octave"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    193,
+                    48,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED10"
+                  },
+                  "max": {
+                    "property": "MAX10"
+                  },
+                  "min": {
+                    "property": "MIN10"
+                  },
+                  "name": "2-modulation",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          10,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT10",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "2 Mod"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    230,
+                    48,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED13"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX13"
+                  },
+                  "min": {
+                    "property": "MIN13"
+                  },
+                  "name": "2-attack",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          13,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT13",
+                  "tooltip": {
+                    "default": "2 Attack (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    267,
+                    48,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED14"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX14"
+                  },
+                  "min": {
+                    "property": "MIN14"
+                  },
+                  "name": "2-decay",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          14,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT14",
+                  "tooltip": {
+                    "default": "2 Decay (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    304,
+                    48,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED15"
+                  },
+                  "max": {
+                    "property": "MAX15"
+                  },
+                  "min": {
+                    "property": "MIN15"
+                  },
+                  "name": "2-sustain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          15,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT15",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "2 Sustain"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    341,
+                    48,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED16"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX16"
+                  },
+                  "min": {
+                    "property": "MIN16"
+                  },
+                  "name": "2-release",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          16,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT16",
+                  "tooltip": {
+                    "default": "2 Release (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    62,
+                    89,
+                    12,
+                    14
+                  ],
+                  "name": "3-row",
+                  "size": 10,
+                  "text": {
+                    "default": "3"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    76,
+                    86,
+                    74,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED19"
+                  },
+                  "items": [
+                    {
+                      "text": "Sine",
+                      "value": 0
+                    },
+                    {
+                      "text": "Triangle",
+                      "value": 1
+                    },
+                    {
+                      "text": "Square",
+                      "value": 2
+                    },
+                    {
+                      "text": "Saw",
+                      "value": 3
+                    },
+                    {
+                      "text": "Loud saw",
+                      "value": 4
+                    },
+                    {
+                      "text": "Noise",
+                      "value": 5
+                    }
+                  ],
+                  "name": "3-wave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          19,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT19",
+                  "tooltip": {
+                    "default": "3 Wave"
+                  },
+                  "type": "Choice"
+                },
+                {
+                  "bounds": [
+                    156,
+                    81,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED18"
+                  },
+                  "max": {
+                    "property": "MAX18"
+                  },
+                  "min": {
+                    "property": "MIN18"
+                  },
+                  "name": "3-octave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          18,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT18",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "3 Octave"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    193,
+                    81,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED17"
+                  },
+                  "max": {
+                    "property": "MAX17"
+                  },
+                  "min": {
+                    "property": "MIN17"
+                  },
+                  "name": "3-modulation",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          17,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT17",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "3 Mod"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    230,
+                    81,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED20"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX20"
+                  },
+                  "min": {
+                    "property": "MIN20"
+                  },
+                  "name": "3-attack",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          20,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT20",
+                  "tooltip": {
+                    "default": "3 Attack (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    267,
+                    81,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED21"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX21"
+                  },
+                  "min": {
+                    "property": "MIN21"
+                  },
+                  "name": "3-decay",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          21,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT21",
+                  "tooltip": {
+                    "default": "3 Decay (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    304,
+                    81,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED22"
+                  },
+                  "max": {
+                    "property": "MAX22"
+                  },
+                  "min": {
+                    "property": "MIN22"
+                  },
+                  "name": "3-sustain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          22,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT22",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "3 Sustain"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    341,
+                    81,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED23"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX23"
+                  },
+                  "min": {
+                    "property": "MIN23"
+                  },
+                  "name": "3-release",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          23,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT23",
+                  "tooltip": {
+                    "default": "3 Release (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    62,
+                    122,
+                    12,
+                    14
+                  ],
+                  "name": "4-row",
+                  "size": 10,
+                  "text": {
+                    "default": "4"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    76,
+                    119,
+                    74,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED26"
+                  },
+                  "items": [
+                    {
+                      "text": "Sine",
+                      "value": 0
+                    },
+                    {
+                      "text": "Triangle",
+                      "value": 1
+                    },
+                    {
+                      "text": "Square",
+                      "value": 2
+                    },
+                    {
+                      "text": "Saw",
+                      "value": 3
+                    },
+                    {
+                      "text": "Loud saw",
+                      "value": 4
+                    },
+                    {
+                      "text": "Noise",
+                      "value": 5
+                    }
+                  ],
+                  "name": "4-wave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          26,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT26",
+                  "tooltip": {
+                    "default": "4 Wave"
+                  },
+                  "type": "Choice"
+                },
+                {
+                  "bounds": [
+                    156,
+                    114,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED25"
+                  },
+                  "max": {
+                    "property": "MAX25"
+                  },
+                  "min": {
+                    "property": "MIN25"
+                  },
+                  "name": "4-octave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          25,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT25",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "4 Octave"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    193,
+                    114,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED24"
+                  },
+                  "max": {
+                    "property": "MAX24"
+                  },
+                  "min": {
+                    "property": "MIN24"
+                  },
+                  "name": "4-modulation",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          24,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT24",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "4 Mod"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    230,
+                    114,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED27"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX27"
+                  },
+                  "min": {
+                    "property": "MIN27"
+                  },
+                  "name": "4-attack",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          27,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT27",
+                  "tooltip": {
+                    "default": "4 Attack (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    267,
+                    114,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED28"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX28"
+                  },
+                  "min": {
+                    "property": "MIN28"
+                  },
+                  "name": "4-decay",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          28,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT28",
+                  "tooltip": {
+                    "default": "4 Decay (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    304,
+                    114,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED29"
+                  },
+                  "max": {
+                    "property": "MAX29"
+                  },
+                  "min": {
+                    "property": "MIN29"
+                  },
+                  "name": "4-sustain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          29,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT29",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "4 Sustain"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    341,
+                    114,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED30"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX30"
+                  },
+                  "min": {
+                    "property": "MIN30"
+                  },
+                  "name": "4-release",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          30,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT30",
+                  "tooltip": {
+                    "default": "4 Release (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    62,
+                    155,
+                    12,
+                    14
+                  ],
+                  "name": "5-row",
+                  "size": 10,
+                  "text": {
+                    "default": "5"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    76,
+                    152,
+                    74,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED33"
+                  },
+                  "items": [
+                    {
+                      "text": "Sine",
+                      "value": 0
+                    },
+                    {
+                      "text": "Triangle",
+                      "value": 1
+                    },
+                    {
+                      "text": "Square",
+                      "value": 2
+                    },
+                    {
+                      "text": "Saw",
+                      "value": 3
+                    },
+                    {
+                      "text": "Loud saw",
+                      "value": 4
+                    },
+                    {
+                      "text": "Noise",
+                      "value": 5
+                    }
+                  ],
+                  "name": "5-wave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          33,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT33",
+                  "tooltip": {
+                    "default": "5 Wave"
+                  },
+                  "type": "Choice"
+                },
+                {
+                  "bounds": [
+                    156,
+                    147,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED32"
+                  },
+                  "max": {
+                    "property": "MAX32"
+                  },
+                  "min": {
+                    "property": "MIN32"
+                  },
+                  "name": "5-octave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          32,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT32",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "5 Octave"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    193,
+                    147,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED31"
+                  },
+                  "max": {
+                    "property": "MAX31"
+                  },
+                  "min": {
+                    "property": "MIN31"
+                  },
+                  "name": "5-modulation",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          31,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT31",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "5 Mod"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    230,
+                    147,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED34"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX34"
+                  },
+                  "min": {
+                    "property": "MIN34"
+                  },
+                  "name": "5-attack",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          34,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT34",
+                  "tooltip": {
+                    "default": "5 Attack (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    267,
+                    147,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED35"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX35"
+                  },
+                  "min": {
+                    "property": "MIN35"
+                  },
+                  "name": "5-decay",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          35,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT35",
+                  "tooltip": {
+                    "default": "5 Decay (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    304,
+                    147,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED36"
+                  },
+                  "max": {
+                    "property": "MAX36"
+                  },
+                  "min": {
+                    "property": "MIN36"
+                  },
+                  "name": "5-sustain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          36,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT36",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "5 Sustain"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    341,
+                    147,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED37"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX37"
+                  },
+                  "min": {
+                    "property": "MIN37"
+                  },
+                  "name": "5-release",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          37,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT37",
+                  "tooltip": {
+                    "default": "5 Release (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    62,
+                    188,
+                    12,
+                    14
+                  ],
+                  "name": "6-row",
+                  "size": 10,
+                  "text": {
+                    "default": "6"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    76,
+                    185,
+                    74,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED40"
+                  },
+                  "items": [
+                    {
+                      "text": "Sine",
+                      "value": 0
+                    },
+                    {
+                      "text": "Triangle",
+                      "value": 1
+                    },
+                    {
+                      "text": "Square",
+                      "value": 2
+                    },
+                    {
+                      "text": "Saw",
+                      "value": 3
+                    },
+                    {
+                      "text": "Loud saw",
+                      "value": 4
+                    },
+                    {
+                      "text": "Noise",
+                      "value": 5
+                    }
+                  ],
+                  "name": "6-wave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          40,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT40",
+                  "tooltip": {
+                    "default": "6 Wave"
+                  },
+                  "type": "Choice"
+                },
+                {
+                  "bounds": [
+                    156,
+                    180,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED39"
+                  },
+                  "max": {
+                    "property": "MAX39"
+                  },
+                  "min": {
+                    "property": "MIN39"
+                  },
+                  "name": "6-octave",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          39,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT39",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "6 Octave"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    193,
+                    180,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED38"
+                  },
+                  "max": {
+                    "property": "MAX38"
+                  },
+                  "min": {
+                    "property": "MIN38"
+                  },
+                  "name": "6-modulation",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          38,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT38",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "6 Mod"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    230,
+                    180,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED41"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX41"
+                  },
+                  "min": {
+                    "property": "MIN41"
+                  },
+                  "name": "6-attack",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          41,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT41",
+                  "tooltip": {
+                    "default": "6 Attack (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    267,
+                    180,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED42"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX42"
+                  },
+                  "min": {
+                    "property": "MIN42"
+                  },
+                  "name": "6-decay",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          42,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT42",
+                  "tooltip": {
+                    "default": "6 Decay (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    304,
+                    180,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED43"
+                  },
+                  "max": {
+                    "property": "MAX43"
+                  },
+                  "min": {
+                    "property": "MIN43"
+                  },
+                  "name": "6-sustain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          43,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT43",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "6 Sustain"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    341,
+                    180,
+                    30,
+                    30
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED44"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX44"
+                  },
+                  "min": {
+                    "property": "MIN44"
+                  },
+                  "name": "6-release",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          44,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT44",
+                  "tooltip": {
+                    "default": "6 Release (s)"
+                  },
+                  "type": "Knob"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    20,
+                    4,
+                    57,
+                    11
+                  ],
+                  "name": "table-heading-1",
+                  "size": 8,
+                  "text": {
+                    "default": "Octave"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    79,
+                    4,
+                    57,
+                    11
+                  ],
+                  "name": "table-heading-2",
+                  "size": 8,
+                  "text": {
+                    "default": "Mod (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    138,
+                    4,
+                    57,
+                    11
+                  ],
+                  "name": "table-heading-3",
+                  "size": 8,
+                  "text": {
+                    "default": "Attack (s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    197,
+                    4,
+                    57,
+                    11
+                  ],
+                  "name": "table-heading-4",
+                  "size": 8,
+                  "text": {
+                    "default": "Decay (s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    256,
+                    4,
+                    57,
+                    11
+                  ],
+                  "name": "table-heading-5",
+                  "size": 8,
+                  "text": {
+                    "default": "Sustain (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    315,
+                    4,
+                    57,
+                    11
+                  ],
+                  "name": "table-heading-6",
+                  "size": 8,
+                  "text": {
+                    "default": "Release (s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    41,
+                    12,
+                    13
+                  ],
+                  "name": "table-row-1",
+                  "size": 10,
+                  "text": {
+                    "default": "2"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    20,
+                    38,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED11"
+                  },
+                  "max": {
+                    "property": "MAX11"
+                  },
+                  "min": {
+                    "property": "MIN11"
+                  },
+                  "name": "2-octave-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          11,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT11",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "2 Octave"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    79,
+                    38,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED10"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX10"
+                  },
+                  "min": {
+                    "property": "MIN10"
+                  },
+                  "name": "2-modulation-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          10,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT10",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "2 Mod"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    138,
+                    38,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED13"
+                  },
+                  "max": {
+                    "property": "MAX13"
+                  },
+                  "min": {
+                    "property": "MIN13"
+                  },
+                  "name": "2-attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          13,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT13",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "2 Attack (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    197,
+                    38,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED14"
+                  },
+                  "max": {
+                    "property": "MAX14"
+                  },
+                  "min": {
+                    "property": "MIN14"
+                  },
+                  "name": "2-decay-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          14,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT14",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "2 Decay (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    256,
+                    38,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED15"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX15"
+                  },
+                  "min": {
+                    "property": "MIN15"
+                  },
+                  "name": "2-sustain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          15,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT15",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "2 Sustain"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    315,
+                    38,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED16"
+                  },
+                  "max": {
+                    "property": "MAX16"
+                  },
+                  "min": {
+                    "property": "MIN16"
+                  },
+                  "name": "2-release-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          16,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT16",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "2 Release (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    63,
+                    12,
+                    13
+                  ],
+                  "name": "table-row-2",
+                  "size": 10,
+                  "text": {
+                    "default": "3"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    20,
+                    60,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED18"
+                  },
+                  "max": {
+                    "property": "MAX18"
+                  },
+                  "min": {
+                    "property": "MIN18"
+                  },
+                  "name": "3-octave-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          18,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT18",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "3 Octave"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    79,
+                    60,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED17"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX17"
+                  },
+                  "min": {
+                    "property": "MIN17"
+                  },
+                  "name": "3-modulation-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          17,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT17",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "3 Mod"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    138,
+                    60,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED20"
+                  },
+                  "max": {
+                    "property": "MAX20"
+                  },
+                  "min": {
+                    "property": "MIN20"
+                  },
+                  "name": "3-attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          20,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT20",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "3 Attack (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    197,
+                    60,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED21"
+                  },
+                  "max": {
+                    "property": "MAX21"
+                  },
+                  "min": {
+                    "property": "MIN21"
+                  },
+                  "name": "3-decay-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          21,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT21",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "3 Decay (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    256,
+                    60,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED22"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX22"
+                  },
+                  "min": {
+                    "property": "MIN22"
+                  },
+                  "name": "3-sustain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          22,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT22",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "3 Sustain"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    315,
+                    60,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED23"
+                  },
+                  "max": {
+                    "property": "MAX23"
+                  },
+                  "min": {
+                    "property": "MIN23"
+                  },
+                  "name": "3-release-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          23,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT23",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "3 Release (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    85,
+                    12,
+                    13
+                  ],
+                  "name": "table-row-3",
+                  "size": 10,
+                  "text": {
+                    "default": "4"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    20,
+                    82,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED25"
+                  },
+                  "max": {
+                    "property": "MAX25"
+                  },
+                  "min": {
+                    "property": "MIN25"
+                  },
+                  "name": "4-octave-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          25,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT25",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "4 Octave"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    79,
+                    82,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED24"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX24"
+                  },
+                  "min": {
+                    "property": "MIN24"
+                  },
+                  "name": "4-modulation-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          24,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT24",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "4 Mod"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    138,
+                    82,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED27"
+                  },
+                  "max": {
+                    "property": "MAX27"
+                  },
+                  "min": {
+                    "property": "MIN27"
+                  },
+                  "name": "4-attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          27,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT27",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "4 Attack (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    197,
+                    82,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED28"
+                  },
+                  "max": {
+                    "property": "MAX28"
+                  },
+                  "min": {
+                    "property": "MIN28"
+                  },
+                  "name": "4-decay-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          28,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT28",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "4 Decay (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    256,
+                    82,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED29"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX29"
+                  },
+                  "min": {
+                    "property": "MIN29"
+                  },
+                  "name": "4-sustain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          29,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT29",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "4 Sustain"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    315,
+                    82,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED30"
+                  },
+                  "max": {
+                    "property": "MAX30"
+                  },
+                  "min": {
+                    "property": "MIN30"
+                  },
+                  "name": "4-release-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          30,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT30",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "4 Release (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    107,
+                    12,
+                    13
+                  ],
+                  "name": "table-row-4",
+                  "size": 10,
+                  "text": {
+                    "default": "5"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    20,
+                    104,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED32"
+                  },
+                  "max": {
+                    "property": "MAX32"
+                  },
+                  "min": {
+                    "property": "MIN32"
+                  },
+                  "name": "5-octave-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          32,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT32",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "5 Octave"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    79,
+                    104,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED31"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX31"
+                  },
+                  "min": {
+                    "property": "MIN31"
+                  },
+                  "name": "5-modulation-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          31,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT31",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "5 Mod"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    138,
+                    104,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED34"
+                  },
+                  "max": {
+                    "property": "MAX34"
+                  },
+                  "min": {
+                    "property": "MIN34"
+                  },
+                  "name": "5-attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          34,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT34",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "5 Attack (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    197,
+                    104,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED35"
+                  },
+                  "max": {
+                    "property": "MAX35"
+                  },
+                  "min": {
+                    "property": "MIN35"
+                  },
+                  "name": "5-decay-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          35,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT35",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "5 Decay (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    256,
+                    104,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED36"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX36"
+                  },
+                  "min": {
+                    "property": "MIN36"
+                  },
+                  "name": "5-sustain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          36,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT36",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "5 Sustain"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    315,
+                    104,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED37"
+                  },
+                  "max": {
+                    "property": "MAX37"
+                  },
+                  "min": {
+                    "property": "MIN37"
+                  },
+                  "name": "5-release-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          37,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT37",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "5 Release (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    129,
+                    12,
+                    13
+                  ],
+                  "name": "table-row-5",
+                  "size": 10,
+                  "text": {
+                    "default": "6"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    20,
+                    126,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED39"
+                  },
+                  "max": {
+                    "property": "MAX39"
+                  },
+                  "min": {
+                    "property": "MIN39"
+                  },
+                  "name": "6-octave-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          39,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT39",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "6 Octave"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    79,
+                    126,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED38"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX38"
+                  },
+                  "min": {
+                    "property": "MIN38"
+                  },
+                  "name": "6-modulation-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          38,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT38",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "6 Mod"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    138,
+                    126,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED41"
+                  },
+                  "max": {
+                    "property": "MAX41"
+                  },
+                  "min": {
+                    "property": "MIN41"
+                  },
+                  "name": "6-attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          41,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT41",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "6 Attack (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    197,
+                    126,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED42"
+                  },
+                  "max": {
+                    "property": "MAX42"
+                  },
+                  "min": {
+                    "property": "MIN42"
+                  },
+                  "name": "6-decay-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          42,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT42",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "6 Decay (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    256,
+                    126,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED43"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX43"
+                  },
+                  "min": {
+                    "property": "MIN43"
+                  },
+                  "name": "6-sustain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          43,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT43",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "6 Sustain"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    315,
+                    126,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED44"
+                  },
+                  "max": {
+                    "property": "MAX44"
+                  },
+                  "min": {
+                    "property": "MIN44"
+                  },
+                  "name": "6-release-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          44,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT44",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "6 Release (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    19,
+                    12,
+                    13
+                  ],
+                  "name": "first-row-1",
+                  "size": 10,
+                  "text": {
+                    "default": "1"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    20,
+                    16,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "1-octave-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "simple": true,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "1 Octave"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    138,
+                    16,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "1-attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "1 Attack (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    197,
+                    16,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "1-decay-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "1 Decay (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    256,
+                    16,
+                    57,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "1-sustain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "1 Sustain"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    315,
+                    16,
+                    57,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "1-release-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "1 Release (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    166,
+                    183,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "frequency-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Frequency (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    186,
+                    183,
+                    11
+                  ],
+                  "name": "frequency-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Frequency (Hz)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    188,
+                    166,
+                    183,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "velocity-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Velocity"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    188,
+                    186,
+                    183,
+                    11
+                  ],
+                  "name": "velocity-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Velocity (%)"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            706,
+            472
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                120,
+                8,
+                74,
+                16
+              ],
+              "name": "value-heading",
+              "size": 11,
+              "text": {
+                "default": "Value"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                200,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                236,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                249,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    229,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "gate",
+                  "input": 0,
+                  "text": "Gate"
+                },
+                {
+                  "id": "velocity",
+                  "input": 1,
+                  "text": "Velocity"
+                },
+                {
+                  "id": "frequency",
+                  "input": 2,
+                  "text": "Frequency (Hz)"
+                },
+                {
+                  "id": "1-modulation",
+                  "input": 3,
+                  "text": "1 Phase"
+                },
+                {
+                  "id": "1-octave",
+                  "input": 4,
+                  "text": "1 Octave"
+                },
+                {
+                  "id": "1-wave",
+                  "input": 5,
+                  "text": "1 Wave"
+                },
+                {
+                  "id": "1-attack",
+                  "input": 6,
+                  "text": "1 Attack (s)"
+                },
+                {
+                  "id": "1-decay",
+                  "input": 7,
+                  "text": "1 Decay (s)"
+                },
+                {
+                  "id": "1-sustain",
+                  "input": 8,
+                  "text": "1 Sustain"
+                },
+                {
+                  "id": "1-release",
+                  "input": 9,
+                  "text": "1 Release (s)"
+                },
+                {
+                  "id": "2-modulation",
+                  "input": 10,
+                  "text": "2 Mod"
+                },
+                {
+                  "id": "2-octave",
+                  "input": 11,
+                  "text": "2 Octave"
+                },
+                {
+                  "id": "2-wave",
+                  "input": 12,
+                  "text": "2 Wave"
+                },
+                {
+                  "id": "2-attack",
+                  "input": 13,
+                  "text": "2 Attack (s)"
+                },
+                {
+                  "id": "2-decay",
+                  "input": 14,
+                  "text": "2 Decay (s)"
+                },
+                {
+                  "id": "2-sustain",
+                  "input": 15,
+                  "text": "2 Sustain"
+                },
+                {
+                  "id": "2-release",
+                  "input": 16,
+                  "text": "2 Release (s)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                204,
+                100,
+                18,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "1-modulation",
+                  "input": 3
+                },
+                {
+                  "id": "1-octave",
+                  "input": 4
+                },
+                {
+                  "id": "1-wave",
+                  "input": 5
+                },
+                {
+                  "id": "1-attack",
+                  "input": 6
+                },
+                {
+                  "id": "1-decay",
+                  "input": 7
+                },
+                {
+                  "id": "1-sustain",
+                  "input": 8
+                },
+                {
+                  "id": "1-release",
+                  "input": 9
+                },
+                {
+                  "id": "2-modulation",
+                  "input": 10
+                },
+                {
+                  "id": "2-octave",
+                  "input": 11
+                },
+                {
+                  "id": "2-wave",
+                  "input": 12
+                },
+                {
+                  "id": "2-attack",
+                  "input": 13
+                },
+                {
+                  "id": "2-decay",
+                  "input": 14
+                },
+                {
+                  "id": "2-sustain",
+                  "input": 15
+                },
+                {
+                  "id": "2-release",
+                  "input": 16
+                }
+              ],
+              "name": "ports",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                120,
+                100,
+                76,
+                18
+              ],
+              "enabled": {
+                "equals": 0,
+                "property": "CONNECTED3"
+              },
+              "max": {
+                "property": "MAX3"
+              },
+              "min": {
+                "property": "MIN3"
+              },
+              "name": "1-modulation",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "SETDEFAULT",
+                    "with": [
+                      3,
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "DEFAULT3",
+              "simple": true,
+              "step": 0.01,
+              "tooltip": {
+                "default": "1 Phase"
+              },
+              "type": "Spinner"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                306,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading-2",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                410,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading-2",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                446,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading-2",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                306,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "3-modulation",
+                  "input": 17,
+                  "text": "3 Mod"
+                },
+                {
+                  "id": "3-octave",
+                  "input": 18,
+                  "text": "3 Octave"
+                },
+                {
+                  "id": "3-wave",
+                  "input": 19,
+                  "text": "3 Wave"
+                },
+                {
+                  "id": "3-attack",
+                  "input": 20,
+                  "text": "3 Attack (s)"
+                },
+                {
+                  "id": "3-decay",
+                  "input": 21,
+                  "text": "3 Decay (s)"
+                },
+                {
+                  "id": "3-sustain",
+                  "input": 22,
+                  "text": "3 Sustain"
+                },
+                {
+                  "id": "3-release",
+                  "input": 23,
+                  "text": "3 Release (s)"
+                },
+                {
+                  "id": "4-modulation",
+                  "input": 24,
+                  "text": "4 Mod"
+                },
+                {
+                  "id": "4-octave",
+                  "input": 25,
+                  "text": "4 Octave"
+                },
+                {
+                  "id": "4-wave",
+                  "input": 26,
+                  "text": "4 Wave"
+                },
+                {
+                  "id": "4-attack",
+                  "input": 27,
+                  "text": "4 Attack (s)"
+                },
+                {
+                  "id": "4-decay",
+                  "input": 28,
+                  "text": "4 Decay (s)"
+                },
+                {
+                  "id": "4-sustain",
+                  "input": 29,
+                  "text": "4 Sustain"
+                },
+                {
+                  "id": "4-release",
+                  "input": 30,
+                  "text": "4 Release (s)"
+                }
+              ],
+              "name": "rows-2",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                414,
+                28,
+                18,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "3-modulation",
+                  "input": 17
+                },
+                {
+                  "id": "3-octave",
+                  "input": 18
+                },
+                {
+                  "id": "3-wave",
+                  "input": 19
+                },
+                {
+                  "id": "3-attack",
+                  "input": 20
+                },
+                {
+                  "id": "3-decay",
+                  "input": 21
+                },
+                {
+                  "id": "3-sustain",
+                  "input": 22
+                },
+                {
+                  "id": "3-release",
+                  "input": 23
+                },
+                {
+                  "id": "4-modulation",
+                  "input": 24
+                },
+                {
+                  "id": "4-octave",
+                  "input": 25
+                },
+                {
+                  "id": "4-wave",
+                  "input": 26
+                },
+                {
+                  "id": "4-attack",
+                  "input": 27
+                },
+                {
+                  "id": "4-decay",
+                  "input": 28
+                },
+                {
+                  "id": "4-sustain",
+                  "input": 29
+                },
+                {
+                  "id": "4-release",
+                  "input": 30
+                }
+              ],
+              "name": "ports-2",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                516,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading-3",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                620,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading-3",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                656,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading-3",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                516,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "5-modulation",
+                  "input": 31,
+                  "text": "5 Mod"
+                },
+                {
+                  "id": "5-octave",
+                  "input": 32,
+                  "text": "5 Octave"
+                },
+                {
+                  "id": "5-wave",
+                  "input": 33,
+                  "text": "5 Wave"
+                },
+                {
+                  "id": "5-attack",
+                  "input": 34,
+                  "text": "5 Attack (s)"
+                },
+                {
+                  "id": "5-decay",
+                  "input": 35,
+                  "text": "5 Decay (s)"
+                },
+                {
+                  "id": "5-sustain",
+                  "input": 36,
+                  "text": "5 Sustain"
+                },
+                {
+                  "id": "5-release",
+                  "input": 37,
+                  "text": "5 Release (s)"
+                },
+                {
+                  "id": "6-modulation",
+                  "input": 38,
+                  "text": "6 Mod"
+                },
+                {
+                  "id": "6-octave",
+                  "input": 39,
+                  "text": "6 Octave"
+                },
+                {
+                  "id": "6-wave",
+                  "input": 40,
+                  "text": "6 Wave"
+                },
+                {
+                  "id": "6-attack",
+                  "input": 41,
+                  "text": "6 Attack (s)"
+                },
+                {
+                  "id": "6-decay",
+                  "input": 42,
+                  "text": "6 Decay (s)"
+                },
+                {
+                  "id": "6-sustain",
+                  "input": 43,
+                  "text": "6 Sustain"
+                },
+                {
+                  "id": "6-release",
+                  "input": 44,
+                  "text": "6 Release (s)"
+                }
+              ],
+              "name": "rows-3",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                624,
+                28,
+                18,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "5-modulation",
+                  "input": 31
+                },
+                {
+                  "id": "5-octave",
+                  "input": 32
+                },
+                {
+                  "id": "5-wave",
+                  "input": 33
+                },
+                {
+                  "id": "5-attack",
+                  "input": 34
+                },
+                {
+                  "id": "5-decay",
+                  "input": 35
+                },
+                {
+                  "id": "5-sustain",
+                  "input": 36
+                },
+                {
+                  "id": "5-release",
+                  "input": 37
+                },
+                {
+                  "id": "6-modulation",
+                  "input": 38
+                },
+                {
+                  "id": "6-octave",
+                  "input": 39
+                },
+                {
+                  "id": "6-wave",
+                  "input": 40
+                },
+                {
+                  "id": "6-attack",
+                  "input": 41
+                },
+                {
+                  "id": "6-decay",
+                  "input": 42
+                },
+                {
+                  "id": "6-sustain",
+                  "input": 43
+                },
+                {
+                  "id": "6-release",
+                  "input": 44
+                }
+              ],
+              "name": "ports-3",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Phase Modulated Voice settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 234,
+      "help": {
+        "default": "Six oscillators in a chain, each with its own wave, octave and envelope. Turn up Mod and the oscillator above bends this one instead of being heard itself. With Mod at 0 both are heard.\n\nVelocity sets how hard they bend as well as how loud they are.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "inputs": [
+        {
+          "input": 0,
+          "port": "always"
+        },
+        {
+          "input": 1,
+          "port": "always"
+        },
+        {
+          "input": 2,
+          "port": "always"
+        }
+      ],
+      "schema_version": 1,
+      "width": 376
+    },
+    "properties": [
+      {
+        "default": 1,
+        "property": "DEFAULT1"
+      },
+      {
+        "default": 440,
+        "property": "DEFAULT2"
+      },
+      {
+        "default": 0.01,
+        "property": "DEFAULT6"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT7"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT8"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT9"
+      },
+      {
+        "default": 0.01,
+        "property": "DEFAULT13"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT14"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT15"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT16"
+      },
+      {
+        "default": 0.01,
+        "property": "DEFAULT20"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT21"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT22"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT23"
+      },
+      {
+        "default": 0.01,
+        "property": "DEFAULT27"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT28"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT29"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT30"
+      },
+      {
+        "default": 0.01,
+        "property": "DEFAULT34"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT35"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT36"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT37"
+      },
+      {
+        "default": 0.01,
+        "property": "DEFAULT41"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT42"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT43"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT44"
+      }
+    ]
+  }
+}

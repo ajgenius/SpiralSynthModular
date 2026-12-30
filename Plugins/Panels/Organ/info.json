@@ -1,0 +1,2501 @@
+{
+  "schema_version": 1,
+  "name": "Organ",
+  "icon": "CMT",
+  "collection": "CMT (Computer Music Toolkit)",
+  "type": "panel",
+  "for": {
+    "ladspa": 1222,
+    "ports": [
+      "output audio Out",
+      "input control Gate",
+      "input control Velocity",
+      "input control Frequency (Hz)",
+      "input control Brass",
+      "input control Reed",
+      "input control Flute",
+      "input control 16th Harmonic",
+      "input control 8th Harmonic",
+      "input control 5 1/3rd Harmonic",
+      "input control 4th Harmonic",
+      "input control 2 2/3rd Harmonic",
+      "input control 2nd Harmonic",
+      "input control Attack Lo (Secs)",
+      "input control Decay Lo (Secs)",
+      "input control Sustain Lo (Level)",
+      "input control Release Lo (Secs)",
+      "input control Attack Hi (Secs)",
+      "input control Decay Hi (Secs)",
+      "input control Sustain Hi (Level)",
+      "input control Release Hi (Secs)"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            254,
+            212
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    9,
+                    34,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "frequency",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "tooltip": {
+                    "default": "Frequency (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    2,
+                    75,
+                    54,
+                    11
+                  ],
+                  "name": "frequency-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Freq"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    9,
+                    111,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "velocity",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Velocity"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    2,
+                    152,
+                    54,
+                    11
+                  ],
+                  "name": "velocity-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Velocity"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    6,
+                    171,
+                    46,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "hold": true,
+                  "name": "gate",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "size": 10,
+                  "text": "Gate",
+                  "tooltip": {
+                    "default": "Play the note while this is held down"
+                  },
+                  "type": "Button"
+                },
+                {
+                  "bounds": [
+                    57,
+                    4,
+                    2,
+                    160
+                  ],
+                  "name": "divider-1",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    60,
+                    2,
+                    92,
+                    11
+                  ],
+                  "name": "lo-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "Low"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    66,
+                    14,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "bar-1",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "tooltip": {
+                    "default": "16'"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    61,
+                    75,
+                    30,
+                    11
+                  ],
+                  "name": "bar-1-label",
+                  "size": 9,
+                  "text": {
+                    "default": "16'"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    96,
+                    14,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "bar-2",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "tooltip": {
+                    "default": "8'"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    91,
+                    75,
+                    30,
+                    11
+                  ],
+                  "name": "bar-2-label",
+                  "size": 9,
+                  "text": {
+                    "default": "8'"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    126,
+                    14,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "bar-3",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "tooltip": {
+                    "default": "5 1/3'"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    121,
+                    75,
+                    30,
+                    11
+                  ],
+                  "name": "bar-3-label",
+                  "size": 9,
+                  "text": {
+                    "default": "5 1/3'"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "below": 0.001,
+                    "property": "VALUE3"
+                  }
+                },
+                {
+                  "bounds": [
+                    121,
+                    75,
+                    30,
+                    11
+                  ],
+                  "name": "bar-3-brass-label",
+                  "size": 9,
+                  "text": {
+                    "default": "4'"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "not": {
+                      "below": 0.001,
+                      "property": "VALUE3"
+                    }
+                  }
+                },
+                {
+                  "bounds": [
+                    63,
+                    91,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED12"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX12"
+                  },
+                  "min": {
+                    "property": "MIN12"
+                  },
+                  "name": "lo-attack",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          12,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT12",
+                  "tooltip": {
+                    "default": "Low attack (s)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    62,
+                    152,
+                    22,
+                    11
+                  ],
+                  "name": "lo-attack-label",
+                  "size": 9,
+                  "text": {
+                    "default": "A"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    85,
+                    91,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED13"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX13"
+                  },
+                  "min": {
+                    "property": "MIN13"
+                  },
+                  "name": "lo-decay",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          13,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT13",
+                  "tooltip": {
+                    "default": "Low decay (s)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    84,
+                    152,
+                    22,
+                    11
+                  ],
+                  "name": "lo-decay-label",
+                  "size": 9,
+                  "text": {
+                    "default": "D"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    107,
+                    91,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED14"
+                  },
+                  "max": {
+                    "property": "MAX14"
+                  },
+                  "min": {
+                    "property": "MIN14"
+                  },
+                  "name": "lo-sustain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          14,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT14",
+                  "tooltip": {
+                    "default": "Low sustain"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    106,
+                    152,
+                    22,
+                    11
+                  ],
+                  "name": "lo-sustain-label",
+                  "size": 9,
+                  "text": {
+                    "default": "S"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    129,
+                    91,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED15"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX15"
+                  },
+                  "min": {
+                    "property": "MIN15"
+                  },
+                  "name": "lo-release",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          15,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT15",
+                  "tooltip": {
+                    "default": "Low release (s)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    128,
+                    152,
+                    22,
+                    11
+                  ],
+                  "name": "lo-release-label",
+                  "size": 9,
+                  "text": {
+                    "default": "R"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    154,
+                    4,
+                    2,
+                    160
+                  ],
+                  "name": "divider-2",
+                  "type": "EtchedFrame"
+                },
+                {
+                  "bounds": [
+                    157,
+                    2,
+                    92,
+                    11
+                  ],
+                  "name": "hi-heading",
+                  "size": 9,
+                  "text": {
+                    "default": "High"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    163,
+                    14,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "bar-4",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "tooltip": {
+                    "default": "4'"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    158,
+                    75,
+                    30,
+                    11
+                  ],
+                  "name": "bar-4-label",
+                  "size": 9,
+                  "text": {
+                    "default": "4'"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "below": 0.001,
+                    "property": "VALUE3"
+                  }
+                },
+                {
+                  "bounds": [
+                    158,
+                    75,
+                    30,
+                    11
+                  ],
+                  "name": "bar-4-brass-label",
+                  "size": 9,
+                  "text": {
+                    "default": "2'"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "not": {
+                      "below": 0.001,
+                      "property": "VALUE3"
+                    }
+                  }
+                },
+                {
+                  "bounds": [
+                    193,
+                    14,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED10"
+                  },
+                  "max": {
+                    "property": "MAX10"
+                  },
+                  "min": {
+                    "property": "MIN10"
+                  },
+                  "name": "bar-5",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          10,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT10",
+                  "tooltip": {
+                    "default": "2 2/3'"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    188,
+                    75,
+                    30,
+                    11
+                  ],
+                  "name": "bar-5-label",
+                  "size": 9,
+                  "text": {
+                    "default": "2 2/3'"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "below": 0.001,
+                    "property": "VALUE3"
+                  }
+                },
+                {
+                  "bounds": [
+                    188,
+                    75,
+                    30,
+                    11
+                  ],
+                  "name": "bar-5-brass-label",
+                  "size": 9,
+                  "text": {
+                    "default": "1'"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "not": {
+                      "below": 0.001,
+                      "property": "VALUE3"
+                    }
+                  }
+                },
+                {
+                  "bounds": [
+                    223,
+                    14,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED11"
+                  },
+                  "max": {
+                    "property": "MAX11"
+                  },
+                  "min": {
+                    "property": "MIN11"
+                  },
+                  "name": "bar-6",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          11,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT11",
+                  "tooltip": {
+                    "default": "2'"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    218,
+                    75,
+                    30,
+                    11
+                  ],
+                  "name": "bar-6-label",
+                  "size": 9,
+                  "text": {
+                    "default": "2'"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "below": 0.001,
+                    "property": "VALUE3"
+                  }
+                },
+                {
+                  "bounds": [
+                    218,
+                    75,
+                    30,
+                    11
+                  ],
+                  "name": "bar-6-brass-label",
+                  "size": 9,
+                  "text": {
+                    "default": "1/2'"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "not": {
+                      "below": 0.001,
+                      "property": "VALUE3"
+                    }
+                  }
+                },
+                {
+                  "bounds": [
+                    160,
+                    91,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED16"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX16"
+                  },
+                  "min": {
+                    "property": "MIN16"
+                  },
+                  "name": "hi-attack",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          16,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT16",
+                  "tooltip": {
+                    "default": "High attack (s)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    159,
+                    152,
+                    22,
+                    11
+                  ],
+                  "name": "hi-attack-label",
+                  "size": 9,
+                  "text": {
+                    "default": "A"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    182,
+                    91,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED17"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX17"
+                  },
+                  "min": {
+                    "property": "MIN17"
+                  },
+                  "name": "hi-decay",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          17,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT17",
+                  "tooltip": {
+                    "default": "High decay (s)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    181,
+                    152,
+                    22,
+                    11
+                  ],
+                  "name": "hi-decay-label",
+                  "size": 9,
+                  "text": {
+                    "default": "D"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    204,
+                    91,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED18"
+                  },
+                  "max": {
+                    "property": "MAX18"
+                  },
+                  "min": {
+                    "property": "MIN18"
+                  },
+                  "name": "hi-sustain",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          18,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT18",
+                  "tooltip": {
+                    "default": "High sustain"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    203,
+                    152,
+                    22,
+                    11
+                  ],
+                  "name": "hi-sustain-label",
+                  "size": 9,
+                  "text": {
+                    "default": "S"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    226,
+                    91,
+                    20,
+                    59
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED19"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX19"
+                  },
+                  "min": {
+                    "property": "MIN19"
+                  },
+                  "name": "hi-release",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          19,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT19",
+                  "tooltip": {
+                    "default": "High release (s)"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    225,
+                    152,
+                    22,
+                    11
+                  ],
+                  "name": "hi-release-label",
+                  "size": 9,
+                  "text": {
+                    "default": "R"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    60,
+                    171,
+                    61,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "name": "brass",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "size": 10,
+                  "text": "Brass",
+                  "tooltip": {
+                    "default": "Tune the higher drawbars in octaves"
+                  },
+                  "type": "Button"
+                },
+                {
+                  "bounds": [
+                    124,
+                    171,
+                    61,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "name": "reed",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "size": 10,
+                  "text": "Reed",
+                  "tooltip": {
+                    "default": "Make the 4' drawbar buzz"
+                  },
+                  "type": "Button"
+                },
+                {
+                  "bounds": [
+                    188,
+                    171,
+                    61,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED5"
+                  },
+                  "name": "flute",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          5,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT5",
+                  "size": 10,
+                  "text": "Flute",
+                  "tooltip": {
+                    "default": "Make the highest drawbars hollow"
+                  },
+                  "type": "Button"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    3,
+                    6,
+                    121,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "frequency-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Frequency (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    26,
+                    121,
+                    11
+                  ],
+                  "name": "frequency-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Frequency (Hz)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    126,
+                    6,
+                    121,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "velocity-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Velocity"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    126,
+                    26,
+                    121,
+                    11
+                  ],
+                  "name": "velocity-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Velocity (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    44,
+                    80,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED6"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX6"
+                  },
+                  "min": {
+                    "property": "MIN6"
+                  },
+                  "name": "bar-1-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          6,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT6",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "16'"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    64,
+                    80,
+                    11
+                  ],
+                  "name": "bar-1-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "16' (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    85,
+                    44,
+                    80,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED7"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX7"
+                  },
+                  "min": {
+                    "property": "MIN7"
+                  },
+                  "name": "bar-2-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          7,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT7",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "8'"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    85,
+                    64,
+                    80,
+                    11
+                  ],
+                  "name": "bar-2-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "8' (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    167,
+                    44,
+                    80,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED8"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX8"
+                  },
+                  "min": {
+                    "property": "MIN8"
+                  },
+                  "name": "bar-3-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          8,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT8",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "5 1/3'"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    167,
+                    64,
+                    80,
+                    11
+                  ],
+                  "name": "bar-3-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "5 1/3' (%)"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "below": 0.001,
+                    "property": "VALUE3"
+                  }
+                },
+                {
+                  "bounds": [
+                    167,
+                    64,
+                    80,
+                    11
+                  ],
+                  "name": "bar-3-brass-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "4' (%)"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "not": {
+                      "below": 0.001,
+                      "property": "VALUE3"
+                    }
+                  }
+                },
+                {
+                  "bounds": [
+                    3,
+                    81,
+                    80,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED9"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX9"
+                  },
+                  "min": {
+                    "property": "MIN9"
+                  },
+                  "name": "bar-4-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          9,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT9",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "4'"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    101,
+                    80,
+                    11
+                  ],
+                  "name": "bar-4-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "4' (%)"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "below": 0.001,
+                    "property": "VALUE3"
+                  }
+                },
+                {
+                  "bounds": [
+                    3,
+                    101,
+                    80,
+                    11
+                  ],
+                  "name": "bar-4-brass-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "2' (%)"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "not": {
+                      "below": 0.001,
+                      "property": "VALUE3"
+                    }
+                  }
+                },
+                {
+                  "bounds": [
+                    85,
+                    81,
+                    80,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED10"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX10"
+                  },
+                  "min": {
+                    "property": "MIN10"
+                  },
+                  "name": "bar-5-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          10,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT10",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "2 2/3'"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    85,
+                    101,
+                    80,
+                    11
+                  ],
+                  "name": "bar-5-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "2 2/3' (%)"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "below": 0.001,
+                    "property": "VALUE3"
+                  }
+                },
+                {
+                  "bounds": [
+                    85,
+                    101,
+                    80,
+                    11
+                  ],
+                  "name": "bar-5-brass-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "1' (%)"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "not": {
+                      "below": 0.001,
+                      "property": "VALUE3"
+                    }
+                  }
+                },
+                {
+                  "bounds": [
+                    167,
+                    81,
+                    80,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED11"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX11"
+                  },
+                  "min": {
+                    "property": "MIN11"
+                  },
+                  "name": "bar-6-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          11,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT11",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "2'"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    167,
+                    101,
+                    80,
+                    11
+                  ],
+                  "name": "bar-6-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "2' (%)"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "below": 0.001,
+                    "property": "VALUE3"
+                  }
+                },
+                {
+                  "bounds": [
+                    167,
+                    101,
+                    80,
+                    11
+                  ],
+                  "name": "bar-6-brass-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "1/2' (%)"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "not": {
+                      "below": 0.001,
+                      "property": "VALUE3"
+                    }
+                  }
+                },
+                {
+                  "bounds": [
+                    42,
+                    126,
+                    49,
+                    11
+                  ],
+                  "name": "envelope-heading-1",
+                  "size": 8,
+                  "text": {
+                    "default": "Attack (s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    93,
+                    126,
+                    49,
+                    11
+                  ],
+                  "name": "envelope-heading-2",
+                  "size": 8,
+                  "text": {
+                    "default": "Decay (s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    144,
+                    126,
+                    49,
+                    11
+                  ],
+                  "name": "envelope-heading-3",
+                  "size": 8,
+                  "text": {
+                    "default": "Sustain (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    195,
+                    126,
+                    49,
+                    11
+                  ],
+                  "name": "envelope-heading-4",
+                  "size": 8,
+                  "text": {
+                    "default": "Release (s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    141,
+                    34,
+                    13
+                  ],
+                  "name": "envelope-row-1",
+                  "size": 10,
+                  "text": {
+                    "default": "Low"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    42,
+                    138,
+                    49,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED12"
+                  },
+                  "max": {
+                    "property": "MAX12"
+                  },
+                  "min": {
+                    "property": "MIN12"
+                  },
+                  "name": "lo-attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          12,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT12",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Low attack (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    93,
+                    138,
+                    49,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED13"
+                  },
+                  "max": {
+                    "property": "MAX13"
+                  },
+                  "min": {
+                    "property": "MIN13"
+                  },
+                  "name": "lo-decay-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          13,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT13",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Low decay (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    144,
+                    138,
+                    49,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED14"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX14"
+                  },
+                  "min": {
+                    "property": "MIN14"
+                  },
+                  "name": "lo-sustain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          14,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT14",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Low sustain"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    195,
+                    138,
+                    49,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED15"
+                  },
+                  "max": {
+                    "property": "MAX15"
+                  },
+                  "min": {
+                    "property": "MIN15"
+                  },
+                  "name": "lo-release-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          15,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT15",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Low release (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "align": "left",
+                  "bounds": [
+                    6,
+                    164,
+                    34,
+                    13
+                  ],
+                  "name": "envelope-row-2",
+                  "size": 10,
+                  "text": {
+                    "default": "High"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    42,
+                    161,
+                    49,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED16"
+                  },
+                  "max": {
+                    "property": "MAX16"
+                  },
+                  "min": {
+                    "property": "MIN16"
+                  },
+                  "name": "hi-attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          16,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT16",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "High attack (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    93,
+                    161,
+                    49,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED17"
+                  },
+                  "max": {
+                    "property": "MAX17"
+                  },
+                  "min": {
+                    "property": "MIN17"
+                  },
+                  "name": "hi-decay-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          17,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT17",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "High decay (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    144,
+                    161,
+                    49,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED18"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX18"
+                  },
+                  "min": {
+                    "property": "MIN18"
+                  },
+                  "name": "hi-sustain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          18,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT18",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "High sustain"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    195,
+                    161,
+                    49,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED19"
+                  },
+                  "max": {
+                    "property": "MAX19"
+                  },
+                  "min": {
+                    "property": "MIN19"
+                  },
+                  "name": "hi-release-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          19,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT19",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "High release (s)"
+                  },
+                  "type": "Spinner"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            202,
+            544
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "gate",
+                  "input": 0,
+                  "text": "Gate"
+                },
+                {
+                  "id": "velocity",
+                  "input": 1,
+                  "text": "Velocity"
+                },
+                {
+                  "id": "frequency",
+                  "input": 2,
+                  "text": "Frequency (Hz)"
+                },
+                {
+                  "id": "brass",
+                  "input": 3,
+                  "text": "Brass"
+                },
+                {
+                  "id": "reed",
+                  "input": 4,
+                  "text": "Reed"
+                },
+                {
+                  "id": "flute",
+                  "input": 5,
+                  "text": "Flute"
+                },
+                {
+                  "id": "bar-1",
+                  "input": 6,
+                  "text": "16'"
+                },
+                {
+                  "id": "bar-2",
+                  "input": 7,
+                  "text": "8'"
+                },
+                {
+                  "id": "bar-3",
+                  "input": 8,
+                  "text": "5 1/3'"
+                },
+                {
+                  "id": "bar-4",
+                  "input": 9,
+                  "text": "4'"
+                },
+                {
+                  "id": "bar-5",
+                  "input": 10,
+                  "text": "2 2/3'"
+                },
+                {
+                  "id": "bar-6",
+                  "input": 11,
+                  "text": "2'"
+                },
+                {
+                  "id": "lo-attack",
+                  "input": 12,
+                  "text": "Low attack (s)"
+                },
+                {
+                  "id": "lo-decay",
+                  "input": 13,
+                  "text": "Low decay (s)"
+                },
+                {
+                  "id": "lo-sustain",
+                  "input": 14,
+                  "text": "Low sustain"
+                },
+                {
+                  "id": "lo-release",
+                  "input": 15,
+                  "text": "Low release (s)"
+                },
+                {
+                  "id": "hi-attack",
+                  "input": 16,
+                  "text": "High attack (s)"
+                },
+                {
+                  "id": "hi-decay",
+                  "input": 17,
+                  "text": "High decay (s)"
+                },
+                {
+                  "id": "hi-sustain",
+                  "input": 18,
+                  "text": "High sustain"
+                },
+                {
+                  "id": "hi-release",
+                  "input": 19,
+                  "text": "High release (s)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                120,
+                100,
+                18,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "brass",
+                  "input": 3
+                },
+                {
+                  "id": "reed",
+                  "input": 4
+                },
+                {
+                  "id": "flute",
+                  "input": 5
+                },
+                {
+                  "id": "bar-1",
+                  "input": 6
+                },
+                {
+                  "id": "bar-2",
+                  "input": 7
+                },
+                {
+                  "id": "bar-3",
+                  "input": 8
+                },
+                {
+                  "id": "bar-4",
+                  "input": 9
+                },
+                {
+                  "id": "bar-5",
+                  "input": 10
+                },
+                {
+                  "id": "bar-6",
+                  "input": 11
+                },
+                {
+                  "id": "lo-attack",
+                  "input": 12
+                },
+                {
+                  "id": "lo-decay",
+                  "input": 13
+                },
+                {
+                  "id": "lo-sustain",
+                  "input": 14
+                },
+                {
+                  "id": "lo-release",
+                  "input": 15
+                },
+                {
+                  "id": "hi-attack",
+                  "input": 16
+                },
+                {
+                  "id": "hi-decay",
+                  "input": 17
+                },
+                {
+                  "id": "hi-sustain",
+                  "input": 18
+                },
+                {
+                  "id": "hi-release",
+                  "input": 19
+                }
+              ],
+              "name": "ports",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Organ settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 216,
+      "help": {
+        "default": "An organ note with six drawbars. The first three share the Low envelope and the last three the High one.\n\nBrass tunes the higher drawbars in octaves, Reed makes the 4' one buzz, and Flute makes the highest ones hollow.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "inputs": [
+        {
+          "input": 0,
+          "port": "always"
+        },
+        {
+          "input": 1,
+          "port": "always"
+        },
+        {
+          "input": 2,
+          "port": "always"
+        }
+      ],
+      "schema_version": 1,
+      "width": 252
+    },
+    "properties": [
+      {
+        "default": 1,
+        "property": "DEFAULT1"
+      },
+      {
+        "default": 440,
+        "property": "DEFAULT2"
+      },
+      {
+        "default": 0.5,
+        "property": "DEFAULT6"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT7"
+      },
+      {
+        "default": 0,
+        "property": "DEFAULT8"
+      },
+      {
+        "default": 0.5,
+        "property": "DEFAULT9"
+      },
+      {
+        "default": 0,
+        "property": "DEFAULT10"
+      },
+      {
+        "default": 0.25,
+        "property": "DEFAULT11"
+      },
+      {
+        "default": 0.01,
+        "property": "DEFAULT12"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT13"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT14"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT15"
+      },
+      {
+        "default": 0.01,
+        "property": "DEFAULT16"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT17"
+      },
+      {
+        "default": 1,
+        "property": "DEFAULT18"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT19"
+      }
+    ]
+  }
+}
