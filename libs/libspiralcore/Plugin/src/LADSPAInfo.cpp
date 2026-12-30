@@ -323,7 +323,7 @@ const vector<string> *LADSPAInfo::PortLayout(unsigned long id) const
 	return entry == m_IDLookup.end() ? NULL : &m_Plugins[entry->second].Ports;
 }
 
-bool LADSPAInfo::Describe(unsigned long id, vector<string> &lines) const
+bool LADSPAInfo::Describe(unsigned long id, const string &collection, vector<string> &lines) const
 {
 	const IDMap::const_iterator entry = m_IDLookup.find(id);
 
@@ -343,6 +343,10 @@ bool LADSPAInfo::Describe(unsigned long id, vector<string> &lines) const
 		lines.push_back("Copyright: " + plugin.Copyright);
 
 	lines.push_back("Plugin ID: " + number.str() + " (" + plugin.Label + ")");
+
+	if (!collection.empty())
+		lines.push_back("Collection: " + collection);
+
 	lines.push_back("Library: " + m_Libraries[plugin.LibraryIndex].Basename);
 	return true;
 }

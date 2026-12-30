@@ -2,6 +2,7 @@
   "schema_version": 1,
   "name": "Gate",
   "icon": "SWH",
+  "collection": "SWH Plugins",
   "type": "panel",
   "for": {
     "ladspa": 1410,

@@ -2,6 +2,7 @@
   "schema_version": 1,
   "name": "L/C/R Delay",
   "icon": "SWH",
+  "collection": "SWH Plugins",
   "type": "panel",
   "for": {
     "ladspa": 1436,

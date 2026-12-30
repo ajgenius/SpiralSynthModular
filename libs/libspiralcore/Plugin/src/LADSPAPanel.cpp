@@ -296,7 +296,7 @@ bool LADSPAPlugin::DescribeHosted(vector<string> &lines)
 {
 	unsigned long id = 0;
 	m_AudioCH->GetData("ActivePanelID", &id);
-	return m_OwnPanel && m_LADSPAInfo->Describe(id, lines);
+	return m_OwnPanel && m_LADSPAInfo->Describe(id, m_Collection, lines);
 }
 
 static JSON *FindPanel(unsigned long uniqueID, const vector<string> *ports)
@@ -337,7 +337,10 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 	const bool own =
 		custom.get() && mode == 1 && custom->Get("panel") && custom->Get("panel")->GetType() == JSON::Object;
 
+	const JSON *collection = own ? custom->Get("panel")->Get("collection") : NULL;
+
 	m_OwnPanel = own;
+	m_Collection = collection && collection->GetType() == JSON::String ? collection->Text() : "";
 
 	JSON *root = JSON::MakeObject();
 	root->SetOwned("schema_version", Number(1));

@@ -291,6 +291,7 @@ private:
 
 	PanelChannelData      m_PanelData;
 	bool                  m_OwnPanel;
+	std::string           m_Collection;
 	void RefreshPanelData();
 	void UsePorts();
 	void PanelChanged()

@@ -2,6 +2,7 @@
   "schema_version": 1,
   "name": "Parametric EQ",
   "icon": "SWH",
+  "collection": "SWH Plugins",
   "type": "panel",
   "for": {
     "ladspa": 1203,

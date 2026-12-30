@@ -2,6 +2,7 @@
   "schema_version": 1,
   "name": "4 Pole Low Pass",
   "icon": "BLOP",
+  "collection": "BLOP (Bandlimited LADSPA Oscillator Plugins)",
   "type": "panel",
   "for": {
     "ladspa": 1672,

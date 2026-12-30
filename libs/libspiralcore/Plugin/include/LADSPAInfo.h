@@ -80,7 +80,7 @@ public:
 	const std::vector<std::string> *PortLayout(unsigned long id) const;
 	static std::vector<std::string> PortLayout(const LADSPA_Descriptor &descriptor);
 	std::string GetPluginNameByID(unsigned long unique_id) const;
-	bool Describe(unsigned long id, std::vector<std::string> &lines) const;
+	bool Describe(unsigned long id, const std::string &collection, std::vector<std::string> &lines) const;
 
 private:
 	static LADSPAInfo              *m_Singleton;

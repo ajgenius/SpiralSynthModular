@@ -2,6 +2,7 @@
   "schema_version": 1,
   "name": "Freeverb",
   "icon": "CMT",
+  "collection": "CMT (Computer Music Toolkit)",
   "type": "panel",
   "for": {
     "ladspa": 1123,

@@ -99,14 +99,15 @@ JSON *PanelFiles::Read(const char *kind, long id, string *path) const
 		*path = file;
 
 	JSON *panel = ui->Get("panel");
-	const JSON *name = info->Get("name");
-	const JSON *icon = info->Get("icon");
+	static const char *const about[][2] = {{"name", "title"}, {"icon", "icon"}, {"collection", "collection"}};
 
-	if (panel && panel->GetType() == JSON::Object && !panel->Get("title") && name && name->GetType() == JSON::String)
-		panel->SetOwned("title", name->Duplicate());
+	for (size_t n = 0; panel && panel->GetType() == JSON::Object && n < sizeof(about) / sizeof(about[0]); ++n)
+	{
+		const JSON *text = info->Get(about[n][0]);
 
-	if (panel && panel->GetType() == JSON::Object && !panel->Get("icon") && icon && icon->GetType() == JSON::String)
-		panel->SetOwned("icon", icon->Duplicate());
+		if (text && text->GetType() == JSON::String && !panel->Get(about[n][1]))
+			panel->SetOwned(about[n][1], text->Duplicate());
+	}
 
 	return ui->Duplicate();
 }
