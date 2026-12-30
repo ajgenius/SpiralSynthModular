@@ -292,6 +292,13 @@ unsigned LADSPAPlugin::PanelGeneration()
 	return (unsigned)generation + (m_OwnPanel ? 0 : (unsigned)wiring);
 }
 
+bool LADSPAPlugin::DescribeHosted(vector<string> &lines)
+{
+	unsigned long id = 0;
+	m_AudioCH->GetData("ActivePanelID", &id);
+	return m_OwnPanel && m_LADSPAInfo->Describe(id, lines);
+}
+
 static JSON *FindPanel(unsigned long uniqueID, const vector<string> *ports)
 {
 	if (!ports)

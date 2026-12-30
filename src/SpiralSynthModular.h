@@ -436,6 +436,8 @@ private:
         // Help menu
         inline void cb_About_i (Fl_Widget *o, void *v);
 	static void cb_About (Fl_Widget *o, void *v);
+	static void cb_AboutDevice(Fl_Widget *o, void *v);
+	void AboutDevice(int id);
 	static void cb_CloseAbout (Fl_Widget *o, void *v);
         // View menu
         inline void cb_CenterPatch_i (Fl_Widget *o, void *v);

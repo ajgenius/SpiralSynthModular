@@ -104,7 +104,7 @@ typedef PortSettings<Spiral::Core::FloatProperty, Spiral::Core::FloatType,
 	PortFloats;
 typedef PortSettings<Spiral::Core::ToggleProperty, bool, &Spiral::Core::NumericPropertyValue::AsBoolean> PortFlags;
 
-class LADSPAPlugin : public Spiral::Core::Device, public OptionalInputs
+class LADSPAPlugin : public Spiral::Core::Device, public OptionalInputs, public HostedPlugin
 {
 public:
 	// Built into the host: registered with the device registry, no module.
@@ -203,6 +203,7 @@ public:
 
 	virtual bool     GeneratePanel(std::string &Document);
 	virtual unsigned PanelGeneration();
+	virtual bool     DescribeHosted(std::vector<std::string> &lines);
 
 private:
 	bool UpdatePlugin(unsigned long UniqueID);

@@ -69,6 +69,7 @@ void LiveAudioFormat::Apply(SpiralPlugin &device)
 // the host share one identity, including with libc++ on macOS.
 StablePortLayout::~StablePortLayout() {}
 OptionalInputs::~OptionalInputs() {}
+HostedPlugin::~HostedPlugin() {}
 
 void SpiralPlugin::ResetPorts() 
 {

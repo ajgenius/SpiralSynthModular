@@ -323,6 +323,30 @@ const vector<string> *LADSPAInfo::PortLayout(unsigned long id) const
 	return entry == m_IDLookup.end() ? NULL : &m_Plugins[entry->second].Ports;
 }
 
+bool LADSPAInfo::Describe(unsigned long id, vector<string> &lines) const
+{
+	const IDMap::const_iterator entry = m_IDLookup.find(id);
+
+	if (entry == m_IDLookup.end())
+		return false;
+
+	const PluginInfo &plugin = m_Plugins[entry->second];
+	stringstream number;
+	number << plugin.UniqueID;
+
+	lines.push_back("LADSPA plugin: " + plugin.Name);
+
+	if (!plugin.Maker.empty() && plugin.Maker != "None")
+		lines.push_back("Authors: " + plugin.Maker);
+
+	if (!plugin.Copyright.empty() && plugin.Copyright != "None")
+		lines.push_back("Copyright: " + plugin.Copyright);
+
+	lines.push_back("Plugin ID: " + number.str() + " (" + plugin.Label + ")");
+	lines.push_back("Library: " + m_Libraries[plugin.LibraryIndex].Basename);
+	return true;
+}
+
 vector<string> LADSPAInfo::PortLayout(const LADSPA_Descriptor &descriptor)
 {
 	vector<string> ports;
@@ -593,6 +617,8 @@ LADSPAInfo::ExaminePluginLibrary(const string path,
 						pi.UniqueID = desc->UniqueID;
 						pi.Label = desc->Label ? desc->Label : "";
 						pi.Name = desc->Name ? desc->Name : (desc->Label ? desc->Label : "Unnamed");
+						pi.Maker = desc->Maker ? desc->Maker : "";
+						pi.Copyright = desc->Copyright ? desc->Copyright : "";
 						pi.Descriptor = NULL;
 						pi.Ports = PortLayout(*desc);
 						m_Plugins.push_back(pi);

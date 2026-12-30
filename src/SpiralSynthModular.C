@@ -1195,6 +1195,7 @@ SpiralWindowType *SynthModular::CreateMainWindow()
 	m_Canvas->SetPasteAsSubPatchCallback((Fl_Callback*)cb_PasteAsSubPatch);
 	m_Canvas->SetMergePatchCallback((Fl_Callback*)cb_Merge);
 	m_Canvas->SetAboutPatchCallback((Fl_Callback*)cb_AboutPatch);
+	m_Canvas->SetAboutDeviceCallback((Fl_Callback*)cb_AboutDevice);
 	m_Canvas->SetGroupCallback((Fl_Callback*)cb_Group);
 	m_Canvas->SetUngroupCallback((Fl_Callback*)cb_Ungroup);
 	m_Canvas->SetPageCallback((Fl_Callback*)cb_PageShown);
@@ -5276,7 +5277,7 @@ void SynthModular::cb_ControlPicked (Fl_Canvas *canvas, const Fl_Canvas::Pick &p
 // Dave's copyright, the site and the licence. Modal, and gone on OK or
 // Escape; nothing in it is live, so it is built each time it is asked for
 // rather than kept around.
-inline void SynthModular::cb_About_i (Fl_Widget *o, void *v)
+static void ShowAbout(const string &title, Fl_Image *icon, const vector<string> &lines, Fl_Callback *close)
 {
 	const int Pad = 16;
 	const int IconSize = 64;
@@ -5284,52 +5285,56 @@ inline void SynthModular::cb_About_i (Fl_Widget *o, void *v)
 	const int Width = 440;
 	const int LineHeight = 16;
 	const int ButtonHeight = 26;
-	const string version = "Version " + VER_STRING;
-	const char *lines[] = {
-		"SpiralSynthModular",
-		version.c_str(),
-		"",
-		"We are the music makers",
-		"We are the dreamers of dreams",
-		"",
-		"Copyright \xc2\xa9 Dave Griffiths 2002-2006 and contributors",
-		"http://www.pawfal.org",
-		"GNU General Public License, version 2 or later",
-	};
+	const int TextWidth = Width - TextX - Pad;
+	vector<int> heights;
+	int TextHeight = 0;
 
-	const int Lines = sizeof(lines) / sizeof(lines[0]);
-	const int TextHeight = Lines * LineHeight;
-	const int Height = Pad + TextHeight + Pad + ButtonHeight + Pad;
+	for (size_t i = 0; i < lines.size(); ++i)
+	{
+		int width = TextWidth, height = 0;
+		fl_font (i == 0 ? FL_HELVETICA_BOLD : FL_HELVETICA, i == 0 ? 14 : 11);
+		fl_measure (lines[i].c_str(), width, height, 0);
+		heights.push_back (height > LineHeight ? height + 2 : LineHeight);
+		TextHeight += heights[i];
+	}
+
+	const int Height = Pad + (TextHeight > IconSize ? TextHeight : IconSize) + Pad + ButtonHeight + Pad;
 
      // The (w, h, label) form ends whatever group is current, so this is a
      // window of its own and not a subwindow of the last group begun.
-     Fl_Double_Window About (Width, Height, "About SpiralSynthModular");
+     Fl_Double_Window About (Width, Height);
+	About.copy_label (("About " + title).c_str());
 	About.position ((Fl::w()/2) - (Width/2), (Fl::h()/2) - (Height/2));
 	About.color (SpiralInfo::GUICOL_Tool);
 
-	Fl_Pixmap icon (SpiralIcon_xpm);
 	Fl_Box *iconbox = new Fl_Box (Pad, Pad, IconSize, IconSize, "");
 	iconbox->box (FL_NO_BOX);
-	icon.label (iconbox);
+	iconbox->image (icon);
 
 	int y = Pad;
 
-	for (int i = 0; i < Lines; ++i, y += LineHeight)
+	for (size_t i = 0; i < lines.size(); y += heights[i], ++i)
 	{
-		Fl_Box *line = new Fl_Box (TextX, y, Width - TextX - Pad, LineHeight, lines[i]);
+		string text;
+
+		for (size_t c = 0; c < lines[i].size(); ++c)
+			text += lines[i][c] == '@' ? string ("@@") : string (1, lines[i][c]);
+
+		Fl_Box *line = new Fl_Box (TextX, y, TextWidth, heights[i]);
+		line->copy_label (text.c_str());
 		line->box (FL_NO_BOX);
 		line->labelsize (i == 0 ? 14 : 11);
 
 		if (i == 0)
 			line->labelfont (FL_BOLD);
 
-		line->align (FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
+		line->align (FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
 	}
 
 	Fl_Return_Button ok (Width - Pad - 80, Height - Pad - ButtonHeight, 80, ButtonHeight, "OK");
 	ok.box (FL_PLASTIC_UP_BOX);
 	ok.labelsize (11);
-	ok.callback (cb_CloseAbout, &About);
+	ok.callback (close, &About);
 
 	About.end();
 	About.set_modal();
@@ -5337,6 +5342,74 @@ inline void SynthModular::cb_About_i (Fl_Widget *o, void *v)
 
 	while (About.shown())
 		Fl::wait();
+}
+
+inline void SynthModular::cb_About_i (Fl_Widget *o, void *v)
+{
+	vector<string> lines;
+	lines.push_back ("SpiralSynthModular");
+	lines.push_back ("Version " + VER_STRING);
+	lines.push_back ("");
+	lines.push_back ("We are the music makers");
+	lines.push_back ("We are the dreamers of dreams");
+	lines.push_back ("");
+	lines.push_back ("Copyright \xc2\xa9 Dave Griffiths 2002-2006 and contributors");
+	lines.push_back ("http://www.pawfal.org");
+	lines.push_back ("GNU General Public License, version 2 or later");
+
+	Fl_Pixmap icon (SpiralIcon_xpm);
+	ShowAbout (lines[0], &icon, lines, cb_CloseAbout);
+}
+
+void SynthModular::AboutDevice(int id)
+{
+	map<int,DeviceWin*>::iterator found = m_DeviceWinMap.find(id);
+
+	if (found == m_DeviceWinMap.end())
+		return;
+
+	DeviceWin *device = found->second;
+	const Spiral::Core::DeviceClass *kind = Spiral::Core::DeviceClassRegistry::Get()->Find(device->m_PluginID);
+	SpiralPluginGUI *panel = dynamic_cast<SpiralPluginGUI *>(device->m_DeviceGUI->GetPluginWindow());
+	HostedPlugin *hosted = dynamic_cast<HostedPlugin *>(device->m_Device);
+	const string given = device->m_DeviceGUI->ShownName();
+	string name = panel ? panel->GetTitle() : string();
+
+	if (name.empty())
+		name = kind ? kind->Name : given;
+
+	vector<string> lines(1, name);
+
+	if (!hosted || !hosted->DescribeHosted(lines))
+	{
+		if (kind && !kind->Version.empty())
+			lines.push_back("Version: " + kind->Version);
+
+		string authors;
+
+		for (size_t a = 0; kind && a < kind->Authors.size(); ++a)
+			authors += (a ? ", " : "") + kind->Authors[a];
+
+		if (!authors.empty())
+			lines.push_back("Authors: " + authors);
+
+		if (kind && !kind->Category.empty())
+			lines.push_back("Category: " + kind->Category);
+
+		stringstream number;
+		number << device->m_PluginID;
+		lines.push_back("Plugin ID: " + number.str());
+	}
+
+	if (given != name)
+		lines.push_back("Instance: " + given);
+
+	ShowAbout(name, kind ? Fl_DeviceGUI::CollapsedIcon(*kind) : NULL, lines, cb_CloseAbout);
+}
+
+void SynthModular::cb_AboutDevice(Fl_Widget *o, void *v)
+{
+	((SynthModular*)v)->AboutDevice(((Fl_DeviceGUI*)o)->GetID());
 }
 
 void SynthModular::cb_About (Fl_Widget* o, void* v)

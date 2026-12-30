@@ -58,6 +58,8 @@ struct DeviceClass
 	std::string Manifest;
 	std::string Panel;
 	bool PanelGenerated;
+	std::string Version;
+	std::vector<std::string> Authors;
 
 	DeviceClass() : ID(-1), Icon(NULL), Create(NULL), Build(NULL), PanelGenerated(false) {}
 

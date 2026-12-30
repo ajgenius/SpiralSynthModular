@@ -127,6 +127,13 @@ public:
 	virtual bool InputOffered(int port) = 0;
 };
 
+class HostedPlugin
+{
+public:
+	virtual ~HostedPlugin();
+	virtual bool DescribeHosted(std::vector<std::string> &lines) = 0;
+};
+
 class SpiralPlugin
 {
 public:

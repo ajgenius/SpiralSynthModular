@@ -126,6 +126,8 @@ bool DeviceClassRegistry::ReadManifest(const unsigned char *data, size_t size, D
 	device.ID = manifest.id;
 	device.Name = manifest.name;
 	device.Category = manifest.category;
+	device.Version = manifest.version;
+	device.Authors = manifest.authors;
 	device.Panel = manifest.ui;
 
 	return true;

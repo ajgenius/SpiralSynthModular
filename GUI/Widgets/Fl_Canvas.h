@@ -103,6 +103,11 @@ public:
 
 	void SetMergePatchCallback (Fl_Callback* s) { cb_MergePatch=s; }
 	void SetAboutPatchCallback (Fl_Callback* s) { cb_AboutPatch=s; }
+	void SetAboutDeviceCallback(Fl_Callback *s)
+	{
+		cb_AboutDevice = s;
+	}
+
 	void SetGroupCallback(Fl_Callback *s)
 	{
 		cb_GroupDevices = s;
@@ -321,6 +326,7 @@ private:
 	void (*cb_PasteAsSubPatch)(Fl_Widget*, void*);
 	void (*cb_MergePatch)(Fl_Widget*, void*);
 	void (*cb_AboutPatch)(Fl_Widget*, void*);
+	void (*cb_AboutDevice)(Fl_Widget*, void*);
 	void (*cb_GroupDevices)(Fl_Widget*, void*);
 	void (*cb_UngroupDevices)(Fl_Widget*, void*);
 	void (*cb_PageChanged)(Fl_Widget*, void*);

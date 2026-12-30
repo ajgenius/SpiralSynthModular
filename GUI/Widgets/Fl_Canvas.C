@@ -20,6 +20,7 @@
 #include <FL/Fl_Input_.H>
 #include <FL/Fl_Scroll.H>
 #include "Fl_Canvas.h"
+#include "Fl_CommentGUI.h"
 #include <map>
 #include <cstdlib>
 #include <cctype>
@@ -62,6 +63,7 @@ cb_PasteDeviceGroup(NULL),
 cb_PasteAsSubPatch(NULL),
 cb_MergePatch(NULL),
 cb_AboutPatch(NULL),
+cb_AboutDevice(NULL),
 cb_GroupDevices(NULL),
 cb_UngroupDevices(NULL),
 cb_PageChanged(NULL),
@@ -1666,8 +1668,9 @@ void Fl_Canvas::DeviceMenu(Fl_DeviceGUI *device)
 	const size_t selected = m_Selection.m_DeviceIds.size();
 	SubPatchDevice *box = selected == 1 ? Box(id) : NULL;
 	SpiralPluginGUI *gui = dynamic_cast<SpiralPluginGUI *>(device->GetPluginWindow());
+	const bool about = cb_AboutDevice && !dynamic_cast<Fl_CommentGUI *>(device);
 
-	enum { Front = 1, Back, RenameIt, DeleteIt, GroupIt, Open, UngroupIt, Info };
+	enum { Front = 1, Back, RenameIt, DeleteIt, GroupIt, Open, UngroupIt, Info, About };
 	Fl_Group *current = Fl_Group::current();
 	Fl_Group::current(NULL);
 	Fl_Menu_Button menu(0, 0, 0, 0);
@@ -1688,10 +1691,12 @@ void Fl_Canvas::DeviceMenu(Fl_DeviceGUI *device)
 			last = menu.add("Ungroup", 0, NULL, (void *)UngroupIt);
 	}
 
-	if (last >= 0 && gui)
+	if (last >= 0 && (gui || about))
 		menu.mode(last, menu.mode(last) | FL_MENU_DIVIDER);
 	if (gui)
 		menu.add("Info", 0, NULL, (void *)Info);
+	if (about)
+		menu.add("About", 0, NULL, (void *)About);
 
 	const Fl_Menu_Item *picked = menu.menu()->popup(Fl::event_x(), Fl::event_y(), NULL, NULL, &menu);
 	const long action = picked ? picked->argument() : 0;
@@ -1727,6 +1732,9 @@ void Fl_Canvas::DeviceMenu(Fl_DeviceGUI *device)
 		case Info:
 			if (gui)
 				gui->ShowHelp();
+			break;
+		case About:
+			cb_AboutDevice(device, user_data());
 			break;
 	}
 

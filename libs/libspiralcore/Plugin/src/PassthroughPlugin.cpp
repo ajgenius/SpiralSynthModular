@@ -216,6 +216,8 @@ bool PassthroughPlugin::ReadClass(const string &manifest, DeviceClass &device)
 	device.ID = read.id;
 	device.Name = read.name;
 	device.Category = read.category;
+	device.Version = read.version;
+	device.Authors = read.authors;
 	device.Manifest = manifest;
 	device.Panel = read.ui;
 	device.Build = Build;
