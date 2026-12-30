@@ -79,10 +79,12 @@ PluginInfo &AnotherFilterPlugin::Initialise(const HostInfo *Host)
 	return SpiralPlugin::Initialise(Host);		
 }
 
-void AnotherFilterPlugin::Forget()
+bool AnotherFilterPlugin::Forget()
 {
 	vibrapos = 0.0f;
 	vibraspeed = 0.0f;
+
+	return true;
 }
 
 void AnotherFilterPlugin::Reset()

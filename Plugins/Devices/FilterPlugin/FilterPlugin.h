@@ -34,7 +34,7 @@ public:
 	virtual void Execute();
 		
 	virtual void Reset();
-	virtual void Forget();
+	virtual bool Forget();
 	virtual void Migrate(Spiral::Core::Description &d);
 	void SetupCoeffs();
 

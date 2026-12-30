@@ -104,10 +104,12 @@ PluginInfo &FilterPlugin::Initialise(const HostInfo *Host)
 	return Info;
 }
 
-void FilterPlugin::Forget()
+bool FilterPlugin::Forget()
 {
 	if (iir.history)
 		std::fill(iir.history, iir.history + 2 * iir.length, 0.0f);
+
+	return true;
 }
 
 void FilterPlugin::Reset()

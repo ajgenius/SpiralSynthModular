@@ -453,6 +453,97 @@ void LADSPAPlugin::Execute()
 	}
 }
 
+class LADSPAPlugin::Revival : public SpiralPlugin::Repair
+{
+public:
+	Revival(LADSPAPlugin &plugin, const LADSPA_Descriptor *descriptor) :
+		m_Plugin(plugin),
+		m_Descriptor(descriptor),
+		m_ID(plugin.m_UniqueID),
+		m_Old(plugin.m_PlugInstHandle),
+		m_Handle(NULL),
+		m_Frames(plugin.m_HostInfo->BUFSIZE),
+		m_Rate(plugin.m_HostInfo->SAMPLERATE),
+		m_Ports(plugin.m_PortID)
+	{
+	}
+
+	virtual ~Revival()
+	{
+		LADSPAPlugin::m_LADSPAInfo->DiscardDescriptorByID(m_ID);
+	}
+
+	virtual void Build()
+	{
+		m_Handle = m_Descriptor->instantiate(m_Descriptor, m_Rate);
+		if (!m_Handle)
+			return;
+
+		for (size_t n = 0; n < m_Ports.size(); ++n)
+		{
+			m_Buffers.push_back(new LADSPA_Data[m_Frames]());
+			m_Descriptor->connect_port(m_Handle, m_Ports[n], m_Buffers[n]);
+		}
+
+		if (m_Descriptor->activate)
+			m_Descriptor->activate(m_Handle);
+	}
+
+	virtual bool Fit()
+	{
+		if (!m_Handle || m_Plugin.m_PlugInstHandle != m_Old || m_Plugin.m_PlugDesc != m_Descriptor ||
+		    m_Plugin.m_LADSPABufVec.size() != m_Buffers.size() ||
+		    m_Plugin.m_HostInfo->BUFSIZE != m_Frames || m_Plugin.m_HostInfo->SAMPLERATE != m_Rate)
+			return false;
+
+		std::swap(m_Plugin.m_PlugInstHandle, m_Handle);
+		m_Plugin.m_LADSPABufVec.swap(m_Buffers);
+
+		return true;
+	}
+
+	virtual void Discard()
+	{
+		if (m_Handle)
+		{
+			if (m_Descriptor->deactivate) m_Descriptor->deactivate(m_Handle);
+			if (m_Descriptor->cleanup) m_Descriptor->cleanup(m_Handle);
+		}
+
+		for (size_t n = 0; n < m_Buffers.size(); ++n)
+			delete[] m_Buffers[n];
+	}
+
+private:
+	LADSPAPlugin &m_Plugin;
+	const LADSPA_Descriptor *m_Descriptor;
+	unsigned long m_ID;
+	LADSPA_Handle m_Old, m_Handle;
+	int m_Frames, m_Rate;
+	std::vector<int> m_Ports;
+	std::vector<LADSPA_Data *> m_Buffers;
+};
+
+bool LADSPAPlugin::Forget()
+{
+	if (!m_PlugDesc || !m_PlugInstHandle)
+		return false;
+
+	AskToMend();
+
+	return true;
+}
+
+SpiralPlugin::Repair *LADSPAPlugin::StartRepair()
+{
+	if (!m_PlugDesc || !m_PlugInstHandle)
+		return NULL;
+
+	const LADSPA_Descriptor *descriptor = m_LADSPAInfo->GetDescriptorByID(m_UniqueID);
+
+	return descriptor ? new Revival(*this, descriptor) : NULL;
+}
+
 void LADSPAPlugin::ExecuteCommands()
 {
 	if (m_AudioCH->IsCommandWaiting())

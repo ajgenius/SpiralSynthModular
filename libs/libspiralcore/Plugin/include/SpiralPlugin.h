@@ -202,7 +202,9 @@ public:
 	void StampOutputs(unsigned long frame);
 	bool GuardOutputs();
 	bool OutputsBroken() const;
-	unsigned GuardTrips() const { return m_GuardTrips; }
+	unsigned GuardTrips() const { return m_GuardTrips.load(SSMCompat::Relaxed); }
+	void Mend(pthread_mutex_t *gate);
+	unsigned Mended() const { return m_Mended; }
 	// is the plugin connected to an external device (oss/alsa/jack)
 	bool IsTerminal() { return m_IsTerminal; }
 	bool IsDead() { return m_IsDead; }
@@ -268,14 +270,27 @@ protected:
 	bool   m_IsTerminal;
 	bool   m_IsDead;
 
-	virtual void Forget() {}
+	virtual bool Forget() { return false; }
 	void NoteBroken() { m_Broken = true; }
+
+	class Repair
+	{
+	public:
+		virtual ~Repair() {}
+		virtual void Build() = 0;
+		virtual bool Fit() = 0;
+		virtual void Discard() = 0;
+	};
+	virtual Repair *StartRepair() { return NULL; }
+	void AskToMend() { m_NeedsMending.store(1, SSMCompat::Release); }
 	
 private:
 
 	std::vector<const Sample*> m_Input;
 	std::vector<Sample*> m_Output;
-	unsigned m_GuardTrips, m_GuardRun;
+	SSMCompat::Atomic<unsigned> m_GuardTrips;
+	SSMCompat::Atomic<int> m_NeedsMending;
+	unsigned m_GuardRun, m_GuardCalm, m_GuardPatience, m_Mended;
 	bool m_Broken;
 	std::vector<const Spiral::Core::EventBuffer*> m_EventInput;
 	std::vector<Spiral::Core::EventBuffer*> m_EventOutput;

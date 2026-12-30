@@ -168,6 +168,13 @@ void VoicePool::FeedFrom(const Wire &wire, const VoicePool *sourcePool, const Su
 	}
 }
 
+void VoicePool::Mend(int id, pthread_mutex_t *gate)
+{
+	std::map<int, Member>::iterator member = m_Members.find(id);
+	for (size_t v = 0; member != m_Members.end() && v < member->second.Copies.size(); ++v)
+		member->second.Copies[v]->Mend(gate);
+}
+
 void VoicePool::Run(int id, SpiralPlugin *device, bool copies, bool reset, unsigned long frame)
 {
 	std::map<int, Member>::iterator member = copies ? m_Members.find(id) : m_Members.end();

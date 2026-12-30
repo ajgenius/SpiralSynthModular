@@ -16,12 +16,16 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 */ 
 
+#include <algorithm>
+
 #include "SpiralPlugin.h"
 #include "SampleFeed.h"
 #include "EventBuffer.h"
 #include "SignalGuard.h"
 
 using namespace std;
+
+static const unsigned GuardPatience = 8, GuardLongest = 128, GuardCalm = 64;
 
 SpiralPlugin::SpiralPlugin()
 {
@@ -38,7 +42,8 @@ SpiralPlugin::SpiralPlugin()
 	m_HostID=-1;
 	m_IsTerminal=false;
 	m_IsDead=false;
-	m_GuardTrips=m_GuardRun=0;
+	m_GuardRun=m_GuardCalm=m_Mended=0;
+	m_GuardPatience=GuardPatience;
 	m_Broken=false;
 	m_AudioCH = new ChannelHandler;
 }
@@ -150,7 +155,6 @@ bool SpiralPlugin::OutputsBroken() const
 bool SpiralPlugin::GuardOutputs()
 {
 	const float ceiling = 1e9f;
-	const unsigned patience = 8;
 	bool broken = m_Broken;
 	m_Broken = false;
 
@@ -164,17 +168,54 @@ bool SpiralPlugin::GuardOutputs()
 	if (!broken)
 	{
 		m_GuardRun = 0;
+		if (m_GuardPatience > GuardPatience && ++m_GuardCalm >= GuardCalm)
+		{
+			m_GuardPatience = GuardPatience;
+			m_GuardCalm = 0;
+		}
+
 		return false;
 	}
 
-	++m_GuardTrips;
-	if (++m_GuardRun == patience)
+	m_GuardCalm = 0;
+	m_GuardTrips.fetch_add(1, SSMCompat::Relaxed);
+	if (++m_GuardRun >= m_GuardPatience)
 	{
 		m_GuardRun = 0;
+		m_GuardPatience = std::min(m_GuardPatience * 2, GuardLongest);
 		Forget();
 	}
 
 	return true;
+}
+
+void SpiralPlugin::Mend(pthread_mutex_t *gate)
+{
+	if (!m_NeedsMending.load(SSMCompat::Acquire))
+		return;
+
+	pthread_mutex_lock(gate);
+	m_NeedsMending.store(0, SSMCompat::Release);
+	Repair *repair = m_IsDead ? NULL : StartRepair();
+	pthread_mutex_unlock(gate);
+	if (!repair)
+		return;
+
+	repair->Build();
+
+	pthread_mutex_lock(gate);
+	if (repair->Fit())
+	{
+		m_NeedsMending.store(0, SSMCompat::Release);
+		++m_Mended;
+	}
+	pthread_mutex_unlock(gate);
+
+	repair->Discard();
+
+	pthread_mutex_lock(gate);
+	delete repair;
+	pthread_mutex_unlock(gate);
 }
 
 void SpiralPlugin::StampOutputs(unsigned long frame)

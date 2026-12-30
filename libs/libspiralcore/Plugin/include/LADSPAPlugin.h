@@ -116,6 +116,8 @@ public:
 	virtual PluginInfo &Initialise(const HostInfo *Host);
 	virtual void Execute();
 	virtual void Reset();
+	virtual bool Forget();
+	virtual Repair *StartRepair();
 	virtual void ExecuteCommands();
 	virtual void Describe(Spiral::Core::Description &d);
 	virtual void Apply(Spiral::Core::Description::Reader &r);
@@ -223,6 +225,7 @@ private:
 
 	const LADSPA_Descriptor     *m_PlugDesc;
 	std::vector<LADSPA_Data*>    m_LADSPABufVec;
+	class Revival;
 	LADSPA_Handle                m_PlugInstHandle;
 
 	std::vector<int>        m_PortID;

@@ -708,6 +708,21 @@ void SynthModular::RunDevice(int id)
 
 //////////////////////////////////////////////////////////
 
+void SynthModular::MendDevice(int id, DeviceWin *win)
+{
+	win->m_Device->Mend(&m_CycleLock);
+	map<int, VoicePool *>::iterator pool = m_VoicePools.find(id);
+	if (pool != m_VoicePools.end())
+		pool->second->Mend(id, &m_CycleLock);
+}
+
+void SynthModular::MendDevices()
+{
+	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
+		if (i->second->m_Device)
+			MendDevice(i->first, i->second);
+}
+
 void SynthModular::UpdatePluginGUIs()
 {
 	AudioTransportHub::ServiceConnections();
@@ -766,6 +781,9 @@ void SynthModular::UpdatePluginGUIs()
 				view->OfferInput(n, offered || m_Canvas->InputBound(i->first, n));
 			}
 		}
+
+		if (i->second->m_DeviceGUI && i->second->m_Device && !i->second->m_DeviceGUI->Killed())
+			MendDevice(i->first, i->second);
 
 		if (i->second->m_DeviceGUI && i->second->m_DeviceGUI->Killed())
 		{

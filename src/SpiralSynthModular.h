@@ -162,6 +162,7 @@ public:
 	void ClearUp(bool synchronize = true);
 	void UpdateHostInfo();
 	void UpdatePluginGUIs();
+	void MendDevices();
 	// The options panel applies the view options through here. Nothing on this
 	// path is persisted yet.
 	void ApplyViewOptions();
@@ -295,6 +296,7 @@ private:
 
         int m_NextID;
 	map<int, VoicePool *> m_VoicePools;
+	void MendDevice(int id, DeviceWin *win);
 	unsigned m_VoiceTopology;
 	std::set<std::pair<int, int> > m_BufferedInputs;
 	void RouteBufferedOutput(const CanvasWire &wire, SubPatchOutputRoute &route);

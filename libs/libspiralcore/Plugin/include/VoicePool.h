@@ -85,6 +85,7 @@ public:
 	void FeedFrom(const Wire &wire, const VoicePool *sourcePool, const SubPatchOutputRoute &route);
 
 	void Run(int id, SpiralPlugin *device, bool copies, bool reset, unsigned long frame);
+	void Mend(int id, pthread_mutex_t *gate);
 
 	void ChangeAudioFormat(int id, int frames);
 	bool Follow();

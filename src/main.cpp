@@ -327,6 +327,7 @@ int main(int argc, char **argv)
 		for (;;)
 		{
 			AudioTransportHub::ServiceConnections();
+			synth->MendDevices();
 			usleep(10000);
 		}
 	}

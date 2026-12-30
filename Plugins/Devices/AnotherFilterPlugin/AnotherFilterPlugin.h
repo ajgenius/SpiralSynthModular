@@ -33,7 +33,7 @@ public:
 	virtual PluginInfo &Initialise(const HostInfo *Host);
 	virtual void Execute();
 	virtual void Reset();
-	virtual void Forget();
+	virtual bool Forget();
 
 	
 	float GetCutoff()
