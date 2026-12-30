@@ -35,7 +35,7 @@
               "children": [
                 {
                   "bounds": [
-                    20,
+                    17,
                     4,
                     20,
                     86
@@ -51,7 +51,7 @@
                   "min": {
                     "property": "MIN2"
                   },
-                  "name": "frequency",
+                  "name": "cutoff",
                   "on": {
                     "value_changed": [
                       {
@@ -66,28 +66,28 @@
                   },
                   "property": "DEFAULT2",
                   "tooltip": {
-                    "default": "Frequency (Hz)"
+                    "default": "Cutoff (Hz)"
                   },
                   "type": "Slider",
                   "vertical": true
                 },
                 {
                   "bounds": [
-                    6,
+                    12,
                     92,
-                    49,
+                    30,
                     11
                   ],
-                  "name": "frequency-label",
+                  "name": "cutoff-label",
                   "size": 9,
                   "text": {
-                    "default": "Frequency"
+                    "default": "Cutoff"
                   },
                   "type": "Label"
                 },
                 {
                   "bounds": [
-                    65,
+                    59,
                     1,
                     40,
                     40
@@ -124,7 +124,7 @@
                 },
                 {
                   "bounds": [
-                    60,
+                    54,
                     41,
                     51,
                     11
@@ -138,7 +138,7 @@
                 },
                 {
                   "bounds": [
-                    65,
+                    59,
                     52,
                     40,
                     40
@@ -175,7 +175,7 @@
                 },
                 {
                   "bounds": [
-                    60,
+                    54,
                     92,
                     51,
                     11
@@ -211,7 +211,7 @@
                   "min": {
                     "property": "MIN2"
                   },
-                  "name": "frequency-number",
+                  "name": "cutoff-number",
                   "on": {
                     "value_changed": [
                       {
@@ -229,7 +229,7 @@
                   "simple": false,
                   "step": 1,
                   "tooltip": {
-                    "default": "Frequency (Hz)"
+                    "default": "Cutoff (Hz)"
                   },
                   "type": "Spinner"
                 },
@@ -240,10 +240,10 @@
                     110,
                     11
                   ],
-                  "name": "frequency-number-label",
+                  "name": "cutoff-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Frequency (Hz)"
+                    "default": "Cutoff (Hz)"
                   },
                   "type": "Label"
                 },
@@ -637,9 +637,9 @@
                 },
                 {
                   "format": "%.2f",
-                  "id": "frequency",
+                  "id": "cutoff",
                   "input": 2,
-                  "text": "Frequency (Hz)"
+                  "text": "Cutoff (Hz)"
                 },
                 {
                   "format": "%.3f",
