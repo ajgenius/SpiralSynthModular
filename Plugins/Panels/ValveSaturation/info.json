@@ -21,7 +21,7 @@
           "bounds": [
             0,
             0,
-            118,
+            140,
             92
           ],
           "name": "pages",
@@ -31,7 +31,7 @@
               "children": [
                 {
                   "bounds": [
-                    9,
+                    15,
                     10,
                     45,
                     45
@@ -68,7 +68,7 @@
                 },
                 {
                   "bounds": [
-                    4,
+                    10,
                     56,
                     54,
                     11
@@ -82,7 +82,7 @@
                 },
                 {
                   "bounds": [
-                    65,
+                    79,
                     10,
                     45,
                     45
@@ -119,7 +119,7 @@
                 },
                 {
                   "bounds": [
-                    60,
+                    74,
                     56,
                     54,
                     11
@@ -142,7 +142,7 @@
                   "bounds": [
                     4,
                     8,
-                    110,
+                    132,
                     20
                   ],
                   "enabled": {
@@ -181,7 +181,7 @@
                   "bounds": [
                     4,
                     28,
-                    110,
+                    132,
                     11
                   ],
                   "name": "distortion-number-label",
@@ -195,7 +195,7 @@
                   "bounds": [
                     4,
                     42,
-                    110,
+                    132,
                     20
                   ],
                   "enabled": {
@@ -234,7 +234,7 @@
                   "bounds": [
                     4,
                     62,
-                    110,
+                    132,
                     11
                   ],
                   "name": "character-number-label",
@@ -493,7 +493,7 @@
         "default": "Valve style distortion.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 118
+      "width": 140
     }
   }
 }

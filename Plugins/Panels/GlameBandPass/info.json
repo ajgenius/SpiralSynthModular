@@ -22,7 +22,7 @@
           "bounds": [
             0,
             0,
-            118,
+            140,
             92
           ],
           "name": "pages",
@@ -32,7 +32,7 @@
               "children": [
                 {
                   "bounds": [
-                    22,
+                    30,
                     4,
                     20,
                     56
@@ -73,7 +73,7 @@
                 },
                 {
                   "bounds": [
-                    12,
+                    20,
                     62,
                     40,
                     11
@@ -87,7 +87,7 @@
                 },
                 {
                   "bounds": [
-                    74,
+                    88,
                     4,
                     20,
                     56
@@ -128,7 +128,7 @@
                 },
                 {
                   "bounds": [
-                    64,
+                    78,
                     62,
                     40,
                     11
@@ -151,7 +151,7 @@
                   "bounds": [
                     4,
                     8,
-                    110,
+                    132,
                     20
                   ],
                   "enabled": {
@@ -190,7 +190,7 @@
                   "bounds": [
                     4,
                     28,
-                    110,
+                    132,
                     11
                   ],
                   "name": "centre-number-label",
@@ -204,7 +204,7 @@
                   "bounds": [
                     4,
                     42,
-                    110,
+                    132,
                     20
                   ],
                   "enabled": {
@@ -243,7 +243,7 @@
                   "bounds": [
                     4,
                     62,
-                    110,
+                    132,
                     11
                   ],
                   "name": "bandwidth-number-label",
@@ -561,7 +561,7 @@
         "default": "A band pass filter. More stages make steeper sides.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
-      "width": 118
+      "width": 140
     }
   }
 }
