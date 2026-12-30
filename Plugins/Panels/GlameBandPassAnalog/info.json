@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "name": "Analog BP",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1893,
+    "ports": [
+      "input control Center Frequency (Hz)",
+      "input control Bandwidth (Hz)",
+      "input audio Input",
+      "output audio Output"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            13,
+            6,
+            20,
+            70
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "mapping": {
+            "base": 2,
+            "kind": "symmetric_log"
+          },
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "centre",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "tooltip": {
+            "default": "Centre (Hz)"
+          },
+          "type": "Slider",
+          "vertical": true
+        },
+        {
+          "bounds": [
+            13,
+            76,
+            20,
+            11
+          ],
+          "name": "centre-label",
+          "text": {
+            "default": "Centre"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            56,
+            4,
+            45,
+            45
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED1"
+          },
+          "mapping": {
+            "base": 2,
+            "kind": "symmetric_log"
+          },
+          "max": {
+            "property": "MAX1"
+          },
+          "min": {
+            "property": "MIN1"
+          },
+          "name": "bandwidth",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  1,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT1",
+          "tooltip": {
+            "default": "Width (Hz)"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            51,
+            49,
+            55,
+            11
+          ],
+          "name": "bandwidth-label",
+          "text": {
+            "default": "Width"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            166,
+            112
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                129,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    109,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "centre",
+                  "input": 0,
+                  "text": "Centre (Hz)"
+                },
+                {
+                  "id": "bandwidth",
+                  "input": 1,
+                  "text": "Width (Hz)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Glame Analog Band Pass settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 94,
+      "help": {
+        "default": "A band pass filter modelled on an analogue one, gentler than Glame Band Pass.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "inputs": [
+        {
+          "input": 0,
+          "port": "always"
+        },
+        {
+          "input": 1,
+          "port": "always"
+        }
+      ],
+      "schema_version": 1,
+      "width": 116
+    }
+  }
+}

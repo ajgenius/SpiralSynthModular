@@ -3,6 +3,9 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	AMPitchshifter/info.json \
 	AnalogueOscillator/info.json \
 	AutoPhaser/info.json \
+	ButterworthCrossover/info.json \
+	ButterworthHighPass/info.json \
+	ButterworthLowPass/info.json \
 	CanyonDelay/info.json \
 	CombFilter/info.json \
 	Decimator/info.json \
@@ -15,6 +18,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	Gate/info.json \
 	GiantFlange/info.json \
 	GlameBandPass/info.json \
+	GlameBandPassAnalog/info.json \
 	GlameHighPass/info.json \
 	GlameLowPass/info.json \
 	GVerb/info.json \
@@ -51,6 +55,12 @@ analogueoscillatordir = @PLUGINDIR@/panels/AnalogueOscillator
 dist_analogueoscillator_DATA = AnalogueOscillator/info.json
 autophaserdir = @PLUGINDIR@/panels/AutoPhaser
 dist_autophaser_DATA = AutoPhaser/info.json
+butterworthcrossoverdir = @PLUGINDIR@/panels/ButterworthCrossover
+dist_butterworthcrossover_DATA = ButterworthCrossover/info.json
+butterworthhighpassdir = @PLUGINDIR@/panels/ButterworthHighPass
+dist_butterworthhighpass_DATA = ButterworthHighPass/info.json
+butterworthlowpassdir = @PLUGINDIR@/panels/ButterworthLowPass
+dist_butterworthlowpass_DATA = ButterworthLowPass/info.json
 canyondelaydir = @PLUGINDIR@/panels/CanyonDelay
 dist_canyondelay_DATA = CanyonDelay/info.json
 combfilterdir = @PLUGINDIR@/panels/CombFilter
@@ -75,6 +85,8 @@ giantflangedir = @PLUGINDIR@/panels/GiantFlange
 dist_giantflange_DATA = GiantFlange/info.json
 glamebandpassdir = @PLUGINDIR@/panels/GlameBandPass
 dist_glamebandpass_DATA = GlameBandPass/info.json
+glamebandpassanalogdir = @PLUGINDIR@/panels/GlameBandPassAnalog
+dist_glamebandpassanalog_DATA = GlameBandPassAnalog/info.json
 glamehighpassdir = @PLUGINDIR@/panels/GlameHighPass
 dist_glamehighpass_DATA = GlameHighPass/info.json
 glamelowpassdir = @PLUGINDIR@/panels/GlameLowPass
