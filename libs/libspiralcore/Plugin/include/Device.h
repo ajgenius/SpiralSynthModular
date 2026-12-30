@@ -32,7 +32,7 @@ namespace Spiral
 {
 namespace Core
 {
-	class Device : public SpiralPlugin
+	class Device : public SpiralPlugin, public OptionalInputs
 	{
 	public:
 		Device();
@@ -46,6 +46,10 @@ namespace Core
 
 		virtual void Describe(Description &d);
 		virtual void Apply(Description::Reader &r);
+
+		virtual bool InputOffered(int port);
+		virtual void OfferInput(int port, bool offered);
+		virtual void UpdateChannelHandler();
 
 		/* Shared Properties */
 		inline Property* DuplicateProperty(std::string &Key)
@@ -106,6 +110,15 @@ namespace Core
 			std::map<Property *, Property *> UpdateData; /* For ProcessUpdate */
 			std::vector<Property *> Order;
 		} m_State;
+
+		struct OptionalInput
+		{
+			ToggleProperty *Offered;
+			bool Connected;
+		};
+		std::map<int, OptionalInput> m_OptionalInputs;
+
+		void RegisterOptionalInput(int port, ToggleProperty &offered, std::string Label, std::string Hint);
 
 
 		#define ValueAsInt(property) property.Value.AsSigned

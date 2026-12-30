@@ -18,6 +18,7 @@
 
 #include <cstdio>
 #include <iostream>
+#include <sstream>
 #include <typeinfo>
 
 //#define DEBUG_LOADING
@@ -55,7 +56,54 @@ void Device::Apply(Description::Reader &r)
 	int version;
 	r.Value(version);
 	for (std::vector<Property *>::iterator p = m_State.Order.begin(); p != m_State.Order.end(); ++p)
-		(*p)->Restore(r);
+	{
+		bool optional = false;
+		for (std::map<int, OptionalInput>::iterator i = m_OptionalInputs.begin(); i != m_OptionalInputs.end(); ++i)
+			optional = optional || i->second.Offered == *p;
+
+		if (!optional || r.Named() || r.More())
+			(*p)->Restore(r);
+	}
+}
+
+void Device::RegisterOptionalInput(int port, ToggleProperty &offered, std::string Label, std::string Hint)
+{
+	std::ostringstream connected;
+	connected << "Connected" << port;
+
+	OptionalInput &input = m_OptionalInputs[port];
+	input.Offered = &offered;
+	input.Connected = false;
+
+	RegisterSharedProperty(offered, Label, Hint);
+	m_AudioCH->Register(connected.str(), &input.Connected, ChannelHandler::OUTPUT);
+}
+
+bool Device::InputOffered(int port)
+{
+	std::map<int, OptionalInput>::iterator input = m_OptionalInputs.find(port);
+	bool offered = true;
+
+	if (input != m_OptionalInputs.end())
+		m_AudioCH->Peek(input->second.Offered->GetLabel(), 0, &offered, sizeof(offered));
+
+	return offered;
+}
+
+void Device::OfferInput(int port, bool offered)
+{
+	std::map<int, OptionalInput>::iterator input = m_OptionalInputs.find(port);
+
+	if (input != m_OptionalInputs.end())
+		m_AudioCH->Set(input->second.Offered->GetLabel(), offered);
+}
+
+void Device::UpdateChannelHandler()
+{
+	for (std::map<int, OptionalInput>::iterator i = m_OptionalInputs.begin(); i != m_OptionalInputs.end(); ++i)
+		i->second.Connected = InputExists(i->first);
+
+	SpiralPlugin::UpdateChannelHandler();
 }
 
 bool Device::LoadProperties(std::map<std::string, Property *> &properties)

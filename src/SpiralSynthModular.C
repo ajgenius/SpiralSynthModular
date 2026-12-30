@@ -753,7 +753,13 @@ void SynthModular::UpdatePluginGUIs()
 			OptionalInputs *optional = dynamic_cast<OptionalInputs *>(i->second->m_Device);
 
 			for (int n = 0; optional && n < view->GetInfo()->NumInputs; ++n)
-				view->OfferInput(n, optional->InputOffered(n) || m_Canvas->InputBound(i->first, n));
+			{
+				const bool offered = optional->InputOffered(n);
+
+				if (!offered && view->InputWired(n))
+					optional->OfferInput(n, true);
+				view->OfferInput(n, offered || m_Canvas->InputBound(i->first, n));
+			}
 		}
 
 		if (i->second->m_DeviceGUI && i->second->m_DeviceGUI->Killed())

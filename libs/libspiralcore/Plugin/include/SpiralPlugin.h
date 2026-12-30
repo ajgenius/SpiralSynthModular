@@ -125,6 +125,7 @@ class OptionalInputs
 public:
 	virtual ~OptionalInputs();
 	virtual bool InputOffered(int port) = 0;
+	virtual void OfferInput(int port, bool offered) = 0;
 };
 
 class HostedPlugin
@@ -196,7 +197,7 @@ public:
 	void SetUpdateCallback(void (*s)(void*,bool m)) { cb_Update=s; }
 	void SetParent(void *s) { m_Parent=s; }
 
-	void UpdateChannelHandler();
+	virtual void UpdateChannelHandler();
 	// Host only: mark every output with the period just rendered.
 	void StampOutputs(unsigned long frame);
 	// is the plugin connected to an external device (oss/alsa/jack)

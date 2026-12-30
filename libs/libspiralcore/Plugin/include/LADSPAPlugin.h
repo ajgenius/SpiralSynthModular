@@ -104,7 +104,7 @@ typedef PortSettings<Spiral::Core::FloatProperty, Spiral::Core::FloatType,
 	PortFloats;
 typedef PortSettings<Spiral::Core::ToggleProperty, bool, &Spiral::Core::NumericPropertyValue::AsBoolean> PortFlags;
 
-class LADSPAPlugin : public Spiral::Core::Device, public OptionalInputs, public HostedPlugin
+class LADSPAPlugin : public Spiral::Core::Device, public HostedPlugin
 {
 public:
 	// Built into the host: registered with the device registry, no module.
