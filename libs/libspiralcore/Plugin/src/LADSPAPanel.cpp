@@ -332,6 +332,14 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 	m_AudioCH->GetData("Connected", &connected[0]);
 
 	Spumoni::JSONOwner custom(FindPanel(panelID, m_LADSPAInfo->PortLayout(panelID)));
+	bool picked = false;
+	m_AudioCH->GetData("Picked", &picked);
+	if (picked)
+	{
+		const int offered = !custom.get();
+		m_AudioCH->SendCommand(CommandRingBuffer::Command("OFFERCONTROLS", "i", (const char *)&offered, sizeof(offered)));
+	}
+
 	if (page < 0 || page >= Pages)
 		page = SetupPage;
 	const bool own =

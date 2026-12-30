@@ -198,7 +198,8 @@ public:
 		SETMIN,
 		SETMAX,
 		SETCLAMP,
-		SETPORTENABLED
+		SETPORTENABLED,
+		OFFERCONTROLS
 	};
 
 	virtual bool     GeneratePanel(std::string &Document);
@@ -287,6 +288,7 @@ private:
 		unsigned      Generation;
 		unsigned      Wiring;
 		unsigned long PanelID;
+		bool          Picked;
 	};
 
 	PanelChannelData      m_PanelData;

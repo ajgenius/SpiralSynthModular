@@ -181,6 +181,9 @@ LADSPAPlugin::LADSPAPlugin()
 		args.push_back("SetInputPortIndex");
 		args.push_back("SetInputPortEnabled");
 		m_AudioCH->RegisterCommand("SETPORTENABLED", SETPORTENABLED, args, "ii");
+		args.clear();
+		args.push_back("SetInputPortEnabled");
+		m_AudioCH->RegisterCommand("OFFERCONTROLS", OFFERCONTROLS, args, "i");
 	}
 
 	m_AudioCH->RegisterData("PluginName",ChannelHandler::OUTPUT,m_Name,256);
@@ -235,6 +238,7 @@ LADSPAPlugin::LADSPAPlugin()
 	}
 
 	m_AudioCH->RegisterData("ActivePanelID", ChannelHandler::OUTPUT, &m_PanelData.PanelID, sizeof(m_PanelData.PanelID));
+	m_AudioCH->RegisterData("Picked", ChannelHandler::OUTPUT, &m_PanelData.Picked, sizeof(m_PanelData.Picked));
 	m_AudioCH->Register("GetPanelGeneration", (int *)&m_PanelData.Generation, ChannelHandler::OUTPUT);
 	m_AudioCH->Register("GetPanelWiring", (int *)&m_PanelData.Wiring, ChannelHandler::OUTPUT);
 	UsePorts();
@@ -499,6 +503,15 @@ void LADSPAPlugin::ExecuteCommands()
 			{
 				if (m_InData.InputPortIndex < m_InputPortEnabled.size())
 					m_InputPortEnabled[m_InData.InputPortIndex] = m_InData.InputPortEnabled;
+			}
+			break;
+			case (OFFERCONTROLS):
+			{
+				for (size_t p = 0; m_PlugDesc && p < m_InputPortEnabled.size() && p < m_PortID.size(); ++p)
+					if (LADSPA_IS_PORT_CONTROL(m_PlugDesc->PortDescriptors[m_PortID[p]]) && !GetInput(p))
+						m_InputPortEnabled[p] = m_InData.InputPortEnabled;
+
+				m_PanelData.Picked = false;
 			}
 		}
 	}
@@ -1102,6 +1115,7 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 
 	if (Version == 1) {
 		UpdatePlugin(UniqueID);
+		m_PanelData.Picked = false;
 	} else {
 		if (Version < 9 && AsSigned(m_Page) == 1)
 			AsSigned(m_Page) = 2;
@@ -1155,6 +1169,9 @@ bool LADSPAPlugin::UpdatePlugin(unsigned long UniqueID)
 		SyncPortEnabled();
 		SetGUIExports();
 		RefreshPanelData();
+
+		if (!retry && !m_SSMPluginReset)
+			m_PanelData.Picked = true;
 
 		return true;
 	}
@@ -1361,6 +1378,7 @@ void LADSPAPlugin::ClearPlugin(void)
 		AsSigned(m_Page) = 2;
 		AsBoolean(m_UpdateInputs) = true;
 		m_UniqueID = 0;
+		m_PanelData.Picked = false;
 		m_InputPortCount = 0;
 		UsePorts();
 		AsUnsigned(m_UnconnectedInputs) = 0;
