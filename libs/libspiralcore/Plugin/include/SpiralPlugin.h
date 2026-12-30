@@ -200,7 +200,9 @@ public:
 	virtual void UpdateChannelHandler();
 	// Host only: mark every output with the period just rendered.
 	void StampOutputs(unsigned long frame);
+	bool GuardOutputs();
 	bool OutputsBroken() const;
+	unsigned GuardTrips() const { return m_GuardTrips; }
 	// is the plugin connected to an external device (oss/alsa/jack)
 	bool IsTerminal() { return m_IsTerminal; }
 	bool IsDead() { return m_IsDead; }
@@ -265,11 +267,16 @@ protected:
 
 	bool   m_IsTerminal;
 	bool   m_IsDead;
+
+	virtual void Forget() {}
+	void NoteBroken() { m_Broken = true; }
 	
 private:
 
 	std::vector<const Sample*> m_Input;
 	std::vector<Sample*> m_Output;
+	unsigned m_GuardTrips, m_GuardRun;
+	bool m_Broken;
 	std::vector<const Spiral::Core::EventBuffer*> m_EventInput;
 	std::vector<Spiral::Core::EventBuffer*> m_EventOutput;
 

@@ -104,14 +104,19 @@ PluginInfo &FilterPlugin::Initialise(const HostInfo *Host)
 	return Info;
 }
 
+void FilterPlugin::Forget()
+{
+	if (iir.history)
+		std::fill(iir.history, iir.history + 2 * iir.length, 0.0f);
+}
+
 void FilterPlugin::Reset()
 {
 	ResetPorts();
 
 	fs=m_HostInfo->SAMPLERATE;
 
-	if (iir.history)
-		std::fill(iir.history, iir.history + 2 * iir.length, 0.0f);
+	Forget();
 	SetupCoeffs();
 }
 

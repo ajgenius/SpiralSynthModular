@@ -679,6 +679,7 @@ void SynthModular::RunDevice(int id)
 		else
 		{
 			di->second->m_Device->Execute();
+			di->second->m_Device->GuardOutputs();
 			di->second->m_Device->StampOutputs(m_Info.FRAME);
 			di->second->m_Device->PublishFeeds();
 

@@ -446,7 +446,9 @@ void LADSPAPlugin::Execute()
 		for (int i=0; i<m_HostInfo->BUFSIZE; i++)
 		{
 			const float sample = m_LADSPABufVec[n+nInputs][Control ? 0 : i] * m_LegacyGain;
-			SetOutput(n, i, IsFinite(sample) ? sample : 0.0f);
+			const bool fine = IsFinite(sample);
+			SetOutput(n, i, fine ? sample : 0.0f);
+			if (!fine) NoteBroken();
 		}
 	}
 }

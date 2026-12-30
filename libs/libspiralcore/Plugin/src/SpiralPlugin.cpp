@@ -38,6 +38,8 @@ SpiralPlugin::SpiralPlugin()
 	m_HostID=-1;
 	m_IsTerminal=false;
 	m_IsDead=false;
+	m_GuardTrips=m_GuardRun=0;
+	m_Broken=false;
 	m_AudioCH = new ChannelHandler;
 }
 
@@ -143,6 +145,36 @@ bool SpiralPlugin::OutputsBroken() const
 			return true;
 
 	return false;
+}
+
+bool SpiralPlugin::GuardOutputs()
+{
+	const float ceiling = 1e9f;
+	const unsigned patience = 8;
+	bool broken = m_Broken;
+	m_Broken = false;
+
+	for (std::vector<Sample*>::iterator i = m_Output.begin(); i != m_Output.end(); ++i)
+		if (*i && !(*i)->IsEmpty() && Spiral::Core::SignalGuard::Broken((*i)->GetBuffer(), (*i)->GetLength(), ceiling))
+		{
+			Spiral::Core::SignalGuard::Mend((*i)->GetNonConstBuffer(), (*i)->GetLength(), ceiling);
+			broken = true;
+		}
+
+	if (!broken)
+	{
+		m_GuardRun = 0;
+		return false;
+	}
+
+	++m_GuardTrips;
+	if (++m_GuardRun == patience)
+	{
+		m_GuardRun = 0;
+		Forget();
+	}
+
+	return true;
 }
 
 void SpiralPlugin::StampOutputs(unsigned long frame)

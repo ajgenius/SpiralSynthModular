@@ -179,6 +179,7 @@ void VoicePool::Run(int id, SpiralPlugin *device, bool copies, bool reset, unsig
 		else
 		{
 			(*voices)[v]->Execute();
+			(*voices)[v]->GuardOutputs();
 			(*voices)[v]->StampOutputs(frame);
 		}
 	}
