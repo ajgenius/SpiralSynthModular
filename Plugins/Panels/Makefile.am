@@ -1,5 +1,6 @@
 EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	ADSR/info.json \
+	AMPitchshifter/info.json \
 	AnalogueOscillator/info.json \
 	AutoPhaser/info.json \
 	CanyonDelay/info.json \
@@ -17,10 +18,12 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	GlameHighPass/info.json \
 	GlameLowPass/info.json \
 	GVerb/info.json \
+	HardLimiter/info.json \
 	HarmonicGenerator/info.json \
 	LCRDelay/info.json \
 	LFOPhaser/info.json \
 	LoFi/info.json \
+	LookaheadLimiter/info.json \
 	LowPass4Pole/info.json \
 	LSFilter/info.json \
 	MagsNotch/info.json \
@@ -33,6 +36,8 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	SC4/info.json \
 	StateVariableFilter/info.json \
 	TapeDelay/info.json \
+	TransientMangler/info.json \
+	TripleParametric/info.json \
 	ValveRectifier/info.json \
 	ValveSaturation/info.json \
 	VyNil/info.json
@@ -40,6 +45,8 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 if BUILD_LADSPA
 adsrdir = @PLUGINDIR@/panels/ADSR
 dist_adsr_DATA = ADSR/info.json
+ampitchshifterdir = @PLUGINDIR@/panels/AMPitchshifter
+dist_ampitchshifter_DATA = AMPitchshifter/info.json
 analogueoscillatordir = @PLUGINDIR@/panels/AnalogueOscillator
 dist_analogueoscillator_DATA = AnalogueOscillator/info.json
 autophaserdir = @PLUGINDIR@/panels/AutoPhaser
@@ -74,6 +81,8 @@ glamelowpassdir = @PLUGINDIR@/panels/GlameLowPass
 dist_glamelowpass_DATA = GlameLowPass/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
 dist_gverb_DATA = GVerb/info.json
+hardlimiterdir = @PLUGINDIR@/panels/HardLimiter
+dist_hardlimiter_DATA = HardLimiter/info.json
 harmonicgeneratordir = @PLUGINDIR@/panels/HarmonicGenerator
 dist_harmonicgenerator_DATA = HarmonicGenerator/info.json
 lcrdelaydir = @PLUGINDIR@/panels/LCRDelay
@@ -82,6 +91,8 @@ lfophaserdir = @PLUGINDIR@/panels/LFOPhaser
 dist_lfophaser_DATA = LFOPhaser/info.json
 lofidir = @PLUGINDIR@/panels/LoFi
 dist_lofi_DATA = LoFi/info.json
+lookaheadlimiterdir = @PLUGINDIR@/panels/LookaheadLimiter
+dist_lookaheadlimiter_DATA = LookaheadLimiter/info.json
 lowpass4poledir = @PLUGINDIR@/panels/LowPass4Pole
 dist_lowpass4pole_DATA = LowPass4Pole/info.json
 lsfilterdir = @PLUGINDIR@/panels/LSFilter
@@ -106,6 +117,10 @@ statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
 dist_statevariablefilter_DATA = StateVariableFilter/info.json
 tapedelaydir = @PLUGINDIR@/panels/TapeDelay
 dist_tapedelay_DATA = TapeDelay/info.json
+transientmanglerdir = @PLUGINDIR@/panels/TransientMangler
+dist_transientmangler_DATA = TransientMangler/info.json
+tripleparametricdir = @PLUGINDIR@/panels/TripleParametric
+dist_tripleparametric_DATA = TripleParametric/info.json
 valverectifierdir = @PLUGINDIR@/panels/ValveRectifier
 dist_valverectifier_DATA = ValveRectifier/info.json
 valvesaturationdir = @PLUGINDIR@/panels/ValveSaturation
