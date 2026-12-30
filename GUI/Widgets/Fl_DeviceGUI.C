@@ -484,7 +484,8 @@ void Fl_DeviceGUI::SetupPorts(const DeviceGUIInfo &Info, bool FirstTime, bool pr
 	int StartY=y()+TitleBarHeight;
 	int PortNum=0;
 
-	m_MiniHeight=m_Info.Height+TitleBarHeight;
+	if (FirstTime || preserveConnections)
+		m_MiniHeight=m_Info.Height+TitleBarHeight;
 	bool Maximised = (m_PluginWindow && m_PluginWindow->visible());
 	if (!Maximised)
 	{
@@ -614,6 +615,27 @@ void Fl_DeviceGUI::OfferInput(int n, bool offered)
 		parent()->redraw();
 	else
 		redraw();
+}
+
+void Fl_DeviceGUI::FitSockets()
+{
+	int shown = 0;
+	for (int n = 0; n < m_Info.NumInputs && n < (int)m_PortVec.size(); ++n)
+		shown += PortShown(n);
+
+	const int height = TitleBarHeight +
+		(shown < m_Info.NumInputs ? HeightFor(std::max(shown, m_Info.NumOutputs)) : m_Info.Height);
+
+	if (height == m_MiniHeight)
+		return;
+
+	const int left = x(), top = y();
+	m_MiniHeight = height;
+	if (m_Minimised)
+		Resize(m_MiniWidth, m_MiniHeight);
+	else
+		ResizeToPluginWindow();
+	position(left, top);
 }
 
 inline void Fl_DeviceGUI::cb_Port_i(Fl_Button* o, void* v)

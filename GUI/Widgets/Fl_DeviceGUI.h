@@ -100,6 +100,8 @@ class Fl_DeviceGUI : public Fl_Group {
       bool AddConnection (int n);
       void RemoveConnection (int n);
 	void OfferInput(int n, bool offered);
+	void FitSockets();
+	static int HeightFor(int sockets) { return sockets > 4 ? sockets * PortDist + 5 : 50; }
 	bool PortShown(int n) const { return m_PortVec[n]->visible() != 0; }
 	bool InputWired(int n) const { return n < (int)m_PortVec.size() && m_PortVec[n]->GetCount() > 0; }
       bool GetPortValue (int n) { return m_PortVec[n]->value(); }

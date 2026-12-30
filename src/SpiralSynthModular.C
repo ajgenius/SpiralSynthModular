@@ -856,6 +856,7 @@ void SynthModular::UpdatePluginGUIs()
 					optional->OfferInput(n, true);
 				view->OfferInput(n, offered || m_Canvas->InputBound(i->first, n));
 			}
+			view->FitSockets();
 		}
 
 		if (i->second->m_DeviceGUI && i->second->m_Device && !i->second->m_DeviceGUI->Killed())
@@ -1578,20 +1579,7 @@ void SynthModular::LoadPlugins (string pluginPath) {
 DeviceGUIInfo SynthModular::BuildDeviceGUIInfo(PluginInfo &PInfo)
 {
 	DeviceGUIInfo Info;
-	int Height=50;
-
-	// tweak the size if we have too many ins/outs
-	if (PInfo.NumInputs>4 || PInfo.NumOutputs>4)
-	{
-		if (PInfo.NumInputs<PInfo.NumOutputs)
-		{
-			Height=PInfo.NumOutputs*10+5;
-		}
-		else
-		{
-			Height=PInfo.NumInputs*10+5;
-		}
-	}
+	int Height=Fl_DeviceGUI::HeightFor(max(PInfo.NumInputs, PInfo.NumOutputs));
 
 	// Make the guiinfo struct
 	Info.SavedInputs  = PInfo.SavedInputs;
