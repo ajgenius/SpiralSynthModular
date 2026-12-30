@@ -11,6 +11,7 @@ class Fl_DragBar : public Fl_Widget {
   int old_rx,old_ry;
   int _type;
   int m_PressState;
+  int m_Left, m_Right;
 public:
   Fl_DragBar(int x,int y,int w,int h,const char *l=0);
   ~Fl_DragBar();
@@ -22,7 +23,9 @@ public:
 
   void (*cb_OnDrag)(Fl_Widget*, int xoffset,int yoffset, void*);
   void *cb_OnDrag_Data;
+  void Margins(int left, int right) { m_Left = left; m_Right = right; }
 private:
+  void DrawName();
   void draw();
   int handle(int event);
 public:

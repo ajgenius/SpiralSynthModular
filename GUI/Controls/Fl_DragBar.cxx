@@ -2,6 +2,7 @@
 
 #include "Fl_DragBar.H"
 #include <string.h>
+#include <string>
 
 Fl_DragBar::Fl_DragBar(int x,int y,int w,int h,const char *l): 
 Fl_Widget(x,y,w,h,l),
@@ -11,6 +12,49 @@ cb_OnClick(NULL),
 cb_OnClick_Data(NULL)
 {
   _type = Fl_DragBar::NICEFLDRAG;
+  m_Left = m_Right = 0;
+}
+
+void Fl_DragBar::DrawName()
+{
+	int width = 0, height = 0;
+	const int spill = 6;
+	const int side = m_Left > m_Right ? m_Left : m_Right;
+	const int room = w() - m_Left - m_Right;
+	fl_font(labelfont(), labelsize());
+	fl_measure(label(), width, height);
+
+	if (width <= w() - 2 * side || room <= 0)
+	{
+		draw_label();
+		return;
+	}
+
+	const int top = y() + Fl::box_dy(box());
+	const int tall = h() - Fl::box_dh(box());
+
+	if (width <= room + spill)
+	{
+		draw_label(x() + m_Left, top, room, tall);
+		return;
+	}
+
+	std::string name = label();
+	const std::string dots = "...";
+
+	while (!name.empty() && fl_width((name + dots).c_str()) > room)
+	{
+		size_t end = name.size() - 1;
+
+		while (end > 0 && (name[end] & 0xC0) == 0x80)
+			--end;
+
+		name.erase(end);
+	}
+
+	name.erase(name.find_last_not_of(' ') + 1);
+	fl_color(labelcolor());
+	fl_draw((name + dots).c_str(), x() + m_Left, top, room, tall, FL_ALIGN_CENTER, NULL, 0);
 }
 
 Fl_DragBar::~Fl_DragBar() {
@@ -70,7 +114,7 @@ void Fl_DragBar::draw() {
 			x1 = x() + (w() - ww) / 2;
 		}
 		//fl_rectf(x1,y()+(h() - hh) / 2, ww, hh);
-		draw_label();
+		DrawName();
 	}
 	else
 	if ((_type==Fl_DragBar::NICEWINDRAG) || (_type==Fl_DragBar::NICEFLDRAG))

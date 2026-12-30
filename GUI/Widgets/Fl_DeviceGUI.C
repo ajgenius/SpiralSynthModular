@@ -312,6 +312,23 @@ int Fl_DeviceGUI::handle (int event) {
 void Fl_DeviceGUI::draw () {
      if (!(damage() & ~FL_DAMAGE_CHILD))
 		 clear_damage(FL_DAMAGE_ALL);
+
+	int left = 0, right = 0;
+
+	for (int i = 0; !m_Minimised && m_PluginWindow && i < m_PluginWindow->children(); ++i)
+	{
+		const Fl_Widget *button = m_PluginWindow->child(i);
+
+		if (!button->visible() || !dynamic_cast<const Fl_Button *>(button) || button->y() >= m_DragBar->y() + m_DragBar->h())
+			continue;
+
+		if (button->x() < x() + w() / 2)
+			left = std::max(left, button->x() + button->w() - x());
+		else
+			right = std::max(right, x() + w() - button->x());
+	}
+
+	m_DragBar->Margins(left, right);
      Fl_Group::draw ();
 }
 
