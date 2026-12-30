@@ -26,6 +26,7 @@
 #include <cmath>
 #include <cstdlib>
 #include "cmt.h"
+#include "utils.h"
 
 #define PORT_OUT       0
 #define PORT_TRIGGER   1
@@ -80,6 +81,7 @@ public:
     LADSPA_Data freq_shift;
     LADSPA_Data factor;
     LADSPA_Data res;
+    LADSPA_Data limit;
 
     trigger = *syndrum->m_ppfPorts[PORT_TRIGGER] > 0.0;
     if (trigger == 1 && syndrum->last_trigger == 0)
@@ -93,6 +95,7 @@ public:
     freq_shift = *syndrum->m_ppfPorts[PORT_FREQ] *
                  *syndrum->m_ppfPorts[PORT_RATIO];
     res = pow (0.05, 1.0 / (syndrum->sample_rate * *syndrum->m_ppfPorts[PORT_RESONANCE]));
+    limit = 0.95 * sqrt (2.0 + 2.0 * res);
 
     for (i = 0; i < SampleCount; i++)
       {
@@ -101,6 +104,7 @@ public:
         cur_freq = *syndrum->m_ppfPorts[PORT_FREQ] +
                    (syndrum->env * freq_shift);
         cur_freq *= factor;
+        cur_freq = BOUNDED (cur_freq, -limit, limit);
         syndrum->spring_vel -= syndrum->spring_pos * cur_freq;
         syndrum->spring_pos += syndrum->spring_vel * cur_freq;
         syndrum->spring_vel *= res;

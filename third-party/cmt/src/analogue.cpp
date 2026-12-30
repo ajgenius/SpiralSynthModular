@@ -171,8 +171,7 @@ public:
       LADSPA_Data  width,
       LADSPA_Data *accum) {
     *accum += inc;
-    while (*accum >= 1.0F)
-      *accum -= 1.0F;
+    *accum -= floor (*accum);
 
     /* 0 = Sine wave */
     if (waveform == 0)
@@ -313,8 +312,9 @@ public:
         LADSPA_Data lfo, sample;
 
         analogue->lfo_accum += lfo_inc;
-        while (analogue->lfo_accum >= 2.0F * PI)
-          analogue->lfo_accum -= 2.0F * PI;
+        analogue->lfo_accum = fmod (analogue->lfo_accum, 2.0F * PI);
+        if (analogue->lfo_accum < 0.0F)
+          analogue->lfo_accum += 2.0F * PI;
 
         lfo = fast_sin (analogue->lfo_accum) * analogue->lfo_vol;
 
@@ -436,8 +436,6 @@ static LADSPA_PortRangeHint g_psPortRangeHints[] =
   { LADSPA_HINT_TOGGLED, 0.0, 0.0 },
   { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW, 0.0, 1.0 },
   { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW, 0.0, 20000.0 },
-  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW, 0.001, 1.0 },
-  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW, 0.0, 10.0 },
 
   { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW, -2.0, 2.0 },
   { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW |

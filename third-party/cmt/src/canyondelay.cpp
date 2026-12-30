@@ -26,6 +26,7 @@
 #include <cmath>
 #include <cstdlib>
 #include "cmt.h"
+#include "utils.h"
 
 #define PORT_IN_LEFT      0
 #define PORT_IN_RIGHT     1
@@ -98,8 +99,8 @@ public:
 
     ports = delay->m_ppfPorts;
 
-    l_to_r_offset = (int) (*ports[PORT_LTR_TIME] * delay->sample_rate);
-    r_to_l_offset = (int) (*ports[PORT_RTL_TIME] * delay->sample_rate);
+    l_to_r_offset = (int) (BOUNDED (*ports[PORT_LTR_TIME], 0.0F, 1.0F) * delay->sample_rate);
+    r_to_l_offset = (int) (BOUNDED (*ports[PORT_RTL_TIME], 0.0F, 1.0F) * delay->sample_rate);
 
     ltr_invmag = 1.0 - fabs (*ports[PORT_LTR_FEEDBACK]);
     rtl_invmag = 1.0 - fabs (*ports[PORT_RTL_FEEDBACK]);
@@ -183,11 +184,16 @@ static LADSPA_PortRangeHint g_psPortRangeHints[] =
   { 0, 0.0, 0.0 },
   { 0, 0.0, 0.0 },
   { 0, 0.0, 0.0 },
-  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW, 0.01, 0.99 },
-  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW, -1.0, 1.0 },
-  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW, 0.01, 0.99 },
-  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW, -1.0, 1.0 },
-  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW, 1.0, 5000.0 }
+  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW |
+    LADSPA_HINT_DEFAULT_MIDDLE, 0.01, 0.99 },
+  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW |
+    LADSPA_HINT_DEFAULT_HIGH, -1.0, 1.0 },
+  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW |
+    LADSPA_HINT_DEFAULT_MIDDLE, 0.01, 0.99 },
+  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW |
+    LADSPA_HINT_DEFAULT_HIGH, -1.0, 1.0 },
+  { LADSPA_HINT_BOUNDED_ABOVE | LADSPA_HINT_BOUNDED_BELOW |
+    LADSPA_HINT_DEFAULT_MAXIMUM, 1.0, 5000.0 }
 };
 
 void

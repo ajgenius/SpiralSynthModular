@@ -35,7 +35,8 @@
 #define GRAIN_MAXIMUM_BLOCK    1 /* (seconds) */
 
 #define GRAIN_MAXIMUM_SCATTER (GRAIN_MAXIMUM_HISTORY - GRAIN_MAXIMUM_BLOCK)
-#define GRAIN_MAXIMUM_LENGTH  (GRAIN_MAXIMUM_HISTORY - GRAIN_MAXIMUM_BLOCK)
+#define GRAIN_MAXIMUM_LENGTH  60
+#define GRAIN_MAXIMUM_COUNT   4096
 
 /** What quality should we require when sampling the normal
     distribution to generate grain counts? */
@@ -70,7 +71,7 @@ public:
       m_bFinished(false) {
     if (lAttackTime <= 0) {
       m_fAttackSlope = 0;
-      m_fDecaySlope = LADSPA_Data(1.0 / lGrainLength);
+      m_fDecaySlope = (lGrainLength > 0) ? LADSPA_Data(1.0 / lGrainLength) : 0;
     }
     else {
       m_fAttackSlope = LADSPA_Data(1.0 / lAttackTime);
@@ -96,6 +97,10 @@ public:
     LADSPA_Data fAmp;
     if (m_lRunTime < m_lAttackTime)
       fAmp = m_fAttackSlope * m_lRunTime;
+    else if (m_fDecaySlope == 0) {
+      m_bFinished = true;
+      return;
+    }
     else
       fAmp = m_fDecaySlope * (m_lGrainLength - m_lRunTime);
 
@@ -169,6 +174,12 @@ public:
   }
 
   ~GrainScatter() {
+    while (m_poCurrentGrains != NULL) {
+      Grain * poNextGrain = m_poCurrentGrains->m_poNextGrain;
+      delete m_poCurrentGrains;
+      m_poCurrentGrains = poNextGrain;
+    }
+
     delete [] m_pfBuffer;
   }
 
@@ -255,6 +266,7 @@ runGrainScatter(LADSPA_Handle Instance,
     memset(pfOutput, 0, SampleCount * sizeof(LADSPA_Data));
 
     /* Process current grains. */
+    unsigned long lGrainCount = 0;
     Grain ** ppoGrainReference = &(poGrainScatter->m_poCurrentGrains);
     while (*ppoGrainReference != NULL) {
       (*ppoGrainReference)->run(SampleCount,
@@ -268,6 +280,7 @@ runGrainScatter(LADSPA_Handle Instance,
       }
       else {
 	ppoGrainReference = &((*ppoGrainReference)->m_poNextGrain);
+	lGrainCount++;
       }
     }
 
@@ -286,9 +299,15 @@ runGrainScatter(LADSPA_Handle Instance,
        discard negative samples from the RV. */
     double dGrainCountRV_Mean = fDensity * SampleCount / fSampleRate;
     double dGrainCountRV_SD   = dGrainCountRV_Mean;
-    double dGrainCountRV = sampleNormalDistribution(dGrainCountRV_Mean,
-						    dGrainCountRV_SD,
-						    GRAIN_NORMAL_RV_QUALITY);
+    double dGrainCountRV;
+    if (dGrainCountRV_Mean < 0.5)
+      dGrainCountRV = (rand() < dGrainCountRV_Mean * RAND_MAX) ? 1 : 0;
+    else
+      dGrainCountRV = sampleNormalDistribution(dGrainCountRV_Mean,
+					       dGrainCountRV_SD,
+					       GRAIN_NORMAL_RV_QUALITY);
+    if (dGrainCountRV > GRAIN_MAXIMUM_COUNT - lGrainCount)
+      dGrainCountRV = GRAIN_MAXIMUM_COUNT - lGrainCount;
     unsigned long lNewGrainCount = 0;
     if (dGrainCountRV > 0)
       lNewGrainCount = (unsigned long)(0.5 + dGrainCountRV);
@@ -299,11 +318,13 @@ runGrainScatter(LADSPA_Handle Instance,
 		  0,
 		  GRAIN_MAXIMUM_SCATTER);
       LADSPA_Data fGrainLength
-	= BOUNDED_BELOW(*(poGrainScatter->m_ppfPorts[GRN_GRAIN_LENGTH]),
-			0);
+	= BOUNDED(*(poGrainScatter->m_ppfPorts[GRN_GRAIN_LENGTH]),
+		  0,
+		  GRAIN_MAXIMUM_LENGTH);
       LADSPA_Data fAttack
-	= BOUNDED_BELOW(*(poGrainScatter->m_ppfPorts[GRN_GRAIN_ATTACK]),
-			0);
+	= BOUNDED(*(poGrainScatter->m_ppfPorts[GRN_GRAIN_ATTACK]),
+		  0,
+		  GRAIN_MAXIMUM_LENGTH);
 
       long lScatterSampleWidth
 	= long(fSampleRate * fScatter) + 1;
@@ -370,9 +391,10 @@ initialise_grain() {
     (LADSPA_PORT_INPUT | LADSPA_PORT_CONTROL,
      "Density (Grains/s)",
      (LADSPA_HINT_BOUNDED_BELOW
-      | LADSPA_HINT_DEFAULT_MAXIMUM),
+      | LADSPA_HINT_BOUNDED_ABOVE
+      | LADSPA_HINT_DEFAULT_LOW),
      0,
-     10);
+     40);
   psDescriptor->addPort
     (LADSPA_PORT_INPUT | LADSPA_PORT_CONTROL,
      "Scatter (s)",
@@ -385,16 +407,18 @@ initialise_grain() {
     (LADSPA_PORT_INPUT | LADSPA_PORT_CONTROL,
      "Grain Length (s)",
      (LADSPA_HINT_BOUNDED_BELOW
-      | LADSPA_HINT_DEFAULT_MAXIMUM),
+      | LADSPA_HINT_BOUNDED_ABOVE
+      | LADSPA_HINT_DEFAULT_LOW),
      0,
-     0.2);
+     0.8);
   psDescriptor->addPort
     (LADSPA_PORT_INPUT | LADSPA_PORT_CONTROL,
      "Grain Attack (s)",
      (LADSPA_HINT_BOUNDED_BELOW
-      | LADSPA_HINT_DEFAULT_MAXIMUM),
+      | LADSPA_HINT_BOUNDED_ABOVE
+      | LADSPA_HINT_DEFAULT_LOW),
      0,
-     0.05);
+     0.2);
 
   registerNewPluginDescriptor(psDescriptor);
 }
