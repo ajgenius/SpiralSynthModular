@@ -116,7 +116,7 @@ public:
 
 	// Icon folders are laid out like an icon theme, and ApplicationPaths has
 	// them. size is a folder of the theme: "scalable", "36x36" and so on.
-	std::string         FindIcon(const DeviceClass &device, const std::string &size, const std::string &ending) const;
+	std::string         FindIcon(const std::string &name, const std::string &size, const std::string &ending) const;
 
 private:
 

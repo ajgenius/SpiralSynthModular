@@ -38,6 +38,7 @@ class SpiralPluginGUI : public SpiralGUIType {
       virtual void UpdateValues (SpiralPlugin *o) = 0;
       void ShowHelp ();
       virtual const std::string GetTitle () { return m_Title; }
+      virtual const std::string GetIcon () { return std::string(); }
    protected:
       ChannelHandler *m_GUICH;
       virtual const std::string GetHelpText (const std::string &loc);

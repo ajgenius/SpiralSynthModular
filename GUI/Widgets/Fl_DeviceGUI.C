@@ -44,7 +44,9 @@ const size_t iconCount = sizeof(iconIDs) / sizeof(iconIDs[0]);
 
 struct DeviceImages {
 	typedef std::map<int, Fl_Image *> Cache;
+	typedef std::map<string, Fl_Image *> Named;
 	Cache images;
+	Named named;
 	unsigned char pixels[iconCount * iconBytes];
 	bool ready;
 
@@ -66,20 +68,29 @@ struct DeviceImages {
 	{
 		for (Cache::iterator i = images.begin(); i != images.end(); ++i)
 			delete i->second;
+		for (Named::iterator i = named.begin(); i != named.end(); ++i)
+			delete i->second;
 	}
 
 private:
 	DeviceImages(const DeviceImages &);
 	DeviceImages &operator=(const DeviceImages &);
 };
+
+DeviceImages &Images()
+{
+	static DeviceImages images;
+
+	return images;
+}
 }
 
-Fl_Image *Fl_DeviceGUI::IconFile(const Spiral::Core::DeviceClass &device, int size)
+Fl_Image *Fl_DeviceGUI::IconFile(const string &name, int size)
 {
 	const Spiral::Core::DeviceClassRegistry *devices = Spiral::Core::DeviceClassRegistry::Get();
 
 #ifdef HAVE_FLTK_SVG
-	const string svg = devices->FindIcon(device, "scalable", ".svg");
+	const string svg = devices->FindIcon(name, "scalable", ".svg");
 	if (!svg.empty())
 	{
 		Fl_SVG_Image *image = new Fl_SVG_Image(svg.c_str());
@@ -96,7 +107,7 @@ Fl_Image *Fl_DeviceGUI::IconFile(const Spiral::Core::DeviceClass &device, int si
 #ifdef HAVE_FLTK_PNG
 	ostringstream folder;
 	folder << size << "x" << size;
-	const string png = devices->FindIcon(device, folder.str(), ".png");
+	const string png = devices->FindIcon(name, folder.str(), ".png");
 	if (!png.empty())
 	{
 		Fl_PNG_Image *image = new Fl_PNG_Image(png.c_str());
@@ -112,10 +123,10 @@ Fl_Image *Fl_DeviceGUI::IconFile(const Spiral::Core::DeviceClass &device, int si
 
 Fl_Image *Fl_DeviceGUI::CollapsedIcon(const Spiral::Core::DeviceClass &device)
 {
-	static DeviceImages sheet;
+	DeviceImages &sheet = Images();
 	Fl_Image *&image = sheet.images[device.ID];
 	if (!image)
-		image = IconFile(device, iconSize);
+		image = IconFile(device.IconName, iconSize);
 
 	if (!image && device.Icon)
 	{
@@ -128,6 +139,20 @@ Fl_Image *Fl_DeviceGUI::CollapsedIcon(const Spiral::Core::DeviceClass &device)
 	}
 
 	return image;
+}
+
+Fl_Image *Fl_DeviceGUI::CollapsedIcon(const string &name)
+{
+	if (name.empty())
+		return NULL;
+
+	DeviceImages::Named &named = Images().named;
+	DeviceImages::Named::iterator found = named.find(name);
+
+	if (found == named.end())
+		found = named.insert(std::make_pair(name, IconFile(name, iconSize))).first;
+
+	return found->second;
 }
 
 int Fl_DeviceGUI::Numbers[1024];
@@ -164,6 +189,7 @@ int Fl_PortButton::handle(int event)
 Fl_DeviceGUI::Fl_DeviceGUI(const DeviceGUIInfo& Info, SpiralGUIType *PW, Fl_Image *Icon, bool Terminal) :
 Fl_Group (Info.XPos, Info.YPos, Info.Width+(PortGroupWidth*2), Info.Height+TitleBarHeight, ""),
 m_PluginWindow (NULL),
+m_Icon (Icon),
 m_Name (Info.Name),
 m_ID (-1),
 m_DelMe (false),
@@ -365,6 +391,20 @@ void Fl_DeviceGUI::Resize (int width, int height) {
      m_Menu->resize (x(), y(), width, height);
      PositionIcon();
      if (parent()) parent()->redraw();
+}
+
+void Fl_DeviceGUI::OfferIcon(const string &name)
+{
+	if (!m_IconButton || name == m_IconName)
+		return;
+
+	Fl_Image *icon = CollapsedIcon(name);
+
+	m_IconName = name;
+	m_IconButton->image(icon ? icon : m_Icon);
+	m_IconButton->size(m_IconButton->image()->w(), m_IconButton->image()->h());
+	PositionIcon();
+	redraw();
 }
 
 void Fl_DeviceGUI::PositionIcon()

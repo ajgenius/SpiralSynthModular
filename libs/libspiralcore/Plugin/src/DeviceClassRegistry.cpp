@@ -242,11 +242,11 @@ const DeviceClass *DeviceClassRegistry::Find(int ID) const
 	return NULL;
 }
 
-string DeviceClassRegistry::FindIcon(const DeviceClass &device, const string &size, const string &ending) const
+string DeviceClassRegistry::FindIcon(const string &name, const string &size, const string &ending) const
 {
-	if (device.IconName.empty())
+	if (name.empty())
 		return string();
 
 	return ApplicationPaths::Get()->For(ApplicationPaths::Icons).GetFullPath(
-		"hicolor/" + size + "/devices/" + device.IconName + ending);
+		"hicolor/" + size + "/devices/" + name + ending);
 }

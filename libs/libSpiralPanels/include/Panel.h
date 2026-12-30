@@ -91,6 +91,7 @@ namespace Spiral
 			void LoadState(const std::map<std::string, Spiral::Data::ControlValue> &state);
 
 			const std::string &Title() const { return m_Title; }
+			const std::string &Icon() const { return m_Icon; }
 			const std::string &Help() const { return m_Help; }
 			long PluginId() const { return m_PluginId; }
 
@@ -245,7 +246,7 @@ namespace Spiral
 			std::vector<std::string> m_Unsupported;
 			bool m_Building;
 			std::vector<std::string> m_Unbound;
-			std::string m_Title, m_Help;
+			std::string m_Title, m_Icon, m_Help;
 			long m_PluginId;
 			bool m_Loading;
 			bool m_Patch;

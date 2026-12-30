@@ -100,9 +100,13 @@ JSON *PanelFiles::Read(const char *kind, long id, string *path) const
 
 	JSON *panel = ui->Get("panel");
 	const JSON *name = info->Get("name");
+	const JSON *icon = info->Get("icon");
 
 	if (panel && panel->GetType() == JSON::Object && !panel->Get("title") && name && name->GetType() == JSON::String)
 		panel->SetOwned("title", name->Duplicate());
+
+	if (panel && panel->GetType() == JSON::Object && !panel->Get("icon") && icon && icon->GetType() == JSON::String)
+		panel->SetOwned("icon", icon->Duplicate());
 
 	return ui->Duplicate();
 }

@@ -78,6 +78,7 @@ namespace Spiral
 
 			virtual const std::string GetHelpText(const std::string &loc);
 			virtual const std::string GetTitle();
+			virtual const std::string GetIcon();
 
 			void Fit();
 			static FltkPanel *Build(SpiralPlugin *plugin, const std::string &panel, const std::string &documentPath,

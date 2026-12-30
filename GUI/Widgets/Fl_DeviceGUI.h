@@ -83,8 +83,9 @@ class Fl_DeviceGUI : public Fl_Group {
    public:
       // The device's icon file, SVG if this FLTK can draw it, else the PNG of
       // that size; NULL when there is neither, for the one built in.
-      static Fl_Image *IconFile(const Spiral::Core::DeviceClass &device, int size);
+      static Fl_Image *IconFile(const string &name, int size);
       static Fl_Image *CollapsedIcon(const Spiral::Core::DeviceClass &device);
+      static Fl_Image *CollapsedIcon(const string &name);
       Fl_DeviceGUI (const DeviceGUIInfo& Info, SpiralGUIType *PW, Fl_Image *Icon, bool Terminal=false);
       virtual int handle (int event);
       enum PortType {INPUT,OUTPUT};
@@ -111,6 +112,7 @@ class Fl_DeviceGUI : public Fl_Group {
 
 	void SetName (const string &s) { m_Name=s; ShowName(); }
 	void OfferTitle(const string &title) { m_Title = title; ShowName(); }
+	void OfferIcon(const string &name);
 	string ShownName() const { return m_Title.empty() || m_Name != m_Info.Name ? m_Name : m_Title; }
       bool IsMinimised() { return m_Minimised; }
       void Minimise();
@@ -136,6 +138,8 @@ class Fl_DeviceGUI : public Fl_Group {
       Fl_DragBar* m_DragBar;
       SpiralGUIType* m_PluginWindow;
       Fl_Button*  m_IconButton;
+      Fl_Image*   m_Icon;
+      string      m_IconName;
       Fl_Menu_Button* m_Menu;
    private:
       void PositionIcon();

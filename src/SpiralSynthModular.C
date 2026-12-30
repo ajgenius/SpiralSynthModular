@@ -744,6 +744,7 @@ void SynthModular::UpdatePluginGUIs()
 			{
 				GUI->Update();
 				i->second->m_DeviceGUI->OfferTitle(GUI->GetTitle());
+				i->second->m_DeviceGUI->OfferIcon(GUI->GetIcon());
 			}
 		}
 
@@ -1359,7 +1360,7 @@ void SynthModular::LoadPlugins (string pluginPath) {
             // we can't set user data, because the callback uses it
             // NewButton->user_data ((void*)(this));
             NewButton->labelsize (1);
-            Fl_Image *icon = Fl_DeviceGUI::IconFile(*info, 36);
+            Fl_Image *icon = Fl_DeviceGUI::IconFile(info->IconName, 36);
             if (!icon)
             {
                 Fl_Pixmap builtin(info->Icon);
@@ -5404,7 +5405,12 @@ void SynthModular::AboutDevice(int id)
 	if (given != name)
 		lines.push_back("Instance: " + given);
 
-	ShowAbout(name, kind ? Fl_DeviceGUI::CollapsedIcon(*kind) : NULL, lines, cb_CloseAbout);
+	Fl_Image *icon = panel ? Fl_DeviceGUI::CollapsedIcon(panel->GetIcon()) : NULL;
+
+	if (!icon && kind)
+		icon = Fl_DeviceGUI::CollapsedIcon(*kind);
+
+	ShowAbout(name, icon, lines, cb_CloseAbout);
 }
 
 void SynthModular::cb_AboutDevice(Fl_Widget *o, void *v)
