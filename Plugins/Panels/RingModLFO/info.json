@@ -140,207 +140,131 @@
                 },
                 {
                   "bounds": [
-                    60,
-                    8,
-                    20,
-                    70
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "sine",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "tooltip": {
-                    "default": "Sine"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    55,
-                    80,
-                    30,
-                    11
-                  ],
-                  "name": "sine-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Sine"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    88,
-                    8,
-                    20,
-                    70
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED3"
-                  },
-                  "max": {
-                    "property": "MAX3"
-                  },
-                  "min": {
-                    "property": "MIN3"
-                  },
-                  "name": "triangle",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          3,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT3",
-                  "tooltip": {
-                    "default": "Tri"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    85,
-                    80,
+                    58,
+                    3,
                     26,
-                    11
+                    93
                   ],
-                  "name": "triangle-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Tri"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    116,
-                    8,
-                    20,
-                    70
+                  "children": [
+                    {
+                      "bounds": [
+                        0,
+                        0,
+                        26,
+                        24
+                      ],
+                      "enabled": {
+                        "equals": 0,
+                        "property": "CONNECTED{input}"
+                      },
+                      "glyph": "{glyph}",
+                      "name": "{id}-on",
+                      "on": {
+                        "value_changed": [
+                          {
+                            "value": "SETDEFAULT",
+                            "with": [
+                              "{input}",
+                              "value"
+                            ],
+                            "write": "COMMAND"
+                          }
+                        ]
+                      },
+                      "property": "DEFAULT{input}",
+                      "tooltip": {
+                        "default": "{tip}"
+                      },
+                      "type": "Button"
+                    },
+                    {
+                      "bounds": [
+                        3,
+                        26,
+                        20,
+                        54
+                      ],
+                      "enabled": {
+                        "equals": 0,
+                        "property": "CONNECTED{input}"
+                      },
+                      "max": {
+                        "property": "MAX{input}"
+                      },
+                      "min": 0.01,
+                      "name": "{id}",
+                      "on": {
+                        "value_changed": [
+                          {
+                            "value": "SETDEFAULT",
+                            "with": [
+                              "{input}",
+                              "value"
+                            ],
+                            "write": "COMMAND"
+                          }
+                        ]
+                      },
+                      "property": "DEFAULT{input}",
+                      "tooltip": {
+                        "default": "{tip} level"
+                      },
+                      "type": "Slider",
+                      "vertical": true
+                    },
+                    {
+                      "bounds": [
+                        -1,
+                        82,
+                        29,
+                        11
+                      ],
+                      "name": "{id}-label",
+                      "size": 8,
+                      "text": {
+                        "default": "{text}"
+                      },
+                      "type": "Label"
+                    }
                   ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED4"
-                  },
-                  "max": {
-                    "property": "MAX4"
-                  },
-                  "min": {
-                    "property": "MIN4"
-                  },
-                  "name": "saw",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          4,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT4",
-                  "tooltip": {
-                    "default": "Saw"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    113,
-                    80,
-                    26,
-                    11
+                  "disable_unselected": true,
+                  "items": [
+                    {
+                      "glyph": "sine",
+                      "id": "sine",
+                      "input": 2,
+                      "text": "Sine",
+                      "tip": "Sine"
+                    },
+                    {
+                      "glyph": "triangle",
+                      "id": "triangle",
+                      "input": 3,
+                      "text": "Tri",
+                      "tip": "Triangle"
+                    },
+                    {
+                      "glyph": "saw",
+                      "id": "saw",
+                      "input": 4,
+                      "text": "Saw",
+                      "tip": "Sawtooth"
+                    },
+                    {
+                      "glyph": "square",
+                      "id": "square",
+                      "input": 5,
+                      "text": "Square",
+                      "tip": "Square"
+                    }
                   ],
-                  "name": "saw-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Saw"
+                  "name": "waves",
+                  "selected": {
+                    "maximum": 4,
+                    "minimum": 1
                   },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    145,
-                    8,
-                    20,
-                    70
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED5"
-                  },
-                  "max": {
-                    "property": "MAX5"
-                  },
-                  "min": {
-                    "property": "MIN5"
-                  },
-                  "name": "square",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          5,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT5",
-                  "tooltip": {
-                    "default": "Square"
-                  },
-                  "type": "Slider",
-                  "vertical": true
-                },
-                {
-                  "bounds": [
-                    139,
-                    80,
-                    32,
-                    11
-                  ],
-                  "name": "square-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Square"
-                  },
-                  "type": "Label"
+                  "step_x": 29,
+                  "type": "ChoiceGroup"
                 }
               ],
               "title": {
@@ -539,7 +463,7 @@
                   "simple": true,
                   "step": 0.01,
                   "tooltip": {
-                    "default": "Tri"
+                    "default": "Triangle"
                   },
                   "type": "Spinner"
                 },
@@ -553,7 +477,7 @@
                   "name": "triangle-number-label",
                   "size": 8,
                   "text": {
-                    "default": "Tri"
+                    "default": "Triangle"
                   },
                   "type": "Label"
                 },
@@ -591,7 +515,7 @@
                   "simple": true,
                   "step": 0.01,
                   "tooltip": {
-                    "default": "Saw"
+                    "default": "Sawtooth"
                   },
                   "type": "Spinner"
                 },
@@ -605,7 +529,7 @@
                   "name": "saw-number-label",
                   "size": 8,
                   "text": {
-                    "default": "Saw"
+                    "default": "Sawtooth"
                   },
                   "type": "Label"
                 },
@@ -904,13 +828,13 @@
                   "format": "%.3f",
                   "id": "triangle",
                   "input": 3,
-                  "text": "Tri"
+                  "text": "Triangle"
                 },
                 {
                   "format": "%.3f",
                   "id": "saw",
                   "input": 4,
-                  "text": "Saw"
+                  "text": "Sawtooth"
                 },
                 {
                   "format": "%.3f",
@@ -931,7 +855,7 @@
       ],
       "height": 119,
       "help": {
-        "default": "Ring modulation by a built in oscillator. A depth of 1 is amplitude modulation and 2 is ring modulation.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
+        "default": "Ring modulation by a built in oscillator. A depth of 1 is amplitude modulation and 2 is ring modulation.\n\nPress a wave to mix it in, and set how much with its slider. At least one stays pressed. The Numbers page also takes levels below zero, which turn a wave over.\n\nA control locks while a wire feeds it. The settings button chooses which inputs are ports, and the range each covers."
       },
       "schema_version": 1,
       "width": 176
