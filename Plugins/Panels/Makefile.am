@@ -1,6 +1,7 @@
 EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	ADSR/info.json \
 	AnalogueOscillator/info.json \
+	CombFilter/info.json \
 	Decimator/info.json \
 	DJEQ/info.json \
 	FeedbackDelay/info.json \
@@ -8,11 +9,14 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	Freeverb/info.json \
 	Gate/info.json \
 	GlameBandPass/info.json \
+	GlameHighPass/info.json \
+	GlameLowPass/info.json \
 	GVerb/info.json \
 	LCRDelay/info.json \
 	LFOPhaser/info.json \
 	LowPass4Pole/info.json \
 	LSFilter/info.json \
+	MagsNotch/info.json \
 	MultibandEQ/info.json \
 	Parametric/info.json \
 	PlateReverb/info.json \
@@ -26,6 +30,8 @@ adsrdir = @PLUGINDIR@/panels/ADSR
 dist_adsr_DATA = ADSR/info.json
 analogueoscillatordir = @PLUGINDIR@/panels/AnalogueOscillator
 dist_analogueoscillator_DATA = AnalogueOscillator/info.json
+combfilterdir = @PLUGINDIR@/panels/CombFilter
+dist_combfilter_DATA = CombFilter/info.json
 decimatordir = @PLUGINDIR@/panels/Decimator
 dist_decimator_DATA = Decimator/info.json
 djeqdir = @PLUGINDIR@/panels/DJEQ
@@ -40,6 +46,10 @@ gatedir = @PLUGINDIR@/panels/Gate
 dist_gate_DATA = Gate/info.json
 glamebandpassdir = @PLUGINDIR@/panels/GlameBandPass
 dist_glamebandpass_DATA = GlameBandPass/info.json
+glamehighpassdir = @PLUGINDIR@/panels/GlameHighPass
+dist_glamehighpass_DATA = GlameHighPass/info.json
+glamelowpassdir = @PLUGINDIR@/panels/GlameLowPass
+dist_glamelowpass_DATA = GlameLowPass/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
 dist_gverb_DATA = GVerb/info.json
 lcrdelaydir = @PLUGINDIR@/panels/LCRDelay
@@ -50,6 +60,8 @@ lowpass4poledir = @PLUGINDIR@/panels/LowPass4Pole
 dist_lowpass4pole_DATA = LowPass4Pole/info.json
 lsfilterdir = @PLUGINDIR@/panels/LSFilter
 dist_lsfilter_DATA = LSFilter/info.json
+magsnotchdir = @PLUGINDIR@/panels/MagsNotch
+dist_magsnotch_DATA = MagsNotch/info.json
 multibandeqdir = @PLUGINDIR@/panels/MultibandEQ
 dist_multibandeq_DATA = MultibandEQ/info.json
 parametricdir = @PLUGINDIR@/panels/Parametric
