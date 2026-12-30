@@ -28,8 +28,8 @@
           "bounds": [
             0,
             0,
-            128,
-            90
+            118,
+            120
           ],
           "name": "pages",
           "page_padding": 0,
@@ -38,10 +38,10 @@
               "children": [
                 {
                   "bounds": [
-                    10,
+                    4,
                     4,
                     20,
-                    56
+                    86
                   ],
                   "enabled": {
                     "equals": 0,
@@ -75,13 +75,12 @@
                 },
                 {
                   "bounds": [
-                    6,
-                    62,
-                    28,
+                    4,
+                    90,
+                    20,
                     11
                   ],
                   "name": "gain-label",
-                  "size": 9,
                   "text": {
                     "default": "Gain"
                   },
@@ -89,61 +88,10 @@
                 },
                 {
                   "bounds": [
-                    41,
-                    16,
-                    45,
-                    45
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED2"
-                  },
-                  "mapping": "sqrt",
-                  "max": {
-                    "property": "MAX2"
-                  },
-                  "min": {
-                    "property": "MIN2"
-                  },
-                  "name": "release",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          2,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT2",
-                  "tooltip": {
-                    "default": "Release (secs)"
-                  },
-                  "type": "Knob"
-                },
-                {
-                  "bounds": [
-                    41,
-                    62,
-                    45,
-                    11
-                  ],
-                  "name": "release-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Release"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    96,
+                    34,
                     4,
                     20,
-                    56
+                    86
                   ],
                   "enabled": {
                     "equals": 0,
@@ -177,15 +125,65 @@
                 },
                 {
                   "bounds": [
-                    92,
-                    62,
-                    28,
+                    34,
+                    90,
+                    20,
                     11
                   ],
                   "name": "limit-label",
-                  "size": 9,
                   "text": {
                     "default": "Limit"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    57,
+                    17,
+                    60,
+                    60
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "release",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "scale_ticks": 20,
+                  "tooltip": {
+                    "default": "Release (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    57,
+                    77,
+                    60,
+                    11
+                  ],
+                  "name": "release-label",
+                  "text": {
+                    "default": "Release"
                   },
                   "type": "Label"
                 }
@@ -199,8 +197,114 @@
                 {
                   "bounds": [
                     3,
-                    4,
-                    120,
+                    3,
+                    110,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "gain-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 1.0,
+                  "property": "DEFAULT0",
+                  "simple": false,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Input gain (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    23,
+                    110,
+                    11
+                  ],
+                  "name": "gain-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Input gain (dB)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    36,
+                    110,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "limit-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 1.0,
+                  "property": "DEFAULT1",
+                  "simple": false,
+                  "step": 0.1,
+                  "tooltip": {
+                    "default": "Limit (dB)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    56,
+                    110,
+                    11
+                  ],
+                  "name": "limit-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Limit (dB)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    70,
+                    110,
                     20
                   ],
                   "enabled": {
@@ -231,125 +335,21 @@
                   "simple": false,
                   "step": 0.01,
                   "tooltip": {
-                    "default": "Release (secs)"
+                    "default": "Release (s)"
                   },
                   "type": "Spinner"
                 },
                 {
                   "bounds": [
                     3,
-                    24,
-                    120,
+                    90,
+                    110,
                     11
                   ],
                   "name": "release-number-label",
                   "size": 9,
                   "text": {
-                    "default": "Release (secs)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    3,
-                    39,
-                    59,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED0"
-                  },
-                  "max": {
-                    "property": "MAX0"
-                  },
-                  "min": {
-                    "property": "MIN0"
-                  },
-                  "name": "gain-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          0,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT0",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Input gain (dB)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    3,
-                    59,
-                    59,
-                    11
-                  ],
-                  "name": "gain-number-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Gain (dB)"
-                  },
-                  "type": "Label"
-                },
-                {
-                  "bounds": [
-                    64,
-                    39,
-                    59,
-                    20
-                  ],
-                  "enabled": {
-                    "equals": 0,
-                    "property": "CONNECTED1"
-                  },
-                  "max": {
-                    "property": "MAX1"
-                  },
-                  "min": {
-                    "property": "MIN1"
-                  },
-                  "name": "limit-number",
-                  "on": {
-                    "value_changed": [
-                      {
-                        "value": "SETDEFAULT",
-                        "with": [
-                          1,
-                          "value"
-                        ],
-                        "write": "COMMAND"
-                      }
-                    ]
-                  },
-                  "property": "DEFAULT1",
-                  "simple": true,
-                  "step": 0.1,
-                  "tooltip": {
-                    "default": "Limit (dB)"
-                  },
-                  "type": "Spinner"
-                },
-                {
-                  "bounds": [
-                    64,
-                    59,
-                    59,
-                    11
-                  ],
-                  "name": "limit-number-label",
-                  "size": 9,
-                  "text": {
-                    "default": "Limit (dB)"
+                    "default": "Release (s)"
                   },
                   "type": "Label"
                 }
@@ -509,7 +509,7 @@
                 {
                   "id": "release",
                   "input": 2,
-                  "text": "Release (secs)"
+                  "text": "Release (s)"
                 }
               ],
               "name": "rows",
@@ -522,12 +522,12 @@
           "type": "Settings"
         }
       ],
-      "height": 94,
+      "height": 124,
       "help": {
         "default": "Keeps a stereo sound under the limit by turning it down just before each peak, which makes it 5 ms late. Gain pushes it against the limit.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
-      "width": 126
+      "width": 116
     }
   }
 }
