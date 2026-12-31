@@ -1,5 +1,6 @@
 EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	ADSR/info.json \
+	Aliasing/info.json \
 	AMPitchshifter/info.json \
 	AnalogueOscillator/info.json \
 	AutoPhaser/info.json \
@@ -16,6 +17,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	ClockPulse/info.json \
 	CMTAmp/info.json \
 	CombFilter/info.json \
+	CombSplitter/info.json \
 	Crossfade/info.json \
 	CrossoverDistortion/info.json \
 	DAHDSR/info.json \
@@ -64,6 +66,8 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	LowPass4Pole/info.json \
 	LSFilter/info.json \
 	MagsNotch/info.json \
+	ModDelay/info.json \
+	MSWidth/info.json \
 	MultibandEQ/info.json \
 	MultivoiceChorus/info.json \
 	OnePole/info.json \
@@ -92,11 +96,15 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	SimpleLimiter/info.json \
 	Sine/info.json \
 	SineCosine/info.json \
+	SineShaper/info.json \
 	Sledgehammer/info.json \
 	SmoothDecimator/info.json \
 	SmoothLimiter/info.json \
+	Spatialiser/info.json \
+	SpeakerCabinet/info.json \
 	StateVariableFilter/info.json \
 	StepSequencer/info.json \
+	Suboctave/info.json \
 	SynDrum/info.json \
 	TapeDelay/info.json \
 	TransientMangler/info.json \
@@ -113,6 +121,8 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 if BUILD_LADSPA
 adsrdir = @PLUGINDIR@/panels/ADSR
 dist_adsr_DATA = ADSR/info.json
+aliasingdir = @PLUGINDIR@/panels/Aliasing
+dist_aliasing_DATA = Aliasing/info.json
 ampitchshifterdir = @PLUGINDIR@/panels/AMPitchshifter
 dist_ampitchshifter_DATA = AMPitchshifter/info.json
 analogueoscillatordir = @PLUGINDIR@/panels/AnalogueOscillator
@@ -145,6 +155,8 @@ cmtampdir = @PLUGINDIR@/panels/CMTAmp
 dist_cmtamp_DATA = CMTAmp/info.json
 combfilterdir = @PLUGINDIR@/panels/CombFilter
 dist_combfilter_DATA = CombFilter/info.json
+combsplitterdir = @PLUGINDIR@/panels/CombSplitter
+dist_combsplitter_DATA = CombSplitter/info.json
 crossfadedir = @PLUGINDIR@/panels/Crossfade
 dist_crossfade_DATA = Crossfade/info.json
 crossoverdistortiondir = @PLUGINDIR@/panels/CrossoverDistortion
@@ -241,6 +253,10 @@ lsfilterdir = @PLUGINDIR@/panels/LSFilter
 dist_lsfilter_DATA = LSFilter/info.json
 magsnotchdir = @PLUGINDIR@/panels/MagsNotch
 dist_magsnotch_DATA = MagsNotch/info.json
+moddelaydir = @PLUGINDIR@/panels/ModDelay
+dist_moddelay_DATA = ModDelay/info.json
+mswidthdir = @PLUGINDIR@/panels/MSWidth
+dist_mswidth_DATA = MSWidth/info.json
 multibandeqdir = @PLUGINDIR@/panels/MultibandEQ
 dist_multibandeq_DATA = MultibandEQ/info.json
 multivoicechorusdir = @PLUGINDIR@/panels/MultivoiceChorus
@@ -297,16 +313,24 @@ sinedir = @PLUGINDIR@/panels/Sine
 dist_sine_DATA = Sine/info.json
 sinecosinedir = @PLUGINDIR@/panels/SineCosine
 dist_sinecosine_DATA = SineCosine/info.json
+sineshaperdir = @PLUGINDIR@/panels/SineShaper
+dist_sineshaper_DATA = SineShaper/info.json
 sledgehammerdir = @PLUGINDIR@/panels/Sledgehammer
 dist_sledgehammer_DATA = Sledgehammer/info.json
 smoothdecimatordir = @PLUGINDIR@/panels/SmoothDecimator
 dist_smoothdecimator_DATA = SmoothDecimator/info.json
 smoothlimiterdir = @PLUGINDIR@/panels/SmoothLimiter
 dist_smoothlimiter_DATA = SmoothLimiter/info.json
+spatialiserdir = @PLUGINDIR@/panels/Spatialiser
+dist_spatialiser_DATA = Spatialiser/info.json
+speakercabinetdir = @PLUGINDIR@/panels/SpeakerCabinet
+dist_speakercabinet_DATA = SpeakerCabinet/info.json
 statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
 dist_statevariablefilter_DATA = StateVariableFilter/info.json
 stepsequencerdir = @PLUGINDIR@/panels/StepSequencer
 dist_stepsequencer_DATA = StepSequencer/info.json
+suboctavedir = @PLUGINDIR@/panels/Suboctave
+dist_suboctave_DATA = Suboctave/info.json
 syndrumdir = @PLUGINDIR@/panels/SynDrum
 dist_syndrum_DATA = SynDrum/info.json
 tapedelaydir = @PLUGINDIR@/panels/TapeDelay
