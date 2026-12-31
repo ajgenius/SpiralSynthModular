@@ -4,24 +4,42 @@
   "icon": "SWH",
   "collection": "SWH Plugins",
   "type": "panel",
-  "for": {
-    "ladspa": 1882,
-    "ports": [
-      "input control RMS/peak",
-      "input control Attack time (ms)",
-      "input control Release time (ms)",
-      "input control Threshold level (dB)",
-      "input control Ratio (1:n)",
-      "input control Knee radius (dB)",
-      "input control Makeup gain (dB)",
-      "output control Amplitude (dB)",
-      "output control Gain reduction (dB)",
-      "input audio Left input",
-      "input audio Right input",
-      "output audio Left output",
-      "output audio Right output"
-    ]
-  },
+  "for": [
+    {
+      "ladspa": 1882,
+      "ports": [
+        "input control RMS/peak",
+        "input control Attack time (ms)",
+        "input control Release time (ms)",
+        "input control Threshold level (dB)",
+        "input control Ratio (1:n)",
+        "input control Knee radius (dB)",
+        "input control Makeup gain (dB)",
+        "output control Amplitude (dB)",
+        "output control Gain reduction (dB)",
+        "input audio Left input",
+        "input audio Right input",
+        "output audio Left output",
+        "output audio Right output"
+      ]
+    },
+    {
+      "ladspa": 1916,
+      "ports": [
+        "input control RMS/peak",
+        "input control Attack time (ms)",
+        "input control Release time (ms)",
+        "input control Threshold level (dB)",
+        "input control Ratio (1:n)",
+        "input control Knee radius (dB)",
+        "input control Makeup gain (dB)",
+        "output control Amplitude (dB)",
+        "output control Gain reduction (dB)",
+        "input audio Input",
+        "output audio Output"
+      ]
+    }
+  ],
   "ui": {
     "control_contracts": {
       "Controls": 1
@@ -679,7 +697,7 @@
             0,
             0,
             286,
-            232
+            260
           ],
           "children": [
             {
@@ -900,6 +918,67 @@
                 "default": "RMS/peak (0-1)"
               },
               "type": "Spinner"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                204,
+                58,
+                20
+              ],
+              "name": "variant-label",
+              "size": 11,
+              "text": {
+                "default": "Channels"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                72,
+                204,
+                170,
+                20
+              ],
+              "items": [
+                {
+                  "text": "Stereo",
+                  "value": 1882
+                },
+                {
+                  "text": "Mono",
+                  "value": 1916
+                }
+              ],
+              "name": "variant",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "CONSIDERPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "ask": {
+                      "warning": "SWITCHWARNING"
+                    },
+                    "value": "SELECTPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "UNIQUEID",
+              "size": 11,
+              "tooltip": {
+                "default": "Stereo or mono"
+              },
+              "type": "Choice"
             }
           ],
           "name": "settings",
@@ -909,7 +988,7 @@
       ],
       "height": 124,
       "help": {
-        "default": "A stereo compressor. RMS or peak detection is in the settings.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+        "default": "A compressor. RMS or peak detection is in the settings, and so is stereo or mono.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 176

@@ -4,21 +4,57 @@
   "icon": "SWH",
   "collection": "SWH Plugins",
   "type": "panel",
-  "for": {
-    "ladspa": 1410,
-    "ports": [
-      "input control LF key filter (Hz)",
-      "input control HF key filter (Hz)",
-      "input control Threshold (dB)",
-      "input control Attack (ms)",
-      "input control Hold (ms)",
-      "input control Decay (ms)",
-      "input control Range (dB)",
-      "input control Output select (-1 = key listen, 0 = gate, 1 = bypass)",
-      "input audio Input",
-      "output audio Output"
-    ]
-  },
+  "for": [
+    {
+      "ladspa": 1410,
+      "ports": [
+        "input control LF key filter (Hz)",
+        "input control HF key filter (Hz)",
+        "input control Threshold (dB)",
+        "input control Attack (ms)",
+        "input control Hold (ms)",
+        "input control Decay (ms)",
+        "input control Range (dB)",
+        "input control Output select (-1 = key listen, 0 = gate, 1 = bypass)",
+        "input audio Input",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1921,
+      "ports": [
+        "input control LF key filter (Hz)",
+        "input control HF key filter (Hz)",
+        "output control Key level (dB)",
+        "input control Threshold (dB)",
+        "input control Attack (ms)",
+        "input control Hold (ms)",
+        "input control Decay (ms)",
+        "input control Range (dB)",
+        "input control Output select (-1 = key listen, 0 = gate, 1 = bypass)",
+        "input audio Input",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1922,
+      "ports": [
+        "input control LF key filter (Hz)",
+        "input control HF key filter (Hz)",
+        "output control Key level (dB)",
+        "input control Threshold (dB)",
+        "input control Attack (ms)",
+        "input control Hold (ms)",
+        "input control Decay (ms)",
+        "input control Range (dB)",
+        "input control Output select (-1 = key listen, 0 = gate, 1 = bypass)",
+        "input audio Input 1",
+        "input audio Input 2",
+        "output audio Output 1",
+        "output audio Output 2"
+      ]
+    }
+  ],
   "ui": {
     "control_contracts": {
       "Controls": 1
@@ -618,7 +654,7 @@
             0,
             0,
             286,
-            256
+            284
           ],
           "children": [
             {
@@ -882,6 +918,71 @@
                 "default": "HF key (Hz)"
               },
               "type": "Spinner"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                228,
+                48,
+                20
+              ],
+              "name": "variant-label",
+              "size": 11,
+              "text": {
+                "default": "Version"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                62,
+                228,
+                170,
+                20
+              ],
+              "items": [
+                {
+                  "text": "Mono",
+                  "value": 1410
+                },
+                {
+                  "text": "Mono, key level",
+                  "value": 1921
+                },
+                {
+                  "text": "Stereo, key level",
+                  "value": 1922
+                }
+              ],
+              "name": "variant",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "CONSIDERPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "ask": {
+                      "warning": "SWITCHWARNING"
+                    },
+                    "value": "SELECTPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "UNIQUEID",
+              "size": 11,
+              "tooltip": {
+                "default": "The versions with a key level send out how loud the key signal is"
+              },
+              "type": "Choice"
             }
           ],
           "name": "settings",
@@ -891,7 +992,7 @@
       ],
       "height": 150,
       "help": {
-        "default": "A noise gate. The filters on the key signal are in the settings.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+        "default": "A noise gate. The filters on the key signal are in the settings, and so is stereo or mono.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 138

@@ -4,19 +4,32 @@
   "icon": "SWH",
   "collection": "SWH Plugins",
   "type": "panel",
-  "for": {
-    "ladspa": 1901,
-    "ports": [
-      "input control Lo gain (dB)",
-      "input control Mid gain (dB)",
-      "input control Hi gain (dB)",
-      "input audio Input L",
-      "input audio Input R",
-      "output audio Output L",
-      "output audio Output R",
-      "output control latency"
-    ]
-  },
+  "for": [
+    {
+      "ladspa": 1901,
+      "ports": [
+        "input control Lo gain (dB)",
+        "input control Mid gain (dB)",
+        "input control Hi gain (dB)",
+        "input audio Input L",
+        "input audio Input R",
+        "output audio Output L",
+        "output audio Output R",
+        "output control latency"
+      ]
+    },
+    {
+      "ladspa": 1907,
+      "ports": [
+        "input control Lo gain (dB)",
+        "input control Mid gain (dB)",
+        "input control Hi gain (dB)",
+        "input audio Input",
+        "output audio Output",
+        "output control latency"
+      ]
+    }
+  ],
   "ui": {
     "control_contracts": {
       "Controls": 1
@@ -368,7 +381,7 @@
             0,
             0,
             202,
-            136
+            164
           ],
           "children": [
             {
@@ -516,6 +529,67 @@
               "name": "rows",
               "step_y": 24,
               "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                108,
+                58,
+                20
+              ],
+              "name": "variant-label",
+              "size": 11,
+              "text": {
+                "default": "Channels"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                72,
+                108,
+                118,
+                20
+              ],
+              "items": [
+                {
+                  "text": "Stereo",
+                  "value": 1901
+                },
+                {
+                  "text": "Mono",
+                  "value": 1907
+                }
+              ],
+              "name": "variant",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "CONSIDERPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "ask": {
+                      "warning": "SWITCHWARNING"
+                    },
+                    "value": "SELECTPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "UNIQUEID",
+              "size": 11,
+              "tooltip": {
+                "default": "Stereo or mono"
+              },
+              "type": "Choice"
             }
           ],
           "name": "settings",
@@ -525,7 +599,7 @@
       ],
       "height": 124,
       "help": {
-        "default": "Three band stereo equaliser.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+        "default": "A three band equaliser. Stereo or mono is in the settings.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 116

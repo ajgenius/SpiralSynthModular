@@ -1,18 +1,29 @@
 {
   "schema_version": 1,
-  "name": "Pitch HQ",
+  "name": "Pitch Shift",
   "icon": "SWH",
   "collection": "SWH Plugins",
   "type": "panel",
-  "for": {
-    "ladspa": 1194,
-    "ports": [
-      "input control Pitch co-efficient",
-      "input audio Input",
-      "output audio Output",
-      "output control latency"
-    ]
-  },
+  "for": [
+    {
+      "ladspa": 1194,
+      "ports": [
+        "input control Pitch co-efficient",
+        "input audio Input",
+        "output audio Output",
+        "output control latency"
+      ]
+    },
+    {
+      "ladspa": 1193,
+      "ports": [
+        "input control Pitch co-efficient",
+        "input audio Input",
+        "output audio Output",
+        "output control latency"
+      ]
+    }
+  ],
   "ui": {
     "control_contracts": {
       "Controls": 1
@@ -116,7 +127,7 @@
             0,
             0,
             202,
-            88
+            116
           ],
           "children": [
             {
@@ -254,16 +265,77 @@
               "name": "rows",
               "step_y": 24,
               "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                60,
+                47,
+                20
+              ],
+              "name": "variant-label",
+              "size": 11,
+              "text": {
+                "default": "Quality"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                61,
+                60,
+                129,
+                20
+              ],
+              "items": [
+                {
+                  "text": "Better",
+                  "value": 1194
+                },
+                {
+                  "text": "Quicker",
+                  "value": 1193
+                }
+              ],
+              "name": "variant",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "CONSIDERPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "ask": {
+                      "warning": "SWITCHWARNING"
+                    },
+                    "value": "SELECTPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "UNIQUEID",
+              "size": 11,
+              "tooltip": {
+                "default": "Better takes more of the processor"
+              },
+              "type": "Choice"
             }
           ],
           "name": "settings",
-          "text": "Higher Quality Pitch Scaler settings",
+          "text": "Pitch Scaler settings",
           "type": "Settings"
         }
       ],
       "height": 94,
       "help": {
-        "default": "Moves the pitch without changing the speed: 2 is an octave up and 0.5 an octave down. Best for small changes.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+        "default": "Moves the pitch without changing the speed: 2 is an octave up and 0.5 an octave down. Best for small changes. The settings have a quicker, rougher version.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "schema_version": 1,
       "width": 100

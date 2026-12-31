@@ -4,18 +4,34 @@
   "icon": "SWH",
   "collection": "SWH Plugins",
   "type": "panel",
-  "for": {
-    "ladspa": 1915,
-    "ports": [
-      "input control Crossfade",
-      "input audio Input A left",
-      "input audio Input A right",
-      "input audio Input B left",
-      "input audio Input B right",
-      "output audio Output left",
-      "output audio Output right"
-    ]
-  },
+  "for": [
+    {
+      "ladspa": 1915,
+      "ports": [
+        "input control Crossfade",
+        "input audio Input A left",
+        "input audio Input A right",
+        "input audio Input B left",
+        "input audio Input B right",
+        "output audio Output left",
+        "output audio Output right"
+      ]
+    },
+    {
+      "ladspa": 1917,
+      "ports": [
+        "input control Crossfade",
+        "input audio Input A left",
+        "input audio Input A right",
+        "input audio Input B left",
+        "input audio Input B right",
+        "output audio Output A left",
+        "output audio Output A right",
+        "output audio Output B left",
+        "output audio Output B right"
+      ]
+    }
+  ],
   "ui": {
     "control_contracts": {
       "Controls": 1
@@ -64,7 +80,7 @@
             0,
             0,
             166,
-            88
+            116
           ],
           "children": [
             {
@@ -156,6 +172,67 @@
               "name": "rows",
               "step_y": 24,
               "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                60,
+                51,
+                20
+              ],
+              "name": "variant-label",
+              "size": 11,
+              "text": {
+                "default": "Outputs"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                65,
+                60,
+                89,
+                20
+              ],
+              "items": [
+                {
+                  "text": "2, mixed",
+                  "value": 1915
+                },
+                {
+                  "text": "4, separate",
+                  "value": 1917
+                }
+              ],
+              "name": "variant",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "CONSIDERPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "ask": {
+                      "warning": "SWITCHWARNING"
+                    },
+                    "value": "SELECTPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "UNIQUEID",
+              "size": 11,
+              "tooltip": {
+                "default": "One mixed pair, or a pair for each sound"
+              },
+              "type": "Choice"
             }
           ],
           "name": "settings",
@@ -165,7 +242,7 @@
       ],
       "height": 29,
       "help": {
-        "default": "Fades between two stereo sounds. The left end is input A and the right end input B.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+        "default": "Fades between two stereo sounds. The left end is input A and the right end input B. With 4 outputs, set in the settings, each sound keeps its own two.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "inputs": [
         {
