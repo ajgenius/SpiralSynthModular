@@ -14,7 +14,6 @@ extern "C" {
 #endif
 
 typedef SpiralFFTPlan *fftwf_plan;
-typedef float fftw_real;
 
 typedef enum
 {

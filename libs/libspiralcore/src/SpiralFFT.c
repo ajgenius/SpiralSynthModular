@@ -24,8 +24,9 @@ static const double Pi = 3.14159265358979323846;
 static unsigned ReverseBits(unsigned index, unsigned bits)
 	{
 		unsigned result = 0;
+		unsigned bit;
 
-		for (unsigned bit = 0; bit < bits; ++bit)
+		for (bit = 0; bit < bits; ++bit)
 		{
 			result = (result << 1) | (index & 1);
 			index >>= 1;
@@ -44,10 +45,13 @@ static int IsSupportedSize(unsigned n)
 
 static SpiralFFTPlan *MakePlan(unsigned n, int inverse)
 	{
+		SpiralFFTPlan *plan;
+		unsigned i;
+
 		if (!IsSupportedSize(n))
 			return NULL;
 
-		SpiralFFTPlan *plan = (SpiralFFTPlan *)calloc(1, sizeof(SpiralFFTPlan));
+		plan = (SpiralFFTPlan *)calloc(1, sizeof(SpiralFFTPlan));
 
 		if (!plan)
 			return NULL;
@@ -73,10 +77,10 @@ static SpiralFFTPlan *MakePlan(unsigned n, int inverse)
 			return NULL;
 		}
 
-		for (unsigned i = 0; i < n; ++i)
+		for (i = 0; i < n; ++i)
 			plan->reversed[i] = ReverseBits(i, plan->bits);
 
-		for (unsigned i = 0; i < n / 2; ++i)
+		for (i = 0; i < n / 2; ++i)
 		{
 			plan->cosTable[i] = cos(2.0 * Pi * i / n);
 			plan->sinTable[i] = sin(2.0 * Pi * i / n);
@@ -90,14 +94,15 @@ static SpiralFFTPlan *MakePlan(unsigned n, int inverse)
 static void Transform(const SpiralFFTPlan *plan, double sign)
 	{
 		const unsigned n = plan->n;
+		unsigned span, start, pair;
 
-		for (unsigned span = 1; span < n; span *= 2)
+		for (span = 1; span < n; span *= 2)
 		{
 			const unsigned stride = n / (span * 2);
 
-			for (unsigned start = 0; start < n; start += span * 2)
+			for (start = 0; start < n; start += span * 2)
 			{
-				for (unsigned pair = 0; pair < span; ++pair)
+				for (pair = 0; pair < span; ++pair)
 				{
 					const unsigned even = start + pair;
 					const unsigned odd = even + span;
@@ -167,15 +172,17 @@ void SpiralFFTDestroyPlan(SpiralFFTPlan *plan)
 
 void SpiralFFTExecute(const SpiralFFTPlan *plan, const float *in, float *out)
 {
+	unsigned n, half, i, k;
+
 	if (!plan || !in || !out)
 		return;
 
-	const unsigned n = plan->n;
-	const unsigned half = n / 2;
+	n = plan->n;
+	half = n / 2;
 
 	if (!plan->inverse)
 	{
-		for (unsigned i = 0; i < n; ++i)
+		for (i = 0; i < n; ++i)
 		{
 			const unsigned source = plan->reversed[i];
 
@@ -188,7 +195,7 @@ void SpiralFFTExecute(const SpiralFFTPlan *plan, const float *in, float *out)
 		out[0] = (float)plan->re[0];
 		out[half] = (float)plan->re[half];
 
-		for (unsigned k = 1; k < half; ++k)
+		for (k = 1; k < half; ++k)
 		{
 			out[k] = (float)plan->re[k];
 			out[n - k] = (float)plan->im[k];
@@ -213,7 +220,7 @@ void SpiralFFTExecute(const SpiralFFTPlan *plan, const float *in, float *out)
 		re[half] = in[half];
 		im[half] = 0.0;
 
-		for (unsigned k = 1; k < half; ++k)
+		for (k = 1; k < half; ++k)
 		{
 			const double real = in[k];
 			const double imaginary = in[n - k];
@@ -224,7 +231,7 @@ void SpiralFFTExecute(const SpiralFFTPlan *plan, const float *in, float *out)
 			im[n - k] = -imaginary;
 		}
 
-		for (unsigned i = 0; i < n; ++i)
+		for (i = 0; i < n; ++i)
 		{
 			const unsigned j = plan->reversed[i];
 
@@ -242,7 +249,7 @@ void SpiralFFTExecute(const SpiralFFTPlan *plan, const float *in, float *out)
 
 		Transform(plan, 1.0);
 
-		for (unsigned i = 0; i < n; ++i)
+		for (i = 0; i < n; ++i)
 			out[i] = (float)re[i];
 	}
 }
