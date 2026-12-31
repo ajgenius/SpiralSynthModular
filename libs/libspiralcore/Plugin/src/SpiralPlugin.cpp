@@ -143,6 +143,31 @@ void SpiralPlugin::UpdateChannelHandler()
     m_AudioCH->UpdateDataNow(m_HostInfo ? m_HostInfo->FRAME : 0);
 }
 
+void SpiralPlugin::RunCommands()
+{
+	if (!CommandHeld())
+	{
+		UpdateChannelHandler();
+
+		if (!CommandMovesPorts())
+		{
+			ExecuteCommands();
+
+			return;
+		}
+	}
+
+	const bool attended = m_AudioCH->HoldWaiter();
+
+	if (attended)
+	{
+		ExecuteCommands();
+		m_AudioCH->ReleaseWaiter();
+	}
+
+	m_CommandHeld.store(!attended, SSMCompat::Release);
+}
+
 bool SpiralPlugin::OutputsBroken() const
 {
 	for (std::vector<Sample*>::const_iterator i = m_Output.begin(); i != m_Output.end(); ++i)

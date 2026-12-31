@@ -106,6 +106,8 @@ public:
 		
 	bool     IsCommandWaiting() { return m_Command[0]; }
 	char     GetCommand() { return m_Command[0]; }
+	bool     HoldWaiter();
+	void     ReleaseWaiter();
 	
 	// use bulk transfers to copy variable and large sized data to the gui
 	void	 SetupBulkTransfer(void *source) { m_BulkSrc=source; }
@@ -275,9 +277,13 @@ public:
 	std::map<std::string,NamedCommand> m_NamedCommands;
 	CommandRingBuffer *m_Commands;
 	void TakeCommand();
+	void StartWaiting();
+	void StopWaiting();
 	unsigned long m_Frame;
 	
 	bool m_UpdateIndicator;
+	int  m_Waiting;
+	bool m_WaiterHeld;
 	bool m_Pending;
 	unsigned long m_Changes;
 	

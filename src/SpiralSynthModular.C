@@ -557,8 +557,7 @@ void SynthModular::Update()
 
 		if (plugin && !m_ResetingAudioThread)
 		{
-			plugin->UpdateChannelHandler();
-			plugin->ExecuteCommands();
+			plugin->RunCommands();
 
 			if (plugin->IsAudioDriver())
 				static_cast<AudioDriver *>(plugin)->ServiceAudio();
@@ -799,6 +798,20 @@ void SynthModular::WatchDevice(int id, DeviceWin *win)
 	win->m_DeviceGUI->SetAlert(now < win->m_AlertUntil);
 }
 
+void SynthModular::RunHeldCommands()
+{
+	if (m_Frozen || m_ResetingAudioThread)
+		return;
+
+	for (map<int,DeviceWin*>::iterator i = m_DeviceWinMap.begin(); i != m_DeviceWinMap.end(); ++i)
+	{
+		SpiralPlugin *plugin = i->second->m_Device;
+
+		if (plugin && !plugin->IsDead() && plugin->CommandHeld())
+			plugin->GetChannelHandler()->Wait();
+	}
+}
+
 void SynthModular::UpdatePluginGUIs()
 {
 	AudioTransportHub::ServiceConnections();
@@ -819,6 +832,7 @@ void SynthModular::UpdatePluginGUIs()
 		m_Breadcrumb->Refresh();
 	}
 
+	RunHeldCommands();
 	SyncSubPatches();
 
 	if (m_VoicesStale || m_Canvas->Topology() != m_VoiceTopology)

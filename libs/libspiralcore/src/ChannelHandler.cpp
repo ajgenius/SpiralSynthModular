@@ -28,6 +28,8 @@ static const unsigned int COMMAND_QUEUE_LENGTH = 16;
 
 ChannelHandler::ChannelHandler() :
 m_UpdateIndicator(false),
+m_Waiting(0),
+m_WaiterHeld(false),
 m_Pending(false),
 m_Changes(0),
 m_Commands(NULL)
@@ -568,6 +570,7 @@ void ChannelHandler::RequestChannelAndWait(const string &ID)
         return;
     }
 	
+	StartWaiting();
 	pthread_mutex_lock(m_Mutex);
 	i->second->requested=true;
 	pthread_mutex_unlock(m_Mutex);	
@@ -585,6 +588,7 @@ void ChannelHandler::RequestChannelAndWait(const string &ID)
 	i->second->requested=false;
 	i->second->updated=false;
 	pthread_mutex_unlock(m_Mutex);	
+	StopWaiting();
 }
 
 void ChannelHandler::BulkTransfer(const string &ID, void *dest, int size)
@@ -629,10 +633,50 @@ void ChannelHandler::BulkTransfer(const string &ID, void *dest, int size)
 	}
 }
 
+bool ChannelHandler::HoldWaiter()
+{
+	pthread_mutex_lock(m_Mutex);
+	m_WaiterHeld = m_Waiting > 0;
+	const bool held = m_WaiterHeld;
+	pthread_mutex_unlock(m_Mutex);
+
+	return held;
+}
+
+void ChannelHandler::ReleaseWaiter()
+{
+	pthread_mutex_lock(m_Mutex);
+	m_WaiterHeld = false;
+	pthread_mutex_unlock(m_Mutex);
+}
+
+void ChannelHandler::StartWaiting()
+{
+	pthread_mutex_lock(m_Mutex);
+	++m_Waiting;
+	pthread_mutex_unlock(m_Mutex);
+}
+
+void ChannelHandler::StopWaiting()
+{
+	pthread_mutex_lock(m_Mutex);
+
+	while (m_WaiterHeld)
+	{
+		pthread_mutex_unlock(m_Mutex);
+		usleep(10);
+		pthread_mutex_lock(m_Mutex);
+	}
+
+	--m_Waiting;
+	pthread_mutex_unlock(m_Mutex);
+}
+
 void ChannelHandler::Wait()
 {	
 	bool current;
 	bool last;
+	StartWaiting();
 	
 	for (int n=0; n<2; n++)
 	{
@@ -649,6 +693,8 @@ void ChannelHandler::Wait()
 			pthread_mutex_unlock(m_Mutex);
 		}	
 	}
+
+	StopWaiting();
 }
 
 int ChannelHandler::ChannelSize(const string &ID, Type *t)

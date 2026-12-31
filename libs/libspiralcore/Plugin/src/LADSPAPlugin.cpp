@@ -622,6 +622,16 @@ void LADSPAPlugin::CountSteps()
 	m_PanelData.Step = m_GateOpen ? m_Step : -1;
 }
 
+bool LADSPAPlugin::CommandMovesPorts()
+{
+	if (!m_AudioCH->IsCommandWaiting())
+		return false;
+
+	const char command = m_AudioCH->GetCommand();
+
+	return command == SELECTPLUGIN || command == CLEARPLUGIN || command == SETREACHED;
+}
+
 void LADSPAPlugin::ExecuteCommands()
 {
 	if (m_AudioCH->IsCommandWaiting())

@@ -188,6 +188,7 @@ public:
 	void AddEventInput();
 	void RebuildVoices();
 	void ClearVoices(bool rebuilding = false);
+	void RunHeldCommands();
 	void SyncVoices();
 	void SyncSubPatches();
 	VoicePool *PoolFor(int id, long &voices);

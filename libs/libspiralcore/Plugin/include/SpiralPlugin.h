@@ -154,6 +154,9 @@ public:
 
 	// run the commands from the GUI
 	virtual void        ExecuteCommands() {}
+	virtual bool        CommandMovesPorts() { return false; }
+	void                RunCommands();
+	bool                CommandHeld() const { return m_CommandHeld.load(SSMCompat::Acquire); }
 
 	virtual void        SetVoice(SpiralPlugin *first, unsigned voice, unsigned voices) {}
 
@@ -299,6 +302,7 @@ private:
 	std::vector<Sample*> m_Output;
 	SSMCompat::Atomic<unsigned> m_GuardTrips;
 	SSMCompat::Atomic<int> m_NeedsMending;
+	SSMCompat::Atomic<int> m_CommandHeld;
 	unsigned m_GuardRun, m_GuardCalm, m_GuardPatience, m_Mended;
 	bool m_Broken;
 	std::vector<const Spiral::Core::EventBuffer*> m_EventInput;
