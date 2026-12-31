@@ -53,7 +53,7 @@
 
       click_buffer = malloc(sizeof(LADSPA_Data) * CLICK_BUF_SIZE);
       for (i=0; i<CLICK_BUF_SIZE; i++) {
-	if (i<CLICK_BUF_SIZE / 2) {
+	if (i<=CLICK_BUF_SIZE / 2) {
 	  click_buffer[i] = (double)i / (double)(CLICK_BUF_SIZE / 2);
 	  click_buffer[i] *= click_buffer[i];
 	  click_buffer[i] *= click_buffer[i];
@@ -94,12 +94,13 @@
       float deflec_target = def_target;
       float src_m, src_s;
 
+      const float speed = rpm > 1.0f ? rpm : 1.0f;
       /* angular velocity of platter * 16 */
-      const float omega = 960.0f / (rpm * fs);
+      const float omega = 960.0f / (speed * fs);
       const float age = (2000 - year) * 0.01f;
       const unsigned int click_prob = (age*age*(float)RAND_MAX)/10 + click * 0.02 * RAND_MAX;
       const float noise_amp = (click + wear * 0.3f) * 0.12f + (1993.0f - year) * 0.0031f;
-      const float bandwidth = (year - 1880.0f) * (rpm * 1.9f);
+      const float bandwidth = (year - 1880.0f) * (speed * 1.9f);
       const float noise_bandwidth = bandwidth * (0.25 - wear * 0.02) + click * 200.0 + 300.0;
       const float stereo = f_clamp((year - 1940.0f) * 0.02f, 0.0f, 1.0f);
       const float wrap_gain = age * 3.1f + 0.05f;
@@ -124,7 +125,7 @@
 	    phi -= 1.0f;
 	  }
 	  if ((unsigned int)rand() < click_prob) {
-	    click_buffer_omega.all = ((rand() >> 6) + 1000) * rpm;
+	    click_buffer_omega.all = ((rand() >> 6) + 1000) * speed;
 	    click_gain = noise_amp * 5.0f * noise();
 	  }
 	}

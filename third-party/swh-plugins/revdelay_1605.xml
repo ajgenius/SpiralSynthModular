@@ -41,7 +41,7 @@
       size = sample_rate * 5 * 2; /* 5 second maximum */
         
       /* calloc sets the buffer to zero. */
-      buffer = calloc(size, sizeof(LADSPA_Data));
+      buffer = calloc(size + 1, sizeof(LADSPA_Data));
 
       buffer_size = size;
       write_phase = 0;
@@ -66,7 +66,7 @@
       }
 
       if (delay_time == last_delay_time) {
-        long idelay_samples = (long)delay_samples;
+        long idelay_samples = LIMIT((long)delay_samples, 1, (long)buffer_size / 2);
         delay2 = idelay_samples * 2;
 
         if (xfadesamp > idelay_samples) {
@@ -109,7 +109,7 @@
           insamp = in[i];
 
           delay_samples += delay_samples_slope;
-          delay2 = (long) (delay_samples * 2);
+          delay2 = LIMIT((long)(delay_samples * 2), 1, (long)buffer_size);
           write_phase = (write_phase + 1) % delay2;
 
           read_phase = delay2 - write_phase;

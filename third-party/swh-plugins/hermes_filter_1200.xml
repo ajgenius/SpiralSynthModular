@@ -37,7 +37,6 @@
 
 LADSPA_Data *sin_tbl, *tri_tbl, *saw_tbl, *squ_tbl;
 int tbl_ref_count = 0;
-long sample_rate;
 
 /* Structure to hold parameters for SV filter */
 
@@ -295,10 +294,21 @@ osc2_d->wave = wave_tbl(osc2_wave);
 lfo1_d->wave = wave_tbl(lfo1_wave);
 lfo2_d->wave = wave_tbl(lfo2_wave);
 
-blo_hd_set_freq(osc1_d, osc1_freq);
-blo_hd_set_freq(osc2_d, osc2_freq);
-blo_hd_set_freq(lfo1_d, lfo1_freq * 16);
-blo_hd_set_freq(lfo2_d, lfo2_freq * 16);
+if (osc1_d->wave != NOISE) {
+	blo_hd_set_freq(osc1_d, osc1_freq);
+}
+
+if (osc2_d->wave != NOISE) {
+	blo_hd_set_freq(osc2_d, osc2_freq);
+}
+
+if (lfo1_d->wave != NOISE) {
+	blo_hd_set_freq(lfo1_d, lfo1_freq * 16);
+}
+
+if (lfo2_d->wave != NOISE) {
+	blo_hd_set_freq(lfo2_d, lfo2_freq * 16);
+}
 
 #define SETUP_F(n,f,q,t) setup_svf(filt_data[n], sample_rate, f, q, (int)t)
 
@@ -710,6 +720,7 @@ plugin_data->lfo2_phase = lfo2_phase;
 			<range min="-1" max="+1"/>
 		</port>
 
+		<instance-data label="sample_rate" type="long"/>
 		<instance-data label="tables" type="blo_h_tables *"/>
 		<instance-data label="osc1_d" type="blo_h_osc *"/>
 		<instance-data label="osc2_d" type="blo_h_osc *"/>

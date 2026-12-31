@@ -8,10 +8,6 @@
 		<meta name="properties" value="HARD_RT_CAPABLE"/>
 		<code>
 			#include "ladspa-util.h"
-
-			int refcount;
-			LADSPA_Data *sin_tbl, *tri_tbl, *saw_tbl, *squ_tbl;
-			long sample_rate;
 		</code>
 	</global>
 
@@ -60,26 +56,24 @@
 
 			sample_rate = s_rate;
 
-			if (refcount++ == 0) {
-				sin_tbl = malloc(sizeof(LADSPA_Data) * sample_rate);
-				for (i = 0; i &lt; sample_rate; i++) {
-					sin_tbl[i] = sin(i * 2 * M_PI / sample_rate);
-				}
-				
-				tri_tbl = malloc(sizeof(LADSPA_Data) * sample_rate);
-				for (i = 0; i &lt; sample_rate; i++) {
-					tri_tbl[i] = acos(cos(i * 2 * M_PI / sample_rate)) / M_PI * 2 - 1;
-				}
+			sin_tbl = malloc(sizeof(LADSPA_Data) * sample_rate);
+			for (i = 0; i &lt; sample_rate; i++) {
+				sin_tbl[i] = sin(i * 2 * M_PI / sample_rate);
+			}
+			
+			tri_tbl = malloc(sizeof(LADSPA_Data) * sample_rate);
+			for (i = 0; i &lt; sample_rate; i++) {
+				tri_tbl[i] = acos(cos(i * 2 * M_PI / sample_rate)) / M_PI * 2 - 1;
+			}
 
-				squ_tbl = malloc(sizeof(LADSPA_Data) * sample_rate);
-				for (i = 0; i &lt; sample_rate; i++) {
-					squ_tbl[i] = (i &lt; sample_rate/2) ? 1 : -1;
-				}
+			squ_tbl = malloc(sizeof(LADSPA_Data) * sample_rate);
+			for (i = 0; i &lt; sample_rate; i++) {
+				squ_tbl[i] = (i &lt; sample_rate/2) ? 1 : -1;
+			}
 
-				saw_tbl = malloc(sizeof(LADSPA_Data) * sample_rate);
-				for (i = 0; i &lt; sample_rate; i++) {
-					saw_tbl[i] = ((2.0 * i) - (float)sample_rate) / (float)sample_rate;
-				}
+			saw_tbl = malloc(sizeof(LADSPA_Data) * sample_rate);
+			for (i = 0; i &lt; sample_rate; i++) {
+				saw_tbl[i] = ((2.0 * i) - (float)sample_rate) / (float)sample_rate;
 			}
 
 			offset = 0;
@@ -89,13 +83,11 @@
 			offset = 0;
 		</callback>
 
-		<callback event="cleanup" unused-vars="plugin_data">
-			if (--refcount == 0) {
-				free(sin_tbl);
-				free(tri_tbl);
-				free(squ_tbl);
-				free(saw_tbl);
-			}
+		<callback event="cleanup">
+			free(plugin_data->sin_tbl);
+			free(plugin_data->tri_tbl);
+			free(plugin_data->squ_tbl);
+			free(plugin_data->saw_tbl);
 		</callback>
 
 		<callback event="run">
@@ -107,21 +99,29 @@
 			// Rescale to more useful value
 			const float depth = depthp * 0.5f;
 
+			const float step = LIMIT(freq, -sample_rate, sample_rate);
+
 			if (scale == 0.0) {
 				scale = 1.0;
 			}
 
 			for (pos = 0; pos &lt; sample_count; pos++) {
 				o = f_round(offset);
+				if (o >= sample_rate) {
+					o = 0;
+				}
+
 				buffer_write(output[pos], input[pos] *
 				 (depth * (((sin / scale) * sin_tbl[o]) +
 				   ((tri / scale) * tri_tbl[o]) +
 				   ((saw / scale) * saw_tbl[o]) +
 				   ((squ / scale) * squ_tbl[o])) +
 				   (1.0f - depth)));
-				offset += freq;
+				offset += step;
 				if (offset > sample_rate) {
 					offset -= sample_rate;
+				} else if (offset &lt; 0.0f) {
+					offset += sample_rate;
 				}
 			}
 
@@ -166,6 +166,11 @@
 			<name>Output</name>
 		</port>
 
+		<instance-data label="sin_tbl" type="LADSPA_Data *"/>
+		<instance-data label="tri_tbl" type="LADSPA_Data *"/>
+		<instance-data label="squ_tbl" type="LADSPA_Data *"/>
+		<instance-data label="saw_tbl" type="LADSPA_Data *"/>
+		<instance-data label="sample_rate" type="long"/>
 		<instance-data label="offset" type="LADSPA_Data"/>
 	</plugin>
 </ladspa>

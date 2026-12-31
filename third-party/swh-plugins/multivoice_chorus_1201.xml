@@ -112,7 +112,11 @@ for (pos = 0; pos < sample_count; pos++) {
 		unsigned int t = count % 16;
 		// Calculate sinus phases
 		float n_ph = (float)(law_p - labs(next_peak_pos[t] - count))/law_p;
-		float p_ph = n_ph + 0.5f;
+		float p_ph;
+		if (n_ph < 0.0f) {
+			n_ph -= floorf(n_ph);
+		}
+		p_ph = n_ph + 0.5f;
 		if (p_ph > 1.0f) {
 			p_ph -= 1.0f;
 		}
@@ -122,7 +126,7 @@ for (pos = 0; pos < sample_count; pos++) {
 	for (t=0; t<laws; t++) {
 		dp_curr[t] = 0.9f*dp_curr[t] + 0.1f*dp_targ[t];
 		//dp_curr[t] = dp_targ[t];
-		dp = (float)(delay_pos + d_base - (t*base_offset)) - delay_depth * dp_curr[t];
+		dp = (float)((int)delay_pos + d_base - (t*base_offset)) - delay_depth * dp_curr[t];
 		// Get the integer part
 		dp_idx = f_round(dp-0.5f);
 		// Get the fractional part

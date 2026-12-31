@@ -12,6 +12,7 @@
       #include "util/biquad.h"
 
       #define ENV_TR 0.0001f
+      #define MIN_KEY 1e-10f
 
       #define CLOSED  1
       #define OPENING 2
@@ -106,7 +107,7 @@
 	  buffer_write(output[pos], input[pos]);
 	}
       }
-      *(plugin_data->level) = CO_DB(env);
+      *(plugin_data->level) = CO_DB(env > MIN_KEY ? env : MIN_KEY);
 
       plugin_data->env = env;
       plugin_data->gate = gate;
@@ -276,7 +277,7 @@
 	  buffer_write(out2[pos], in2[pos]);
 	}
       }
-      *(plugin_data->level) = CO_DB(env);
+      *(plugin_data->level) = CO_DB(env > MIN_KEY ? env : MIN_KEY);
 
       plugin_data->env = env;
       plugin_data->gate = gate;

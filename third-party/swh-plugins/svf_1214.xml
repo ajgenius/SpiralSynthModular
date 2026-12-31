@@ -31,6 +31,7 @@ typedef struct {
 	float p;     // peaking output (allpass with resonance)
 	float n;     // notch output
 	float *op;   // pointer to output value
+	int loop;
 } sv_filter;
 
 /* Store data in SVF struct, takes the sampling frequency, cutoff frequency
@@ -58,6 +59,17 @@ static inline void setup_svf(sv_filter *sv, float fs, float fc, float q, int t) 
 	}
 }
 
+static inline int band_stable(const sv_filter *sv, float res) {
+	const float f2 = sv->f * sv->f;
+	const float l = 1.0f - f2;
+	const float b = 1.0f + sv->f * (1.0f - sv->q);
+	const float b0 = 1.0f + sv->f * (sv->qnrm * res - sv->q);
+	const float det = b * b * b0;
+	const float tr = (b + l) * (b * b0 - f2 * (b + b0) + l * l) - b * (b0 + l);
+
+	return det < 1.0f && fabsf(tr) < 1.0f + det;
+}
+
 /* Run one sample through the SV filter. Filter is by andy@vellocet */
 
 static inline float run_svf(sv_filter *sv, float in) {
@@ -78,7 +90,9 @@ static inline float run_svf(sv_filter *sv, float in) {
 		sv->p = sv->l - sv->h;
 
 		out = *(sv->op);
-		in = out;
+		if (sv->loop) {
+			in = out;
+		}
 	}
 
 	return out;
@@ -108,6 +122,7 @@ free(plugin_data->svf);
 long int pos;
 
 setup_svf(svf, sample_rate, filt_freq, filt_q, f_round(filt_type));
+svf->loop = svf->op != &(svf->b) || band_stable(svf, filt_res);
 
 for (pos = 0; pos < sample_count; pos++) {
 	buffer_write(output[pos], run_svf(svf, input[pos] + (svf->b * filt_res)));

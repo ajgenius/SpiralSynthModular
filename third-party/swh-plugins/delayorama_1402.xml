@@ -11,6 +11,7 @@
 
       #define MIN(a,b) ((a) < (b) ? (a) : (b))
       #define N_TAPS 128
+      #define MAX_LEVEL 100.0f
 
       typedef struct {
         unsigned int delay;
@@ -162,7 +163,8 @@
 
       out = last_out;
       for (pos = 0; pos < sample_count; pos++) {
-        buffer[buffer_pos] = input[pos] * coef + (out * feedback);
+        out = input[pos] * coef + (out * feedback);
+        buffer[buffer_pos] = LIMIT(out, -MAX_LEVEL, MAX_LEVEL);
 
         out = 0.0f;
         for (i=0; i<ntaps; i++) {

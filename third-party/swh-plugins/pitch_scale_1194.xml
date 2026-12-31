@@ -56,8 +56,8 @@
 		<callback event="activate"><![CDATA[
 			memset(buffers->gInFIFO, 0, FRAME_LENGTH*sizeof(float));
 			memset(buffers->gOutFIFO, 0, FRAME_LENGTH*sizeof(float));
-			memset(buffers->gLastPhase, 0, FRAME_LENGTH*sizeof(float)/2);
-			memset(buffers->gSumPhase, 0, FRAME_LENGTH*sizeof(float)/2);
+			memset(buffers->gLastPhase, 0, FRAME_LENGTH*sizeof(float));
+			memset(buffers->gSumPhase, 0, FRAME_LENGTH*sizeof(float));
 			memset(buffers->gOutputAccum, 0, 2*FRAME_LENGTH*sizeof(float));
 			memset(buffers->gAnaFreq, 0, FRAME_LENGTH*sizeof(float));
 			memset(buffers->gAnaMagn, 0, FRAME_LENGTH*sizeof(float));

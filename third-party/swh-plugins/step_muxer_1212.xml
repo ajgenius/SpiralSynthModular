@@ -47,7 +47,7 @@
 
     <callback event="run"><![CDATA[
       unsigned long pos;
-      float fade_inc = 1.0f / (xfadet * sample_rate * 1000.0f);
+      float fade_inc = xfadet > 0.0f ? 1000.0f / (xfadet * sample_rate) : 1.0f;
       float accum;
       int ch;
 
@@ -92,6 +92,7 @@
 	  current_ch = (current_ch + 1) % 8;
 	  ch_state[current_ch] = FADE_IN;
         }
+        last_clock = clock[pos];
       }
 
       // Save state data
