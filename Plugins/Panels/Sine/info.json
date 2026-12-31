@@ -1,0 +1,699 @@
+{
+  "schema_version": 1,
+  "name": "Sine",
+  "icon": "CMT",
+  "collection": "CMT (Computer Music Toolkit)",
+  "type": "panel",
+  "for": [
+    {
+      "ladspa": 1066,
+      "ports": [
+        "input control Frequency",
+        "input control Amplitude",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1064,
+      "ports": [
+        "input audio Frequency",
+        "input control Amplitude",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1065,
+      "ports": [
+        "input control Frequency",
+        "input audio Amplitude",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1063,
+      "ports": [
+        "input audio Frequency",
+        "input audio Amplitude",
+        "output audio Output"
+      ]
+    }
+  ],
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            118,
+            120
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    12,
+                    8,
+                    20,
+                    86
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "level",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "tooltip": {
+                    "default": "Level"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    2,
+                    94,
+                    40,
+                    11
+                  ],
+                  "name": "level-label",
+                  "text": {
+                    "default": "Level"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    47,
+                    8,
+                    60,
+                    60
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "frequency",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "scale_ticks": 20,
+                  "tooltip": {
+                    "default": "Freq (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    47,
+                    68,
+                    60,
+                    11
+                  ],
+                  "name": "frequency-label",
+                  "text": {
+                    "default": "Frequency"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    57,
+                    82,
+                    40,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "name": "reset",
+                  "on": {
+                    "pressed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          440
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "text": {
+                    "default": "Reset"
+                  },
+                  "tooltip": {
+                    "default": "Back to 440 Hz"
+                  },
+                  "type": "Button"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    3,
+                    14,
+                    110,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "frequency-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 100,
+                  "property": "DEFAULT0",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Freq (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    34,
+                    110,
+                    11
+                  ],
+                  "name": "frequency-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Freq (Hz)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    59,
+                    110,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "level-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 0.1,
+                  "property": "DEFAULT1",
+                  "simple": false,
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Level"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    79,
+                    110,
+                    11
+                  ],
+                  "name": "level-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Level"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            400,
+            140
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                196,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                270,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                346,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "frequency",
+                  "input": 0,
+                  "text": "Freq (Hz)"
+                },
+                {
+                  "id": "level",
+                  "input": 1,
+                  "text": "Level"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                196,
+                52,
+                176,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    74,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    156,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stretch a wire's -1 to 1 over Min to Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.3f",
+                  "id": "level",
+                  "input": 1
+                }
+              ],
+              "name": "ranges-1",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                84,
+                82,
+                20
+              ],
+              "name": "variant-label",
+              "size": 11,
+              "text": {
+                "default": "Smooth wires"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                96,
+                84,
+                170,
+                20
+              ],
+              "items": [
+                {
+                  "text": "None",
+                  "value": 1066
+                },
+                {
+                  "text": "Frequency",
+                  "value": 1064
+                },
+                {
+                  "text": "Level",
+                  "value": 1065
+                },
+                {
+                  "text": "Both",
+                  "value": 1063
+                }
+              ],
+              "name": "variant",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "CONSIDERPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "ask": {
+                      "warning": "SWITCHWARNING"
+                    },
+                    "value": "SELECTPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "UNIQUEID",
+              "size": 11,
+              "tooltip": {
+                "default": "Wires followed sample by sample, for vibrato and FM. The others are read once a buffer, which takes less of the processor"
+              },
+              "type": "Choice"
+            }
+          ],
+          "name": "settings",
+          "text": "Sine Oscillator settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 124,
+      "help": {
+        "default": "A plain sine wave, the purest tone there is.\n\nA pitch wire into Frequency, from Keyboard or Matrix, plays in tune. Smooth wires, in the settings, follows a wire sample by sample, for vibrato and FM.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 116
+    },
+    "properties": [
+      {
+        "default": 0,
+        "property": "MIN0"
+      },
+      {
+        "default": 13000,
+        "property": "MAX0"
+      }
+    ]
+  }
+}

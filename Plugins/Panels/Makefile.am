@@ -29,6 +29,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	FastOverdrive/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
+	FMOscillator/info.json \
 	Foldover/info.json \
 	FourAllpass/info.json \
 	FractionalDelay/info.json \
@@ -47,6 +48,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	GVerb/info.json \
 	HardLimiter/info.json \
 	HarmonicGenerator/info.json \
+	Impulses/info.json \
 	Karaoke/info.json \
 	LCRDelay/info.json \
 	LFOPhaser/info.json \
@@ -60,6 +62,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	Organ/info.json \
 	Parametric/info.json \
 	PhaseModVoice/info.json \
+	PinkNoise/info.json \
 	PitchScaler/info.json \
 	PlateReverb/info.json \
 	PointerCast/info.json \
@@ -78,6 +81,8 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	SimpleCompressor/info.json \
 	SimpleExpander/info.json \
 	SimpleLimiter/info.json \
+	Sine/info.json \
+	SineCosine/info.json \
 	Sledgehammer/info.json \
 	SmoothDecimator/info.json \
 	SmoothLimiter/info.json \
@@ -93,7 +98,8 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	Vocoder/info.json \
 	VyNil/info.json \
 	WaveShaper/info.json \
-	WaveWrapper/info.json
+	WaveWrapper/info.json \
+	WhiteNoise/info.json
 
 if BUILD_LADSPA
 adsrdir = @PLUGINDIR@/panels/ADSR
@@ -156,6 +162,8 @@ feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
 dist_feedbackdelay_DATA = FeedbackDelay/info.json
 flangerdir = @PLUGINDIR@/panels/Flanger
 dist_flanger_DATA = Flanger/info.json
+fmoscillatordir = @PLUGINDIR@/panels/FMOscillator
+dist_fmoscillator_DATA = FMOscillator/info.json
 foldoverdir = @PLUGINDIR@/panels/Foldover
 dist_foldover_DATA = Foldover/info.json
 fourallpassdir = @PLUGINDIR@/panels/FourAllpass
@@ -192,6 +200,8 @@ hardlimiterdir = @PLUGINDIR@/panels/HardLimiter
 dist_hardlimiter_DATA = HardLimiter/info.json
 harmonicgeneratordir = @PLUGINDIR@/panels/HarmonicGenerator
 dist_harmonicgenerator_DATA = HarmonicGenerator/info.json
+impulsesdir = @PLUGINDIR@/panels/Impulses
+dist_impulses_DATA = Impulses/info.json
 karaokedir = @PLUGINDIR@/panels/Karaoke
 dist_karaoke_DATA = Karaoke/info.json
 lcrdelaydir = @PLUGINDIR@/panels/LCRDelay
@@ -218,6 +228,8 @@ parametricdir = @PLUGINDIR@/panels/Parametric
 dist_parametric_DATA = Parametric/info.json
 phasemodvoicedir = @PLUGINDIR@/panels/PhaseModVoice
 dist_phasemodvoice_DATA = PhaseModVoice/info.json
+pinknoisedir = @PLUGINDIR@/panels/PinkNoise
+dist_pinknoise_DATA = PinkNoise/info.json
 pitchscalerdir = @PLUGINDIR@/panels/PitchScaler
 dist_pitchscaler_DATA = PitchScaler/info.json
 platereverbdir = @PLUGINDIR@/panels/PlateReverb
@@ -254,6 +266,10 @@ simpleexpanderdir = @PLUGINDIR@/panels/SimpleExpander
 dist_simpleexpander_DATA = SimpleExpander/info.json
 simplelimiterdir = @PLUGINDIR@/panels/SimpleLimiter
 dist_simplelimiter_DATA = SimpleLimiter/info.json
+sinedir = @PLUGINDIR@/panels/Sine
+dist_sine_DATA = Sine/info.json
+sinecosinedir = @PLUGINDIR@/panels/SineCosine
+dist_sinecosine_DATA = SineCosine/info.json
 sledgehammerdir = @PLUGINDIR@/panels/Sledgehammer
 dist_sledgehammer_DATA = Sledgehammer/info.json
 smoothdecimatordir = @PLUGINDIR@/panels/SmoothDecimator
@@ -286,4 +302,6 @@ waveshaperdir = @PLUGINDIR@/panels/WaveShaper
 dist_waveshaper_DATA = WaveShaper/info.json
 wavewrapperdir = @PLUGINDIR@/panels/WaveWrapper
 dist_wavewrapper_DATA = WaveWrapper/info.json
+whitenoisedir = @PLUGINDIR@/panels/WhiteNoise
+dist_whitenoise_DATA = WhiteNoise/info.json
 endif

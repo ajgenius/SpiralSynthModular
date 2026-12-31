@@ -1,0 +1,450 @@
+{
+  "schema_version": 1,
+  "name": "Pink Noise",
+  "icon": "CMT",
+  "collection": "CMT (Computer Music Toolkit)",
+  "type": "panel",
+  "for": [
+    {
+      "ladspa": 1841,
+      "ports": [
+        "input control Highest frequency",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1843,
+      "ports": [
+        "input control Sample and hold frequency",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1844,
+      "ports": [
+        "output audio Output"
+      ]
+    }
+  ],
+  "ui": {
+    "control_contracts": {
+      "Controls": 1,
+      "Basic": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            2,
+            53,
+            69,
+            20
+          ],
+          "choice": 1843,
+          "name": "kind-stepped",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "text": "Stepped",
+          "tooltip": {
+            "default": "Jumps between random levels"
+          },
+          "type": "Basic::LEDButton"
+        },
+        {
+          "bounds": [
+            2,
+            31,
+            66,
+            20
+          ],
+          "choice": 1841,
+          "name": "kind-smooth",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "text": "Smooth",
+          "tooltip": {
+            "default": "Glides between random levels"
+          },
+          "type": "Basic::LEDButton"
+        },
+        {
+          "bounds": [
+            2,
+            9,
+            45,
+            20
+          ],
+          "choice": 1844,
+          "name": "kind-full",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "text": "Full",
+          "tooltip": {
+            "default": "All of pink noise"
+          },
+          "type": "Basic::LEDButton"
+        },
+        {
+          "bounds": [
+            78,
+            2,
+            45,
+            45
+          ],
+          "enabled": false,
+          "mapping": "sqrt",
+          "max": 1,
+          "min": 0,
+          "name": "rate-unused",
+          "tooltip": {
+            "default": "Full has no rate to set"
+          },
+          "type": "Knob",
+          "visible": {
+            "one_of": [
+              1844
+            ],
+            "property": "UNIQUEID"
+          }
+        },
+        {
+          "bounds": [
+            78,
+            2,
+            45,
+            45
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "if_property": "DEFAULT0",
+          "mapping": "sqrt",
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "rate",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "tooltip": {
+            "default": "Rate (Hz)"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            70,
+            48,
+            60,
+            11
+          ],
+          "name": "rate-label",
+          "size": 9,
+          "text": {
+            "default": "Rate (Hz)"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            70,
+            61,
+            62,
+            20
+          ],
+          "enabled": false,
+          "max": 1,
+          "min": 0,
+          "name": "rate-number-unused",
+          "simple": true,
+          "step": 0.1,
+          "tooltip": {
+            "default": "Full has no rate to set"
+          },
+          "type": "Spinner",
+          "visible": {
+            "one_of": [
+              1844
+            ],
+            "property": "UNIQUEID"
+          }
+        },
+        {
+          "bounds": [
+            70,
+            61,
+            62,
+            20
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "if_property": "DEFAULT0",
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "rate-number",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "simple": true,
+          "step": 0.1,
+          "tooltip": {
+            "default": "Rate (Hz)"
+          },
+          "type": "Spinner"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            202,
+            88
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "rate",
+                  "input": 0,
+                  "text": "Rate (Hz)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "if_property": "DEFAULT0",
+          "name": "settings",
+          "text": "Pink Noise settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 84,
+      "help": {
+        "default": "Noise with more low end than white noise, so it sounds more natural. Full is all of it. Smooth glides from one random level to the next, and Stepped jumps, as Sample and Hold does. Rate is how often they move: slow makes a wandering control signal.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 134
+    },
+    "properties": [
+      {
+        "default": 100,
+        "property": "DEFAULT0"
+      }
+    ]
+  }
+}
