@@ -21,6 +21,7 @@
 #ifndef __ladspa_plugin_h__
 #define __ladspa_plugin_h__
 
+#include <map>
 #include <config.h>
 
 #include <ladspa.h>
@@ -244,6 +245,7 @@ private:
 	void LoadStarts(const std::vector<PortStart> &starts);
 	unsigned Changed(size_t port);
 	bool Takes(unsigned long id, int port, float value) const;
+	void Keep(int port, unsigned fields, const InputSetting &setting);
 	std::string Losses(unsigned long id);
 	void WordSwitch(const std::string &text);
 	void AddFamily(unsigned long id);
@@ -352,6 +354,7 @@ private:
 	std::vector<float>    m_FamilyReach, m_Reach;
 	std::vector<unsigned> m_Kept;
 	std::vector<int>      m_MovedInputs, m_MovedOutputs;
+	std::map<std::string, std::pair<unsigned, InputSetting> > m_Aside;
 	bool                  m_KeepsWires;
 	unsigned long         m_Reached;
 	SSMCompat::Atomic<unsigned> m_OutputsWired;

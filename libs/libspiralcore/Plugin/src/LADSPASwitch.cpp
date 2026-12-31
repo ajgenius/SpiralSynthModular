@@ -345,6 +345,36 @@ void LADSPAPlugin::SetReached(int port, float value)
 	SetGUIExports();
 }
 
+void LADSPAPlugin::Keep(int port, unsigned fields, const InputSetting &setting)
+{
+	if (port < 0 || port >= (int)m_InputPortDefault.size())
+		return;
+
+	if (fields & 1u << DefaultValue && !Takes(m_UniqueID, port, setting.Default))
+		fields &= ~(1u << DefaultValue);
+
+	if (fields & 1u << Minimum)
+		m_InputPortMin[port] = setting.Min;
+
+	if (fields & 1u << Maximum)
+		m_InputPortMax[port] = setting.Max;
+
+	if (fields & 1u << ClampFlag)
+		m_InputPortClamp[port] = setting.Clamp;
+
+	if (fields & 1u << DefaultValue)
+		m_InputPortDefault[port] = setting.Default;
+
+	if (fields & 1u << LimitFlag)
+		m_InputPortLimit[port] = setting.Limit;
+
+	if (fields & 1u << EnabledFlag)
+		m_InputPortEnabled[port] = setting.Enabled;
+
+	if (port < (int)m_Kept.size())
+		m_Kept[port] |= fields;
+}
+
 bool LADSPAPlugin::SwitchPlugin(unsigned long id)
 {
 	if (m_PlugDesc && id == m_UniqueID)
@@ -358,11 +388,26 @@ bool LADSPAPlugin::SwitchPlugin(unsigned long id)
 	const vector<InputSetting> held = Settings();
 	const StepInputs steps = m_Steps;
 	vector<unsigned> changed;
+	vector<bool> heard, renamed;
 
 	for (size_t p = 0; p < held.size(); ++p)
+	{
 		changed.push_back(Changed(p) | (related ? 1u << DefaultValue | 1u << EnabledFlag | 1u << LimitFlag : 0));
+		heard.push_back(p < m_PortID.size() && LADSPA_IS_PORT_AUDIO(m_PlugDesc->PortDescriptors[m_PortID[p]]));
+	}
 
 	MatchPorts(id, m_MovedInputs, m_MovedOutputs);
+	const Ports from(m_LADSPAInfo->PortLayout(m_UniqueID), "input "), to(m_LADSPAInfo->PortLayout(id), "input ");
+
+	for (size_t p = 0; p < held.size() && p < m_MovedInputs.size(); ++p)
+	{
+		renamed.push_back(related && (m_MovedInputs[p] < 0 || from.Spelled[p] != to.Spelled[m_MovedInputs[p]]));
+
+		if (renamed[p])
+			m_Aside[from.Spelled[p]] = make_pair(changed[p], held[p]);
+	}
+
+	const map<string, pair<unsigned, InputSetting> > aside = m_Aside;
 	m_KeepsWires = true;
 	const bool switched = UpdatePlugin(id);
 	m_KeepsWires = false;
@@ -376,40 +421,28 @@ bool LADSPAPlugin::SwitchPlugin(unsigned long id)
 
 	for (size_t p = 0; p < held.size() && p < m_MovedInputs.size(); ++p)
 	{
-		const int to = m_MovedInputs[p];
+		const int moved = m_MovedInputs[p];
+		Keep(moved, renamed[p] ? changed[p] & 1u << EnabledFlag : changed[p], held[p]);
 
-		if (to < 0 || to >= (int)m_InputPortDefault.size())
-			continue;
+		if (changed[p] & 1u << EnabledFlag && !heard[p] && moved >= 0 && moved < (int)m_PortID.size() &&
+			LADSPA_IS_PORT_AUDIO(m_PlugDesc->PortDescriptors[m_PortID[moved]]))
+			m_InputPortEnabled[moved] = true;
+	}
 
-		unsigned keep = changed[p];
+	for (size_t p = 0; related && p < to.Spelled.size(); ++p)
+	{
+		const map<string, pair<unsigned, InputSetting> >::const_iterator waiting = aside.find(to.Spelled[p]);
+		const size_t source = find(m_MovedInputs.begin(), m_MovedInputs.end(), (int)p) - m_MovedInputs.begin();
+		const bool wired = source < renamed.size();
 
-		if (keep & 1u << DefaultValue && !Takes(id, to, held[p].Default))
-			keep &= ~(1u << DefaultValue);
-
-		if (keep & 1u << Minimum)
-			m_InputPortMin[to] = held[p].Min;
-
-		if (keep & 1u << Maximum)
-			m_InputPortMax[to] = held[p].Max;
-
-		if (keep & 1u << ClampFlag)
-			m_InputPortClamp[to] = held[p].Clamp;
-
-		if (keep & 1u << DefaultValue)
-			m_InputPortDefault[to] = held[p].Default;
-
-		if (keep & 1u << LimitFlag)
-			m_InputPortLimit[to] = held[p].Limit;
-
-		if (keep & 1u << EnabledFlag)
-			m_InputPortEnabled[to] = held[p].Enabled;
-
-		if (to < (int)m_Kept.size())
-			m_Kept[to] = keep;
+		if (waiting != aside.end() && (!wired || renamed[source]))
+			Keep((int)p, wired ? waiting->second.first & ~(1u << EnabledFlag) : waiting->second.first, waiting->second.second);
 	}
 
 	if (related)
 	{
+		m_Aside = aside;
+
 		for (size_t f = 0; f < family.size(); ++f)
 			AddFamily(family[f]);
 

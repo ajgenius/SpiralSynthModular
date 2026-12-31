@@ -1635,6 +1635,7 @@ void LADSPAPlugin::ClearPlugin(void)
 		m_Starts.clear();
 		m_Family.clear();
 		m_FamilyReach.clear();
+		m_Aside.clear();
 		const StepInputs none = {-1, -1, -1};
 		FollowSteps(none);
 		m_InputPortCount = 0;
