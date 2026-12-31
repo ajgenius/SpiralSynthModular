@@ -1,19 +1,61 @@
 {
   "schema_version": 1,
-  "name": "Delay 1s",
+  "name": "FB Delay",
   "icon": "CMT",
   "collection": "CMT (Computer Music Toolkit)",
   "type": "panel",
-  "for": {
-    "ladspa": 1060,
-    "ports": [
-      "input control Delay (Seconds)",
-      "input control Dry/Wet Balance",
-      "input audio Input",
-      "output audio Output",
-      "input control Feedback"
-    ]
-  },
+  "for": [
+    {
+      "ladspa": 1060,
+      "ports": [
+        "input control Delay (Seconds)",
+        "input control Dry/Wet Balance",
+        "input audio Input",
+        "output audio Output",
+        "input control Feedback"
+      ]
+    },
+    {
+      "ladspa": 1058,
+      "ports": [
+        "input control Delay (Seconds)",
+        "input control Dry/Wet Balance",
+        "input audio Input",
+        "output audio Output",
+        "input control Feedback"
+      ]
+    },
+    {
+      "ladspa": 1059,
+      "ports": [
+        "input control Delay (Seconds)",
+        "input control Dry/Wet Balance",
+        "input audio Input",
+        "output audio Output",
+        "input control Feedback"
+      ]
+    },
+    {
+      "ladspa": 1061,
+      "ports": [
+        "input control Delay (Seconds)",
+        "input control Dry/Wet Balance",
+        "input audio Input",
+        "output audio Output",
+        "input control Feedback"
+      ]
+    },
+    {
+      "ladspa": 1062,
+      "ports": [
+        "input control Delay (Seconds)",
+        "input control Dry/Wet Balance",
+        "input audio Input",
+        "output audio Output",
+        "input control Feedback"
+      ]
+    }
+  ],
   "ui": {
     "control_contracts": {
       "Controls": 1
@@ -64,7 +106,7 @@
                   },
                   "property": "DEFAULT0",
                   "scale_ticks": 20,
-                  "step": 0.001,
+                  "step": 0.0001,
                   "tooltip": {
                     "default": "Delay (secs)"
                   },
@@ -202,7 +244,7 @@
                     "property": "CONNECTED0"
                   },
                   "max": {
-                    "property": "MAX0"
+                    "property": "REACH0"
                   },
                   "min": {
                     "property": "MIN0"
@@ -211,7 +253,18 @@
                   "on": {
                     "value_changed": [
                       {
-                        "value": "SETDEFAULT",
+                        "value": "CONSIDERVALUE",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      },
+                      {
+                        "ask": {
+                          "warning": "SWITCHWARNING"
+                        },
+                        "value": "SETREACHED",
                         "with": [
                           0,
                           "value"
@@ -223,7 +276,7 @@
                   "page": 0.01,
                   "property": "DEFAULT0",
                   "simple": false,
-                  "step": 0.001,
+                  "step": 0.0001,
                   "tooltip": {
                     "default": "Delay (secs)"
                   },
@@ -367,7 +420,7 @@
             0,
             0,
             202,
-            136
+            164
           ],
           "children": [
             {
@@ -538,16 +591,89 @@
               "name": "ports",
               "step_y": 24,
               "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                108,
+                51,
+                20
+              ],
+              "name": "variant-label",
+              "size": 11,
+              "text": {
+                "default": "Longest"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                65,
+                108,
+                125,
+                20
+              ],
+              "items": [
+                {
+                  "text": "10 ms",
+                  "value": 1058
+                },
+                {
+                  "text": "100 ms",
+                  "value": 1059
+                },
+                {
+                  "text": "1 second",
+                  "value": 1060
+                },
+                {
+                  "text": "5 seconds",
+                  "value": 1061
+                },
+                {
+                  "text": "1 minute",
+                  "value": 1062
+                }
+              ],
+              "name": "variant",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "CONSIDERPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "ask": {
+                      "warning": "SWITCHWARNING"
+                    },
+                    "value": "SELECTPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "UNIQUEID",
+              "size": 11,
+              "tooltip": {
+                "default": "How long the delay can get. A shorter one is finer to set"
+              },
+              "type": "Choice"
             }
           ],
           "name": "settings",
-          "text": "Feedback Delay 1s settings",
+          "text": "Feedback Delay settings",
           "type": "Settings"
         }
       ],
       "height": 124,
       "help": {
-        "default": "An echo of up to a second. Negative feedback turns each repeat over.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+        "default": "An echo that repeats. Negative feedback turns each repeat over. Longest, in the settings, is how long the delay can get, from 10 ms to a minute. Typing a longer one in the numbers offers to change it.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
       },
       "inputs": [
         {
