@@ -210,7 +210,8 @@ bool LADSPAPlugin::Takes(unsigned long id, int port, float value) const
 void LADSPAPlugin::MatchPorts(unsigned long id, vector<int> &inputs, vector<int> &outputs) const
 {
 	const vector<string> *from = m_LADSPAInfo->PortLayout(m_UniqueID), *to = m_LADSPAInfo->PortLayout(id);
-	inputs = Match(Ports(from, "input "), Ports(to, "input "), false);
+	const bool related = find(m_Family.begin(), m_Family.end(), id) != m_Family.end();
+	inputs = Match(Ports(from, "input "), Ports(to, "input "), related);
 	outputs = Match(Ports(from, "output "), Ports(to, "output "), true);
 }
 
