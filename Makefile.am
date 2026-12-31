@@ -70,3 +70,9 @@ if BUILD_LADSPA
 
 # The bundled reverb the LADSPA example asks for, played and listened to.
 endif
+
+check_PROGRAMS = spiral-fft-test
+TESTS = spiral-fft-test
+spiral_fft_test_SOURCES = tests/spiral-fft.c
+spiral_fft_test_CPPFLAGS = $(AM_CPPFLAGS) -I$(top_srcdir)/libs/libspiralcore/include $(FFTW3F_CFLAGS) $(spiral_fft_test_fftw)
+spiral_fft_test_LDADD = libs/libspiralcore/libspiralcore.la $(FFTW3F_LIBS) -lm

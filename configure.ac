@@ -628,6 +628,19 @@ dnl macOS application carries its own copy, so this adds a library to that
 dnl bundle rather than a dependency to anyone's distribution build. Missing
 dnl FFTW costs four plugins out of ninety-eight, so it is not worth failing
 dnl over.
+dnl SpiralFFT stands in for FFTW. By default it is used only when FFTW is
+dnl missing, so the four FFT plugins are still built. --enable-spiral-fft
+dnl forces it even when FFTW is present, which leaves the FFTW build
+dnl available for comparison by configuring without that option.
+dnl --disable-spiral-fft restores the old behaviour: without FFTW those
+dnl four plugins are skipped.
+AC_ARG_ENABLE(
+    spiral-fft,
+    [  --enable-spiral-fft     Use SpiralFFT for the bundled SWH FFT plugins even if FFTW is present
+  --disable-spiral-fft    Do not use SpiralFFT; skip those plugins when FFTW is missing],
+    [spiral_fft_request="$enableval"],
+    [spiral_fft_request="auto"]
+)
 have_fftw3f="no"
 if test "$bundle_ladspa" = "yes"; then
    PKG_CHECK_MODULES([FFTW3F], [fftw3f >= 3.0],
@@ -635,7 +648,7 @@ if test "$bundle_ladspa" = "yes"; then
       [AC_CHECK_LIB([fftw3f], [fftwf_plan_dft_r2c_1d],
          [have_fftw3f="yes" ; FFTW3F_LIBS="-lfftw3f" ; FFTW3F_CFLAGS=""],
          [have_fftw3f="no"])])
-   if test "$have_fftw3f" = "no"; then
+   if test "$have_fftw3f" = "no" && test "$spiral_fft_request" = "no"; then
       AC_MSG_WARN([Single-precision FFTW was not found, so four of the bundled
 swh-plugins will not be built: imp_1199 (Impulse convolver), mbeq_1197
 (Multiband EQ), pitch_scale_1193 (Pitch Scaler) and pitch_scale_1194 (Higher
@@ -653,7 +666,33 @@ directories behind it, so a plugin this build left out is still found there.])
 fi
 AC_SUBST(FFTW3F_CFLAGS)
 AC_SUBST(FFTW3F_LIBS)
-AM_CONDITIONAL([BUNDLE_LADSPA_FFTW], [test "$have_fftw3f" = "yes"])
+
+use_spiral_fft="no"
+build_fft_plugins="no"
+if test "$bundle_ladspa" = "yes"; then
+   if test "$spiral_fft_request" = "yes"; then
+      use_spiral_fft="yes"
+      build_fft_plugins="yes"
+   elif test "$spiral_fft_request" = "no"; then
+      if test "$have_fftw3f" = "yes"; then
+         build_fft_plugins="yes"
+      fi
+   else
+      if test "$have_fftw3f" = "yes"; then
+         build_fft_plugins="yes"
+      else
+         use_spiral_fft="yes"
+         build_fft_plugins="yes"
+      fi
+   fi
+fi
+AM_CONDITIONAL([BUNDLE_LADSPA_FFTW], [test "$build_fft_plugins" = "yes"])
+AM_CONDITIONAL([BUNDLE_LADSPA_SPIRAL_FFT], [test "$use_spiral_fft" = "yes"])
+spiral_fft_test_fftw=""
+if test "$have_fftw3f" = "yes"; then
+   spiral_fft_test_fftw="-DSPIRAL_FFT_HAVE_FFTW"
+fi
+AC_SUBST([spiral_fft_test_fftw])
 
 dnl Check whether liblrdf is present or has been disabled
 lrdf_message=""
@@ -970,7 +1009,9 @@ else
 fi
 printf '%35s - ' "Bundled swh-plugins (LADSPA set)"
 if test "$bundle_ladspa" = "yes"; then
-   if test "$have_fftw3f" = "yes"; then
+   if test "$use_spiral_fft" = "yes"; then
+      printf 'Enabled - all 99, SpiralFFT for the FFT based ones\n'
+   elif test "$build_fft_plugins" = "yes"; then
       printf 'Enabled - all 99, FFTW found\n'
    else
       printf 'Enabled - 95 of 99, no FFTW for the FFT based ones\n'

@@ -76,6 +76,7 @@ libspiralcore_la_SOURCES += Midi/include/MidiMap.h Midi/src/MidiMap.cpp
 
 libspiralcore_la_SOURCES += include/EventClip.h src/EventClip.cpp Plugin/include/ScoreProperty.h Plugin/src/ScoreProperty.cpp
 libspiralcore_la_SOURCES += src/RingBuffer.cpp include/RingBuffer.h src/CommandRingBuffer.cpp include/CommandRingBuffer.h
+libspiralcore_la_SOURCES += src/SpiralFFT.c include/SpiralFFT.h include/SpiralFFTWCompat.h
 
 # The description: a device's state as positional tokens, the form the
 # files have always been written in.
