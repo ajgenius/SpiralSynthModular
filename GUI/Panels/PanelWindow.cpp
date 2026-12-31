@@ -33,6 +33,8 @@
 #include "PanelRegistry.h"
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Choice.H>
+#include <FL/Fl_Double_Window.H>
+#include <FL/Fl_Tabs.H>
 #include <FL/fl_draw.H>
 #include <cstring>
 #include "PanelNode.h"
@@ -560,6 +562,39 @@ namespace Spiral
 			}
 		}
 
+		static Fl_Tabs *Pages(FltkPanel *host)
+		{
+			for (int c = 0; host && c < host->children(); ++c)
+				if (Fl_Tabs *tabs = dynamic_cast<Fl_Tabs *>(host->child(c)))
+					return tabs;
+
+			return NULL;
+		}
+
+		static void KeepPage(FltkPanel *from, FltkPanel *to)
+		{
+			Fl_Tabs *open = Pages(from), *tabs = Pages(to);
+			const char *title = open && open->value() ? open->value()->label() : NULL;
+
+			for (int c = 0; title && tabs && c < tabs->children(); ++c)
+				if (tabs->child(c)->label() && !strcmp(tabs->child(c)->label(), title))
+				{
+					tabs->value(tabs->child(c));
+					return;
+				}
+		}
+
+		static void KeepSettings(FltkPanel *from, FltkPanel *to)
+		{
+			Fl_Double_Window *open = from ? from->Settings() : NULL, *settings = to->Settings();
+
+			if (!open || !open->shown() || !settings)
+				return;
+
+			settings->position(open->x(), open->y());
+			settings->show();
+		}
+
 		void PanelWindow::Rebuild()
 		{
 			SpiralPlugin *plugin = Plugin();
@@ -571,6 +606,8 @@ namespace Spiral
 			if (!host)
 				return;
 
+			KeepPage(m_Host, host);
+			KeepSettings(m_Host, host);
 			remove(m_Host);
 			delete m_Host;
 			m_Host = host;
