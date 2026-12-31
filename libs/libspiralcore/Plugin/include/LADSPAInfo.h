@@ -79,6 +79,8 @@ public:
 
 	const std::vector<std::string> *PortLayout(unsigned long id) const;
 	static std::vector<std::string> PortLayout(const LADSPA_Descriptor &descriptor);
+	static bool StartingRange(const LADSPA_PortRangeHint *hint, float rate, float &low, float &high, float &start);
+	bool InputRange(unsigned long id, int input, float rate, float &low, float &high, float &start) const;
 	std::string GetPluginNameByID(unsigned long unique_id) const;
 	bool Describe(unsigned long id, const std::string &collection, std::vector<std::string> &lines) const;
 
@@ -126,6 +128,7 @@ private:
 		std::string                 Copyright;
 		const LADSPA_Descriptor    *Descriptor;
 		std::vector<std::string>    Ports;
+		std::vector<LADSPA_PortRangeHint> InputHints;
 	};
 
 	struct RDFURIInfo

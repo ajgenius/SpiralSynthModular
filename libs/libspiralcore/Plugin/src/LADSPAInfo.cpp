@@ -28,6 +28,7 @@
 #include <sstream>
 #include <algorithm>
 #include <stdio.h>
+#include <cmath>
 #include <cstring>
 #include <cstdlib>
 
@@ -351,6 +352,114 @@ bool LADSPAInfo::Describe(unsigned long id, const string &collection, vector<str
 	return true;
 }
 
+bool LADSPAInfo::InputRange(unsigned long id, int input, float rate, float &low, float &high, float &start) const
+{
+	IDMap::const_iterator entry = m_IDLookup.find(id);
+
+	if (entry == m_IDLookup.end() || input < 0 || input >= (int)m_Plugins[entry->second].InputHints.size())
+		return false;
+
+	return StartingRange(&m_Plugins[entry->second].InputHints[input], rate, low, high, start);
+}
+
+bool LADSPAInfo::StartingRange(const LADSPA_PortRangeHint *hint, float rate, float &low, float &high, float &start)
+{
+	low = -1.0f;
+	high = 1.0f;
+	start = 0.0f;
+
+	if (!hint)
+		return false;
+
+	const LADSPA_PortRangeHintDescriptor HintDesc = hint->HintDescriptor;
+	if (LADSPA_IS_HINT_BOUNDED_BELOW(HintDesc))
+	{
+		low=hint->LowerBound;
+		if (LADSPA_IS_HINT_SAMPLE_RATE(HintDesc))
+		{
+			low*=rate;
+		}
+	}
+	if (LADSPA_IS_HINT_BOUNDED_ABOVE(HintDesc))
+	{
+		high=hint->UpperBound;
+		if (LADSPA_IS_HINT_SAMPLE_RATE(HintDesc))
+		{
+			high*=rate;
+		}
+	}
+
+#ifdef LADSPA_VERSION
+	if (LADSPA_IS_HINT_HAS_DEFAULT(HintDesc)) {
+		if (LADSPA_IS_HINT_DEFAULT_1(HintDesc)) {
+			start = 1.0f;
+		} else if (LADSPA_IS_HINT_DEFAULT_100(HintDesc)) {
+			start = 100.0f;
+		} else if (LADSPA_IS_HINT_DEFAULT_440(HintDesc)) {
+			start = 440.0f;
+		} else {
+			if (LADSPA_IS_HINT_DEFAULT_MINIMUM(HintDesc) &&
+			    LADSPA_IS_HINT_BOUNDED_BELOW(HintDesc)) {
+				start=hint->LowerBound;
+			} else if (LADSPA_IS_HINT_DEFAULT_MAXIMUM(HintDesc) &&
+			           LADSPA_IS_HINT_BOUNDED_ABOVE(HintDesc)) {
+				start=hint->UpperBound;
+			} else if (LADSPA_IS_HINT_BOUNDED_BELOW(HintDesc) &&
+			           LADSPA_IS_HINT_BOUNDED_ABOVE(HintDesc)) {
+				float lp = 0.0f, up = 0.0f;
+				float min = hint->LowerBound;
+				float max = hint->UpperBound;
+				if (LADSPA_IS_HINT_DEFAULT_LOW(HintDesc)) {
+					lp = 0.75f;
+					up = 0.25f;
+				} else if (LADSPA_IS_HINT_DEFAULT_MIDDLE(HintDesc)) {
+					lp = 0.5f;
+					up = 0.5f;
+				} else if (LADSPA_IS_HINT_DEFAULT_HIGH(HintDesc)) {
+					lp = 0.25f;
+					up = 0.75f;
+				}
+
+				if (LADSPA_IS_HINT_LOGARITHMIC(HintDesc)) {
+					if (min==0.0f || max==0.0f) {
+						start = 0.0f;
+					} else {
+						bool neg_min = min < 0.0f ? true : false;
+						bool neg_max = max < 0.0f ? true : false;
+
+						if (!neg_min && !neg_max) {
+							start = exp(log(min) * lp + log(max) * up);
+						} else if (neg_min && neg_max) {
+							start = -exp(log(-min) * lp + log(-max) * up);
+						} else {
+							start = min * lp + max * up;
+						}
+					}
+				} else {
+					start = min * lp + max * up;
+				}
+			}
+			if (LADSPA_IS_HINT_SAMPLE_RATE(HintDesc)) {
+				start *= rate;
+			}
+			if (LADSPA_IS_HINT_INTEGER(HintDesc)) {
+				start = floorf(start);
+			}
+		}
+	}
+#else
+#warning ************************************
+#warning Your LADSPA header is out of date!
+#warning Please get the latest sdk from
+#warning     www.ladspa.org
+#warning Defaults will not be used.
+#warning ************************************
+	start = 0.0f;
+#endif
+
+	return LADSPA_IS_HINT_BOUNDED_BELOW(HintDesc) && LADSPA_IS_HINT_BOUNDED_ABOVE(HintDesc);
+}
+
 vector<string> LADSPAInfo::PortLayout(const LADSPA_Descriptor &descriptor)
 {
 	vector<string> ports;
@@ -625,6 +734,11 @@ LADSPAInfo::ExaminePluginLibrary(const string path,
 						pi.Copyright = desc->Copyright ? desc->Copyright : "";
 						pi.Descriptor = NULL;
 						pi.Ports = PortLayout(*desc);
+
+						for (unsigned long p = 0; desc->PortDescriptors && desc->PortRangeHints && p < desc->PortCount; ++p)
+							if (LADSPA_IS_PORT_INPUT(desc->PortDescriptors[p]))
+								pi.InputHints.push_back(desc->PortRangeHints[p]);
+
 						m_Plugins.push_back(pi);
 
 						unsigned long in_port_count = 0;
