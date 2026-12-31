@@ -446,6 +446,12 @@ bool LADSPAInfo::StartingRange(const LADSPA_PortRangeHint *hint, float rate, flo
 				start = floorf(start);
 			}
 		}
+
+		if (LADSPA_IS_HINT_BOUNDED_ABOVE(HintDesc) && start > high)
+			start = high;
+
+		if (LADSPA_IS_HINT_BOUNDED_BELOW(HintDesc) && start < low)
+			start = low;
 	}
 #else
 #warning ************************************
