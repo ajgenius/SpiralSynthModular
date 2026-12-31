@@ -217,6 +217,7 @@ namespace Spiral
 			CheckView *m_Box;
 			bool m_HasChoice;
 			double m_Choice;
+			std::vector<double> m_Also;
 		};
 
 		class LabelControl: public PanelControl

@@ -105,6 +105,7 @@
     "RadioButton": {
       "extends": "Controls::Control",
       "attributes": {
+        "also": ["array"],
         "choice": ["integer"],
         "glyph": ["string"],
         "property": ["string"],

@@ -357,6 +357,11 @@ namespace Spiral
 			m_HasChoice(node.Get("choice") != NULL),
 			m_Choice(NumberOf(node.Get("choice"), 0))
 		{
+			const Spumoni::JSON *also = node.Get("also");
+
+			for (size_t v = 0; also && v < also->Size(); ++v)
+				m_Also.push_back(NumberOf(also->At(v), 0));
+
 			if (m_Box)
 				Adopt(m_Box);
 		}
@@ -385,6 +390,9 @@ namespace Spiral
 
 		bool CheckBoxControl::Selects(double value) const
 		{
+			if (std::find(m_Also.begin(), m_Also.end(), value) != m_Also.end())
+				return true;
+
 			return m_HasChoice ? value == m_Choice : value != 0;
 		}
 
