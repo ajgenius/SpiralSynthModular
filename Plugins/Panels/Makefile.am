@@ -20,6 +20,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	DJEQ/info.json \
 	DJFlanger/info.json \
 	Dyson/info.json \
+	EchoDelay/info.json \
 	FastOverdrive/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
@@ -66,7 +67,11 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	SC3/info.json \
 	SC4/info.json \
 	SE4/info.json \
+	SimpleCompressor/info.json \
+	SimpleExpander/info.json \
+	SimpleLimiter/info.json \
 	SmoothDecimator/info.json \
+	SmoothLimiter/info.json \
 	StateVariableFilter/info.json \
 	StepSequencer/info.json \
 	SynDrum/info.json \
@@ -124,6 +129,8 @@ djflangerdir = @PLUGINDIR@/panels/DJFlanger
 dist_djflanger_DATA = DJFlanger/info.json
 dysondir = @PLUGINDIR@/panels/Dyson
 dist_dyson_DATA = Dyson/info.json
+echodelaydir = @PLUGINDIR@/panels/EchoDelay
+dist_echodelay_DATA = EchoDelay/info.json
 fastoverdrivedir = @PLUGINDIR@/panels/FastOverdrive
 dist_fastoverdrive_DATA = FastOverdrive/info.json
 feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
@@ -216,8 +223,16 @@ sc4dir = @PLUGINDIR@/panels/SC4
 dist_sc4_DATA = SC4/info.json
 se4dir = @PLUGINDIR@/panels/SE4
 dist_se4_DATA = SE4/info.json
+simplecompressordir = @PLUGINDIR@/panels/SimpleCompressor
+dist_simplecompressor_DATA = SimpleCompressor/info.json
+simpleexpanderdir = @PLUGINDIR@/panels/SimpleExpander
+dist_simpleexpander_DATA = SimpleExpander/info.json
+simplelimiterdir = @PLUGINDIR@/panels/SimpleLimiter
+dist_simplelimiter_DATA = SimpleLimiter/info.json
 smoothdecimatordir = @PLUGINDIR@/panels/SmoothDecimator
 dist_smoothdecimator_DATA = SmoothDecimator/info.json
+smoothlimiterdir = @PLUGINDIR@/panels/SmoothLimiter
+dist_smoothlimiter_DATA = SmoothLimiter/info.json
 statevariablefilterdir = @PLUGINDIR@/panels/StateVariableFilter
 dist_statevariablefilter_DATA = StateVariableFilter/info.json
 stepsequencerdir = @PLUGINDIR@/panels/StepSequencer
