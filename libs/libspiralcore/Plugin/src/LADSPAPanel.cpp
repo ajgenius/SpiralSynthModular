@@ -620,6 +620,10 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 		JSON *panel = custom->Get("panel")->Duplicate();
 		panel->SetOwned("modes", Modes());
 		root->SetOwned("panel", panel);
+
+		if (const JSON *state = custom->Get("state"))
+			root->SetOwned("state", state->Duplicate());
+
 		delete children;
 		Document = root->Stringify(false);
 		delete root;

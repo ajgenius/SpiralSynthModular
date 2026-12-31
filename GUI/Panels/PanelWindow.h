@@ -21,6 +21,7 @@
 
 #include "ClassicCurvePanel.h"
 #include "SpiralPluginGUI.h"
+#include "DataSource.h"
 #include <map>
 #include <string>
 
@@ -93,6 +94,7 @@ namespace Spiral
 			std::string m_DocumentPath;
 			bool m_Generated;
 			unsigned m_Generation;
+			std::map<std::string, Spiral::Data::ControlValue> m_State;
 		};
 	}
 }

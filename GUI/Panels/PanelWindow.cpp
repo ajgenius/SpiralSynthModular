@@ -469,6 +469,7 @@ namespace Spiral
 			}
 
 			m_Panel->LoadState(values);
+			m_State = values;
 
 			std::map<std::string, ControlValue>::const_iterator layout = values.find("LAYOUT");
 
@@ -606,12 +607,16 @@ namespace Spiral
 			if (!host)
 				return;
 
+			if (m_Panel)
+				m_Panel->SaveState(m_State);
+
 			KeepPage(m_Host, host);
 			KeepSettings(m_Host, host);
 			remove(m_Host);
 			delete m_Host;
 			m_Host = host;
 			m_Panel = &host->Model();
+			m_Panel->LoadState(m_State);
 			m_ConfigControl = config;
 			host->position(x() + Margin, y() + TitleHeight);
 			add(host);
