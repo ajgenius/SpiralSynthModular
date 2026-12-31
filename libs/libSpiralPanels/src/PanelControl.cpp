@@ -834,7 +834,12 @@ namespace Spiral
 				if (asked.empty() && warned.empty())
 					return Spiral::Data::Handlers::Yes;
 
-				return Dialogs::Get() ? Dialogs::Get()->Ask(asked, warned) : Spiral::Data::Handlers::No;
+				const Spiral::Data::Handlers::Answer unasked =
+					asked.empty() ? Spiral::Data::Handlers::Cancel : Spiral::Data::Handlers::No;
+				const Spiral::Data::Handlers::Answer answer = Dialogs::Get() ? Dialogs::Get()->Ask(asked, warned) : unasked;
+				m_Wrote |= answer == Spiral::Data::Handlers::Cancel;
+
+				return answer;
 			}
 
 			double Attribute(const std::string &control, const std::string &attribute) const

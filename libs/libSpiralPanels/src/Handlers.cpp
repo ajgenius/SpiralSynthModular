@@ -119,9 +119,12 @@ namespace Spiral
 			bool AskFirst(const Spumoni::JSON *ask, const Handlers::Scope &scope, Handlers::Action &out,
 				      std::string &problem)
 			{
-				if (ask->GetType() != Spumoni::JSON::Object || !IsString(ask->Get("question")) ||
-				    !IsString(ask->Get("no")))
-					return Refuse(problem, "ask names a question and the value to write for no");
+				const bool object = ask->GetType() == Spumoni::JSON::Object;
+				const Spumoni::JSON *question = object ? ask->Get("question") : NULL, *no = object ? ask->Get("no") : NULL;
+				const bool warns = object && !question && !no && ask->Get("warning");
+
+				if (!warns && !(IsString(question) && IsString(no)))
+					return Refuse(problem, "ask names a question and the value to write for no, or a warning");
 
 				const std::vector<std::string> keys = ask->Keys();
 				for (size_t i = 0; i < keys.size(); ++i)
@@ -136,9 +139,9 @@ namespace Spiral
 						return Refuse(problem, "ask's " + keys[i] + " is not a known property");
 				}
 
-				out.question = ask->Get("question")->Text();
+				out.question = question ? question->Text() : std::string();
 				out.warning = ask->Get("warning") ? ask->Get("warning")->Text() : std::string();
-				out.refused = ControlValue(ask->Get("no")->Text());
+				out.refused = ControlValue(no ? no->Text() : std::string());
 				return true;
 			}
 
@@ -417,7 +420,8 @@ namespace Spiral
 				{
 				case Action::Write:
 				{
-					const Answer answer = action.question.empty() ? Yes : sink.Ask(action.question, action.warning);
+					const Answer answer = action.question.empty() && action.warning.empty()
+						? Yes : sink.Ask(action.question, action.warning);
 					if (answer == Cancel)
 						return;
 
