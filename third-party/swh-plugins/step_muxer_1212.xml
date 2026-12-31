@@ -47,7 +47,7 @@
 
     <callback event="run"><![CDATA[
       unsigned long pos;
-      float fade_inc = 1.0f / (xfadet * sample_rate * 1000.0f);
+      float fade_inc = xfadet > 0.0f ? 1000.0f / (xfadet * sample_rate) : 1.0f;
       float accum;
       int ch;
 
