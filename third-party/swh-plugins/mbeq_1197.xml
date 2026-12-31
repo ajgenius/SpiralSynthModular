@@ -123,6 +123,10 @@ fifo_pos = 0;
 			free(plugin_data->bin_base);
 			free(plugin_data->bin_delta);
 			free(plugin_data->db_table);
+#ifdef SPIRAL_FFT
+			fftwf_destroy_plan(plugin_data->plan_rc);
+			fftwf_destroy_plan(plugin_data->plan_cr);
+#endif
 		]]></callback>
 
 		<callback event="run"><![CDATA[
