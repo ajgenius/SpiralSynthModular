@@ -745,8 +745,15 @@ namespace Spiral
 
 		void DeviceSource::Wait()
 		{
-			if (m_Plugin && m_Plugin->GetChannelHandler())
-				m_Plugin->GetChannelHandler()->Wait();
+			ChannelHandler *ch = m_Plugin ? m_Plugin->GetChannelHandler() : NULL;
+
+			if (!ch)
+				return;
+
+			while (ch->CommandsQueued())
+				ch->Wait();
+
+			ch->Wait();
 		}
 
 		class DeviceSource::FeedReader: public Feed
