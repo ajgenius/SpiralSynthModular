@@ -92,6 +92,7 @@
 	  current_ch = (current_ch + 1) % 8;
 	  ch_state[current_ch] = FADE_IN;
         }
+        last_clock = clock[pos];
       }
 
       // Save state data
