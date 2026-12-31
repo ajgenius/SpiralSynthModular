@@ -1,0 +1,899 @@
+{
+  "schema_version": 1,
+  "name": "Granular",
+  "icon": "CMT",
+  "collection": "CMT (Computer Music Toolkit)",
+  "type": "panel",
+  "for": {
+    "ladspa": 1096,
+    "ports": [
+      "input audio Input",
+      "output audio Output",
+      "input control Density (Grains/s)",
+      "input control Scatter (s)",
+      "input control Grain Length (s)",
+      "input control Grain Attack (s)"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            128,
+            120
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    15,
+                    1,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "density",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "tooltip": {
+                    "default": "Density (per s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    15,
+                    41,
+                    40,
+                    11
+                  ],
+                  "name": "density-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Density"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    15,
+                    52,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "length",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "tooltip": {
+                    "default": "Length (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    15,
+                    92,
+                    40,
+                    11
+                  ],
+                  "name": "length-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Length"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    71,
+                    1,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "scatter",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Scatter (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    71,
+                    41,
+                    40,
+                    11
+                  ],
+                  "name": "scatter-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Scatter"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    71,
+                    52,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "attack",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "tooltip": {
+                    "default": "Attack (s)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    71,
+                    92,
+                    40,
+                    11
+                  ],
+                  "name": "attack-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Attack"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    3,
+                    14,
+                    59,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "density-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "simple": true,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Density (per s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    34,
+                    59,
+                    11
+                  ],
+                  "name": "density-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Density (per s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    64,
+                    14,
+                    59,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED2"
+                  },
+                  "max": {
+                    "property": "MAX2"
+                  },
+                  "min": {
+                    "property": "MIN2"
+                  },
+                  "name": "scatter-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          2,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT2",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Scatter (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    64,
+                    34,
+                    59,
+                    11
+                  ],
+                  "name": "scatter-number-label",
+                  "size": 8,
+                  "text": {
+                    "default": "Scatter (s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    59,
+                    59,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "length-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Length (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    79,
+                    59,
+                    11
+                  ],
+                  "name": "length-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Length (s)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    64,
+                    59,
+                    59,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED4"
+                  },
+                  "max": {
+                    "property": "MAX4"
+                  },
+                  "min": {
+                    "property": "MIN4"
+                  },
+                  "name": "attack-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          4,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT4",
+                  "simple": true,
+                  "step": 0.001,
+                  "tooltip": {
+                    "default": "Attack (s)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    64,
+                    79,
+                    59,
+                    11
+                  ],
+                  "name": "attack-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Attack (s)"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            400,
+            160
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                196,
+                8,
+                70,
+                16
+              ],
+              "name": "min-heading",
+              "size": 11,
+              "text": {
+                "default": "Min"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                270,
+                8,
+                70,
+                16
+              ],
+              "name": "max-heading",
+              "size": 11,
+              "text": {
+                "default": "Max"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                346,
+                8,
+                44,
+                16
+              ],
+              "name": "clamp-heading",
+              "size": 11,
+              "text": {
+                "default": "Clamp"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "density",
+                  "input": 1,
+                  "text": "Density (per s)"
+                },
+                {
+                  "id": "scatter",
+                  "input": 2,
+                  "text": "Scatter (s)"
+                },
+                {
+                  "id": "length",
+                  "input": 3,
+                  "text": "Length (s)"
+                },
+                {
+                  "id": "attack",
+                  "input": 4,
+                  "text": "Attack (s)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                196,
+                28,
+                176,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    74,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    156,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stretch a wire's -1 to 1 over Min to Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.1f",
+                  "id": "density",
+                  "input": 1
+                }
+              ],
+              "name": "ranges-1",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                196,
+                76,
+                176,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-min",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMIN",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MIN{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    74,
+                    0,
+                    70,
+                    18
+                  ],
+                  "format": "{format}",
+                  "name": "{id}-max",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETMAX",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "MAX{input}",
+                  "type": "TextEntry"
+                },
+                {
+                  "bounds": [
+                    156,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-clamp",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETCLAMP",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "CLAMP{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stretch a wire's -1 to 1 over Min to Max"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "format": "%.3f",
+                  "id": "length",
+                  "input": 3
+                },
+                {
+                  "format": "%.3f",
+                  "id": "attack",
+                  "input": 4
+                }
+              ],
+              "name": "ranges-2",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Granular Scatter Processor settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 124,
+      "help": {
+        "default": "Cuts the sound into grains and scatters them. Density is how many a second, and scatter how far back they are taken from. Length is how long each one lasts, and attack how long it takes to reach full volume. Many long grains together get loud.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 126
+    },
+    "properties": [
+      {
+        "default": 10,
+        "property": "DEFAULT1"
+      },
+      {
+        "default": 0.1,
+        "property": "DEFAULT3"
+      },
+      {
+        "default": 0.02,
+        "property": "DEFAULT4"
+      },
+      {
+        "default": 100,
+        "property": "MAX1"
+      },
+      {
+        "default": 0.001,
+        "property": "MIN3"
+      }
+    ]
+  }
+}

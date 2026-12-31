@@ -1,0 +1,537 @@
+{
+  "schema_version": 1,
+  "name": "Freq Shift CV",
+  "icon": "SWH",
+  "collection": "SWH Plugins",
+  "type": "panel",
+  "for": {
+    "ladspa": 1432,
+    "ports": [
+      "input control Base shift",
+      "input control Mix (-1=down, +1=up)",
+      "input audio Input",
+      "input control CV Attenuation",
+      "input audio Shift CV",
+      "output audio Down out",
+      "output audio Up out",
+      "output audio Mix out",
+      "output control latency"
+    ]
+  },
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            0,
+            0,
+            118,
+            120
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    3,
+                    17,
+                    60,
+                    60
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "mapping": "sqrt",
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "shift",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "scale_ticks": 20,
+                  "tooltip": {
+                    "default": "Shift (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    3,
+                    77,
+                    60,
+                    11
+                  ],
+                  "name": "shift-label",
+                  "text": {
+                    "default": "Shift (Hz)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    70,
+                    1,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "cv",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT3",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "CV"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    66,
+                    41,
+                    48,
+                    11
+                  ],
+                  "name": "cv-label",
+                  "text": {
+                    "default": "CV"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    70,
+                    52,
+                    40,
+                    40
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "mix",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "step": 0.01,
+                  "tooltip": {
+                    "default": "Mix"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    62,
+                    92,
+                    56,
+                    11
+                  ],
+                  "name": "mix-label",
+                  "text": {
+                    "default": "Mix"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    3,
+                    3,
+                    110,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "shift-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 10,
+                  "property": "DEFAULT0",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Shift (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    23,
+                    110,
+                    11
+                  ],
+                  "name": "shift-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Shift (Hz)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    36,
+                    110,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED3"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX3"
+                  },
+                  "min": {
+                    "property": "MIN3"
+                  },
+                  "name": "cv-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          3,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 10,
+                  "property": "DEFAULT3",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "CV"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    56,
+                    110,
+                    11
+                  ],
+                  "name": "cv-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "CV (%)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    70,
+                    110,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "mix-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 10,
+                  "property": "DEFAULT1",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Mix"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    90,
+                    110,
+                    11
+                  ],
+                  "name": "mix-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Mix (%)"
+                  },
+                  "type": "Label"
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            202,
+            136
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "shift",
+                  "input": 0,
+                  "text": "Shift (Hz)"
+                },
+                {
+                  "id": "mix",
+                  "input": 1,
+                  "text": "Mix"
+                },
+                {
+                  "id": "cv",
+                  "input": 3,
+                  "text": "CV"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "Bode Frequency Shifter with CV settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 124,
+      "help": {
+        "default": "Moves every frequency by the same amount, so chords and notes go out of tune with themselves. One output is shifted down, one up, and Mix sets the third, from down at the left to up at the right.\n\nA wire into Shift CV adds to the shift: 1 is 1000 Hz with CV all the way up. It cannot go below 0.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 116
+    }
+  }
+}

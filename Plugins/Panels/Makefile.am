@@ -4,6 +4,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	AnalogueOscillator/info.json \
 	AutoPhaser/info.json \
 	BodeShifter/info.json \
+	BodeShifterCV/info.json \
 	ButterworthCrossover/info.json \
 	ButterworthHighPass/info.json \
 	ButterworthLowPass/info.json \
@@ -17,6 +18,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	Decimator/info.json \
 	Delayorama/info.json \
 	Diode/info.json \
+	Disintegrator/info.json \
 	DJEQ/info.json \
 	DJFlanger/info.json \
 	Dyson/info.json \
@@ -36,6 +38,8 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	GlameHighPass/info.json \
 	GlameLowPass/info.json \
 	Gong/info.json \
+	GongBeater/info.json \
+	GranularScatter/info.json \
 	GSM/info.json \
 	GVerb/info.json \
 	HardLimiter/info.json \
@@ -70,6 +74,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	SimpleCompressor/info.json \
 	SimpleExpander/info.json \
 	SimpleLimiter/info.json \
+	Sledgehammer/info.json \
 	SmoothDecimator/info.json \
 	SmoothLimiter/info.json \
 	StateVariableFilter/info.json \
@@ -97,6 +102,8 @@ autophaserdir = @PLUGINDIR@/panels/AutoPhaser
 dist_autophaser_DATA = AutoPhaser/info.json
 bodeshifterdir = @PLUGINDIR@/panels/BodeShifter
 dist_bodeshifter_DATA = BodeShifter/info.json
+bodeshiftercvdir = @PLUGINDIR@/panels/BodeShifterCV
+dist_bodeshiftercv_DATA = BodeShifterCV/info.json
 butterworthcrossoverdir = @PLUGINDIR@/panels/ButterworthCrossover
 dist_butterworthcrossover_DATA = ButterworthCrossover/info.json
 butterworthhighpassdir = @PLUGINDIR@/panels/ButterworthHighPass
@@ -123,6 +130,8 @@ delayoramadir = @PLUGINDIR@/panels/Delayorama
 dist_delayorama_DATA = Delayorama/info.json
 diodedir = @PLUGINDIR@/panels/Diode
 dist_diode_DATA = Diode/info.json
+disintegratordir = @PLUGINDIR@/panels/Disintegrator
+dist_disintegrator_DATA = Disintegrator/info.json
 djeqdir = @PLUGINDIR@/panels/DJEQ
 dist_djeq_DATA = DJEQ/info.json
 djflangerdir = @PLUGINDIR@/panels/DJFlanger
@@ -161,6 +170,10 @@ glamelowpassdir = @PLUGINDIR@/panels/GlameLowPass
 dist_glamelowpass_DATA = GlameLowPass/info.json
 gongdir = @PLUGINDIR@/panels/Gong
 dist_gong_DATA = Gong/info.json
+gongbeaterdir = @PLUGINDIR@/panels/GongBeater
+dist_gongbeater_DATA = GongBeater/info.json
+granularscatterdir = @PLUGINDIR@/panels/GranularScatter
+dist_granularscatter_DATA = GranularScatter/info.json
 gsmdir = @PLUGINDIR@/panels/GSM
 dist_gsm_DATA = GSM/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
@@ -229,6 +242,8 @@ simpleexpanderdir = @PLUGINDIR@/panels/SimpleExpander
 dist_simpleexpander_DATA = SimpleExpander/info.json
 simplelimiterdir = @PLUGINDIR@/panels/SimpleLimiter
 dist_simplelimiter_DATA = SimpleLimiter/info.json
+sledgehammerdir = @PLUGINDIR@/panels/Sledgehammer
+dist_sledgehammer_DATA = Sledgehammer/info.json
 smoothdecimatordir = @PLUGINDIR@/panels/SmoothDecimator
 dist_smoothdecimator_DATA = SmoothDecimator/info.json
 smoothlimiterdir = @PLUGINDIR@/panels/SmoothLimiter
