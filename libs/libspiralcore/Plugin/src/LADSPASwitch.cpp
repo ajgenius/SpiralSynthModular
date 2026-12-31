@@ -215,7 +215,7 @@ void LADSPAPlugin::MatchPorts(unsigned long id, vector<int> &inputs, vector<int>
 	outputs = Match(Ports(from, "output "), Ports(to, "output "), true);
 }
 
-string LADSPAPlugin::Losses(unsigned long id)
+string LADSPAPlugin::Losses(unsigned long id, bool wiresOnly)
 {
 	const vector<string> *layout = m_LADSPAInfo->PortLayout(m_UniqueID);
 	const Ports from(layout, "input "), sent(layout, "output ");
@@ -229,7 +229,7 @@ string LADSPAPlugin::Losses(unsigned long id)
 
 		if (inputs[p] < 0 && GetInput(p))
 			wires.push_back(from.Names[p]);
-		else if (changed && !GetInput(p) && (inputs[p] < 0 || (changed & 1u << DefaultValue && !Takes(id, inputs[p], m_InputPortDefault[p]))))
+		else if (!wiresOnly && changed && !GetInput(p) && (inputs[p] < 0 || (changed & 1u << DefaultValue && !Takes(id, inputs[p], m_InputPortDefault[p]))))
 			settings.push_back(from.Names[p]);
 	}
 
@@ -251,9 +251,9 @@ void LADSPAPlugin::WordSwitch(const string &text)
 	snprintf(m_SwitchWarning, sizeof(m_SwitchWarning), "%s", text.c_str());
 }
 
-void LADSPAPlugin::ConsiderPlugin(unsigned long id)
+void LADSPAPlugin::ConsiderPlugin(unsigned long id, bool wiresOnly)
 {
-	const string losses = m_PlugDesc && id != m_UniqueID ? Losses(id) : string();
+	const string losses = m_PlugDesc && id != m_UniqueID ? Losses(id, wiresOnly) : string();
 	const string name = id ? m_LADSPAInfo->GetPluginNameByID(id) : string();
 	WordSwitch(losses.empty() ? losses
 		: (id ? name + " has no place for these, so they will be lost:\n" : "These will be lost:\n") + losses);
@@ -309,7 +309,7 @@ void LADSPAPlugin::ConsiderValue(int port, float value)
 	if (!m_Reached)
 		return;
 
-	const string losses = Losses(m_Reached);
+	const string losses = Losses(m_Reached, false);
 	ostringstream text;
 	text << m_LADSPAInfo->GetPluginNameByID(m_UniqueID) << " stops at " << high << ".\n\nChange it to "
 		<< m_LADSPAInfo->GetPluginNameByID(m_Reached) << ", which goes up to " << most << "?\n";

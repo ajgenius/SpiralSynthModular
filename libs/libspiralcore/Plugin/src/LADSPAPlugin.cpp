@@ -207,6 +207,7 @@ LADSPAPlugin::LADSPAPlugin()
 		args.clear();
 		args.push_back("SetUniqueID");
 		m_AudioCH->RegisterCommand("CONSIDERPLUGIN", CONSIDERPLUGIN, args, "i");
+		m_AudioCH->RegisterCommand("CONSIDERWIRES", CONSIDERWIRES, args, "i");
 		m_AudioCH->RegisterCommand("ADDFAMILY", ADDFAMILY, args, "i");
 		args.clear();
 		args.push_back("SetInputPortIndex");
@@ -718,7 +719,12 @@ void LADSPAPlugin::ExecuteCommands()
 			break;
 			case (CONSIDERPLUGIN):
 			{
-				ConsiderPlugin(m_InData.UniqueID);
+				ConsiderPlugin(m_InData.UniqueID, false);
+			}
+			break;
+			case (CONSIDERWIRES):
+			{
+				ConsiderPlugin(m_InData.UniqueID, true);
 			}
 			break;
 			case (CONSIDERVALUE):

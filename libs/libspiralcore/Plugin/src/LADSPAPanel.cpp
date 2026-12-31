@@ -405,11 +405,11 @@ static void SendOffered(ChannelHandler &channels, const JSON *rules, const vecto
 	for (size_t n = 0; rules && n < rules->Size(); ++n)
 	{
 		const JSON *input = rules->At(n)->Get("input"), *starts = rules->At(n)->Get("default");
-		if (!input || input->GetType() != JSON::Number ||
-		    (!AlwaysOffered(*rules->At(n)) && !(starts && starts->GetType() == JSON::Boolean && starts->AsBool())))
+		const bool always = AlwaysOffered(*rules->At(n));
+		if (!input || input->GetType() != JSON::Number || (!always && !(starts && starts->GetType() == JSON::Boolean)))
 			continue;
 
-		const int args[] = {atoi(input->Text().c_str()), 1};
+		const int args[] = {atoi(input->Text().c_str()), always || starts->AsBool()};
 
 		if (IsKept(kept, args[0], EnabledFlag) && !AlwaysOffered(*rules->At(n)))
 			continue;

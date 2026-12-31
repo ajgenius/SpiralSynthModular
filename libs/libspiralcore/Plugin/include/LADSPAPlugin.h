@@ -222,6 +222,7 @@ public:
 		OFFERCONTROLS,
 		FOLLOWSTEPS,
 		CONSIDERPLUGIN,
+		CONSIDERWIRES,
 		CONSIDERVALUE,
 		SETREACHED,
 		ADDFAMILY,
@@ -246,10 +247,10 @@ private:
 	unsigned Changed(size_t port);
 	bool Takes(unsigned long id, int port, float value) const;
 	void Keep(int port, unsigned fields, const InputSetting &setting);
-	std::string Losses(unsigned long id);
+	std::string Losses(unsigned long id, bool wiresOnly);
 	void WordSwitch(const std::string &text);
 	void AddFamily(unsigned long id);
-	void ConsiderPlugin(unsigned long id);
+	void ConsiderPlugin(unsigned long id, bool wiresOnly);
 	void ConsiderValue(int port, float value);
 	void SetReached(int port, float value);
 	bool UpdatePlugin(unsigned long UniqueID);
