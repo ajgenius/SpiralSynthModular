@@ -1382,6 +1382,10 @@ bool LADSPAPlugin::UpdatePlugin(unsigned long UniqueID)
 	}
 
 	m_SSMPluginReset = false;
+
+	if (!m_PluginInfo.NumInputs && !m_PluginInfo.NumOutputs)
+		UpdatePluginInfoWithHost();
+
 	if (UniqueID)
 	{
 		m_UniqueID = UniqueID;
