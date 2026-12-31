@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "name": "One Pole",
+  "icon": "CMT",
+  "collection": "CMT (Computer Music Toolkit)",
+  "type": "panel",
+  "for": [
+    {
+      "ladspa": 1051,
+      "ports": [
+        "input control Cutoff Frequency (Hz)",
+        "input audio Input",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1052,
+      "ports": [
+        "input control Cutoff Frequency (Hz)",
+        "input audio Input",
+        "output audio Output"
+      ]
+    }
+  ],
+  "ui": {
+    "control_contracts": {
+      "Controls": 1,
+      "Basic": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            42,
+            41,
+            77,
+            20
+          ],
+          "choice": 1052,
+          "name": "kind-high-pass",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "text": "High pass",
+          "tooltip": {
+            "default": "Keeps what is above the cutoff"
+          },
+          "type": "Basic::LEDButton"
+        },
+        {
+          "bounds": [
+            42,
+            19,
+            73,
+            20
+          ],
+          "choice": 1051,
+          "name": "kind-low-pass",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "text": "Low pass",
+          "tooltip": {
+            "default": "Keeps what is below the cutoff"
+          },
+          "type": "Basic::LEDButton"
+        },
+        {
+          "bounds": [
+            13,
+            6,
+            20,
+            70
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "mapping": {
+            "base": 2,
+            "kind": "symmetric_log"
+          },
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "cutoff",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "tooltip": {
+            "default": "Cutoff (Hz)"
+          },
+          "type": "Slider",
+          "vertical": true
+        },
+        {
+          "bounds": [
+            13,
+            76,
+            20,
+            11
+          ],
+          "name": "cutoff-label",
+          "text": {
+            "default": "Cutoff"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            202,
+            88
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                165,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    108,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                },
+                {
+                  "bounds": [
+                    145,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "cutoff",
+                  "input": 0,
+                  "text": "Cutoff (Hz)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            }
+          ],
+          "name": "settings",
+          "text": "One Pole Filter settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 94,
+      "help": {
+        "default": "The gentlest filter there is, for taking the edge off a sound. Low pass keeps what is below the cutoff and High pass what is above it.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "schema_version": 1,
+      "width": 116
+    }
+  }
+}

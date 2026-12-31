@@ -4,6 +4,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	AnalogueOscillator/info.json \
 	AutoPhaser/info.json \
 	BandlimitedOscillator/info.json \
+	BLOPAmp/info.json \
 	BodeShifter/info.json \
 	BodeShifterCV/info.json \
 	ButterworthCrossover/info.json \
@@ -13,11 +14,14 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	Chebyshev/info.json \
 	Clock/info.json \
 	ClockPulse/info.json \
+	CMTAmp/info.json \
 	CombFilter/info.json \
 	Crossfade/info.json \
 	CrossoverDistortion/info.json \
 	DAHDSR/info.json \
 	DAHDSRControl/info.json \
+	DCOffset/info.json \
+	Decay/info.json \
 	Decimator/info.json \
 	Delayorama/info.json \
 	Diode/info.json \
@@ -26,6 +30,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	DJFlanger/info.json \
 	Dyson/info.json \
 	EchoDelay/info.json \
+	EnvelopeTracker/info.json \
 	FastOverdrive/info.json \
 	FeedbackDelay/info.json \
 	Flanger/info.json \
@@ -34,6 +39,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	FourAllpass/info.json \
 	FractionalDelay/info.json \
 	Freeverb/info.json \
+	FrequencyTracker/info.json \
 	Gate/info.json \
 	GatedADSR/info.json \
 	GiantFlange/info.json \
@@ -46,6 +52,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	GranularScatter/info.json \
 	GSM/info.json \
 	GVerb/info.json \
+	HardGate/info.json \
 	HardLimiter/info.json \
 	HarmonicGenerator/info.json \
 	Impulses/info.json \
@@ -59,6 +66,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	MagsNotch/info.json \
 	MultibandEQ/info.json \
 	MultivoiceChorus/info.json \
+	OnePole/info.json \
 	Organ/info.json \
 	Parametric/info.json \
 	PhaseModVoice/info.json \
@@ -78,6 +86,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	SC3/info.json \
 	SC4/info.json \
 	SE4/info.json \
+	SimpleAmp/info.json \
 	SimpleCompressor/info.json \
 	SimpleExpander/info.json \
 	SimpleLimiter/info.json \
@@ -112,6 +121,8 @@ autophaserdir = @PLUGINDIR@/panels/AutoPhaser
 dist_autophaser_DATA = AutoPhaser/info.json
 bandlimitedoscillatordir = @PLUGINDIR@/panels/BandlimitedOscillator
 dist_bandlimitedoscillator_DATA = BandlimitedOscillator/info.json
+blopampdir = @PLUGINDIR@/panels/BLOPAmp
+dist_blopamp_DATA = BLOPAmp/info.json
 bodeshifterdir = @PLUGINDIR@/panels/BodeShifter
 dist_bodeshifter_DATA = BodeShifter/info.json
 bodeshiftercvdir = @PLUGINDIR@/panels/BodeShifterCV
@@ -130,6 +141,8 @@ clockdir = @PLUGINDIR@/panels/Clock
 dist_clock_DATA = Clock/info.json
 clockpulsedir = @PLUGINDIR@/panels/ClockPulse
 dist_clockpulse_DATA = ClockPulse/info.json
+cmtampdir = @PLUGINDIR@/panels/CMTAmp
+dist_cmtamp_DATA = CMTAmp/info.json
 combfilterdir = @PLUGINDIR@/panels/CombFilter
 dist_combfilter_DATA = CombFilter/info.json
 crossfadedir = @PLUGINDIR@/panels/Crossfade
@@ -140,6 +153,10 @@ dahdsrdir = @PLUGINDIR@/panels/DAHDSR
 dist_dahdsr_DATA = DAHDSR/info.json
 dahdsrcontroldir = @PLUGINDIR@/panels/DAHDSRControl
 dist_dahdsrcontrol_DATA = DAHDSRControl/info.json
+dcoffsetdir = @PLUGINDIR@/panels/DCOffset
+dist_dcoffset_DATA = DCOffset/info.json
+decaydir = @PLUGINDIR@/panels/Decay
+dist_decay_DATA = Decay/info.json
 decimatordir = @PLUGINDIR@/panels/Decimator
 dist_decimator_DATA = Decimator/info.json
 delayoramadir = @PLUGINDIR@/panels/Delayorama
@@ -156,6 +173,8 @@ dysondir = @PLUGINDIR@/panels/Dyson
 dist_dyson_DATA = Dyson/info.json
 echodelaydir = @PLUGINDIR@/panels/EchoDelay
 dist_echodelay_DATA = EchoDelay/info.json
+envelopetrackerdir = @PLUGINDIR@/panels/EnvelopeTracker
+dist_envelopetracker_DATA = EnvelopeTracker/info.json
 fastoverdrivedir = @PLUGINDIR@/panels/FastOverdrive
 dist_fastoverdrive_DATA = FastOverdrive/info.json
 feedbackdelaydir = @PLUGINDIR@/panels/FeedbackDelay
@@ -172,6 +191,8 @@ fractionaldelaydir = @PLUGINDIR@/panels/FractionalDelay
 dist_fractionaldelay_DATA = FractionalDelay/info.json
 freeverbdir = @PLUGINDIR@/panels/Freeverb
 dist_freeverb_DATA = Freeverb/info.json
+frequencytrackerdir = @PLUGINDIR@/panels/FrequencyTracker
+dist_frequencytracker_DATA = FrequencyTracker/info.json
 gatedir = @PLUGINDIR@/panels/Gate
 dist_gate_DATA = Gate/info.json
 gatedadsrdir = @PLUGINDIR@/panels/GatedADSR
@@ -196,6 +217,8 @@ gsmdir = @PLUGINDIR@/panels/GSM
 dist_gsm_DATA = GSM/info.json
 gverbdir = @PLUGINDIR@/panels/GVerb
 dist_gverb_DATA = GVerb/info.json
+hardgatedir = @PLUGINDIR@/panels/HardGate
+dist_hardgate_DATA = HardGate/info.json
 hardlimiterdir = @PLUGINDIR@/panels/HardLimiter
 dist_hardlimiter_DATA = HardLimiter/info.json
 harmonicgeneratordir = @PLUGINDIR@/panels/HarmonicGenerator
@@ -222,6 +245,8 @@ multibandeqdir = @PLUGINDIR@/panels/MultibandEQ
 dist_multibandeq_DATA = MultibandEQ/info.json
 multivoicechorusdir = @PLUGINDIR@/panels/MultivoiceChorus
 dist_multivoicechorus_DATA = MultivoiceChorus/info.json
+onepoledir = @PLUGINDIR@/panels/OnePole
+dist_onepole_DATA = OnePole/info.json
 organdir = @PLUGINDIR@/panels/Organ
 dist_organ_DATA = Organ/info.json
 parametricdir = @PLUGINDIR@/panels/Parametric
@@ -260,6 +285,8 @@ sc4dir = @PLUGINDIR@/panels/SC4
 dist_sc4_DATA = SC4/info.json
 se4dir = @PLUGINDIR@/panels/SE4
 dist_se4_DATA = SE4/info.json
+simpleampdir = @PLUGINDIR@/panels/SimpleAmp
+dist_simpleamp_DATA = SimpleAmp/info.json
 simplecompressordir = @PLUGINDIR@/panels/SimpleCompressor
 dist_simplecompressor_DATA = SimpleCompressor/info.json
 simpleexpanderdir = @PLUGINDIR@/panels/SimpleExpander
