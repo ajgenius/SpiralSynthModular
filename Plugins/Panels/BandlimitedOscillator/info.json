@@ -1,0 +1,1337 @@
+{
+  "schema_version": 1,
+  "name": "Bandlimited Osc",
+  "icon": "BLOP",
+  "collection": "BLOP (Bandlimited LADSPA Oscillator Plugins)",
+  "type": "panel",
+  "for": [
+    {
+      "ladspa": 1652,
+      "ports": [
+        "input control Frequency",
+        "input control Slope",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1641,
+      "ports": [
+        "input audio Frequency",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1642,
+      "ports": [
+        "input control Frequency",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1643,
+      "ports": [
+        "input audio Frequency",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1644,
+      "ports": [
+        "input control Frequency",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1645,
+      "ports": [
+        "input audio Frequency",
+        "input audio Pulse Width",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1646,
+      "ports": [
+        "input audio Frequency",
+        "input control Pulse Width",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1647,
+      "ports": [
+        "input control Frequency",
+        "input audio Pulse Width",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1648,
+      "ports": [
+        "input control Frequency",
+        "input control Pulse Width",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1649,
+      "ports": [
+        "input audio Frequency",
+        "input audio Slope",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1650,
+      "ports": [
+        "input audio Frequency",
+        "input control Slope",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1651,
+      "ports": [
+        "input control Frequency",
+        "input audio Slope",
+        "output audio Output"
+      ]
+    }
+  ],
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "also": [
+            1646,
+            1647,
+            1648,
+            1643,
+            1644
+          ],
+          "bounds": [
+            0,
+            10,
+            23,
+            23
+          ],
+          "choice": 1645,
+          "glyph": "square",
+          "name": "wave-square",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "tooltip": {
+            "default": "Square"
+          },
+          "type": "RadioButton",
+          "visible": {
+            "any": [
+              {
+                "one_of": [
+                  1645,
+                  1646,
+                  1647,
+                  1648
+                ],
+                "property": "UNIQUEID"
+              },
+              {
+                "all": [
+                  {
+                    "property": "PULSE"
+                  },
+                  {
+                    "not": {
+                      "one_of": [
+                        1643,
+                        1644
+                      ],
+                      "property": "UNIQUEID"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "also": [
+            1644,
+            1645,
+            1646,
+            1647,
+            1648
+          ],
+          "bounds": [
+            0,
+            10,
+            23,
+            23
+          ],
+          "choice": 1643,
+          "glyph": "square",
+          "name": "wave-square-plain",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "tooltip": {
+            "default": "Square"
+          },
+          "type": "RadioButton",
+          "visible": {
+            "not": {
+              "any": [
+                {
+                  "one_of": [
+                    1645,
+                    1646,
+                    1647,
+                    1648
+                  ],
+                  "property": "UNIQUEID"
+                },
+                {
+                  "all": [
+                    {
+                      "property": "PULSE"
+                    },
+                    {
+                      "not": {
+                        "one_of": [
+                          1643,
+                          1644
+                        ],
+                        "property": "UNIQUEID"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "also": [
+            1642
+          ],
+          "bounds": [
+            0,
+            44,
+            23,
+            23
+          ],
+          "choice": 1641,
+          "glyph": "saw",
+          "name": "wave-saw",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "tooltip": {
+            "default": "Saw"
+          },
+          "type": "RadioButton",
+          "visible": {
+            "not": {
+              "one_of": [
+                1645,
+                1646,
+                1647,
+                1648
+              ],
+              "property": "UNIQUEID"
+            }
+          }
+        },
+        {
+          "also": [
+            1650,
+            1651,
+            1652
+          ],
+          "bounds": [
+            0,
+            78,
+            23,
+            23
+          ],
+          "choice": 1649,
+          "glyph": "triangle",
+          "name": "wave-triangle",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "tooltip": {
+            "default": "Triangle"
+          },
+          "type": "RadioButton",
+          "visible": {
+            "not": {
+              "one_of": [
+                1645,
+                1646,
+                1647,
+                1648
+              ],
+              "property": "UNIQUEID"
+            }
+          }
+        },
+        {
+          "also": [
+            1642
+          ],
+          "bounds": [
+            0,
+            44,
+            23,
+            23
+          ],
+          "choice": 1641,
+          "glyph": "saw",
+          "name": "wave-saw-after-pulse",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "value": true,
+                "write": "PULSE"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "tooltip": {
+            "default": "Saw"
+          },
+          "type": "RadioButton",
+          "visible": {
+            "one_of": [
+              1645,
+              1646,
+              1647,
+              1648
+            ],
+            "property": "UNIQUEID"
+          }
+        },
+        {
+          "also": [
+            1650,
+            1651,
+            1652
+          ],
+          "bounds": [
+            0,
+            78,
+            23,
+            23
+          ],
+          "choice": 1649,
+          "glyph": "triangle",
+          "name": "wave-triangle-after-pulse",
+          "on": {
+            "value_changed": [
+              {
+                "value": "CONSIDERWIRES",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SELECTPLUGIN",
+                "with": [
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "value": true,
+                "write": "PULSE"
+              }
+            ]
+          },
+          "property": "UNIQUEID",
+          "tooltip": {
+            "default": "Triangle"
+          },
+          "type": "RadioButton",
+          "visible": {
+            "one_of": [
+              1645,
+              1646,
+              1647,
+              1648
+            ],
+            "property": "UNIQUEID"
+          }
+        },
+        {
+          "bounds": [
+            42,
+            0,
+            124,
+            120
+          ],
+          "name": "pages",
+          "page_padding": 0,
+          "pages": [
+            {
+              "children": [
+                {
+                  "bounds": [
+                    12,
+                    8,
+                    20,
+                    86
+                  ],
+                  "enabled": false,
+                  "max": 1,
+                  "min": 0,
+                  "name": "shape-unused",
+                  "tooltip": {
+                    "default": "A saw has nothing to set. To set a square, tick PW on square in the settings"
+                  },
+                  "type": "Slider",
+                  "vertical": true,
+                  "visible": {
+                    "one_of": [
+                      1643,
+                      1644,
+                      1641,
+                      1642
+                    ],
+                    "property": "UNIQUEID"
+                  }
+                },
+                {
+                  "bounds": [
+                    12,
+                    8,
+                    20,
+                    86
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "if_property": "DEFAULT1",
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "shape",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT1",
+                  "tooltip": {
+                    "default": "Slope"
+                  },
+                  "type": "Slider",
+                  "vertical": true
+                },
+                {
+                  "bounds": [
+                    2,
+                    94,
+                    40,
+                    11
+                  ],
+                  "name": "shape-label",
+                  "text": {
+                    "default": "Slope"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "one_of": [
+                      1649,
+                      1650,
+                      1651,
+                      1652
+                    ],
+                    "property": "UNIQUEID"
+                  }
+                },
+                {
+                  "bounds": [
+                    2,
+                    94,
+                    40,
+                    11
+                  ],
+                  "name": "width-label",
+                  "text": {
+                    "default": "PW"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "not": {
+                      "one_of": [
+                        1649,
+                        1650,
+                        1651,
+                        1652
+                      ],
+                      "property": "UNIQUEID"
+                    }
+                  }
+                },
+                {
+                  "bounds": [
+                    47,
+                    8,
+                    60,
+                    60
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "mapping": {
+                    "base": 2,
+                    "kind": "symmetric_log"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "frequency",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "DEFAULT0",
+                  "scale_ticks": 20,
+                  "tooltip": {
+                    "default": "Freq (Hz)"
+                  },
+                  "type": "Knob"
+                },
+                {
+                  "bounds": [
+                    47,
+                    68,
+                    60,
+                    11
+                  ],
+                  "name": "frequency-label",
+                  "text": {
+                    "default": "Frequency"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    57,
+                    82,
+                    40,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "name": "reset",
+                  "on": {
+                    "pressed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          440
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "text": {
+                    "default": "Reset"
+                  },
+                  "tooltip": {
+                    "default": "Back to 440 Hz"
+                  },
+                  "type": "Button"
+                }
+              ],
+              "title": {
+                "default": "Control"
+              }
+            },
+            {
+              "children": [
+                {
+                  "bounds": [
+                    3,
+                    14,
+                    110,
+                    20
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED0"
+                  },
+                  "max": {
+                    "property": "MAX0"
+                  },
+                  "min": {
+                    "property": "MIN0"
+                  },
+                  "name": "frequency-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          0,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 100,
+                  "property": "DEFAULT0",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Freq (Hz)"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    34,
+                    110,
+                    11
+                  ],
+                  "name": "frequency-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Freq (Hz)"
+                  },
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    3,
+                    59,
+                    110,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": false,
+                  "mapping": "percent",
+                  "max": 1,
+                  "min": 0,
+                  "name": "shape-number-unused",
+                  "page": 10,
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "A saw has nothing to set. To set a square, tick PW on square in the settings"
+                  },
+                  "type": "Spinner",
+                  "visible": {
+                    "one_of": [
+                      1643,
+                      1644,
+                      1641,
+                      1642
+                    ],
+                    "property": "UNIQUEID"
+                  }
+                },
+                {
+                  "bounds": [
+                    3,
+                    59,
+                    110,
+                    20
+                  ],
+                  "digits": 0,
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED1"
+                  },
+                  "if_property": "DEFAULT1",
+                  "mapping": "percent",
+                  "max": {
+                    "property": "MAX1"
+                  },
+                  "min": {
+                    "property": "MIN1"
+                  },
+                  "name": "shape-number",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETDEFAULT",
+                        "with": [
+                          1,
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "page": 10,
+                  "property": "DEFAULT1",
+                  "simple": false,
+                  "step": 1,
+                  "tooltip": {
+                    "default": "Slope"
+                  },
+                  "type": "Spinner"
+                },
+                {
+                  "bounds": [
+                    3,
+                    79,
+                    110,
+                    11
+                  ],
+                  "name": "shape-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "Slope (%)"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "one_of": [
+                      1649,
+                      1650,
+                      1651,
+                      1652
+                    ],
+                    "property": "UNIQUEID"
+                  }
+                },
+                {
+                  "bounds": [
+                    3,
+                    79,
+                    110,
+                    11
+                  ],
+                  "name": "width-number-label",
+                  "size": 9,
+                  "text": {
+                    "default": "PW (%)"
+                  },
+                  "type": "Label",
+                  "visible": {
+                    "not": {
+                      "one_of": [
+                        1649,
+                        1650,
+                        1651,
+                        1652
+                      ],
+                      "property": "UNIQUEID"
+                    }
+                  }
+                }
+              ],
+              "title": {
+                "default": "Numbers"
+              }
+            }
+          ],
+          "tab_height": 14,
+          "type": "Notebook"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            202,
+            116
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "if_property": "ENABLED1",
+              "name": "port-heading",
+              "size": 11,
+              "text": {
+                "default": "Port"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                152,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                157,
+                28,
+                18,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    18,
+                    18
+                  ],
+                  "if_property": "LIMIT{input}",
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "frequency",
+                  "input": 0,
+                  "text": "Freq (Hz)"
+                },
+                {
+                  "id": "shape",
+                  "input": 1,
+                  "text": "Slope"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "bounds": [
+                120,
+                52,
+                18,
+                24
+              ],
+              "children": [
+                {
+                  "bounds": [
+                    0,
+                    0,
+                    18,
+                    18
+                  ],
+                  "enabled": {
+                    "equals": 0,
+                    "property": "CONNECTED{input}"
+                  },
+                  "if_property": "ENABLED{input}",
+                  "name": "{id}-port",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETPORTENABLED",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "ENABLED{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Offer this input as a port"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "shape",
+                  "input": 1
+                }
+              ],
+              "name": "ports",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                28,
+                106,
+                18
+              ],
+              "name": "frequency-row",
+              "size": 11,
+              "text": {
+                "default": "Freq (Hz)"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                52,
+                106,
+                18
+              ],
+              "if_property": "LIMIT1",
+              "name": "shape-row",
+              "size": 11,
+              "text": {
+                "default": "Slope"
+              },
+              "type": "Label",
+              "visible": {
+                "one_of": [
+                  1649,
+                  1650,
+                  1651,
+                  1652
+                ],
+                "property": "UNIQUEID"
+              }
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                52,
+                106,
+                18
+              ],
+              "if_property": "LIMIT1",
+              "name": "width-row",
+              "size": 11,
+              "text": {
+                "default": "PW"
+              },
+              "type": "Label",
+              "visible": {
+                "not": {
+                  "one_of": [
+                    1649,
+                    1650,
+                    1651,
+                    1652
+                  ],
+                  "property": "UNIQUEID"
+                }
+              }
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                88,
+                106,
+                18
+              ],
+              "if_property": "LIMIT1",
+              "name": "pulse-label",
+              "size": 11,
+              "text": {
+                "default": "PW on square"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                64,
+                106,
+                18
+              ],
+              "name": "plain-label",
+              "size": 11,
+              "text": {
+                "default": "PW on square"
+              },
+              "type": "Label",
+              "visible": {
+                "one_of": [
+                  1643,
+                  1644,
+                  1641,
+                  1642
+                ],
+                "property": "UNIQUEID"
+              }
+            },
+            {
+              "bounds": [
+                112,
+                88,
+                18,
+                18
+              ],
+              "if_property": "LIMIT1",
+              "name": "pulse-triangle",
+              "property": "PULSE",
+              "size": 14,
+              "tooltip": {
+                "default": "Lets the slider set the width of the square. Off, the square is a plain one"
+              },
+              "type": "CheckBox",
+              "visible": {
+                "one_of": [
+                  1649,
+                  1650,
+                  1651,
+                  1652
+                ],
+                "property": "UNIQUEID"
+              }
+            },
+            {
+              "bounds": [
+                112,
+                64,
+                18,
+                18
+              ],
+              "name": "pulse-saw",
+              "property": "PULSE",
+              "size": 14,
+              "tooltip": {
+                "default": "Lets the slider set the width of the square. Off, the square is a plain one"
+              },
+              "type": "CheckBox",
+              "visible": {
+                "one_of": [
+                  1641,
+                  1642
+                ],
+                "property": "UNIQUEID"
+              }
+            },
+            {
+              "bounds": [
+                112,
+                88,
+                18,
+                18
+              ],
+              "if_property": "LIMIT1",
+              "name": "pulse-square",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "CONSIDERWIRES",
+                    "with": [
+                      1643
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "ask": {
+                      "warning": "SWITCHWARNING"
+                    },
+                    "value": "SELECTPLUGIN",
+                    "with": [
+                      1643
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": false,
+                    "write": "PULSE"
+                  }
+                ]
+              },
+              "size": 14,
+              "tooltip": {
+                "default": "Lets the slider set the width of the square. Off, the square is a plain one"
+              },
+              "type": "CheckBox",
+              "value": {
+                "one_of": [
+                  1645,
+                  1646,
+                  1647,
+                  1648
+                ],
+                "property": "UNIQUEID"
+              },
+              "visible": {
+                "one_of": [
+                  1645,
+                  1646,
+                  1647,
+                  1648
+                ],
+                "property": "UNIQUEID"
+              }
+            },
+            {
+              "bounds": [
+                112,
+                64,
+                18,
+                18
+              ],
+              "name": "pulse-plain",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "CONSIDERWIRES",
+                    "with": [
+                      1645
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "ask": {
+                      "warning": "SWITCHWARNING"
+                    },
+                    "value": "SELECTPLUGIN",
+                    "with": [
+                      1645
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "value": true,
+                    "write": "PULSE"
+                  }
+                ]
+              },
+              "size": 14,
+              "tooltip": {
+                "default": "Lets the slider set the width of the square. Off, the square is a plain one"
+              },
+              "type": "CheckBox",
+              "value": {
+                "one_of": [
+                  1645,
+                  1646,
+                  1647,
+                  1648
+                ],
+                "property": "UNIQUEID"
+              },
+              "visible": {
+                "one_of": [
+                  1643,
+                  1644
+                ],
+                "property": "UNIQUEID"
+              }
+            }
+          ],
+          "name": "settings",
+          "padding": 8,
+          "text": "Bandlimited Oscillator settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 124,
+      "help": {
+        "default": "A clean saw, square or triangle wave: it leaves out the harmonics too high to play, so high notes do not whistle. \n\nSlope is how much of each cycle a triangle climbs for: half is a triangle, and either end is a saw. Tick PW on square, in the settings, to change the width of a square. PW is how much of each cycle is low, and it gets thinner towards either end, where nothing is heard.\n\nA pitch wire into Frequency, from Keyboard or Matrix, plays in tune.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "inputs": [
+        {
+          "input": 0,
+          "port": "always"
+        },
+        {
+          "default": false,
+          "input": 1,
+          "port": "optional"
+        }
+      ],
+      "schema_version": 1,
+      "width": 168
+    },
+    "properties": [
+      {
+        "default": 0,
+        "property": "MIN0"
+      },
+      {
+        "default": 13000,
+        "property": "MAX0"
+      }
+    ],
+    "state": [
+      {
+        "class": "ToggleProperty",
+        "default": false,
+        "display_name": "PW on square",
+        "hint": "The square button plays a pulse, and the slider sets its width",
+        "internal": false,
+        "property": "PULSE",
+        "read_only": false,
+        "type": "boolean"
+      }
+    ]
+  }
+}

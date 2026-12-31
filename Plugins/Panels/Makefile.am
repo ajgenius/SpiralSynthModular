@@ -3,6 +3,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	AMPitchshifter/info.json \
 	AnalogueOscillator/info.json \
 	AutoPhaser/info.json \
+	BandlimitedOscillator/info.json \
 	BodeShifter/info.json \
 	BodeShifterCV/info.json \
 	ButterworthCrossover/info.json \
@@ -60,6 +61,7 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	PitchScaler/info.json \
 	PlateReverb/info.json \
 	PointerCast/info.json \
+	RandomWave/info.json \
 	RateShifter/info.json \
 	RetroFlanger/info.json \
 	ReverseDelay/info.json \
@@ -100,6 +102,8 @@ analogueoscillatordir = @PLUGINDIR@/panels/AnalogueOscillator
 dist_analogueoscillator_DATA = AnalogueOscillator/info.json
 autophaserdir = @PLUGINDIR@/panels/AutoPhaser
 dist_autophaser_DATA = AutoPhaser/info.json
+bandlimitedoscillatordir = @PLUGINDIR@/panels/BandlimitedOscillator
+dist_bandlimitedoscillator_DATA = BandlimitedOscillator/info.json
 bodeshifterdir = @PLUGINDIR@/panels/BodeShifter
 dist_bodeshifter_DATA = BodeShifter/info.json
 bodeshiftercvdir = @PLUGINDIR@/panels/BodeShifterCV
@@ -214,6 +218,8 @@ platereverbdir = @PLUGINDIR@/panels/PlateReverb
 dist_platereverb_DATA = PlateReverb/info.json
 pointercastdir = @PLUGINDIR@/panels/PointerCast
 dist_pointercast_DATA = PointerCast/info.json
+randomwavedir = @PLUGINDIR@/panels/RandomWave
+dist_randomwave_DATA = RandomWave/info.json
 rateshifterdir = @PLUGINDIR@/panels/RateShifter
 dist_rateshifter_DATA = RateShifter/info.json
 retroflangerdir = @PLUGINDIR@/panels/RetroFlanger
