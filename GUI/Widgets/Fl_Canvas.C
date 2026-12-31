@@ -1544,11 +1544,13 @@ void Fl_Canvas::RemoveWire(vector<CanvasWire>::iterator i)
 	m_WireVec.erase(i);
 }
 
-void Fl_Canvas::MoveInputs(Fl_DeviceGUI* Device, const vector<int> &to)
+void Fl_Canvas::MovePorts(Fl_DeviceGUI* Device, bool input, const vector<int> &to)
 {
 	for (vector<CanvasWire>::iterator i=m_WireVec.begin(); i!=m_WireVec.end(); )
 	{
-		if (i->InputID==Device->GetID() && i->InputPort>=0 && i->InputPort<(int)to.size() && to[i->InputPort]<0)
+		const int port = input ? i->InputPort : i->OutputPort;
+
+		if ((input ? i->InputID : i->OutputID)==Device->GetID() && port>=0 && port<(int)to.size() && to[port]<0)
 		{
 			RemoveWire(i);
 			i=m_WireVec.begin();
@@ -1559,11 +1561,24 @@ void Fl_Canvas::MoveInputs(Fl_DeviceGUI* Device, const vector<int> &to)
 
 	for (vector<CanvasWire>::iterator i=m_WireVec.begin(); i!=m_WireVec.end(); ++i)
 	{
-		if (i->InputID==Device->GetID() && i->InputPort>=0 && i->InputPort<(int)to.size())
-			i->InputPort=to[i->InputPort];
+		int &port = input ? i->InputPort : i->OutputPort;
+
+		if ((input ? i->InputID : i->OutputID)==Device->GetID() && port>=0 && port<(int)to.size())
+			port=to[port];
 	}
 
-	RenumberBinds(Device->GetID(), true, to);
+	RenumberBinds(Device->GetID(), input, to);
+}
+
+void Fl_Canvas::Reconnect(Fl_DeviceGUI* Device)
+{
+	LockGraph();
+
+	for (vector<CanvasWire>::iterator i=m_WireVec.begin(); i!=m_WireVec.end(); ++i)
+		if (i->InputID==Device->GetID() || i->OutputID==Device->GetID())
+			cb_Connection(this,(void*)&*i);
+
+	UnlockGraph();
 }
 
 ////////////////////////////////////////////////////////////////////////

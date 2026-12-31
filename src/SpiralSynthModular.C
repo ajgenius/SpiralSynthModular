@@ -5755,12 +5755,20 @@ void SynthModular::cb_UpdatePluginInfo(int ID, void *PInfo)
 		DeviceGUIInfo Info=BuildDeviceGUIInfo(*((PluginInfo*)PInfo));
 
 		StablePortLayout *stable = dynamic_cast<StablePortLayout*>((*i).second->m_Device);
-		vector<int> moved;
+		const StablePortLayout::WireRule wires = stable ? stable->Wires() : StablePortLayout::Dropped;
+		vector<int> inputs, outputs;
+
+		if (wires == StablePortLayout::Dropped)
+			stable = NULL;
 
 		for (int p=0; stable && p<(*i).second->m_DeviceGUI->GetInfo()->NumInputs; p++)
-			moved.push_back(stable->MovedInput(p));
+			inputs.push_back(stable->MovedInput(p));
 
-		(*i).second->m_DeviceGUI->SetupPorts(Info, false, stable != NULL, stable ? &moved : NULL);
+		for (int p=0; stable && p<(*i).second->m_DeviceGUI->GetInfo()->NumOutputs; p++)
+			outputs.push_back(stable->MovedOutput(p));
+
+		(*i).second->m_DeviceGUI->SetupPorts(Info, false, stable != NULL, stable ? &inputs : NULL,
+			stable ? &outputs : NULL, wires == StablePortLayout::Reconnected);
 		(*i).second->m_DeviceGUI->redraw();
 	}
 }

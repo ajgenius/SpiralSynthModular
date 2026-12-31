@@ -187,7 +187,8 @@ public:
         void DeleteSelection (void);
 	void ClearConnections(Fl_DeviceGUI* Device);
 	void PruneConnections(Fl_DeviceGUI* Device, int inputs, int outputs);
-	void MoveInputs(Fl_DeviceGUI* Device, const vector<int> &to);
+	void MovePorts(Fl_DeviceGUI* Device, bool input, const vector<int> &to);
+	void Reconnect(Fl_DeviceGUI* Device);
 	void RestorePortConnections(Fl_DeviceGUI* Device);
 	void RemoveDevice(Fl_DeviceGUI* Device);
 	void Clear();

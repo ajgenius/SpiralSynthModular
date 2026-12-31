@@ -468,7 +468,7 @@ void Fl_DeviceGUI::Setup(const DeviceGUIInfo& Info, bool FirstTime)
 }
 
 void Fl_DeviceGUI::SetupPorts(const DeviceGUIInfo &Info, bool FirstTime, bool preserveConnections,
-	const vector<int> *movedInputs)
+	const vector<int> *movedInputs, const vector<int> *movedOutputs, bool reconnect)
 {
 	// Disconnect removed ports while the old buttons and DSP inputs still exist.
 	if (parent() && !FirstTime)
@@ -476,7 +476,11 @@ void Fl_DeviceGUI::SetupPorts(const DeviceGUIInfo &Info, bool FirstTime, bool pr
 		if (preserveConnections)
 		{
 			if (movedInputs)
-				((Fl_Canvas*)parent())->MoveInputs(this, *movedInputs);
+				((Fl_Canvas*)parent())->MovePorts(this, true, *movedInputs);
+			if (movedOutputs)
+				((Fl_Canvas*)parent())->MovePorts(this, false, *movedOutputs);
+			if (reconnect)
+				((Fl_Canvas*)parent())->Reconnect(this);
 			((Fl_Canvas*)parent())->PruneConnections(this, Info.NumInputs, Info.NumOutputs);
 		}
 		else
@@ -499,7 +503,7 @@ void Fl_DeviceGUI::SetupPorts(const DeviceGUIInfo &Info, bool FirstTime, bool pr
 	int StartY=y()+TitleBarHeight;
 	int PortNum=0;
 
-	if (FirstTime || preserveConnections)
+	if (FirstTime || (preserveConnections && !reconnect))
 		m_MiniHeight=m_Info.Height+TitleBarHeight;
 	bool Maximised = (m_PluginWindow && m_PluginWindow->visible());
 	if (!Maximised)

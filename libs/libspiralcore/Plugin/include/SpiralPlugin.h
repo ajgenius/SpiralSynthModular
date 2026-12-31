@@ -116,8 +116,11 @@ public:
 class StablePortLayout
 {
 public:
+	enum WireRule { Kept, Reconnected, Dropped };
 	virtual ~StablePortLayout();
+	virtual WireRule Wires() const { return Kept; }
 	virtual int MovedInput(int port) const { return port; }
+	virtual int MovedOutput(int port) const { return port; }
 };
 
 class OptionalInputs
