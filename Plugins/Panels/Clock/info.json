@@ -1,0 +1,337 @@
+{
+  "schema_version": 1,
+  "name": "Clock",
+  "icon": "BLOP",
+  "collection": "BLOP (Bandlimited LADSPA Oscillator Plugins)",
+  "type": "panel",
+  "for": [
+    {
+      "ladspa": 1679,
+      "ports": [
+        "input control Frequency",
+        "input audio Gate",
+        "output audio Output"
+      ]
+    },
+    {
+      "ladspa": 1678,
+      "ports": [
+        "input audio Frequency",
+        "input audio Gate",
+        "output audio Output"
+      ]
+    }
+  ],
+  "ui": {
+    "control_contracts": {
+      "Controls": 1
+    },
+    "panel": {
+      "children": [
+        {
+          "bounds": [
+            28,
+            4,
+            45,
+            45
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "mapping": "sqrt",
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "rate",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "tooltip": {
+            "default": "Rate (Hz)"
+          },
+          "type": "Knob"
+        },
+        {
+          "bounds": [
+            5,
+            50,
+            90,
+            11
+          ],
+          "name": "rate-label",
+          "size": 9,
+          "text": {
+            "default": "Rate"
+          },
+          "type": "Label"
+        },
+        {
+          "bounds": [
+            10,
+            66,
+            80,
+            20
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED0"
+          },
+          "max": {
+            "property": "MAX0"
+          },
+          "min": {
+            "property": "MIN0"
+          },
+          "name": "rate-number",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  0,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT0",
+          "simple": true,
+          "step": 0.1,
+          "tooltip": {
+            "default": "Rate (Hz)"
+          },
+          "type": "Spinner"
+        },
+        {
+          "bounds": [
+            30,
+            92,
+            40,
+            20
+          ],
+          "enabled": {
+            "equals": 0,
+            "property": "CONNECTED1"
+          },
+          "name": "gate",
+          "on": {
+            "value_changed": [
+              {
+                "value": "SETDEFAULT",
+                "with": [
+                  1,
+                  "value"
+                ],
+                "write": "COMMAND"
+              }
+            ]
+          },
+          "property": "DEFAULT1",
+          "size": 10,
+          "text": "Run",
+          "tooltip": {
+            "default": "Runs while this is on. A wire into Gate takes over"
+          },
+          "type": "Button"
+        },
+        {
+          "bounds": [
+            0,
+            0,
+            166,
+            116
+          ],
+          "children": [
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                8,
+                100,
+                16
+              ],
+              "name": "input-heading",
+              "size": 11,
+              "text": {
+                "default": "Input"
+              },
+              "type": "Label"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                116,
+                8,
+                36,
+                16
+              ],
+              "name": "limit-heading",
+              "size": 11,
+              "text": {
+                "default": "Limit"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                12,
+                28,
+                129,
+                24
+              ],
+              "children": [
+                {
+                  "align": "left",
+                  "bounds": [
+                    0,
+                    0,
+                    106,
+                    18
+                  ],
+                  "name": "{id}-row",
+                  "size": 11,
+                  "text": "{text}",
+                  "type": "Label"
+                },
+                {
+                  "bounds": [
+                    109,
+                    0,
+                    18,
+                    18
+                  ],
+                  "name": "{id}-limit",
+                  "on": {
+                    "value_changed": [
+                      {
+                        "value": "SETLIMIT",
+                        "with": [
+                          "{input}",
+                          "value"
+                        ],
+                        "write": "COMMAND"
+                      }
+                    ]
+                  },
+                  "property": "LIMIT{input}",
+                  "size": 14,
+                  "tooltip": {
+                    "default": "Stop a wire's signal at the ends of the control's range"
+                  },
+                  "type": "CheckBox"
+                }
+              ],
+              "items": [
+                {
+                  "id": "rate",
+                  "input": 0,
+                  "text": "Rate (Hz)"
+                }
+              ],
+              "name": "rows",
+              "step_y": 24,
+              "type": "Repeat"
+            },
+            {
+              "align": "left",
+              "bounds": [
+                12,
+                60,
+                82,
+                20
+              ],
+              "name": "variant-label",
+              "size": 11,
+              "text": {
+                "default": "Smooth wires"
+              },
+              "type": "Label"
+            },
+            {
+              "bounds": [
+                96,
+                60,
+                58,
+                20
+              ],
+              "items": [
+                {
+                  "text": "None",
+                  "value": 1679
+                },
+                {
+                  "text": "Rate",
+                  "value": 1678
+                }
+              ],
+              "name": "variant",
+              "on": {
+                "value_changed": [
+                  {
+                    "value": "CONSIDERPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  },
+                  {
+                    "ask": {
+                      "warning": "SWITCHWARNING"
+                    },
+                    "value": "SELECTPLUGIN",
+                    "with": [
+                      "value"
+                    ],
+                    "write": "COMMAND"
+                  }
+                ]
+              },
+              "property": "UNIQUEID",
+              "size": 11,
+              "tooltip": {
+                "default": "Wires followed sample by sample, for vibrato and FM. The others are read once a buffer, which takes less of the processor"
+              },
+              "type": "Choice"
+            }
+          ],
+          "name": "settings",
+          "text": "Clock settings",
+          "type": "Settings"
+        }
+      ],
+      "height": 118,
+      "help": {
+        "default": "Ticks on and off evenly, to step a sequencer with. It runs while Run is on. A wire into Gate runs it instead, and each time the gate opens it starts from the beginning.\n\nSmooth wires, in the settings, follows a wire sample by sample.\n\nTo wire into a control, tick its port in the settings. The control locks while a wire feeds it, and Limit keeps the wire inside the control's range."
+      },
+      "inputs": [
+        {
+          "input": 0,
+          "port": "always"
+        }
+      ],
+      "schema_version": 1,
+      "width": 100
+    },
+    "properties": [
+      {
+        "default": 1,
+        "property": "DEFAULT1"
+      }
+    ]
+  }
+}

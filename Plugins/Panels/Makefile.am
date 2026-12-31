@@ -11,6 +11,8 @@ EXTRA_DIST = BLOPIcon.svg CMTIcon.svg SWHIcon.svg \
 	ButterworthLowPass/info.json \
 	CanyonDelay/info.json \
 	Chebyshev/info.json \
+	Clock/info.json \
+	ClockPulse/info.json \
 	CombFilter/info.json \
 	Crossfade/info.json \
 	CrossoverDistortion/info.json \
@@ -118,6 +120,10 @@ canyondelaydir = @PLUGINDIR@/panels/CanyonDelay
 dist_canyondelay_DATA = CanyonDelay/info.json
 chebyshevdir = @PLUGINDIR@/panels/Chebyshev
 dist_chebyshev_DATA = Chebyshev/info.json
+clockdir = @PLUGINDIR@/panels/Clock
+dist_clock_DATA = Clock/info.json
+clockpulsedir = @PLUGINDIR@/panels/ClockPulse
+dist_clockpulse_DATA = ClockPulse/info.json
 combfilterdir = @PLUGINDIR@/panels/CombFilter
 dist_combfilter_DATA = CombFilter/info.json
 crossfadedir = @PLUGINDIR@/panels/Crossfade
