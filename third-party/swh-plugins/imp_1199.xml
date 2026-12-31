@@ -188,6 +188,10 @@
       unsigned int i;
       for (i=0; i<IMPULSES; i++) {
         local_free(plugin_data->impulse_freq[i]);
+#ifdef SPIRAL_FFT
+        fftwf_destroy_plan(plugin_data->plan_rc[i]);
+        fftwf_destroy_plan(plugin_data->plan_cr[i]);
+#endif
       }
       local_free(plugin_data->plan_cr);
       local_free(plugin_data->plan_rc);
