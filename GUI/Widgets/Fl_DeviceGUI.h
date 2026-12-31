@@ -104,6 +104,7 @@ class Fl_DeviceGUI : public Fl_Group {
 	static int HeightFor(int sockets) { return sockets > 4 ? sockets * PortDist + 5 : 50; }
 	bool PortShown(int n) const { return m_PortVec[n]->visible() != 0; }
 	bool InputWired(int n) const { return n < (int)m_PortVec.size() && m_PortVec[n]->GetCount() > 0; }
+	unsigned OutputsWired() const;
       bool GetPortValue (int n) { return m_PortVec[n]->value(); }
       const DeviceGUIInfo* GetInfo() { return &m_Info; }
       SpiralGUIType* GetPluginWindow() { return m_PluginWindow; }

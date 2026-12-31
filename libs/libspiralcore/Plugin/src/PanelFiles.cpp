@@ -22,7 +22,7 @@ static string Key(const char *kind, long id)
 	return key.str();
 }
 
-static bool MatchingPorts(const JSON *ports, const vector<string> &actual)
+bool PanelFiles::SamePorts(const JSON *ports, const vector<string> &actual)
 {
 	if (!ports || ports->GetType() != JSON::Array || ports->Size() != actual.size())
 		return false;
@@ -75,7 +75,7 @@ void PanelFiles::Claim(const JSON &target, const JSON &ui, const string &path, c
 	for (size_t k = 0; k < sizeof(kinds) / sizeof(kinds[0]); ++k)
 	{
 		if (ladspaPorts && string(kinds[k]) == "ladspa" &&
-			(!MatchingPorts(target.Get("ports"), *ladspaPorts) ||
+			(!SamePorts(target.Get("ports"), *ladspaPorts) ||
 			 !ui.Get("panel") || ui.Get("panel")->GetType() != JSON::Object))
 			continue;
 

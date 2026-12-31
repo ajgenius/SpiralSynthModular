@@ -462,6 +462,17 @@ void Fl_DeviceGUI::PositionIcon()
                            y() + (h() - m_IconButton->h()) / 2 + 2);
 }
 
+unsigned Fl_DeviceGUI::OutputsWired() const
+{
+	unsigned wired = 0;
+
+	for (size_t n = m_Info.NumInputs; n < m_PortVec.size() && n < (size_t)m_Info.NumInputs + 32; ++n)
+		if (m_PortVec[n]->GetCount() > 0)
+			wired |= 1u << (n - m_Info.NumInputs);
+
+	return wired;
+}
+
 void Fl_DeviceGUI::Setup(const DeviceGUIInfo& Info, bool FirstTime)
 {
 	SetupPorts(Info, FirstTime, false);

@@ -82,6 +82,9 @@ LADSPAPlugin::LADSPAPlugin()
 {
 	InstanceCount++;
 	m_LADSPAInfo = LADSPAInfo::Get();
+	m_KeepsWires = false;
+	m_OutputsWired.store(0, SSMCompat::Relaxed);
+	memset(m_SwitchWarning, 0, sizeof(m_SwitchWarning));
 
 	m_PlugDesc = NULL;
 	m_PlugInstHandle = NULL;
@@ -200,10 +203,16 @@ LADSPAPlugin::LADSPAPlugin()
 		args.push_back("SetStepGate");
 		args.push_back("SetStepLength");
 		m_AudioCH->RegisterCommand("FOLLOWSTEPS", FOLLOWSTEPS, args, "iii");
+		args.clear();
+		args.push_back("SetUniqueID");
+		m_AudioCH->RegisterCommand("CONSIDERPLUGIN", CONSIDERPLUGIN, args, "i");
+		m_AudioCH->RegisterCommand("ADDFAMILY", ADDFAMILY, args, "i");
+		m_AudioCH->RegisterCommand("STARTED", STARTED, none);
 	}
 
 	m_AudioCH->RegisterData("PluginName",ChannelHandler::OUTPUT,m_Name,256);
 	m_AudioCH->RegisterData("Maker",ChannelHandler::OUTPUT,m_Maker,256);
+	m_AudioCH->RegisterData("SwitchWarning", ChannelHandler::OUTPUT, m_SwitchWarning, sizeof(m_SwitchWarning));
 	m_AudioCH->RegisterData("MaxPorts",ChannelHandler::OUTPUT,&(m_MaxInputPortCount),sizeof(m_MaxInputPortCount));
 	m_AudioCH->RegisterData("Ports",ChannelHandler::OUTPUT,&(m_InputPortCount),sizeof(m_InputPortCount));
 
@@ -236,6 +245,8 @@ LADSPAPlugin::LADSPAPlugin()
 	m_PanelData.Values = (float *)calloc(m_MaxInputPortCount, sizeof(float));
 	m_PanelData.Connected = (bool *)calloc(m_MaxInputPortCount, sizeof(bool));
 	m_PanelData.Enabled = (bool *)calloc(m_MaxInputPortCount, sizeof(bool));
+	m_Kept.assign(m_MaxInputPortCount, 0);
+	m_AudioCH->RegisterData("Kept", ChannelHandler::OUTPUT, &m_Kept[0], sizeof(unsigned) * m_MaxInputPortCount);
 
 	if (m_PanelData.Mins && m_PanelData.Maxs && m_PanelData.Clamps && m_PanelData.Values
 		&& m_PanelData.Limits && m_PanelData.Connected && m_PanelData.Enabled)
@@ -279,6 +290,7 @@ void LADSPAPlugin::UsePorts()
 	m_AudioCH->SetUsed("Value", (int)(sizeof(float) * n));
 	m_AudioCH->SetUsed("Connected", (int)(sizeof(bool) * n));
 	m_AudioCH->SetUsed("Enabled", (int)(sizeof(bool) * n));
+	m_AudioCH->SetUsed("Kept", (int)(sizeof(unsigned) * n));
 }
 
 void LADSPAPlugin::RefreshPanelData()
@@ -611,7 +623,7 @@ void LADSPAPlugin::ExecuteCommands()
 			break;
 			case (SELECTPLUGIN):
 			{
-				UpdatePlugin(m_InData.UniqueID);
+				SwitchPlugin(m_InData.UniqueID);
 			}
 			break;
 			case (CLEARPLUGIN):
@@ -680,7 +692,8 @@ void LADSPAPlugin::ExecuteCommands()
 			case (OFFERCONTROLS):
 			{
 				for (size_t p = 0; m_PlugDesc && p < m_InputPortEnabled.size() && p < m_PortID.size(); ++p)
-					if (LADSPA_IS_PORT_CONTROL(m_PlugDesc->PortDescriptors[m_PortID[p]]) && !GetInput(p))
+					if (LADSPA_IS_PORT_CONTROL(m_PlugDesc->PortDescriptors[m_PortID[p]]) && !GetInput(p) &&
+					    !(p < m_Kept.size() && m_Kept[p] & 1u << EnabledFlag))
 						m_InputPortEnabled[p] = m_InData.InputPortEnabled;
 
 				m_PanelData.Picked = false;
@@ -691,6 +704,21 @@ void LADSPAPlugin::ExecuteCommands()
 				if (m_InData.Steps.Trigger != m_Steps.Trigger || m_InData.Steps.Gate != m_Steps.Gate ||
 				    m_InData.Steps.Length != m_Steps.Length)
 					FollowSteps(m_InData.Steps);
+			}
+			break;
+			case (CONSIDERPLUGIN):
+			{
+				ConsiderPlugin(m_InData.UniqueID);
+			}
+			break;
+			case (ADDFAMILY):
+			{
+				AddFamily(m_InData.UniqueID);
+			}
+			break;
+			case (STARTED):
+			{
+				NoteStarts();
 			}
 			break;
 		}
@@ -713,7 +741,6 @@ void LADSPAPlugin::ExecuteCommands()
 	RefreshPanelData();
 }
 
-enum PortField { Minimum, Maximum, ClampFlag, DefaultValue, EnabledFlag, LimitFlag };
 static const char *const PortFields[] = { "MIN", "MAX", "CLAMP", "DEFAULT", "ENABLED", "LIMIT" };
 
 static Property *SavedPortValue(FloatProperty &property)
@@ -1339,7 +1366,7 @@ void LADSPAPlugin::Apply(Spiral::Core::Description::Reader &r)
 		}
 	}
 
-	LoadSteps();
+	LoadPanelRules();
 	m_LegacyGain = ssm_sanitize(Gain, 1.0f);
 	if (unresolved)
 		original.Rest(m_Unresolved);
@@ -1369,6 +1396,7 @@ bool LADSPAPlugin::UpdatePlugin(unsigned long UniqueID)
 		if (!retry && !m_SSMPluginReset)
 		{
 			LimitFixedRanges();
+			NoteStarts();
 			m_PanelData.Picked = true;
 		}
 
@@ -1583,6 +1611,9 @@ void LADSPAPlugin::ClearPlugin(void)
 		AsBoolean(m_UpdateInputs) = true;
 		m_UniqueID = 0;
 		m_PanelData.Picked = false;
+		std::fill(m_Kept.begin(), m_Kept.end(), 0);
+		m_Starts.clear();
+		m_Family.clear();
 		const StepInputs none = {-1, -1, -1};
 		FollowSteps(none);
 		m_InputPortCount = 0;

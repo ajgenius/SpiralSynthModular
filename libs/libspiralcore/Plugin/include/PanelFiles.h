@@ -20,6 +20,7 @@ namespace Core
 class PanelFiles
 {
 public:
+	static bool SamePorts(const Spumoni::JSON *ports, const std::vector<std::string> &actual);
 	explicit PanelFiles(const SearchPaths &paths, const std::vector<std::string> *ladspaPorts = NULL);
 
 	std::string Path(const char *kind, long id) const;

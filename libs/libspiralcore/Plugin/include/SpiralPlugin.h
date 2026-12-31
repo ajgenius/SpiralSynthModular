@@ -136,6 +136,7 @@ class HostedPlugin
 public:
 	virtual ~HostedPlugin();
 	virtual bool DescribeHosted(std::vector<std::string> &lines) = 0;
+	virtual void OutputsWired(unsigned ports) {}
 };
 
 class SpiralPlugin

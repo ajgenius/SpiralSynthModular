@@ -45,6 +45,18 @@ struct StepInputs
 {
 	int Trigger, Gate, Length;
 };
+struct InputSetting
+{
+	float Min, Max, Default;
+	bool  Clamp, Limit, Enabled;
+};
+enum PortField { Minimum, Maximum, ClampFlag, DefaultValue, EnabledFlag, LimitFlag };
+struct PortStart
+{
+	PortField Field;
+	int       Port;
+	float     Value;
+};
 
 template <class PropertyClass, class ValueType, ValueType Spiral::Core::NumericPropertyValue::*Member>
 class PortSettings
@@ -108,7 +120,7 @@ typedef PortSettings<Spiral::Core::FloatProperty, Spiral::Core::FloatType,
 	PortFloats;
 typedef PortSettings<Spiral::Core::ToggleProperty, bool, &Spiral::Core::NumericPropertyValue::AsBoolean> PortFlags;
 
-class LADSPAPlugin : public Spiral::Core::Device, public HostedPlugin
+class LADSPAPlugin : public Spiral::Core::Device, public HostedPlugin, public StablePortLayout
 {
 public:
 	// Built into the host: registered with the device registry, no module.
@@ -207,14 +219,33 @@ public:
 		SETLIMIT,
 		SETPORTENABLED,
 		OFFERCONTROLS,
-		FOLLOWSTEPS
+		FOLLOWSTEPS,
+		CONSIDERPLUGIN,
+		ADDFAMILY,
+		STARTED
 	};
 
 	virtual bool     GeneratePanel(std::string &Document);
 	virtual unsigned PanelGeneration();
 	virtual bool     DescribeHosted(std::vector<std::string> &lines);
+	virtual void     OutputsWired(unsigned ports) { m_OutputsWired.store(ports, SSMCompat::Relaxed); }
+
+	virtual WireRule Wires() const { return m_KeepsWires ? Reconnected : Dropped; }
+	virtual int      MovedInput(int port) const;
+	virtual int      MovedOutput(int port) const;
 
 private:
+	bool SwitchPlugin(unsigned long id);
+	void MatchPorts(unsigned long id, std::vector<int> &inputs, std::vector<int> &outputs) const;
+	std::vector<InputSetting> Settings();
+	void NoteStarts();
+	void LoadStarts(const std::vector<PortStart> &starts);
+	unsigned Changed(size_t port);
+	bool Takes(unsigned long id, int port, float value) const;
+	std::string Losses(unsigned long id);
+	void WordSwitch(const std::string &text);
+	void AddFamily(unsigned long id);
+	void ConsiderPlugin(unsigned long id);
 	bool UpdatePlugin(unsigned long UniqueID);
 	bool SelectPlugin(unsigned long UniqueID);
 	void ClearPlugin(void);
@@ -312,7 +343,14 @@ private:
 	StepInputs            m_Steps;
 	int                   m_Step;
 	bool                  m_GateOpen, m_TriggerHigh;
-	void LoadSteps();
+	std::vector<InputSetting>  m_Starts;
+	std::vector<unsigned long> m_Family;
+	std::vector<unsigned> m_Kept;
+	std::vector<int>      m_MovedInputs, m_MovedOutputs;
+	bool                  m_KeepsWires;
+	SSMCompat::Atomic<unsigned> m_OutputsWired;
+	char                  m_SwitchWarning[512];
+	void LoadPanelRules();
 	void FollowSteps(const StepInputs &inputs);
 	void CountSteps();
 	void RefreshPanelData();

@@ -857,6 +857,9 @@ void SynthModular::UpdatePluginGUIs()
 				view->OfferInput(n, offered || m_Canvas->InputBound(i->first, n));
 			}
 			view->FitSockets();
+
+			if (HostedPlugin *hosted = dynamic_cast<HostedPlugin *>(i->second->m_Device))
+				hosted->OutputsWired(view->OutputsWired());
 		}
 
 		if (i->second->m_DeviceGUI && i->second->m_Device && !i->second->m_DeviceGUI->Killed())

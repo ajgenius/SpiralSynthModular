@@ -116,7 +116,7 @@ namespace
 		return node;
 	}
 
-	void Writes(JSON *node, const char *command, long index = -1)
+	JSON *Write(const char *command, long index = -1)
 	{
 		JSON *write = JSON::MakeObject();
 		write->SetOwned("write", Text("COMMAND"));
@@ -127,11 +127,34 @@ namespace
 			with->AppendOwned(Number((double)index));
 		with->AppendOwned(Text("value"));
 		write->SetOwned("with", with);
-		JSON *writes = JSON::MakeArray();
-		writes->AppendOwned(write);
+
+		return write;
+	}
+
+	void Handles(JSON *node, JSON *writes)
+	{
 		JSON *handlers = JSON::MakeObject();
 		handlers->SetOwned("value_changed", writes);
 		node->SetOwned("on", handlers);
+	}
+
+	void Writes(JSON *node, const char *command, long index = -1)
+	{
+		JSON *writes = JSON::MakeArray();
+		writes->AppendOwned(Write(command, index));
+		Handles(node, writes);
+	}
+
+	void AsksFirst(JSON *node, const char *consider, const char *command)
+	{
+		JSON *ask = JSON::MakeObject();
+		ask->SetOwned("warning", Text("SWITCHWARNING"));
+		JSON *write = Write(command);
+		write->SetOwned("ask", ask);
+		JSON *writes = JSON::MakeArray();
+		writes->AppendOwned(Write(consider));
+		writes->AppendOwned(write);
+		Handles(node, writes);
 	}
 
 	void Locked(JSON *node, unsigned long index)
@@ -299,14 +322,30 @@ bool LADSPAPlugin::DescribeHosted(vector<string> &lines)
 	return m_OwnPanel && m_LADSPAInfo->Describe(id, m_Collection, lines);
 }
 
-static JSON *FindPanel(unsigned long uniqueID, const vector<string> *ports)
+static JSON *FindPanel(unsigned long uniqueID, const vector<string> *ports, string *path = NULL)
 {
 	if (!ports)
 		return NULL;
 
 	Spiral::Core::ApplicationPaths *paths = Spiral::Core::ApplicationPaths::Get();
 
-	return Spiral::Core::PanelFiles(paths->For(Spiral::Core::ApplicationPaths::Panels), ports).Read("ladspa", uniqueID);
+	return Spiral::Core::PanelFiles(paths->For(Spiral::Core::ApplicationPaths::Panels), ports).Read("ladspa", uniqueID, path);
+}
+
+static void SendFamily(ChannelHandler &channels, const string &path, const LADSPAInfo &info)
+{
+	Spumoni::JSONOwner document(Spumoni::ParseJSON(path.c_str()));
+	const JSON *targets = document.get() && document->GetType() == JSON::Object ? document->Get("for") : NULL;
+
+	for (size_t t = 0; targets && targets->GetType() == JSON::Array && t < targets->Size(); ++t)
+	{
+		const JSON *target = targets->At(t), *id = target->GetType() == JSON::Object ? target->Get("ladspa") : NULL;
+		const int plugin = id && id->GetType() == JSON::Number ? atoi(id->Text().c_str()) : 0;
+		const vector<string> *ports = plugin ? info.PortLayout(plugin) : NULL;
+
+		if (ports && Spiral::Core::PanelFiles::SamePorts(target->Get("ports"), *ports))
+			channels.SendCommand(CommandRingBuffer::Command("ADDFAMILY", "i", (const char *)&plugin, sizeof(plugin)));
+	}
 }
 
 static const JSON *InputRules(const JSON *document)
@@ -338,15 +377,6 @@ static bool FindSteps(const JSON *document, StepInputs &inputs)
 	return true;
 }
 
-void LADSPAPlugin::LoadSteps()
-{
-	Spumoni::JSONOwner custom(FindPanel(m_PanelData.PanelID, m_LADSPAInfo->PortLayout(m_PanelData.PanelID)));
-	StepInputs inputs;
-
-	if (FindSteps(custom.get(), inputs))
-		FollowSteps(inputs);
-}
-
 static bool AlwaysOffered(const JSON &rule)
 {
 	const JSON *port = rule.Get("port");
@@ -365,7 +395,12 @@ static bool AlwaysOffered(const JSON *rules, unsigned long port)
 	return false;
 }
 
-static void SendOffered(ChannelHandler &channels, const JSON *rules)
+static bool IsKept(const vector<unsigned> &kept, int port, PortField field)
+{
+	return port >= 0 && port < (int)kept.size() && kept[port] & 1u << field;
+}
+
+static void SendOffered(ChannelHandler &channels, const JSON *rules, const vector<unsigned> &kept)
 {
 	for (size_t n = 0; rules && n < rules->Size(); ++n)
 	{
@@ -375,51 +410,92 @@ static void SendOffered(ChannelHandler &channels, const JSON *rules)
 			continue;
 
 		const int args[] = {atoi(input->Text().c_str()), 1};
+
+		if (IsKept(kept, args[0], EnabledFlag) && !AlwaysOffered(*rules->At(n)))
+			continue;
+
 		channels.SendCommand(CommandRingBuffer::Command("SETPORTENABLED", "ii", (const char *)args, sizeof(args)));
 	}
 }
 
-static void SendDefaults(ChannelHandler &channels, const JSON *properties)
+static vector<PortStart> ReadDefaults(const JSON *properties)
 {
-	static const char *const commands[][3] = {
-		{"DEFAULT", "SETDEFAULT", "if"}, {"MIN", "SETMIN", "if"}, {"MAX", "SETMAX", "if"},
-		{"CLAMP", "SETCLAMP", "ii"}, {"LIMIT", "SETLIMIT", "ii"}};
+	static const struct
+	{
+		const char *Name;
+		PortField Field;
+	} fields[] = {{"DEFAULT", DefaultValue}, {"MIN", Minimum}, {"MAX", Maximum}, {"CLAMP", ClampFlag}, {"LIMIT", LimitFlag}};
+	vector<PortStart> starts;
 
 	for (size_t n = 0; properties && properties->GetType() == JSON::Array && n < properties->Size(); ++n)
 	{
 		const JSON *name = properties->At(n)->Get("property"), *value = properties->At(n)->Get("default");
+
 		if (!name || name->GetType() != JSON::String || !value)
 			continue;
 
 		const string key = name->Text();
 		const size_t digits = key.find_first_of("0123456789");
-		if (digits == string::npos)
-			continue;
 
-		for (size_t c = 0; c < sizeof(commands) / sizeof(commands[0]); ++c)
+		for (size_t f = 0; digits != string::npos && f < sizeof(fields) / sizeof(fields[0]); ++f)
 		{
-			if (key.compare(0, digits, commands[c][0]) != 0)
+			if (key.compare(0, digits, fields[f].Name) != 0)
 				continue;
 
-			struct
-			{
-				int Port;
-				union
-				{
-					int Flag;
-					float Number;
-				};
-			} args;
-			args.Port = atoi(key.c_str() + digits);
+			PortStart start = {fields[f].Field, atoi(key.c_str() + digits), 0};
 
-			if (commands[c][2][1] == 'i')
-				args.Flag = value->GetType() == JSON::Boolean && value->AsBool();
-			else if (!(istringstream(value->Text()) >> args.Number))
+			if (start.Field == ClampFlag || start.Field == LimitFlag)
+				start.Value = value->GetType() == JSON::Boolean && value->AsBool();
+			else if (!(istringstream(value->Text()) >> start.Value))
 				continue;
 
-			channels.SendCommand(CommandRingBuffer::Command(commands[c][1], commands[c][2], (const char *)&args, sizeof(args)));
+			starts.push_back(start);
 		}
 	}
+
+	return starts;
+}
+
+static void SendDefaults(ChannelHandler &channels, const vector<PortStart> &starts, const vector<unsigned> &kept)
+{
+	for (size_t n = 0; n < starts.size(); ++n)
+	{
+		if (IsKept(kept, starts[n].Port, starts[n].Field))
+			continue;
+
+		const char *command = starts[n].Field == DefaultValue ? "SETDEFAULT" : starts[n].Field == Minimum ? "SETMIN"
+			: starts[n].Field == Maximum ? "SETMAX" : starts[n].Field == ClampFlag ? "SETCLAMP" : "SETLIMIT";
+		const bool flag = starts[n].Field == ClampFlag || starts[n].Field == LimitFlag;
+
+		struct
+		{
+			int Port;
+			union
+			{
+				int Flag;
+				float Number;
+			};
+		} args;
+		args.Port = starts[n].Port;
+
+		if (flag)
+			args.Flag = starts[n].Value != 0;
+		else
+			args.Number = starts[n].Value;
+
+		channels.SendCommand(CommandRingBuffer::Command(command, flag ? "ii" : "if", (const char *)&args, sizeof(args)));
+	}
+}
+
+void LADSPAPlugin::LoadPanelRules()
+{
+	Spumoni::JSONOwner custom(FindPanel(m_PanelData.PanelID, m_LADSPAInfo->PortLayout(m_PanelData.PanelID)));
+	StepInputs inputs;
+
+	if (FindSteps(custom.get(), inputs))
+		FollowSteps(inputs);
+
+	LoadStarts(ReadDefaults(custom.get() ? custom->Get("properties") : NULL));
 }
 
 bool LADSPAPlugin::GeneratePanel(string &Document)
@@ -444,16 +520,24 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 	m_AudioCH->GetData("GetInputPortSettings", &settings[0]);
 	m_AudioCH->GetData("Connected", &connected[0]);
 
-	Spumoni::JSONOwner custom(FindPanel(panelID, m_LADSPAInfo->PortLayout(panelID)));
+	string path;
+	Spumoni::JSONOwner custom(FindPanel(panelID, m_LADSPAInfo->PortLayout(panelID), &path));
+
+	if (custom.get())
+		SendFamily(*m_AudioCH, path, *m_LADSPAInfo);
+
 	bool picked = false;
+	vector<unsigned> kept(m_MaxInputPortCount);
 	m_AudioCH->GetData("Picked", &picked);
+	m_AudioCH->GetData("Kept", &kept[0]);
 	if (picked)
 	{
 		const int offered = !custom.get();
 		m_AudioCH->SendCommand(CommandRingBuffer::Command("OFFERCONTROLS", "i", (const char *)&offered, sizeof(offered)));
 		if (custom.get())
-			SendDefaults(*m_AudioCH, custom->Get("properties"));
-		SendOffered(*m_AudioCH, InputRules(custom.get()));
+			SendDefaults(*m_AudioCH, ReadDefaults(custom->Get("properties")), kept);
+		SendOffered(*m_AudioCH, InputRules(custom.get()), kept);
+		m_AudioCH->SendCommand(CommandRingBuffer::Command("STARTED", "", "", 0));
 	}
 
 	if (page < 0 || page >= Pages)
@@ -498,6 +582,9 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 		JSON *step = Property("STEP", "integer");
 		step->SetOwned("read_only", JSON::MakeBoolean(true));
 		properties->AppendOwned(step);
+		JSON *warning = Property("SWITCHWARNING", "string");
+		warning->SetOwned("read_only", JSON::MakeBoolean(true));
+		properties->AppendOwned(warning);
 	}
 
 	for (unsigned long p = 0; p < count; p++)
@@ -640,7 +727,7 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 		children->AppendOwned(Label("plugin-label", 10, 90, 40, 22, "Plugin:", 12, "right"));
 		JSON *chooser = Node("Choice", "plugin", 50, 90, 480, 22);
 		chooser->SetOwned("property", Text("UNIQUEID"));
-		Writes(chooser, "SELECTPLUGIN");
+		AsksFirst(chooser, "CONSIDERPLUGIN", "SELECTPLUGIN");
 		chooser->SetOwned("size", Number(12));
 
 		JSON *items = JSON::MakeArray();
