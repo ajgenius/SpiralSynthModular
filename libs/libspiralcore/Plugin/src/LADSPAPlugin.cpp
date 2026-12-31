@@ -145,6 +145,7 @@ LADSPAPlugin::LADSPAPlugin()
 		m_MaxInputPortCount = MaxInputPorts;
 
 	m_AudioCH->RegisterData("SetUniqueID", ChannelHandler::INPUT,&(m_InData.UniqueID), sizeof(m_InData.UniqueID));
+	m_AudioCH->RegisterData("SetFamily", ChannelHandler::INPUT, m_InData.Family, sizeof(m_InData.Family));
 	m_AudioCH->RegisterData("SetPage", ChannelHandler::INPUT,&(m_InData.Page), sizeof(m_InData.Page));
 	m_AudioCH->RegisterData("SetUpdateInputs", ChannelHandler::INPUT,&(m_InData.UpdateInputs),sizeof(m_InData.UpdateInputs));
 	m_AudioCH->RegisterData("SetInputPortIndex", ChannelHandler::INPUT, &(m_InData.InputPortIndex), sizeof(m_InData.InputPortIndex));
@@ -208,7 +209,8 @@ LADSPAPlugin::LADSPAPlugin()
 		args.push_back("SetUniqueID");
 		m_AudioCH->RegisterCommand("CONSIDERPLUGIN", CONSIDERPLUGIN, args, "i");
 		m_AudioCH->RegisterCommand("CONSIDERWIRES", CONSIDERWIRES, args, "i");
-		m_AudioCH->RegisterCommand("ADDFAMILY", ADDFAMILY, args, "i");
+		args.push_back("SetFamily");
+		m_AudioCH->RegisterCommand("SETFAMILY", SETFAMILY, args, "is");
 		args.clear();
 		args.push_back("SetInputPortIndex");
 		args.push_back("SetInputPortDefault");
@@ -737,9 +739,10 @@ void LADSPAPlugin::ExecuteCommands()
 				SetReached((int)m_InData.InputPortIndex, m_InData.InputPortDefault);
 			}
 			break;
-			case (ADDFAMILY):
+			case (SETFAMILY):
 			{
-				AddFamily(m_InData.UniqueID);
+				if (m_InData.UniqueID == m_UniqueID)
+					SetFamily(m_InData.Family);
 			}
 			break;
 			case (STARTED):

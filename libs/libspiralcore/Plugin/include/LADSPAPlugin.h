@@ -225,7 +225,7 @@ public:
 		CONSIDERWIRES,
 		CONSIDERVALUE,
 		SETREACHED,
-		ADDFAMILY,
+		SETFAMILY,
 		STARTED
 	};
 
@@ -250,6 +250,7 @@ private:
 	std::string Losses(unsigned long id, bool wiresOnly);
 	void WordSwitch(const std::string &text);
 	void AddFamily(unsigned long id);
+	void SetFamily(const char *text);
 	void ConsiderPlugin(unsigned long id, bool wiresOnly);
 	void ConsiderValue(int port, float value);
 	void SetReached(int port, float value);
@@ -322,6 +323,7 @@ private:
 		bool          InputPortLimit;
 		bool          InputPortEnabled;
 		StepInputs    Steps;
+		char          Family[512];
 	};
 
 	OutputChannelData     m_OutData;

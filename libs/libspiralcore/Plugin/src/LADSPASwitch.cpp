@@ -7,6 +7,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <sstream>
@@ -276,6 +277,17 @@ void LADSPAPlugin::AddFamily(unsigned long id)
 
 		if (inputs[p] >= 0 && m_LADSPAInfo->InputRange(id, inputs[p], m_HostInfo->SAMPLERATE, low, high, start))
 			m_FamilyReach[p] = max(m_FamilyReach[p], high);
+	}
+}
+
+void LADSPAPlugin::SetFamily(const char *text)
+{
+	char *end = NULL;
+
+	for (unsigned long id = strtoul(text, &end, 10); end != text; id = strtoul(text, &end, 10))
+	{
+		AddFamily(id);
+		text = end;
 	}
 }
 

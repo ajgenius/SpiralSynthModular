@@ -332,10 +332,11 @@ static JSON *FindPanel(unsigned long uniqueID, const vector<string> *ports, stri
 	return Spiral::Core::PanelFiles(paths->For(Spiral::Core::ApplicationPaths::Panels), ports).Read("ladspa", uniqueID, path);
 }
 
-static void SendFamily(ChannelHandler &channels, const string &path, const LADSPAInfo &info)
+static void SendFamily(ChannelHandler &channels, unsigned long panelID, const string &path, const LADSPAInfo &info)
 {
 	Spumoni::JSONOwner document(Spumoni::ParseJSON(path.c_str()));
 	const JSON *targets = document.get() && document->GetType() == JSON::Object ? document->Get("for") : NULL;
+	ostringstream family;
 
 	for (size_t t = 0; targets && targets->GetType() == JSON::Array && t < targets->Size(); ++t)
 	{
@@ -344,8 +345,15 @@ static void SendFamily(ChannelHandler &channels, const string &path, const LADSP
 		const vector<string> *ports = plugin ? info.PortLayout(plugin) : NULL;
 
 		if (ports && Spiral::Core::PanelFiles::SamePorts(target->Get("ports"), *ports))
-			channels.SendCommand(CommandRingBuffer::Command("ADDFAMILY", "i", (const char *)&plugin, sizeof(plugin)));
+			family << plugin << ' ';
 	}
+
+	const int owner = (int)panelID;
+	string data((const char *)&owner, sizeof(owner));
+	data += family.str();
+
+	if (!family.str().empty())
+		channels.SendCommand(CommandRingBuffer::Command("SETFAMILY", "is", data.c_str(), data.size() + 1));
 }
 
 static const JSON *InputRules(const JSON *document)
@@ -524,7 +532,7 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 	Spumoni::JSONOwner custom(FindPanel(panelID, m_LADSPAInfo->PortLayout(panelID), &path));
 
 	if (custom.get())
-		SendFamily(*m_AudioCH, path, *m_LADSPAInfo);
+		SendFamily(*m_AudioCH, panelID, path, *m_LADSPAInfo);
 
 	bool picked = false;
 	vector<unsigned> kept(m_MaxInputPortCount);
