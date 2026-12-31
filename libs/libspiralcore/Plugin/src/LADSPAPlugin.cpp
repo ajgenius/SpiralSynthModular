@@ -879,7 +879,7 @@ bool LADSPAPlugin::SelectPlugin(unsigned long UniqueID)
 		{
 			if (LADSPA_IS_PORT_INPUT(m_PlugDesc->PortDescriptors[n]))
 			{
-				LADSPA_Data *NewPort = new LADSPA_Data[m_HostInfo->BUFSIZE];
+				LADSPA_Data *NewPort = new LADSPA_Data[m_HostInfo->BUFSIZE]();
 				m_LADSPABufVec.push_back(NewPort);
 				m_PlugDesc->connect_port(m_PlugInstHandle, n, m_LADSPABufVec[c]);
  				m_PortID.push_back(n);
