@@ -13,7 +13,11 @@
 
       #ifdef FFTW3
 
+      #ifdef SPIRAL_FFT
+      #include "SpiralFFTWCompat.h"
+      #else
       #include <fftw3.h>
+      #endif
 
       typedef fftwf_plan fft_plan;
       typedef float fftw_real;
@@ -184,6 +188,10 @@
       unsigned int i;
       for (i=0; i<IMPULSES; i++) {
         local_free(plugin_data->impulse_freq[i]);
+#ifdef SPIRAL_FFT
+        fftwf_destroy_plan(plugin_data->plan_rc[i]);
+        fftwf_destroy_plan(plugin_data->plan_cr[i]);
+#endif
       }
       local_free(plugin_data->plan_cr);
       local_free(plugin_data->plan_rc);

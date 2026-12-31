@@ -310,20 +310,32 @@ zm1_1428_la_LDFLAGS = -module $(MODULE_LDFLAGS)
 zm1_1428_la_LIBADD = libswhsupport.la -lm
 
 if BUNDLE_LADSPA_FFTW
+if BUNDLE_LADSPA_SPIRAL_FFT
+AM_CPPFLAGS += -DFFTW3 -DSPIRAL_FFT -I$(top_srcdir)/libs/libspiralcore/include
+else
 AM_CPPFLAGS += -DFFTW3 $(FFTW3F_CFLAGS)
+endif
 noinst_LTLIBRARIES += libswhfftw.la
+if BUNDLE_LADSPA_SPIRAL_FFT
+libswhfftw_la_SOURCES = util/pitchscale.c $(top_srcdir)/libs/libspiralcore/src/SpiralFFT.c \
+	$(top_srcdir)/libs/libspiralcore/include/SpiralFFT.h \
+	$(top_srcdir)/libs/libspiralcore/include/SpiralFFTWCompat.h
+FFTW_PLUGIN_LIBADD =
+else
 libswhfftw_la_SOURCES = util/pitchscale.c
+FFTW_PLUGIN_LIBADD = $(FFTW3F_LIBS)
+endif
 FFTW_PLUGIN_IDS = imp_1199 mbeq_1197 pitch_scale_1193 pitch_scale_1194
 ladspa_LTLIBRARIES += imp_1199.la mbeq_1197.la pitch_scale_1193.la pitch_scale_1194.la
 
 imp_1199_la_LDFLAGS = -module $(MODULE_LDFLAGS)
-imp_1199_la_LIBADD = libswhsupport.la libswhfftw.la $(FFTW3F_LIBS) -lm
+imp_1199_la_LIBADD = libswhsupport.la libswhfftw.la $(FFTW_PLUGIN_LIBADD) -lm
 mbeq_1197_la_LDFLAGS = -module $(MODULE_LDFLAGS)
-mbeq_1197_la_LIBADD = libswhsupport.la libswhfftw.la $(FFTW3F_LIBS) -lm
+mbeq_1197_la_LIBADD = libswhsupport.la libswhfftw.la $(FFTW_PLUGIN_LIBADD) -lm
 pitch_scale_1193_la_LDFLAGS = -module $(MODULE_LDFLAGS)
-pitch_scale_1193_la_LIBADD = libswhsupport.la libswhfftw.la $(FFTW3F_LIBS) -lm
+pitch_scale_1193_la_LIBADD = libswhsupport.la libswhfftw.la $(FFTW_PLUGIN_LIBADD) -lm
 pitch_scale_1194_la_LDFLAGS = -module $(MODULE_LDFLAGS)
-pitch_scale_1194_la_LIBADD = libswhsupport.la libswhfftw.la $(FFTW3F_LIBS) -lm
+pitch_scale_1194_la_LIBADD = libswhsupport.la libswhfftw.la $(FFTW_PLUGIN_LIBADD) -lm
 else
 FFTW_PLUGIN_IDS =
 endif
