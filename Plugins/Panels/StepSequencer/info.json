@@ -172,7 +172,7 @@
             "property": "CONNECTED2"
           },
           "max": {
-            "property": "MAX2"
+            "property": "REACH2"
           },
           "min": {
             "property": "MIN2"
@@ -181,7 +181,18 @@
           "on": {
             "value_changed": [
               {
-                "value": "SETDEFAULT",
+                "value": "CONSIDERVALUE",
+                "with": [
+                  2,
+                  "value"
+                ],
+                "write": "COMMAND"
+              },
+              {
+                "ask": {
+                  "warning": "SWITCHWARNING"
+                },
+                "value": "SETREACHED",
                 "with": [
                   2,
                   "value"

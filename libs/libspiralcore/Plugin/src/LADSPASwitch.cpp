@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <sstream>
 
 using namespace std;
@@ -263,6 +264,84 @@ void LADSPAPlugin::AddFamily(unsigned long id)
 		return;
 
 	m_Family.push_back(id);
+	vector<int> inputs, outputs;
+	MatchPorts(id, inputs, outputs);
+
+	m_FamilyReach.resize(inputs.size(), -numeric_limits<float>::max());
+
+	for (size_t p = 0; p < inputs.size(); ++p)
+	{
+		float low, high, start;
+
+		if (inputs[p] >= 0 && m_LADSPAInfo->InputRange(id, inputs[p], m_HostInfo->SAMPLERATE, low, high, start))
+			m_FamilyReach[p] = max(m_FamilyReach[p], high);
+	}
+}
+
+void LADSPAPlugin::ConsiderValue(int port, float value)
+{
+	float low, high = 0, start, most = 0;
+	m_Reached = 0;
+	WordSwitch("");
+
+	if (!m_PlugDesc || !m_LADSPAInfo->InputRange(m_UniqueID, port, m_HostInfo->SAMPLERATE, low, high, start) || value <= high)
+		return;
+
+	for (size_t f = 0; f < m_Family.size(); ++f)
+	{
+		vector<int> inputs, outputs;
+		MatchPorts(m_Family[f], inputs, outputs);
+
+		if (port < 0 || port >= (int)inputs.size() || inputs[port] < 0)
+			continue;
+
+		float above;
+
+		if (!m_LADSPAInfo->InputRange(m_Family[f], inputs[port], m_HostInfo->SAMPLERATE, low, above, start) ||
+			above < value || (m_Reached && above >= most))
+			continue;
+
+		m_Reached = m_Family[f];
+		most = above;
+	}
+
+	if (!m_Reached)
+		return;
+
+	const string losses = Losses(m_Reached);
+	ostringstream text;
+	text << m_LADSPAInfo->GetPluginNameByID(m_UniqueID) << " stops at " << high << ".\n\nChange it to "
+		<< m_LADSPAInfo->GetPluginNameByID(m_Reached) << ", which goes up to " << most << "?\n";
+
+	if (losses.empty())
+		text << "Its wires and settings are kept.";
+	else
+		text << "These will be lost:\n" << losses;
+
+	WordSwitch(text.str());
+}
+
+void LADSPAPlugin::SetReached(int port, float value)
+{
+	float low, high, start;
+
+	if (m_Reached && port >= 0 && SwitchPlugin(m_Reached))
+		port = port < (int)m_MovedInputs.size() ? m_MovedInputs[port] : -1;
+
+	m_Reached = 0;
+
+	if (port < 0 || port >= (int)m_InputPortDefault.size())
+		return;
+
+	if (m_LADSPAInfo->InputRange(m_UniqueID, port, m_HostInfo->SAMPLERATE, low, high, start))
+		value = min(value, high);
+
+	m_InputPortDefault[port] = value;
+
+	if (m_PanelData.Picked && port < (int)m_Kept.size())
+		m_Kept[port] |= 1u << DefaultValue;
+
+	SetGUIExports();
 }
 
 bool LADSPAPlugin::SwitchPlugin(unsigned long id)

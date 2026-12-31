@@ -221,6 +221,8 @@ public:
 		OFFERCONTROLS,
 		FOLLOWSTEPS,
 		CONSIDERPLUGIN,
+		CONSIDERVALUE,
+		SETREACHED,
 		ADDFAMILY,
 		STARTED
 	};
@@ -246,6 +248,8 @@ private:
 	void WordSwitch(const std::string &text);
 	void AddFamily(unsigned long id);
 	void ConsiderPlugin(unsigned long id);
+	void ConsiderValue(int port, float value);
+	void SetReached(int port, float value);
 	bool UpdatePlugin(unsigned long UniqueID);
 	bool SelectPlugin(unsigned long UniqueID);
 	void ClearPlugin(void);
@@ -345,9 +349,11 @@ private:
 	bool                  m_GateOpen, m_TriggerHigh;
 	std::vector<InputSetting>  m_Starts;
 	std::vector<unsigned long> m_Family;
+	std::vector<float>    m_FamilyReach, m_Reach;
 	std::vector<unsigned> m_Kept;
 	std::vector<int>      m_MovedInputs, m_MovedOutputs;
 	bool                  m_KeepsWires;
+	unsigned long         m_Reached;
 	SSMCompat::Atomic<unsigned> m_OutputsWired;
 	char                  m_SwitchWarning[512];
 	void LoadPanelRules();

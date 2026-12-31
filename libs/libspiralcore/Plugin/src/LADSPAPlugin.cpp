@@ -83,6 +83,7 @@ LADSPAPlugin::LADSPAPlugin()
 	InstanceCount++;
 	m_LADSPAInfo = LADSPAInfo::Get();
 	m_KeepsWires = false;
+	m_Reached = 0;
 	m_OutputsWired.store(0, SSMCompat::Relaxed);
 	memset(m_SwitchWarning, 0, sizeof(m_SwitchWarning));
 
@@ -207,6 +208,11 @@ LADSPAPlugin::LADSPAPlugin()
 		args.push_back("SetUniqueID");
 		m_AudioCH->RegisterCommand("CONSIDERPLUGIN", CONSIDERPLUGIN, args, "i");
 		m_AudioCH->RegisterCommand("ADDFAMILY", ADDFAMILY, args, "i");
+		args.clear();
+		args.push_back("SetInputPortIndex");
+		args.push_back("SetInputPortDefault");
+		m_AudioCH->RegisterCommand("CONSIDERVALUE", CONSIDERVALUE, args, "if");
+		m_AudioCH->RegisterCommand("SETREACHED", SETREACHED, args, "if");
 		m_AudioCH->RegisterCommand("STARTED", STARTED, none);
 	}
 
@@ -246,7 +252,9 @@ LADSPAPlugin::LADSPAPlugin()
 	m_PanelData.Connected = (bool *)calloc(m_MaxInputPortCount, sizeof(bool));
 	m_PanelData.Enabled = (bool *)calloc(m_MaxInputPortCount, sizeof(bool));
 	m_Kept.assign(m_MaxInputPortCount, 0);
+	m_Reach.assign(m_MaxInputPortCount, 0);
 	m_AudioCH->RegisterData("Kept", ChannelHandler::OUTPUT, &m_Kept[0], sizeof(unsigned) * m_MaxInputPortCount);
+	m_AudioCH->RegisterData("Reach", ChannelHandler::OUTPUT, &m_Reach[0], sizeof(float) * m_MaxInputPortCount);
 
 	if (m_PanelData.Mins && m_PanelData.Maxs && m_PanelData.Clamps && m_PanelData.Values
 		&& m_PanelData.Limits && m_PanelData.Connected && m_PanelData.Enabled)
@@ -291,6 +299,7 @@ void LADSPAPlugin::UsePorts()
 	m_AudioCH->SetUsed("Connected", (int)(sizeof(bool) * n));
 	m_AudioCH->SetUsed("Enabled", (int)(sizeof(bool) * n));
 	m_AudioCH->SetUsed("Kept", (int)(sizeof(unsigned) * n));
+	m_AudioCH->SetUsed("Reach", (int)(sizeof(float) * n));
 }
 
 void LADSPAPlugin::RefreshPanelData()
@@ -303,6 +312,7 @@ void LADSPAPlugin::RefreshPanelData()
 	{
 		m_PanelData.Mins[p] = m_OutData.InputPortSettings[p].Min;
 		m_PanelData.Maxs[p] = m_OutData.InputPortSettings[p].Max;
+		m_Reach[p] = p < m_FamilyReach.size() ? std::max(m_PanelData.Maxs[p], m_FamilyReach[p]) : m_PanelData.Maxs[p];
 		m_PanelData.Clamps[p] = m_OutData.InputPortSettings[p].Clamp;
 		m_PanelData.Limits[p] = p < m_InputPortLimit.size() && m_InputPortLimit[p];
 		m_PanelData.Values[p] = m_OutData.InputPortValues[p].Connected
@@ -709,6 +719,16 @@ void LADSPAPlugin::ExecuteCommands()
 			case (CONSIDERPLUGIN):
 			{
 				ConsiderPlugin(m_InData.UniqueID);
+			}
+			break;
+			case (CONSIDERVALUE):
+			{
+				ConsiderValue((int)m_InData.InputPortIndex, m_InData.InputPortDefault);
+			}
+			break;
+			case (SETREACHED):
+			{
+				SetReached((int)m_InData.InputPortIndex, m_InData.InputPortDefault);
 			}
 			break;
 			case (ADDFAMILY):
@@ -1614,6 +1634,7 @@ void LADSPAPlugin::ClearPlugin(void)
 		std::fill(m_Kept.begin(), m_Kept.end(), 0);
 		m_Starts.clear();
 		m_Family.clear();
+		m_FamilyReach.clear();
 		const StepInputs none = {-1, -1, -1};
 		FollowSteps(none);
 		m_InputPortCount = 0;

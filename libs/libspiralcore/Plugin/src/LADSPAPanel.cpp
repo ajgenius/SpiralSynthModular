@@ -597,6 +597,7 @@ bool LADSPAPlugin::GeneratePanel(string &Document)
 		properties->AppendOwned(PortProperty("CONNECTED", p, "boolean", true));
 		properties->AppendOwned(PortProperty("ENABLED", p, "boolean", true));
 		properties->AppendOwned(PortProperty("LIMIT", p, "boolean", true));
+		properties->AppendOwned(PortProperty("REACH", p, "number", true));
 	}
 
 	root->SetOwned("properties", properties);
